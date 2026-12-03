@@ -20,7 +20,6 @@ var iframes := 0.0
 var hurt_flash := 0.0
 var focus := false
 var knock := Vector2.ZERO
-var _empty_click := 0.0
 
 var _sprite: Sprite2D
 var _gun_pivot: Node2D
@@ -161,7 +160,6 @@ func _physics_process(delta: float) -> void:
 	iframes = maxf(0.0, iframes - delta)
 	hurt_flash = maxf(0.0, hurt_flash - delta)
 	cooldown = maxf(0.0, cooldown - delta)
-	_empty_click = maxf(0.0, _empty_click - delta)
 	if reloading > 0.0:
 		reloading -= delta
 		if reloading <= 0.0:
@@ -216,11 +214,7 @@ func _try_fire() -> void:
 		return
 	var w := current()
 	if ammo[weapon] <= 0:
-		if _auto_reloads(w):
-			start_reload()
-		elif _empty_click <= 0.0:
-			_empty_click = 0.3
-			Sfx.play("empty", -2.0, 0.0)
+		start_reload()
 		return
 	ammo[weapon] -= 1
 	cooldown = float(w["interval"])
@@ -241,18 +235,8 @@ func _try_fire() -> void:
 	Sfx.play(str(w["sfx"]), -3.0)
 	world.add_shake(float(w["shake"]))
 	world.make_noise(global_position, float(w["noise"]))
-	if ammo[weapon] <= 0 and _auto_reloads(w):
-		start_reload()
-
-
-## Guns reload manually (Reload button) unless auto-reload is on in Options.
-## Grenades always re-arm on their own.
-func _auto_reloads(w: Dictionary) -> bool:
-	return Game.auto_reload or w["kind"] == "grenade"
-
-
-func is_empty() -> bool:
-	return ammo[weapon] <= 0 and reloading <= 0.0
+	if ammo[weapon] <= 0:
+		start_reload()  # auto-reload; Reload (R / X) also reloads early
 
 
 func hurt(amount: int, from_dir: Vector2) -> void:

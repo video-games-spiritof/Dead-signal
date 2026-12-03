@@ -1,7 +1,7 @@
 class_name OptionsMenu
 extends Control
 ## Options overlay (from the title screen or the pause menu).
-## Rebind every action for keyboard/mouse and for controller, toggle auto-reload.
+## Rebind every action for keyboard/mouse and for controller.
 ## Settings are saved to user://settings.cfg as soon as they change.
 
 signal closed
@@ -9,7 +9,6 @@ signal closed
 const LISTEN_TIMEOUT := 6.0
 
 var _rows: Dictionary = {}  # action -> [kb Button, pad Button]
-var _auto: CheckButton
 var _back: Button
 var _hint: Label
 var _listen_action := ""
@@ -38,12 +37,6 @@ func _ready() -> void:
 	title.add_theme_font_size_override("font_size", 20)
 	title.add_theme_color_override("font_color", Color(0.6, 0.9, 1.0))
 	root.add_child(title)
-
-	_auto = CheckButton.new()
-	_auto.text = "Auto-reload when the magazine is empty"
-	_auto.button_pressed = Game.auto_reload
-	_auto.toggled.connect(_on_auto_toggled)
-	root.add_child(_auto)
 
 	var header := _grid_row(root)
 	for t in ["ACTION", "KEYBOARD / MOUSE", "CONTROLLER"]:
@@ -98,7 +91,8 @@ func _ready() -> void:
 	bottom.add_child(_back)
 
 	_refresh()
-	_auto.grab_focus()
+	var first: Button = _rows[Game.ACTIONS[0][0]][0]
+	first.grab_focus()
 
 
 func _grid_row(parent: Control) -> HBoxContainer:
@@ -115,11 +109,6 @@ func _refresh() -> void:
 			var btn: Button = _rows[action][slot]
 			btn.text = Game.binding_name(b[slot])
 	_hint.text = "Select an input to change it. %s: back" % Game.btn("B", "ESC")
-
-
-func _on_auto_toggled(on: bool) -> void:
-	Game.auto_reload = on
-	Game.save_settings()
 
 
 func _on_reset() -> void:

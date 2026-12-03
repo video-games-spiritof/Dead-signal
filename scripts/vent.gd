@@ -1,6 +1,6 @@
 class_name Vent
 extends Sprite2D
-## Wall vent: when you're nearby, aliens crawl out of it from time to time.
+## Wall vent: when you're nearby, monsters crawl out of it from time to time.
 
 var world: World
 var _t := 0.0
@@ -21,7 +21,7 @@ func _process(delta: float) -> void:
 	if _t > 0.0:
 		return
 	_t = randf_range(16.0, 30.0)
-	var kind := "stalker" if Game.level >= 2 and randf() < 0.3 else "drone"
+	var kind := "dog" if Game.level >= 2 and randf() < 0.3 else "zombie"
 	var e := world.spawn_enemy(global_position + Vector2(0, 14), kind)
 	if e:
 		e.alert()

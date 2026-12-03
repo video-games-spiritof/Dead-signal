@@ -17,11 +17,11 @@ func _ready() -> void:
 	add_child(bg)
 
 	_sprite("res://assets/sprites/player.png", Rect2(0, 0, 32, 32), Vector2(272, 128), 96, false, Color.WHITE)
-	_sprite("res://assets/sprites/drone.png", Rect2(0, 0, 32, 32), Vector2(110, 150), 80, false, Color(0.45, 0.45, 0.55))
-	_sprite("res://assets/sprites/stalker.png", Rect2(0, 0, 32, 32), Vector2(450, 156), 80, true, Color(0.45, 0.45, 0.55))
+	_sprite("res://assets/sprites/zombie.png", Rect2(0, 0, 32, 32), Vector2(110, 150), 80, false, Color(0.45, 0.45, 0.55))
+	_sprite("res://assets/sprites/dog.png", Rect2(0, 0, 32, 32), Vector2(450, 156), 80, true, Color(0.45, 0.45, 0.55))
 
 	_title = _label("DEAD SIGNAL", Vector2(0, 34), 44, Color(0.85, 0.15, 0.12))
-	_label("The ship is overrun. Reboot its 3 terminals. Survive.", Vector2(0, 92), 12, Color(0.7, 0.75, 0.8))
+	_label("The ship is dead. Reboot its 3 terminals. Survive.", Vector2(0, 92), 12, Color(0.7, 0.75, 0.8))
 
 	_menu = VBoxContainer.new()
 	_menu.position = Vector2(250, 236)

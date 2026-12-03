@@ -8,7 +8,7 @@ const MAX_ENEMIES := 75
 const MAX_DECALS := 450
 
 # atlas columns in tiles.png
-const T_PLATE: Array[int] = [0, 0, 0, 0, 0, 0, 0, 1, 1, 2, 3, 11, 11]
+const T_PLATE: Array[int] = [0, 0, 0, 0, 0, 0, 0, 1, 1, 2, 3]
 const T_GRATE := 4
 const T_HAZARD := 5
 const T_WALL_TOP := 6
@@ -44,8 +44,6 @@ var tex := {
 	"radial": preload("res://assets/sprites/light_radial.png"),
 	"medpack": preload("res://assets/sprites/medpack.png"),
 	"vent": preload("res://assets/sprites/vent.png"),
-	"creep": preload("res://assets/sprites/creep.png"),
-	"egg": preload("res://assets/sprites/egg.png"),
 }
 
 
@@ -137,10 +135,10 @@ func _build_tileset() -> TileSet:
 	var full := PackedVector2Array([Vector2(-h, -h), Vector2(h, -h), Vector2(h, h), Vector2(-h, h)])
 	# face tiles only block light in their top strip so the lit face stays visible
 	var top := PackedVector2Array([Vector2(-h, -h), Vector2(h, -h), Vector2(h, -h + 5), Vector2(-h, -h + 5)])
-	for i in 12:
+	for i in 11:
 		var coords := Vector2i(i, 0)
 		src.create_tile(coords)
-		if i < T_WALL_TOP or i > 10:
+		if i < T_WALL_TOP:
 			continue
 		var td := src.get_tile_data(coords, 0)
 		td.add_collision_polygon(0)
@@ -234,12 +232,12 @@ func _spawn_population() -> void:
 			continue
 		var d := gen.room_dist(i)
 		var area := gen.rooms[i].get_area()
-		var drones := clampi(int(area / 26.0) + rng.randi_range(-1, 1), 1, 6)
-		for k in drones:
-			_spawn_enemy_at_cell(random_cell_in_room(i), "drone")
+		var zombies := clampi(int(area / 26.0) + rng.randi_range(-1, 1), 1, 6)
+		for k in zombies:
+			_spawn_enemy_at_cell(random_cell_in_room(i), "zombie")
 		if d > 30:
 			for k in rng.randi_range(0, 2):
-				_spawn_enemy_at_cell(random_cell_in_room(i), "stalker")
+				_spawn_enemy_at_cell(random_cell_in_room(i), "dog")
 		if rng.randf() < 0.5:
 			_spawn_vent(i)
 	# stragglers in corridors, never right next to the start
@@ -253,7 +251,7 @@ func _spawn_population() -> void:
 			continue
 		if start.grow(4).has_point(Vector2i(x, y)):
 			continue
-		_spawn_enemy_at_cell(Vector2i(x, y), "stalker" if rng.randf() < 0.25 else "drone")
+		_spawn_enemy_at_cell(Vector2i(x, y), "dog" if rng.randf() < 0.25 else "zombie")
 		placed += 1
 
 
@@ -264,7 +262,7 @@ func _spawn_enemy_at_cell(c: Vector2i, kind: String) -> Enemy:
 func spawn_enemy(pos: Vector2, kind: String) -> Enemy:
 	if enemies.size() >= MAX_ENEMIES:
 		return null
-	var e: Enemy = Stalker.new() if kind == "stalker" else Drone.new()
+	var e: Enemy = Dog.new() if kind == "dog" else Zombie.new()
 	e.world = self
 	e.position = pos
 	add_enemy(e)
@@ -295,25 +293,9 @@ func _spawn_props() -> void:
 	rooms_left.shuffle()
 	for k in mini(9, rooms_left.size()):
 		spawn_medpack(cell_center(random_cell_in_room(rooms_left[k])))
-	# hive growth, eggs, dead crew & lamps for atmosphere
+	# corpses & lamps for atmosphere
 	for i in gen.rooms.size():
-		var hive := i in gen.terminal_rooms or (i != gen.start_room and gen.room_dist(i) > 25 and rng.randf() < 0.6)
-		if hive:
-			for k in rng.randi_range(2, 5):
-				var c := Sprite2D.new()
-				c.texture = tex["creep"]
-				c.hframes = 3
-				c.frame = rng.randi() % 3
-				c.flip_h = rng.randf() < 0.5
-				c.position = cell_center(random_cell_in_room(i, 0))
-				add_decal(c)
-			for k in rng.randi_range(0, 3):
-				var egg := Sprite2D.new()
-				egg.texture = tex["egg"]
-				egg.offset = Vector2(0, -6)
-				egg.position = cell_center(random_cell_in_room(i))
-				entities.add_child(egg)
-		if rng.randf() < 0.35:
+		if rng.randf() < 0.45:
 			var s := Sprite2D.new()
 			s.texture = tex["corpse"]
 			s.position = cell_center(random_cell_in_room(i))

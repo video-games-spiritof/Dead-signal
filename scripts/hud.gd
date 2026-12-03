@@ -57,7 +57,7 @@ func _ready() -> void:
 	_boss_name = _label(Vector2(0, 318), 10, Color(1.0, 0.55, 0.45))
 	_boss_name.size = Vector2(640, 14)
 	_boss_name.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_boss_name.text = "BROOD MOTHER"
+	_boss_name.text = "GUARDIAN"
 
 	var weapons_tex: Texture2D = preload("res://assets/sprites/weapons.png")
 	for i in Game.WEAPONS.size():
@@ -136,10 +136,6 @@ func _process(delta: float) -> void:
 	if p:
 		var w := p.current()
 		_weapon.text = str(w["name"]) + ("  RELOADING" if p.reloading > 0.0 else "")
-		if p.is_empty():
-			_weapon.text = "EMPTY — RELOAD %s" % Game.btn_for("reload")
-		var blink_red := p.is_empty() and int(Time.get_ticks_msec() / 250.0) % 2 == 0
-		_weapon.add_theme_color_override("font_color", Color(1.0, 0.35, 0.3) if blink_red else Color(0.9, 0.92, 0.95))
 	for i in _weapon_icons.size():
 		var unlocked := i < Game.level
 		_weapon_icons[i].visible = unlocked

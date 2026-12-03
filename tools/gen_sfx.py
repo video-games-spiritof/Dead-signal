@@ -82,46 +82,36 @@ x += np.sin(2 * np.pi * 110 * t(0.12)) * env(int(SR * 0.12), 0.001, 0.1, 5)
 write("hit", x, 0.6)
 
 
-# alien hiss: resonant breathy noise with insect chitter
-def hiss(d, centre, seed):
+# zombie groan: buzzy low saw with vowel-ish wobble
+def groan(d, f0, seed):
     r = np.random.default_rng(seed)
     tt = t(d)
-    n = r.uniform(-1, 1, len(tt))
-    bright = n - lowpass(n, 0.35)            # high-pass the noise
-    band = lowpass(bright, centre)
-    chit = (np.sin(2 * np.pi * 38 * tt) > 0.6).astype(float) * 0.8 + 0.4
-    e = np.sin(np.linspace(0, np.pi, len(tt))) ** 0.6
-    return band * chit * e
-
-
-write("hiss1", hiss(0.9, 0.5, 2), 0.55)
-write("hiss2", hiss(0.7, 0.35, 3), 0.55)
-
-
-# stalker screech: falling FM shriek
-def screech():
-    d = 0.45
-    tt = t(d)
-    f = 1500 * np.exp(-tt * 2.5) + 600
+    f = f0 * (1 + 0.15 * np.sin(2 * np.pi * 2.3 * tt) + 0.05 * r.standard_normal(len(tt)).cumsum() / 300)
     ph = np.cumsum(2 * np.pi * f / SR)
-    x = np.sin(ph + 3 * np.sin(2 * np.pi * 70 * tt)) + 0.4 * noise(d)
-    return np.tanh(2 * x) * env(len(tt), 0.005, 0.4, 3)
+    saw = 2 * ((ph / (2 * np.pi)) % 1) - 1
+    x = lowpass(saw + 0.3 * r.uniform(-1, 1, len(tt)), 0.12)
+    e = np.sin(np.linspace(0, np.pi, len(tt))) ** 0.7
+    return x * e
 
 
-write("screech", screech(), 0.5)
+write("groan1", groan(1.1, 70, 2), 0.6)
+write("groan2", groan(0.9, 85, 3), 0.6)
 
 
-# brood mother roar: low FM growl + gurgle + chitter
-def roar(d):
+# dog snarl/bark
+def bark():
+    d = 0.35
     tt = t(d)
-    f = 55 * (1 + 0.2 * np.sin(2 * np.pi * 3 * tt))
+    f = 300 * np.exp(-tt * 4)
     ph = np.cumsum(2 * np.pi * f / SR)
-    x = np.sin(ph + 4 * np.sin(ph * 2.01)) + 0.5 * lowpass(noise(d), 0.08)
-    x += 0.3 * hiss(d, 0.4, 11)
-    return np.tanh(1.5 * x) * np.sin(np.linspace(0, np.pi, len(tt))) ** 0.5
+    x = np.sign(np.sin(ph)) * 0.6 + noise(d) * 0.7
+    return lowpass(x, 0.35) * env(len(tt), 0.005, 0.3, 4)
 
 
-write("roar", roar(2.0), 0.9)
+write("bark", bark(), 0.6)
+
+# boss roar
+write("roar", groan(2.0, 45, 9) * 1.5 + lowpass(noise(2.0), 0.05) * np.sin(np.linspace(0, np.pi, int(SR * 2.0))), 0.9)
 
 # spit
 x = lowpass(noise(0.3), 0.3) * env(int(SR * 0.3), 0.01, 0.25, 3)

@@ -71,6 +71,12 @@ def make_player():
                 c = player_art.PAL[ch]
                 if c:
                     im.putpixel((x, y), rgba(c))
+        if k.startswith("down"):
+            # vertical ridges on the dome, Dead Space style
+            for y in range(2, 7):
+                for x in (12, 19):
+                    if im.getpixel((x, y))[:3] == player_art.PAL["H"]:
+                        im.putpixel((x, y), rgba(player_art.PAL["h"]))
         imgs.append(im)
     # 3 rows of 4 frames: down, up, side(right)
     sheet = new(32 * 4, 32 * 3)
@@ -79,199 +85,170 @@ def make_player():
     save(sheet, "player.png")
 
 
-# ---------------------------------------------------------------- aliens (shared palette)
-A = {
-    "c0": (26, 22, 38), "c1": (52, 44, 76), "c2": (92, 104, 132), "c3": (140, 160, 178),
-    "glow": (150, 255, 110), "glow_d": (60, 190, 90), "teeth": (222, 222, 204),
-    "mouth": (70, 10, 40), "claw": (196, 196, 176),
+# ---------------------------------------------------------------- zombie
+Z = {
+    "skin": (170, 165, 140), "skin_l": (208, 202, 176), "skin_d": (110, 106, 85),
+    "meat": (125, 29, 29), "blood": (181, 42, 42), "bone": (230, 220, 192),
+    "bone_d": (168, 156, 126), "suit": (47, 58, 68), "suit_l": (74, 88, 102),
+    "eye": (232, 210, 80), "void": (0, 0, 0),
 }
 
 
-def _limb(d, pts, col, width=1):
-    d.line(pts, fill=rgba(col), width=width, joint="curve")
-
-
-def drone_frame(step, attack=False):
-    """Slow biped alien drone, side view facing right."""
+def zombie_frame(step, attack=False):
     im = new(32, 32)
     d = ImageDraw.Draw(im)
     bob = 1 if step % 2 else 0
-    # digitigrade legs (hip -> knee back -> foot)
-    off = [(-2, 2), (0, 0), (2, -2), (0, 0)][step % 4]
-    for i, o in enumerate(off):
-        hx = 14 + i * 2
-        col = A["c0"] if i == 0 else A["c1"]
-        _limb(d, [(hx, 22 + bob), (hx - 3 + o, 26), (hx + 1 + o, 30)], col, 2)
-        d.point((hx + 2 + o, 30), fill=rgba(A["claw"]))
-    # tail
-    sw = [0, 1, 0, -1][step % 4]
-    _limb(d, [(11, 21 + bob), (6, 24 + sw), (2, 22 + sw), (1, 18 + sw)], A["c1"], 2)
-    # back arm
-    _limb(d, [(17, 16 + bob), (15, 21 + bob), (17, 25 + bob)], A["c0"], 1)
-    # hunched ribbed torso
-    d.ellipse([10, 13 + bob, 23, 24 + bob], fill=rgba(A["c1"]))
-    for x in (13, 16, 19):
-        d.line([(x, 15 + bob), (x - 1, 22 + bob)], fill=rgba(A["c0"]))
-    for x, y in ((12, 13), (15, 12), (18, 12)):  # dorsal spikes
-        d.polygon([(x, y + bob), (x + 2, y + bob), (x - 1, y - 4 + bob)], fill=rgba(A["c2"]))
-    dots(d, [(14, 20 + bob), (18, 21 + bob)], A["glow"])
-    # elongated eyeless head, dome sweeping back
-    hy = bob
-    d.polygon([(30, 12 + hy), (29, 9 + hy), (24, 5 + hy), (16, 2 + hy), (12, 4 + hy),
-               (15, 8 + hy), (21, 13 + hy), (27, 14 + hy)], fill=rgba(A["c1"]))
-    d.line([(15, 3 + hy), (24, 6 + hy), (28, 9 + hy)], fill=rgba(A["c3"]))
-    d.line([(16, 5 + hy), (23, 8 + hy)], fill=rgba(A["c2"]))
-    dots(d, [(22, 10 + hy), (19, 9 + hy)], A["glow"])  # bioluminescent pits
-    # jaw with teeth
-    d.polygon([(23, 12 + hy), (31, 12 + hy), (30, 15 + hy), (24, 15 + hy)], fill=rgba(A["mouth"]))
-    dots(d, [(25, 12 + hy), (27, 12 + hy), (29, 12 + hy), (26, 15 + hy), (28, 15 + hy)], A["teeth"])
-    # front arm with long claws
+    # legs
+    lx = [(-2, 2), (0, 0), (2, -2), (0, 0)][step % 4]
+    d.rectangle([12 + lx[0], 23, 13 + lx[0], 29], fill=rgba(Z["suit"]))
+    d.rectangle([16 + lx[1], 23, 17 + lx[1], 29], fill=rgba(Z["suit_l"]))
+    d.rectangle([11 + lx[0], 29, 14 + lx[0], 30], fill=rgba(Z["skin_d"]))
+    d.rectangle([15 + lx[1], 29, 18 + lx[1], 30], fill=rgba(Z["skin_d"]))
+    # back arm (limp)
+    d.line([(11, 17 + bob), (9, 24 + bob)], fill=rgba(Z["skin_d"]), width=2)
+    # hunched torso
+    d.ellipse([9, 14 + bob, 21, 25 + bob], fill=rgba(Z["suit"]))
+    d.ellipse([12, 15 + bob, 20, 22 + bob], fill=rgba(Z["suit_l"]))
+    d.polygon([(14, 17 + bob), (18, 16 + bob), (17, 22 + bob), (13, 21 + bob)], fill=rgba(Z["meat"]))
+    dots(d, [(15, 18 + bob), (16, 20 + bob), (14, 21 + bob)], Z["bone"])  # exposed ribs
+    # head - big, hanging forward
+    hy = 3 + bob
+    d.ellipse([12, hy, 28, hy + 14], fill=rgba(Z["skin"]))
+    d.ellipse([14, hy + 1, 26, hy + 8], fill=rgba(Z["skin_l"]))
+    d.chord([12, hy, 28, hy + 14], 110, 250, fill=rgba(Z["skin_d"]))
+    # eye socket
+    d.rectangle([22, hy + 5, 24, hy + 7], fill=rgba(Z["void"]))
+    d.point((23, hy + 6), fill=rgba(Z["eye"]))
+    d.rectangle([17, hy + 5, 18, hy + 6], fill=rgba(Z["void"]))
+    # split jaw
+    d.polygon([(19, hy + 10), (28, hy + 9), (27, hy + 15), (20, hy + 13)], fill=rgba(Z["meat"]))
+    dots(d, [(21, hy + 10), (23, hy + 10), (25, hy + 10), (22, hy + 13), (24, hy + 13)], Z["bone"])
+    d.line([(26, hy + 15), (26, hy + 17)], fill=rgba(Z["blood"]))
+    # blade arm (necromorph slasher)
+    sx, sy = 19, 16 + bob
     if attack:
-        pts = [(20, 16 + bob), (25, 10), (28, 3)]
-        claws = [(28, 3), (31, 1), (30, 5)]
+        tip, mid = (28, 1), (25, 9)
     else:
-        pts = [(20, 16 + bob), (24, 20 + bob + sw), (27, 25 + bob)]
-        claws = [(27, 25 + bob), (30, 27 + bob), (28, 28 + bob)]
-    _limb(d, pts, A["c1"], 2)
-    for c in claws[1:]:
-        d.line([claws[0], c], fill=rgba(A["claw"]))
+        sway = [0, 1, 0, -1][step % 4]
+        tip, mid = (30, 27 + sway), (25, 21 + sway)
+    d.line([(sx, sy), mid], fill=rgba(Z["skin_d"]), width=2)
+    d.polygon([mid, (mid[0] + 2, mid[1] - 1), tip], fill=rgba(Z["bone"]))
+    d.line([mid, tip], fill=rgba(Z["bone_d"]))
     return outline(im)
 
 
-def make_drone():
-    frames = [drone_frame(i) for i in range(4)] + [drone_frame(0, attack=True)]
-    save(strip(frames), "drone.png")
+def make_zombie():
+    frames = [zombie_frame(i) for i in range(4)] + [zombie_frame(0, attack=True)]
+    save(strip(frames), "zombie.png")
 
 
-def stalker_frame(step):
-    """Fast insectoid quadruped, side view facing right."""
+# ---------------------------------------------------------------- hell dog
+D = {"m": (120, 22, 22), "M": (176, 40, 34), "hi": (222, 90, 70), "bone": (226, 214, 186),
+     "bone_d": (150, 136, 110), "eye": (255, 190, 40), "dark": (60, 10, 14)}
+
+
+def dog_frame(step):
     im = new(32, 32)
     d = ImageDraw.Draw(im)
-    by = [0, 1, 0, -1][step]
+    # gallop: 0 extended, 1 gathering, 2 gathered, 3 push
     legs = {
-        0: [(-5, 0), (-3, 1), (5, 0), (6, -1)],
-        1: [(-2, 1), (0, 1), (2, 1), (3, 1)],
-        2: [(3, 0), (4, 1), (-3, 0), (-2, 1)],
-        3: [(-1, 0), (1, 0), (4, 1), (5, 0)],
+        0: [((9, 21), (4, 27)), ((12, 21), (8, 28)), ((21, 21), (26, 27)), ((23, 21), (29, 26))],
+        1: [((9, 21), (7, 28)), ((12, 21), (11, 28)), ((21, 21), (22, 28)), ((23, 21), (25, 28))],
+        2: [((9, 21), (12, 28)), ((12, 21), (15, 28)), ((21, 21), (18, 28)), ((23, 21), (20, 28))],
+        3: [((9, 21), (8, 28)), ((12, 21), (11, 27)), ((21, 21), (24, 28)), ((23, 21), (26, 28))],
     }[step]
-    hips = [8, 11, 19, 22]
-    for i, (dx, dy) in enumerate(legs):
-        hx = hips[i]
-        col = A["c0"] if i % 2 == 0 else A["c1"]
-        # spider-like: knee goes up, foot down
-        _limb(d, [(hx, 19 + by), (hx + dx // 2, 15 + by), (hx + dx, 29 - dy)], col, 1)
-        d.point((hx + dx, 29 - dy), fill=rgba(A["claw"]))
-    # abdomen + thorax
-    d.ellipse([1, 13 + by, 11, 21 + by], fill=rgba(A["c1"]))
-    dots(d, [(4, 19 + by), (7, 20 + by), (5, 17 + by)], A["glow"])
-    d.ellipse([7, 14 + by, 25, 21 + by], fill=rgba(A["c1"]))
-    d.line([(9, 15 + by), (23, 15 + by)], fill=rgba(A["c2"]))
-    for x in (8, 12, 16, 20):
-        d.polygon([(x, 15 + by), (x + 2, 15 + by), (x - 1, 10 + by)], fill=rgba(A["c2"]))
-    # wedge head with slit eyes and mandibles
-    d.polygon([(23, 14 + by), (31, 16 + by), (30, 18 + by), (23, 20 + by)], fill=rgba(A["c1"]))
-    d.line([(26, 16 + by), (28, 16 + by)], fill=rgba(A["glow"]))
-    d.line([(29, 18 + by), (31, 21 + by)], fill=rgba(A["teeth"]))
-    d.line([(27, 19 + by), (29, 22 + by)], fill=rgba(A["teeth"]))
+    body_y = [0, 1, 0, -1][step]
+    for i, (a, b) in enumerate(legs):
+        col = D["dark"] if i in (0, 2) else D["m"]
+        d.line([(a[0], a[1] + body_y), b], fill=rgba(col), width=2)
+        d.point(b, fill=rgba(D["bone"]))
+    # tail
+    d.line([(7, 17 + body_y), (2, 13 + body_y + (step % 2))], fill=rgba(D["m"]), width=2)
+    # body
+    d.ellipse([6, 14 + body_y, 25, 23 + body_y], fill=rgba(D["m"]))
+    d.ellipse([8, 15 + body_y, 23, 19 + body_y], fill=rgba(D["M"]))
+    for x in (11, 14, 17, 20):  # ribs
+        d.line([(x, 16 + body_y), (x - 1, 21 + body_y)], fill=rgba(D["bone_d"]))
+    # spine spikes
+    for x in (9, 13, 17, 21):
+        d.polygon([(x, 15 + body_y), (x + 2, 15 + body_y), (x, 11 + body_y)], fill=rgba(D["bone"]))
+    # neck + head (elongated skull-like)
+    hy = 11 + body_y
+    d.polygon([(21, 16 + body_y), (25, hy + 1), (27, hy + 6), (23, 21 + body_y)], fill=rgba(D["m"]))
+    d.ellipse([22, hy, 30, hy + 7], fill=rgba(D["M"]))
+    d.rectangle([27, hy + 3, 31, hy + 5], fill=rgba(D["M"]))
+    d.line([(25, hy + 1), (29, hy + 2)], fill=rgba(D["hi"]))
+    # open jaw with teeth
+    d.polygon([(25, hy + 6), (31, hy + 6), (30, hy + 9), (25, hy + 8)], fill=rgba(D["dark"]))
+    dots(d, [(27, hy + 6), (29, hy + 6), (28, hy + 8), (30, hy + 8)], D["bone"])
+    d.rectangle([26, hy + 2, 27, hy + 3], fill=rgba(D["eye"]))
+    # ears / horns
+    d.polygon([(23, hy + 1), (24, hy - 3), (25, hy + 1)], fill=rgba(D["bone"]))
     return outline(im)
 
 
-def make_stalker():
-    save(strip([stalker_frame(i) for i in range(4)]), "stalker.png")
+def make_dog():
+    save(strip([dog_frame(i) for i in range(4)]), "dog.png")
 
 
-BR = {"sac": (138, 106, 154), "sac_d": (90, 63, 110), "sac_l": (194, 168, 208), "vein": (60, 34, 80),
-      "egg": (125, 255, 106), "egg_d": (40, 150, 70)}
+# ---------------------------------------------------------------- boss
+B = {"f": (176, 120, 110), "fl": (214, 160, 146), "fd": (122, 70, 66), "vein": (92, 40, 70),
+     "meat": (120, 20, 24), "bile": (150, 200, 60), "bone": (232, 220, 196), "eye": (250, 230, 120),
+     "pus": (220, 200, 110)}
 
 
-def brood_frame(phase, open_maw=False):
-    """Brood Mother: bloated translucent egg sac crowned by a chitin head and tentacles."""
+def boss_frame(phase, open_maw=False):
     im = new(64, 64)
     d = ImageDraw.Draw(im)
     sq = [0, 1, 2, 1][phase]
-    sway = [-2, 0, 2, 0][phase]
-    # chitin legs
-    for lx, dx in ((14, -4), (24, -2), (38, 2), (48, 4)):
-        _limb(d, [(lx, 52), (lx + dx, 58), (lx + dx * 2, 62)], A["c0"], 2)
-        d.point((lx + dx * 2, 62), fill=rgba(A["claw"]))
-    # tentacles behind
-    for sx, ex in ((14, 2), (50, 62)):
-        _limb(d, [(sx, 22), ((sx + ex) // 2, 12 + sway), (ex, 18 - sway), (ex + (2 if ex < 32 else -2), 28)], A["c1"], 3)
-    # sac
-    top = 14 + sq
-    d.ellipse([5 - sq, top, 59 + sq, 58], fill=rgba(BR["sac_d"]))
-    d.ellipse([8 - sq, top + 1, 56 + sq, 53], fill=rgba(BR["sac"]))
-    d.ellipse([16, top + 3, 42, top + 18], fill=rgba(BR["sac_l"]))
-    # eggs glowing through the skin
-    for (x, y, r) in [(18, 34, 4), (44, 32, 5), (40, 46, 4), (22, 47, 3), (31, 40, 3), (50, 42, 3)]:
-        d.ellipse([x - r, y - r + sq // 2, x + r, y + r + sq // 2], fill=rgba(BR["egg_d"]))
-        d.ellipse([x - r + 1, y - r + 1 + sq // 2, x + r - 2, y + r - 2 + sq // 2], fill=rgba(BR["egg"]))
-    vr = random.Random(5)
-    for _ in range(8):
-        x, y = vr.randint(12, 52), vr.randint(top + 6, 50)
+    # stubby legs
+    for lx in (18, 40):
+        d.rectangle([lx, 52, lx + 6, 60], fill=rgba(B["fd"]))
+        d.rectangle([lx - 1, 59, lx + 7, 61], fill=rgba(B["meat"]))
+    # body sack
+    top = 6 + sq
+    d.ellipse([5 - sq, top, 59 + sq, 58], fill=rgba(B["fd"]))
+    d.ellipse([8 - sq, top + 1, 56 + sq, 52], fill=rgba(B["f"]))
+    d.ellipse([14, top + 3, 44, top + 22], fill=rgba(B["fl"]))
+    # veins
+    vr = random.Random(3)
+    for _ in range(9):
+        x, y = vr.randint(12, 50), vr.randint(top + 6, 48)
         for _ in range(6):
             nx, ny = x + vr.randint(-3, 3), y + vr.randint(-1, 3)
-            d.line([(x, y), (nx, ny)], fill=rgba(BR["vein"]))
+            d.line([(x, y), (nx, ny)], fill=rgba(B["vein"]))
             x, y = nx, ny
-    # chitin crown head
-    hy = top - 12
-    d.polygon([(22, hy + 14), (24, hy + 4), (32, hy), (40, hy + 4), (42, hy + 14)], fill=rgba(A["c1"]))
-    d.line([(26, hy + 4), (32, hy + 1), (38, hy + 4)], fill=rgba(A["c3"]))
-    for x in (24, 32, 40):
-        d.polygon([(x - 1, hy + 3), (x + 1, hy + 3), (x, hy - 4)], fill=rgba(A["c2"]))
-    for (x, y) in [(27, hy + 7), (31, hy + 8), (36, hy + 7)]:
-        d.rectangle([x, y, x + 1, y], fill=rgba(A["glow"]))
-    d.line([(28, hy + 13), (26, hy + 17)], fill=rgba(A["teeth"]))
-    d.line([(36, hy + 13), (38, hy + 17)], fill=rgba(A["teeth"]))
-    # belly maw
+    # pustules
+    for (x, y) in [(15, 30), (48, 26), (44, 44), (19, 44), (36, 16)]:
+        d.ellipse([x - 2, y - 2 + sq // 2, x + 2, y + 2 + sq // 2], fill=rgba(B["pus"]))
+        d.point((x - 1, y - 1 + sq // 2), fill=rgba((255, 250, 210)))
+    # tiny vestigial head on top with too many eyes
+    d.ellipse([24, top - 4, 40, top + 8], fill=rgba(B["f"]))
+    for (x, y) in [(28, top), (35, top), (31, top + 3)]:
+        d.rectangle([x, y, x + 1, y + 1], fill=rgba((0, 0, 0)))
+        d.point((x, y), fill=rgba(B["eye"]))
+    # vestigial arms
+    d.line([(8, 30), (2, 40 - sq)], fill=rgba(B["fd"]), width=3)
+    d.line([(56, 30), (62, 40 - sq)], fill=rgba(B["fd"]), width=3)
+    # belly maw (vertical)
     if open_maw:
-        d.ellipse([24, 26, 40, 52], fill=rgba(A["mouth"]))
-        d.ellipse([27, 30, 37, 48], fill=rgba((20, 4, 14)))
-        for y in range(29, 50, 3):
-            d.polygon([(25, y), (29, y + 1), (25, y + 2)], fill=rgba(A["teeth"]))
-            d.polygon([(39, y), (35, y + 1), (39, y + 2)], fill=rgba(A["teeth"]))
-        d.ellipse([29, 36, 35, 42], fill=rgba(BR["egg"]))
+        d.ellipse([24, 22, 40, 50], fill=rgba(B["meat"]))
+        d.ellipse([27, 26, 37, 46], fill=rgba((40, 4, 8)))
+        for y in range(25, 48, 3):
+            d.polygon([(25, y), (29, y + 1), (25, y + 2)], fill=rgba(B["bone"]))
+            d.polygon([(39, y), (35, y + 1), (39, y + 2)], fill=rgba(B["bone"]))
+        d.ellipse([29, 34, 35, 40], fill=rgba(B["bile"]))
     else:
-        d.line([(32, 28), (32, 50)], fill=rgba(A["mouth"]), width=2)
-        for y in range(30, 50, 4):
-            d.point((30, y), fill=rgba(A["teeth"]))
-            d.point((34, y + 2), fill=rgba(A["teeth"]))
+        d.line([(32, 24), (32, 48)], fill=rgba(B["meat"]), width=2)
+        for y in range(26, 48, 4):
+            d.point((30, y), fill=rgba(B["bone"]))
+            d.point((34, y + 2), fill=rgba(B["bone"]))
     return outline(im)
 
 
-def make_brood():
-    frames = [brood_frame(i) for i in range(4)] + [brood_frame(1, True), brood_frame(2, True)]
+def make_boss():
+    frames = [boss_frame(i) for i in range(4)] + [boss_frame(1, True), boss_frame(2, True)]
     save(strip(frames), "boss.png")
-
-
-def make_hive():
-    """Organic hive creep decals (32x24, 3 variants) and an alien egg (14x16)."""
-    frames = []
-    for v in range(3):
-        im = new(32, 24)
-        rr = random.Random(300 + v)
-        d = ImageDraw.Draw(im)
-        for _ in range(9):
-            cx, cy = rr.randint(6, 26), rr.randint(5, 19)
-            r = rr.randint(3, 7)
-            d.ellipse([cx - r, cy - r * 0.7, cx + r, cy + r * 0.7], fill=rgba((58, 34, 70, 210)))
-        for _ in range(6):
-            x, y = rr.randint(4, 28), rr.randint(3, 21)
-            if im.getpixel((x, y))[3]:
-                d.line([(x, y), (x + rr.randint(-4, 4), y + rr.randint(-3, 3))], fill=rgba((96, 60, 112, 230)))
-        for _ in range(4):
-            x, y = rr.randint(6, 26), rr.randint(5, 19)
-            if im.getpixel((x, y))[3]:
-                d.point((x, y), fill=rgba((150, 255, 110)))
-        frames.append(im)
-    save(strip(frames), "creep.png")
-    im = new(14, 16)
-    d = ImageDraw.Draw(im)
-    d.ellipse([1, 2, 12, 15], fill=rgba((84, 70, 96)))
-    d.ellipse([3, 3, 9, 10], fill=rgba((120, 104, 132)))
-    d.line([(4, 3), (7, 6), (10, 3)], fill=rgba((40, 30, 50)))
-    d.point((7, 9), fill=rgba((150, 255, 110)))
-    save(outline(im), "egg.png")
 
 
 # ---------------------------------------------------------------- tiles 16x16
@@ -301,12 +278,6 @@ def plate(var):
         for _ in range(18):
             x, y = r.randint(3, 12), r.randint(3, 12)
             d.point((x, y), fill=rgba(RUST))
-    if var == 4:  # alien creep
-        for _ in range(60):
-            x, y = int(8 + r.gauss(0, 3.5)), int(8 + r.gauss(0, 3.0))
-            if 0 <= x <= 15 and 0 <= y <= 15:
-                d.point((x, y), fill=rgba((62, 38, 74)))
-        d.point((r.randint(5, 10), r.randint(5, 10)), fill=rgba((150, 255, 110)))
     if var == 3:  # dried blood
         for _ in range(26):
             x, y = int(8 + r.gauss(0, 2.6)), int(8 + r.gauss(0, 2.2))
@@ -358,20 +329,16 @@ def wall_face(var):
     if var == 2:  # warning light
         d.rectangle([6, 4, 9, 7], fill=rgba((20, 20, 20)))
         d.rectangle([7, 5, 8, 6], fill=rgba((200, 40, 30)))
-    if var == 3:  # hive resin growing over the panel
-        rr = random.Random(9)
-        for _ in range(26):
-            x, y = rr.randint(0, 15), rr.randint(2, 13)
-            d.point((x, y), fill=rgba((70, 44, 84)))
-        d.line([(2, 13), (5, 6), (4, 2)], fill=rgba((96, 60, 112)))
-        d.line([(11, 13), (12, 7)], fill=rgba((96, 60, 112)))
-        d.point((5, 6), fill=rgba((150, 255, 110)))
+    if var == 3:  # blood hand smear
+        for y in range(3, 12):
+            d.point((5 + (y % 2), y), fill=rgba((110, 20, 20)))
+            d.point((9 + (y % 3 == 0), y), fill=rgba((110, 20, 20)))
     return im
 
 
 def make_tiles():
     tiles = [plate(0), plate(1), plate(2), plate(3), grating(), hazard(),
-             wall_top(), wall_face(0), wall_face(1), wall_face(2), wall_face(3), plate(4)]
+             wall_top(), wall_face(0), wall_face(1), wall_face(2), wall_face(3)]
     atlas = new(T * len(tiles), T)
     for i, t in enumerate(tiles):
         atlas.paste(t, (i * T, 0))
@@ -591,10 +558,9 @@ def make_ui():
 
 
 make_player()
-make_drone()
-make_stalker()
-make_brood()
-make_hive()
+make_zombie()
+make_dog()
+make_boss()
 make_tiles()
 make_props()
 make_weapons()

@@ -1,17 +1,22 @@
-"""Hand-drawn player sprite: chibi blue space marine (ODST-style drop trooper)."""
+"""Hand-drawn player sprite (Dead Space style engineer, chibi proportions)."""
 
 PAL = {
     ".": None,
-    "K": (8, 10, 16),        # outline
-    "n": (24, 40, 72),       # armour dark
-    "N": (44, 78, 134),      # armour mid
-    "L": (88, 132, 196),     # armour light
-    "v": (14, 16, 22),       # visor
-    "o": (232, 140, 40),     # visor glint
-    "O": (255, 214, 130),    # visor glint bright
-    "g": (34, 36, 44),       # undersuit / backpack
-    "G": (112, 118, 130),    # metal grey
-    "s": (12, 50, 44),       # status light slot (lit in game)
+    "K": (11, 10, 13),
+    "h": (59, 46, 39),
+    "H": (110, 85, 65),
+    "L": (168, 132, 90),
+    "v": (20, 26, 31),
+    "c": (79, 230, 255),
+    "C": (217, 255, 255),
+    "a": (43, 35, 32),
+    "A": (92, 69, 53),
+    "B": (141, 107, 73),
+    "r": (150, 64, 30),
+    "j": (21, 18, 23),
+    "s": (15, 58, 46),
+    "g": (88, 92, 98),
+    "G": (157, 163, 168),
 }
 
 E = "." * 32
@@ -20,116 +25,117 @@ E = "." * 32
 def _head_front():
     rows = [E,
             "..........KKKKKKKKKKKK..........",
-            "........KKnNNNNNNNNNNnKK........",
-            ".......KnNNLLNNNNNNNNNNnK.......",
-            "......KnNNLLNNNNNNNNNNNNnK......",
-            "......KnNLLNNNNNNNNNNNNNnK......",
-            ".....KnNNLNNNNNNNNNNNNNNNnK.....",
-            ".....KnNN" + "K" * 14 + "NNnK....."]
-    for it in ["vvvvvvvvvoOv", "vvvvvvvvoOvv", "vvvvvvvovvvv"]:
-        rows.append(".....KnNNK" + it + "KNNnK.....")
-    rows += [".....KnNNNKvvvvvvvvvvKNNNnK.....",
-             ".....KnNNNN" + "K" * 10 + "NNNNnK.....",
-             "......KnGgNNNNNNNNNNNNgGnK......",
-             "......KKnGGnnNNNNNNnnGGnKK......",
-             "........KKKnnnnnnnnnnKKK........"]
+            "........KKhHHHHHHHHHHhKK........",
+            ".......KhHHLLHHHHHHHHHHhK.......",
+            "......KhHHLLHHHHHHHHHHHHhK......",
+            "......KhHLLHHHHHHHHHHHHHhK......",
+            ".....KhHHLHHHHHHHHHHHHHHHhK.....",
+            ".....KhHHH" + "K" * 12 + "HHHhK....."]
+    interior = ["vjvjvvjvjv", "jcCcjjcCcj", "jjcjjjjcjj", "vjvjvvjvjv"]
+    for i, it in enumerate(interior):
+        left = ".....KhLHHK" if i < 2 else ".....KhHHHK"
+        rows.append(left + it + "KHHHhK.....")
+    rows += [".....KhHHH" + "K" * 12 + "HHHhK.....",
+             "......KhHHrHHHHHHHHHHrHHhK......",
+             "......KKhhHHHHHHHHHHHHhhKK......",
+             "........KKKhhhhhhhhhhKKK........"]
     return rows
 
 
 def _head_back():
-    plain = ".....KnNNnNNNNNNNNNNNNnNNnK....."
+    plain = ".....KhHHhHHHHHHHHHHHHhHHhK....."
     return [E,
             "..........KKKKKKKKKKKK..........",
-            "........KKnNNNNNNNNNNnKK........",
-            ".......KnNNLLNNNNNNNNNNnK.......",
-            "......KnNNLLNNNNNNNNNNNNnK......",
-            "......KnNLLNNNNNNNNNNNNNnK......",
-            ".....KnNNLNNNNNNNNNNNNNNNnK.....",
+            "........KKhHHHHHHHHHHhKK........",
+            ".......KhHHLLHHHHHHHHHHhK.......",
+            "......KhHHLLHHHHHHHHHHHHhK......",
+            "......KhHLLHHHHHHHHHHHHHhK......",
+            ".....KhHHLHHHHHHHHHHHHHHHhK.....",
             plain, plain,
-            ".....KnNNnnnnnnnnnnnnnnNNnK.....",
-            ".....KnNNnNGGNNNNNNGGNnNNnK.....",
+            ".....KhHHhhhhhhhhhhhhhhHHhK.....",
+            ".....KhHHhHrrHHHHHHrrHhHHhK.....",
             plain, plain,
-            "......KnNNNNNNNNNNNNNNNNnK......",
-            "......KKnnNNNNNNNNNNNNnnKK......",
-            "........KKKnnnnnnnnnnKKK........"]
+            "......KhHHrHHHHHHHHHHrHHhK......",
+            "......KKhhHHHHHHHHHHHHhhKK......",
+            "........KKKhhhhhhhhhhKKK........"]
 
 
 def _head_side():
     rows = [E,
             "...........KKKKKKKKKK...........",
-            ".........KKnNNNNNNNNnKK.........",
-            "........KnNNLLNNNNNNNNnK........",
-            ".......KnNLLNNNNNNNNNNNnK.......",
-            ".......KnNLNNNNNNNNNNNNnK.......",
-            "......KnNNLNNNNNNNNNNNNNnK......",
-            "......KnNNNNNNNNN" + "K" * 9 + "......"]
-    for it in ["vvvvvoO", "vvvvoOv", "vvvvvvv", "vvvvvvv"]:
-        rows.append("......KnNLNNNNNNNK" + it + "K......")
-    rows += ["......KnNNNNNNNNN" + "K" * 9 + "......",
-             "......KnNNNNNNNNNNNNGgGnK.......",
-             ".......KKnnNNNNNNNNNNnnKK.......",
-             ".........KKKnnnnnnnnKKK........."]
+            ".........KKhHHHHHHHHhKK.........",
+            "........KhHHLLHHHHHHHHhK........",
+            ".......KhHLLHHHHHHHHHHHhK.......",
+            ".......KhHLHHHHHHHHHHHHhK.......",
+            "......KhHHLHHHHHHHHHHHHHhK......",
+            "......KhHHHHHHHHH" + "K" * 9 + "......"]
+    interior = ["vjvjvjv", "jjjcCcj", "jjjjcjj", "vjvjvjv"]
+    for i, it in enumerate(interior):
+        mid = "HLHHHHHHH" if i < 2 else "HHHHHHHHH"
+        rows.append("......Kh" + mid + "K" + it + "K......")
+    rows += ["......KhHHHHHHHHH" + "K" * 9 + "......",
+             "......KhHHHrHHHHHHHHHHhK........"[:32],
+             ".......KKhhHHHHHHHHHHhhKK.......",
+             ".........KKKhhhhhhhhKKK........."]
     return rows
 
 
-def _wrap(rows):
-    return ["...." + r + "...." for r in rows]
-
-
-BODY_FRONT = ["..........KggggggggggK.........."] + _wrap([
-    "KKNLLLNKggggggggKNLLLNKK",
-    "KnNLLNNKKNNNNNNKKNNLLNnK",
-    "KnNNNNNKKnNLLNnKKNNNNNnK",
-    ".KnnnnKKgnNNNNngKKnnnnK.",
-    "..KgGK.KggnNNnggK.KGgK..",
-    "..KGGK.KGGGgGGGGK.KGGK..",
-    "...KK..KnNNnnNNnK..KK...",
-])
-BODY_BACK = ["..........KggggggggggK.........."] + _wrap([
-    "KKNLLLNKggggggggKNLLLNKK",
-    "KnNLLNNKKggggggKKNNLLNnK",
-    "KnNNNNNKKgGssGgKKNNNNNnK",
-    ".KnnnnKKggGssGggKKnnnnK.",
-    "..KgGK.KggggggggK.KGgK..",
-    "..KGGK.KGGGgGGGGK.KGGK..",
-    "...KK..KnNNnnNNnK..KK...",
-])
+BODY_FRONT = [
+    "..........KjjjjjjjjjjK..........",
+    "......KKAABBAAAAAAAABBAAKK......",
+    ".....KaABBAKAArrrrAAKABBAaK.....",
+    ".....KaABAAKAAArrAAAKAABAaK.....",
+    ".....KaAAaKAAAAAAAAAAKaAAaK.....",
+    ".....KggKKjAAAAAAAAAAjKKggK.....",
+    ".....KGgK.KjjrrjjrrjjK.KgGK.....",
+    "......KK..KaaAAaaAAaaK..KK......",
+]
+BODY_BACK = [
+    "..........KjjjjjjjjjjK..........",
+    "......KKAABBAAAAAAAABBAAKK......",
+    ".....KaABBAAAAKssKAAAABBAaK.....",
+    ".....KaABAAAAAKssKAAAAABAaK.....",
+    ".....KaAAaAAAAKssKAAAAaAAaK.....",
+    ".....KggKKjAAAKssKAAAjKKggK.....",
+    ".....KGgK.KjjjjjjjjjjK.KgGK.....",
+    "......KK..KaaAAaaAAaaK..KK......",
+]
 LEGS_FRONT = [
-    "..........KnNNnKKnNNnK..........",
-    "..........KnLNnKKnLNnK..........",
-    "..........KnNNnKKnNNnK..........",
-    "..........KggggKKggggK..........",
-    "..........KnNNnKKnNNnK..........",
-    ".........KnNNNnKKnNNNnK.........",
+    "..........KaAAAKKAAAaK..........",
+    "..........KaABAKKABAaK..........",
+    "..........KaAAAKKAAAaK..........",
+    "..........KjjjjKKjjjjK..........",
+    "..........KgggGKKGgggK..........",
+    ".........KggggGKKGggggK.........",
     ".........KKKKKKKKKKKKKK.........",
     E,
 ]
 BODY_SIDE = [
-    "...........KggggggggK...........",
-    ".......KKKKNNLLLLNNKK...........",
-    "......KgGKnNLLLLLLNnK...........",
-    "......KgsKnNNNNNNNnnKgggK.......",
-    "......KgsKKnnnnnnnnKKGGGK.......",
-    "......KKKKgnNNNNNngK............",
-    "..........KGGGgGGGGK............",
-    "..........KnNNnnNNnK............",
+    "...........KjjjjjjjjK...........",
+    ".........KKAAABBAAAAAKK.........",
+    "........KsKaABBBAAAAAAK.........",
+    "........KsKaAABAAAAgggK.........",
+    "........KsKaAAAAAAKgGgK.........",
+    "........KKKjAAAAAAjKKK..........",
+    "..........KjjrrjjrrjK...........",
+    "..........KaaAAaaAAaK...........",
 ]
 LEGS_SIDE_IDLE = [
-    "...........KnNNNNnK.............",
-    "...........KnLLNNnK.............",
-    "...........KnNNNNnK.............",
-    "...........KggggggK.............",
-    "...........KnNNNNnK.............",
-    "...........KnNNNNNNK............",
-    "...........KKKKKKKKK............",
+    "...........KaAAAAAaK............",
+    "...........KaABAABaK............",
+    "...........KaAAAAAaK............",
+    "...........KjjjjjjjK............",
+    "...........KggggGGgK............",
+    "...........KgggggGGgK...........",
+    "...........KKKKKKKKKK...........",
     E,
 ]
 LEGS_SIDE_STRIDE = [
-    "..........KnNNKKNNnK............",
-    ".........KnLNK..KNLnK...........",
-    "........KnNNK....KNNnK..........",
-    "........KgggK....KgggK..........",
-    ".......KnNNK......KnNNNK........",
+    "..........KaAAKKAAaK............",
+    ".........KaABK..KABaK...........",
+    "........KaAAK....KAAaK..........",
+    "........KjjjK....KjjjK..........",
+    ".......KgggK......KgggGK........",
     ".......KKKKK......KKKKKK........",
     E,
     E,
@@ -165,6 +171,7 @@ def frames():
     f["up_2"] = hb + BODY_BACK + _lift_leg(LEGS_FRONT, (16, 22))
     f["side_0"] = hs + BODY_SIDE + LEGS_SIDE_IDLE
     f["side_1"] = hs + BODY_SIDE + LEGS_SIDE_STRIDE
+    # bob frame: whole sprite 1px lower with idle legs
     f["side_2"] = [E] + (hs + BODY_SIDE + LEGS_SIDE_IDLE)[:-1]
     for k, v in f.items():
         _check(k, v)

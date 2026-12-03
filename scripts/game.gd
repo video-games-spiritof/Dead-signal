@@ -78,7 +78,6 @@ var using_mouse := false
 
 ## settings
 var bindings: Dictionary = {}  ## action -> [kb_dict, pad_dict]
-var auto_reload := false
 
 
 func _ready() -> void:
@@ -266,7 +265,6 @@ func load_settings() -> void:
 	bindings = DEFAULT_BINDINGS.duplicate(true)
 	var cfg := ConfigFile.new()
 	if cfg.load(SETTINGS_PATH) == OK:
-		auto_reload = bool(cfg.get_value("game", "auto_reload", false))
 		for spec in ACTIONS:
 			var saved: Variant = cfg.get_value("bindings", spec[0], null)
 			if saved is Array and saved.size() == 2 and saved[0] is Dictionary and saved[1] is Dictionary:
@@ -276,7 +274,6 @@ func load_settings() -> void:
 
 func save_settings() -> void:
 	var cfg := ConfigFile.new()
-	cfg.set_value("game", "auto_reload", auto_reload)
 	for action in bindings:
 		cfg.set_value("bindings", action, bindings[action])
 	cfg.save(SETTINGS_PATH)

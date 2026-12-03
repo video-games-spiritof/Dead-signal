@@ -1,6 +1,6 @@
-class_name Drone
+class_name Zombie
 extends Enemy
-## Slow alien drone with scything claws. Telegraphs every swing.
+## Slow shambler with a bone blade. Telegraphs every swing.
 
 const WINDUP := 0.45
 const RECOVER := 0.9
@@ -8,7 +8,7 @@ const REACH := 20.0
 
 var _windup := 0.0
 var _recover := 0.0
-var _hiss_t := 0.0
+var _groan_t := 0.0
 
 
 func _init() -> void:
@@ -23,12 +23,12 @@ func _init() -> void:
 
 
 func _texture() -> Texture2D:
-	return preload("res://assets/sprites/drone.png")
+	return preload("res://assets/sprites/zombie.png")
 
 
 func on_alert() -> void:
-	Sfx.play_at("hiss1" if randf() < 0.5 else "hiss2", global_position, -2.0, 0.2)
-	_hiss_t = randf_range(4.0, 9.0)
+	Sfx.play_at("groan1" if randf() < 0.5 else "groan2", global_position, -2.0, 0.2)
+	_groan_t = randf_range(4.0, 9.0)
 
 
 func think(delta: float, to_p: Vector2, d: float) -> void:
@@ -36,10 +36,10 @@ func think(delta: float, to_p: Vector2, d: float) -> void:
 		wander(delta)
 		_anim(delta)
 		return
-	_hiss_t -= delta
-	if _hiss_t <= 0.0:
-		_hiss_t = randf_range(5.0, 10.0)
-		Sfx.play_at("hiss1" if randf() < 0.5 else "hiss2", global_position, -6.0, 0.25)
+	_groan_t -= delta
+	if _groan_t <= 0.0:
+		_groan_t = randf_range(5.0, 10.0)
+		Sfx.play_at("groan1" if randf() < 0.5 else "groan2", global_position, -6.0, 0.25)
 	if _windup > 0.0:
 		_windup -= delta
 		sprite.frame = 4

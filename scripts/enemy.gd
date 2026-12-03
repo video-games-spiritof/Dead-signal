@@ -14,7 +14,7 @@ var body_radius := 6.0
 var xp_value := 1
 var sense_range := 190.0
 var medpack_chance := 0.06
-var green_blood := true  # alien acid
+var green_blood := false
 var sprite_offset := Vector2(0, -14)
 var frames := 4
 

@@ -1,6 +1,6 @@
 class_name Terminal
 extends Node2D
-## A ship computer. LOCKED while its Brood Mother lives, then hold Interact to reboot it.
+## A ship computer. LOCKED while its guardian lives, then hold Interact to reboot it.
 
 const LOCKED := 0
 const READY := 1
@@ -66,7 +66,7 @@ func unlock() -> void:
 		locked = false
 		_refresh()
 		Sfx.play("beep", 0.0, 0.0)
-		Game.say("BROOD MOTHER DOWN — TERMINAL UNLOCKED", Color(1.0, 0.8, 0.3))
+		Game.say("GUARDIAN DOWN — TERMINAL UNLOCKED", Color(1.0, 0.8, 0.3))
 
 
 func _refresh() -> void:
@@ -89,7 +89,7 @@ func _process(delta: float) -> void:
 		_ring.visible = false
 		return
 	if state == LOCKED:
-		world.hud.prompt = "LOCKED — KILL THE BROOD MOTHER"
+		world.hud.prompt = "LOCKED — KILL THE GUARDIAN"
 		if Input.is_action_just_pressed("interact") and _denied_t <= 0.0:
 			_denied_t = 0.5
 			Sfx.play("denied", 0.0, 0.0)
