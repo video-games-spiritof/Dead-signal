@@ -3,7 +3,7 @@ extends Node
 
 const NAMES: Array[String] = [
 	"pistol", "shotgun", "mg", "throw", "explosion", "reload", "empty", "hit",
-	"groan1", "groan2", "bark", "roar", "spit", "slam", "hurt", "beep", "online",
+	"hiss1", "hiss2", "screech", "roar", "spit", "slam", "hurt", "beep", "online",
 	"levelup", "heal", "denied", "step", "ambient",
 ]
 const POOL_SIZE := 20

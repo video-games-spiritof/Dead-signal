@@ -1,6 +1,6 @@
-class_name Dog
+class_name Stalker
 extends Enemy
-## Fast hell hound: sprints at you, crouches, then lunges in a straight line.
+## Fast insectoid alien: sprints at you, crouches, then lunges in a straight line.
 
 const RUN := 105.0
 const DASH := 250.0
@@ -26,11 +26,11 @@ func _init() -> void:
 
 
 func _texture() -> Texture2D:
-	return preload("res://assets/sprites/dog.png")
+	return preload("res://assets/sprites/stalker.png")
 
 
 func on_alert() -> void:
-	Sfx.play_at("bark", global_position, 0.0, 0.2)
+	Sfx.play_at("screech", global_position, -2.0, 0.2)
 
 
 func think(delta: float, to_p: Vector2, d: float) -> void:
@@ -47,7 +47,7 @@ func think(delta: float, to_p: Vector2, d: float) -> void:
 				_state = "crouch"
 				_t = CROUCH
 				_dash_dir = to_p.normalized()
-				Sfx.play_at("bark", global_position, -3.0, 0.3)
+				Sfx.play_at("screech", global_position, -6.0, 0.3)
 		"crouch":
 			desired = Vector2.ZERO
 			_dash_dir = _dash_dir.slerp(to_p.normalized(), minf(1.0, delta * 6.0))

@@ -1,7 +1,7 @@
 class_name Boss
 extends Enemy
-## Meat-bag guardian. Sleeps in its terminal room until you walk in.
-## Attacks: bile volley from its belly maw, and a belly slam when you're close.
+## Brood Mother: alien egg-sac boss. Sleeps in its terminal room until you walk in.
+## Attacks: acid volley from its belly maw, and a belly slam when you're close.
 ## Below 40% HP it enrages (faster, wider volleys). Killing it unlocks the terminal.
 
 const SLAM_RANGE := 58.0
@@ -45,7 +45,7 @@ func take_damage(amount: float, dir: Vector2, knockback: float) -> void:
 		enraged = true
 		speed = 34.0
 		Sfx.play_at("roar", global_position, 0.0, 0.05)
-		Game.say("THE GUARDIAN IS ENRAGED", Color(1.0, 0.5, 0.3))
+		Game.say("THE BROOD MOTHER IS ENRAGED", Color(1.0, 0.5, 0.3))
 
 
 func _wake() -> void:
@@ -54,7 +54,7 @@ func _wake() -> void:
 	Sfx.play("roar", 2.0, 0.05)
 	world.add_shake(6.0)
 	world.on_boss_awake(self)
-	Game.say("A GUARDIAN BLOCKS THE TERMINAL", Color(1.0, 0.4, 0.3))
+	Game.say("A BROOD MOTHER NESTS ON THE TERMINAL", Color(1.0, 0.4, 0.3))
 
 
 func _physics_process(delta: float) -> void:

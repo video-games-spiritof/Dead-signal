@@ -18,6 +18,9 @@ var _panel: ColorRect
 var _panel_title: Label
 var _panel_body: Label
 var _panel_kind := ""  # "" | pause | dead | won
+var _pause_menu: VBoxContainer
+var _pause_buttons: Array[Button] = []
+var _options: OptionsMenu
 var _weapon_icons: Array[TextureRect] = []
 
 
@@ -54,7 +57,7 @@ func _ready() -> void:
 	_boss_name = _label(Vector2(0, 318), 10, Color(1.0, 0.55, 0.45))
 	_boss_name.size = Vector2(640, 14)
 	_boss_name.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_boss_name.text = "GUARDIAN"
+	_boss_name.text = "BROOD MOTHER"
 
 	var weapons_tex: Texture2D = preload("res://assets/sprites/weapons.png")
 	for i in Game.WEAPONS.size():
@@ -82,6 +85,21 @@ func _ready() -> void:
 	_panel_body.size = Vector2(640, 120)
 	_panel_body.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_panel_body.reparent(_panel)
+
+	_pause_menu = VBoxContainer.new()
+	_pause_menu.theme = Game.ui_theme()
+	_pause_menu.position = Vector2(250, 170)
+	_pause_menu.size = Vector2(140, 90)
+	_pause_menu.add_theme_constant_override("separation", 5)
+	_pause_menu.visible = false
+	_panel.add_child(_pause_menu)
+	for spec in [["RESUME", _set_pause.bind(false)], ["OPTIONS", _open_options], ["QUIT TO TITLE", _to_title]]:
+		var b := Button.new()
+		b.text = spec[0]
+		b.add_theme_font_size_override("font_size", 13)
+		b.pressed.connect(spec[1])
+		_pause_menu.add_child(b)
+		_pause_buttons.append(b)
 
 	Game.message.connect(_on_message)
 
@@ -118,6 +136,10 @@ func _process(delta: float) -> void:
 	if p:
 		var w := p.current()
 		_weapon.text = str(w["name"]) + ("  RELOADING" if p.reloading > 0.0 else "")
+		if p.is_empty():
+			_weapon.text = "EMPTY — RELOAD %s" % Game.btn_for("reload")
+		var blink_red := p.is_empty() and int(Time.get_ticks_msec() / 250.0) % 2 == 0
+		_weapon.add_theme_color_override("font_color", Color(1.0, 0.35, 0.3) if blink_red else Color(0.9, 0.92, 0.95))
 	for i in _weapon_icons.size():
 		var unlocked := i < Game.level
 		_weapon_icons[i].visible = unlocked
@@ -180,6 +202,8 @@ func draw_widgets(c: Control) -> void:
 func show_end(won: bool) -> void:
 	_panel_kind = "won" if won else "dead"
 	_panel.visible = true
+	_panel_body.visible = true
+	_pause_menu.visible = false
 	_panel_title.text = "EVAC SIGNAL SENT" if won else "SIGNAL LOST"
 	_panel_title.add_theme_color_override("font_color", Color(0.4, 1.0, 0.85) if won else Color(1.0, 0.3, 0.25))
 	var t := int(Game.run_time)
@@ -192,26 +216,30 @@ func _set_pause(on: bool) -> void:
 	get_tree().paused = on
 	_panel.visible = on
 	_panel_kind = "pause" if on else ""
+	_pause_menu.visible = on
+	_panel_body.visible = not on
 	if on:
 		_panel_title.text = "PAUSED"
 		_panel_title.add_theme_color_override("font_color", Color(0.6, 0.9, 1.0))
-		_panel_body.text = ("Move: left stick / WASD     Aim: right stick / mouse     Fire: RT / click\n"
-			+ "Focus aim: LT / right click     Weapons: LB RB / Q E     Reload: X / R\n"
-			+ "Interact: A / F     Locator: Y / TAB\n\n%s  Resume        %s  Quit to title") % [
-			Game.btn("A", "ENTER"), Game.btn("B", "BACKSPACE")]
+		_pause_buttons[0].grab_focus()
+
+
+func _open_options() -> void:
+	_options = OptionsMenu.new()
+	add_child(_options)
+	_options.closed.connect(_pause_buttons[1].grab_focus)
 
 
 func _unhandled_input(event: InputEvent) -> void:
+	if is_instance_valid(_options):
+		return
 	if _panel_kind == "" and event.is_action_pressed("pause") and world.state == "play":
 		_set_pause(true)
 		get_viewport().set_input_as_handled()
 	elif _panel_kind == "pause":
-		if event.is_action_pressed("pause") or event.is_action_pressed("confirm"):
+		if event.is_action_pressed("pause") or event.is_action_pressed("back"):
 			_set_pause(false)
 			get_viewport().set_input_as_handled()
-		elif event.is_action_pressed("back"):
-			_set_pause(false)
-			_to_title()
 	elif _panel_kind == "dead" or _panel_kind == "won":
 		if event.is_action_pressed("confirm"):
 			Game.reset_run()

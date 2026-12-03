@@ -1,5 +1,5 @@
 extends Node
-## Global run state, weapon table, XP/levels and controller/keyboard input map.
+## Global run state, weapon table, XP/levels, settings and the rebindable input map.
 
 signal xp_changed
 signal leveled_up(new_level: int)
@@ -10,7 +10,7 @@ const XP_LEVELS: Array[int] = [0, 8, 24, 50]
 const MAX_LEVEL := 4
 
 ## One entry per weapon, unlocked when Game.level >= index + 1.
-## spread = half-angle in degrees. Ammo reloads are unlimited.
+## spread = half-angle in degrees (dispersion grows with distance). Ammo reloads are unlimited.
 const WEAPONS: Array[Dictionary] = [
 	{"name": "PISTOL", "kind": "gun", "dmg": 2.0, "interval": 0.30, "spread": 1.5, "pellets": 1,
 		"mag": 12, "reload": 0.9, "speed": 520.0, "life": 0.6, "knock": 40.0,
@@ -18,12 +18,56 @@ const WEAPONS: Array[Dictionary] = [
 	{"name": "SHOTGUN", "kind": "gun", "dmg": 1.4, "interval": 0.55, "spread": 24.0, "pellets": 7,
 		"mag": 4, "reload": 1.3, "speed": 430.0, "life": 0.32, "knock": 70.0,
 		"sfx": "shotgun", "shake": 3.5, "noise": 300.0},
-	{"name": "MACHINE GUN", "kind": "gun", "dmg": 1.1, "interval": 0.075, "spread": 7.0, "pellets": 1,
+	{"name": "MACHINE GUN", "kind": "gun", "dmg": 1.1, "interval": 0.075, "spread": 16.0, "pellets": 1,
 		"mag": 24, "reload": 1.6, "speed": 560.0, "life": 0.55, "knock": 25.0,
 		"sfx": "mg", "shake": 1.2, "noise": 280.0},
 	{"name": "GRENADE", "kind": "grenade", "dmg": 10.0, "interval": 0.4, "mag": 1, "reload": 2.2,
 		"range": 130.0, "fuse": 1.0, "radius": 56.0, "sfx": "throw", "shake": 0.5, "noise": 120.0},
 ]
+
+const SETTINGS_PATH := "user://settings.cfg"
+
+## Rebindable actions, in options-menu order: [action, label, deadzone]
+const ACTIONS: Array = [
+	["move_up", "Move up", 0.2], ["move_down", "Move down", 0.2],
+	["move_left", "Move left", 0.2], ["move_right", "Move right", 0.2],
+	["aim_up", "Aim up", 0.25], ["aim_down", "Aim down", 0.25],
+	["aim_left", "Aim left", 0.25], ["aim_right", "Aim right", 0.25],
+	["fire", "Fire", 0.3], ["focus", "Focus aim", 0.3], ["reload", "Reload", 0.5],
+	["prev_weapon", "Previous weapon", 0.5], ["next_weapon", "Next weapon", 0.5],
+	["interact", "Interact", 0.5], ["locator", "Locator", 0.5], ["pause", "Pause", 0.5],
+]
+
+## Default bindings: one keyboard/mouse input and one controller input per action.
+## Encoded as small dictionaries so they can be saved in a ConfigFile:
+##   {"t":"key","c":keycode} {"t":"mouse","b":button} {"t":"btn","b":button} {"t":"axis","a":axis,"v":+-1}
+const DEFAULT_BINDINGS: Dictionary = {
+	"move_up": [{"t": "key", "c": KEY_W}, {"t": "axis", "a": JOY_AXIS_LEFT_Y, "v": -1.0}],
+	"move_down": [{"t": "key", "c": KEY_S}, {"t": "axis", "a": JOY_AXIS_LEFT_Y, "v": 1.0}],
+	"move_left": [{"t": "key", "c": KEY_A}, {"t": "axis", "a": JOY_AXIS_LEFT_X, "v": -1.0}],
+	"move_right": [{"t": "key", "c": KEY_D}, {"t": "axis", "a": JOY_AXIS_LEFT_X, "v": 1.0}],
+	"aim_up": [{}, {"t": "axis", "a": JOY_AXIS_RIGHT_Y, "v": -1.0}],
+	"aim_down": [{}, {"t": "axis", "a": JOY_AXIS_RIGHT_Y, "v": 1.0}],
+	"aim_left": [{}, {"t": "axis", "a": JOY_AXIS_RIGHT_X, "v": -1.0}],
+	"aim_right": [{}, {"t": "axis", "a": JOY_AXIS_RIGHT_X, "v": 1.0}],
+	"fire": [{"t": "mouse", "b": MOUSE_BUTTON_LEFT}, {"t": "axis", "a": JOY_AXIS_TRIGGER_RIGHT, "v": 1.0}],
+	"focus": [{"t": "mouse", "b": MOUSE_BUTTON_RIGHT}, {"t": "axis", "a": JOY_AXIS_TRIGGER_LEFT, "v": 1.0}],
+	"reload": [{"t": "key", "c": KEY_R}, {"t": "btn", "b": JOY_BUTTON_X}],
+	"prev_weapon": [{"t": "key", "c": KEY_Q}, {"t": "btn", "b": JOY_BUTTON_LEFT_SHOULDER}],
+	"next_weapon": [{"t": "key", "c": KEY_E}, {"t": "btn", "b": JOY_BUTTON_RIGHT_SHOULDER}],
+	"interact": [{"t": "key", "c": KEY_F}, {"t": "btn", "b": JOY_BUTTON_A}],
+	"locator": [{"t": "key", "c": KEY_TAB}, {"t": "btn", "b": JOY_BUTTON_Y}],
+	"pause": [{"t": "key", "c": KEY_P}, {"t": "btn", "b": JOY_BUTTON_START}],
+}
+
+const PAD_BUTTON_NAMES := {
+	JOY_BUTTON_A: "A", JOY_BUTTON_B: "B", JOY_BUTTON_X: "X", JOY_BUTTON_Y: "Y",
+	JOY_BUTTON_BACK: "Back", JOY_BUTTON_GUIDE: "Guide", JOY_BUTTON_START: "Start",
+	JOY_BUTTON_LEFT_STICK: "L3", JOY_BUTTON_RIGHT_STICK: "R3",
+	JOY_BUTTON_LEFT_SHOULDER: "LB", JOY_BUTTON_RIGHT_SHOULDER: "RB",
+	JOY_BUTTON_DPAD_UP: "D-pad up", JOY_BUTTON_DPAD_DOWN: "D-pad down",
+	JOY_BUTTON_DPAD_LEFT: "D-pad left", JOY_BUTTON_DPAD_RIGHT: "D-pad right",
+}
 
 var xp := 0
 var level := 1
@@ -32,10 +76,15 @@ var run_time := 0.0
 var run_seed := 0
 var using_mouse := false
 
+## settings
+var bindings: Dictionary = {}  ## action -> [kb_dict, pad_dict]
+var auto_reload := false
+
 
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
-	_setup_input()
+	_setup_fixed_input()
+	load_settings()
 
 
 func reset_run() -> void:
@@ -70,9 +119,20 @@ func has_joypad() -> bool:
 	return Input.get_connected_joypads().size() > 0 and not using_mouse
 
 
-## Button label for prompts, depending on the active device.
+## Label for fixed menu buttons, depending on the active device.
 func btn(pad: String, key: String) -> String:
 	return "(" + pad + ")" if has_joypad() else "[" + key + "]"
+
+
+## Label of the current binding of an action, for the active device.
+func btn_for(action: String) -> String:
+	var b: Array = bindings.get(action, [{}, {}])
+	var pad := has_joypad()
+	var d: Dictionary = b[1] if pad else b[0]
+	if d.is_empty():
+		d = b[0] if pad else b[1]
+	var n := binding_name(d)
+	return "(" + n + ")" if pad else "[" + n + "]"
 
 
 func _input(event: InputEvent) -> void:
@@ -80,7 +140,7 @@ func _input(event: InputEvent) -> void:
 	var jm := event as InputEventJoypadMotion
 	if mm != null and mm.relative.length() > 2.0:
 		using_mouse = true
-	elif event is InputEventMouseButton:
+	elif event is InputEventMouseButton or event is InputEventKey:
 		using_mouse = true
 	elif event is InputEventJoypadButton:
 		using_mouse = false
@@ -88,7 +148,141 @@ func _input(event: InputEvent) -> void:
 		using_mouse = false
 
 
-# ------------------------------------------------------------------ input map
+# ------------------------------------------------------------------ bindings
+static func binding_to_event(d: Dictionary) -> InputEvent:
+	match str(d.get("t", "")):
+		"key":
+			var k := InputEventKey.new()
+			k.physical_keycode = int(d["c"]) as Key
+			k.device = -1
+			return k
+		"mouse":
+			var m := InputEventMouseButton.new()
+			m.button_index = int(d["b"]) as MouseButton
+			m.device = -1
+			return m
+		"btn":
+			var b := InputEventJoypadButton.new()
+			b.button_index = int(d["b"]) as JoyButton
+			b.device = -1
+			return b
+		"axis":
+			var a := InputEventJoypadMotion.new()
+			a.axis = int(d["a"]) as JoyAxis
+			a.axis_value = float(d["v"])
+			a.device = -1
+			return a
+	return null
+
+
+## Turns a captured event into a binding dict ({} if it can't be bound).
+## pad = true accepts controller input only, false accepts keyboard/mouse only.
+static func event_to_binding(event: InputEvent, pad: bool) -> Dictionary:
+	var k := event as InputEventKey
+	var m := event as InputEventMouseButton
+	var b := event as InputEventJoypadButton
+	var a := event as InputEventJoypadMotion
+	if not pad:
+		if k != null and k.pressed and not k.echo:
+			var code := k.physical_keycode if k.physical_keycode != KEY_NONE else k.keycode
+			return {"t": "key", "c": int(code)}
+		if m != null and m.pressed:
+			return {"t": "mouse", "b": int(m.button_index)}
+	else:
+		if b != null and b.pressed:
+			return {"t": "btn", "b": int(b.button_index)}
+		if a != null and absf(a.axis_value) > 0.6:
+			return {"t": "axis", "a": int(a.axis), "v": signf(a.axis_value)}
+	return {}
+
+
+static func binding_name(d: Dictionary) -> String:
+	match str(d.get("t", "")):
+		"key":
+			# show the label printed on the user's keyboard (AZERTY, QWERTZ...)
+			return OS.get_keycode_string(DisplayServer.keyboard_get_label_from_physical(int(d["c"]) as Key))
+		"mouse":
+			var names := {MOUSE_BUTTON_LEFT: "Left click", MOUSE_BUTTON_RIGHT: "Right click",
+				MOUSE_BUTTON_MIDDLE: "Middle click", MOUSE_BUTTON_WHEEL_UP: "Wheel up",
+				MOUSE_BUTTON_WHEEL_DOWN: "Wheel down"}
+			return names.get(int(d["b"]), "Mouse %d" % int(d["b"]))
+		"btn":
+			return PAD_BUTTON_NAMES.get(int(d["b"]), "Button %d" % int(d["b"]))
+		"axis":
+			var ax := int(d["a"])
+			var neg := float(d["v"]) < 0.0
+			match ax:
+				JOY_AXIS_LEFT_X:
+					return "L stick left" if neg else "L stick right"
+				JOY_AXIS_LEFT_Y:
+					return "L stick up" if neg else "L stick down"
+				JOY_AXIS_RIGHT_X:
+					return "R stick left" if neg else "R stick right"
+				JOY_AXIS_RIGHT_Y:
+					return "R stick up" if neg else "R stick down"
+				JOY_AXIS_TRIGGER_LEFT:
+					return "LT"
+				JOY_AXIS_TRIGGER_RIGHT:
+					return "RT"
+			return "Axis %d%s" % [ax, "-" if neg else "+"]
+	return "—"
+
+
+## slot 0 = keyboard/mouse, 1 = controller. An input used by another action in
+## the same slot is removed from it, so one input never triggers two actions.
+func set_binding(action: String, slot: int, d: Dictionary) -> void:
+	if not d.is_empty():
+		for other in bindings:
+			if other != action and bindings[other][slot] == d:
+				bindings[other][slot] = {}
+	bindings[action][slot] = d
+	apply_bindings()
+	save_settings()
+
+
+func reset_bindings() -> void:
+	bindings = DEFAULT_BINDINGS.duplicate(true)
+	apply_bindings()
+	save_settings()
+
+
+func apply_bindings() -> void:
+	for spec in ACTIONS:
+		var action: String = spec[0]
+		if InputMap.has_action(action):
+			InputMap.erase_action(action)
+		InputMap.add_action(action, spec[2])
+		for d in bindings[action]:
+			var e := binding_to_event(d)
+			if e != null:
+				InputMap.action_add_event(action, e)
+	# fixed extras that can't be rebound
+	_add_event("prev_weapon", _mouse(MOUSE_BUTTON_WHEEL_UP))
+	_add_event("next_weapon", _mouse(MOUSE_BUTTON_WHEEL_DOWN))
+	_add_event("pause", _key(KEY_ESCAPE))
+
+
+func load_settings() -> void:
+	bindings = DEFAULT_BINDINGS.duplicate(true)
+	var cfg := ConfigFile.new()
+	if cfg.load(SETTINGS_PATH) == OK:
+		auto_reload = bool(cfg.get_value("game", "auto_reload", false))
+		for spec in ACTIONS:
+			var saved: Variant = cfg.get_value("bindings", spec[0], null)
+			if saved is Array and saved.size() == 2 and saved[0] is Dictionary and saved[1] is Dictionary:
+				bindings[spec[0]] = saved
+	apply_bindings()
+
+
+func save_settings() -> void:
+	var cfg := ConfigFile.new()
+	cfg.set_value("game", "auto_reload", auto_reload)
+	for action in bindings:
+		cfg.set_value("bindings", action, bindings[action])
+	cfg.save(SETTINGS_PATH)
+
+
+# ------------------------------------------------------------------ fixed input (menus)
 func _key(code: Key) -> InputEventKey:
 	var e := InputEventKey.new()
 	e.physical_keycode = code
@@ -111,37 +305,66 @@ func _ja(axis: JoyAxis, value: float) -> InputEventJoypadMotion:
 	return e
 
 
-func _mb(button: MouseButton) -> InputEventMouseButton:
+func _mouse(button: MouseButton) -> InputEventMouseButton:
 	var e := InputEventMouseButton.new()
 	e.button_index = button
 	e.device = -1
 	return e
 
 
-func _add(action: String, events: Array, deadzone: float = 0.25) -> void:
-	if InputMap.has_action(action):
-		InputMap.erase_action(action)
-	InputMap.add_action(action, deadzone)
-	for e in events:
+func _add_event(action: String, e: InputEvent) -> void:
+	if not InputMap.has_action(action):
+		InputMap.add_action(action, 0.5)
+	if not InputMap.action_has_event(action, e):
 		InputMap.action_add_event(action, e)
 
 
-func _setup_input() -> void:
-	_add("move_left", [_key(KEY_A), _key(KEY_LEFT), _ja(JOY_AXIS_LEFT_X, -1.0)], 0.2)
-	_add("move_right", [_key(KEY_D), _key(KEY_RIGHT), _ja(JOY_AXIS_LEFT_X, 1.0)], 0.2)
-	_add("move_up", [_key(KEY_W), _key(KEY_UP), _ja(JOY_AXIS_LEFT_Y, -1.0)], 0.2)
-	_add("move_down", [_key(KEY_S), _key(KEY_DOWN), _ja(JOY_AXIS_LEFT_Y, 1.0)], 0.2)
-	_add("aim_left", [_ja(JOY_AXIS_RIGHT_X, -1.0)], 0.25)
-	_add("aim_right", [_ja(JOY_AXIS_RIGHT_X, 1.0)], 0.25)
-	_add("aim_up", [_ja(JOY_AXIS_RIGHT_Y, -1.0)], 0.25)
-	_add("aim_down", [_ja(JOY_AXIS_RIGHT_Y, 1.0)], 0.25)
-	_add("fire", [_ja(JOY_AXIS_TRIGGER_RIGHT, 1.0), _mb(MOUSE_BUTTON_LEFT), _key(KEY_J)], 0.3)
-	_add("focus", [_ja(JOY_AXIS_TRIGGER_LEFT, 1.0), _mb(MOUSE_BUTTON_RIGHT), _key(KEY_SHIFT)], 0.3)
-	_add("next_weapon", [_jb(JOY_BUTTON_RIGHT_SHOULDER), _key(KEY_E), _mb(MOUSE_BUTTON_WHEEL_DOWN)])
-	_add("prev_weapon", [_jb(JOY_BUTTON_LEFT_SHOULDER), _key(KEY_Q), _mb(MOUSE_BUTTON_WHEEL_UP)])
-	_add("reload", [_jb(JOY_BUTTON_X), _key(KEY_R)])
-	_add("interact", [_jb(JOY_BUTTON_A), _key(KEY_F)])
-	_add("locator", [_jb(JOY_BUTTON_Y), _jb(JOY_BUTTON_RIGHT_STICK), _key(KEY_TAB)])
-	_add("pause", [_jb(JOY_BUTTON_START), _key(KEY_ESCAPE), _key(KEY_P)])
-	_add("confirm", [_jb(JOY_BUTTON_A), _jb(JOY_BUTTON_START), _key(KEY_ENTER), _key(KEY_SPACE)])
-	_add("back", [_jb(JOY_BUTTON_B), _jb(JOY_BUTTON_BACK), _key(KEY_BACKSPACE)])
+func _setup_fixed_input() -> void:
+	for a in ["confirm", "back"]:
+		if InputMap.has_action(a):
+			InputMap.erase_action(a)
+	for e in [_jb(JOY_BUTTON_A), _jb(JOY_BUTTON_START), _key(KEY_ENTER), _key(KEY_SPACE)]:
+		_add_event("confirm", e)
+	for e in [_jb(JOY_BUTTON_B), _jb(JOY_BUTTON_BACK), _key(KEY_BACKSPACE), _key(KEY_ESCAPE)]:
+		_add_event("back", e)
+	# menu navigation with the left stick and B, on top of Godot's arrows / d-pad / A
+	_add_event("ui_up", _ja(JOY_AXIS_LEFT_Y, -1.0))
+	_add_event("ui_down", _ja(JOY_AXIS_LEFT_Y, 1.0))
+	_add_event("ui_left", _ja(JOY_AXIS_LEFT_X, -1.0))
+	_add_event("ui_right", _ja(JOY_AXIS_LEFT_X, 1.0))
+	_add_event("ui_accept", _jb(JOY_BUTTON_A))
+	_add_event("ui_cancel", _jb(JOY_BUTTON_B))
+
+
+# ------------------------------------------------------------------ UI theme
+var _theme: Theme
+
+
+## Shared look for menus: dark panels, cyan focus outline.
+func ui_theme() -> Theme:
+	if _theme:
+		return _theme
+	_theme = Theme.new()
+	_theme.default_font_size = 11
+	var normal := StyleBoxFlat.new()
+	normal.bg_color = Color(0.06, 0.08, 0.11, 0.9)
+	normal.border_color = Color(0.2, 0.3, 0.4)
+	normal.set_border_width_all(1)
+	normal.set_content_margin_all(4)
+	var focus := normal.duplicate() as StyleBoxFlat
+	focus.bg_color = Color(0.08, 0.16, 0.22, 0.95)
+	focus.border_color = Color(0.4, 0.9, 1.0)
+	focus.set_border_width_all(2)
+	var pressed := focus.duplicate() as StyleBoxFlat
+	pressed.bg_color = Color(0.15, 0.3, 0.38)
+	for t in ["Button", "CheckButton"]:
+		_theme.set_stylebox("normal", t, normal)
+		_theme.set_stylebox("hover", t, focus)
+		_theme.set_stylebox("focus", t, focus)
+		_theme.set_stylebox("pressed", t, pressed)
+		_theme.set_color("font_color", t, Color(0.85, 0.9, 0.95))
+		_theme.set_color("font_focus_color", t, Color(0.6, 1.0, 1.0))
+		_theme.set_color("font_hover_color", t, Color(0.6, 1.0, 1.0))
+	_theme.set_color("font_outline_color", "Label", Color.BLACK)
+	_theme.set_constant("outline_size", "Label", 4)
+	return _theme
