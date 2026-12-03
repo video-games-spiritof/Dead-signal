@@ -1,0 +1,38 @@
+; Engine configuration file.
+; Godot 4.4+ (tested target: 4.5). Compatibility renderer for old / Intel Macs.
+
+config_version=5
+
+[application]
+
+config/name="Dead Signal"
+config/description="Top-down survival horror. Reboot 3 terminals on a derelict ship."
+run/main_scene="res://scenes/title.tscn"
+config/features=PackedStringArray("4.5", "GL Compatibility")
+config/icon="res://icon.png"
+
+[autoload]
+
+Game="*res://scripts/game.gd"
+Sfx="*res://scripts/sfx.gd"
+
+[display]
+
+window/size/viewport_width=640
+window/size/viewport_height=360
+window/size/window_width_override=1280
+window/size/window_height_override=720
+window/stretch/mode="canvas_items"
+window/stretch/aspect="keep"
+
+[physics]
+
+common/physics_ticks_per_second=60
+
+[rendering]
+
+renderer/rendering_method="gl_compatibility"
+renderer/rendering_method.mobile="gl_compatibility"
+textures/canvas_textures/default_texture_filter=0
+environment/defaults/default_clear_color=Color(0, 0, 0, 1)
+2d/snap/snap_2d_vertices_to_pixel=true

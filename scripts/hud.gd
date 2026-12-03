@@ -1,0 +1,226 @@
+class_name Hud
+extends CanvasLayer
+## On-screen UI: RIG health spine, weapon/ammo, XP, terminals, messages,
+## boss bar, prompts, plus pause and end-of-run screens.
+
+var world: World
+var prompt := ""  ## set every frame by whatever wants to show a prompt
+
+var _draw_node: HudDraw
+var _msg: Label
+var _msg_t := 0.0
+var _prompt: Label
+var _level: Label
+var _terms: Label
+var _weapon: Label
+var _boss_name: Label
+var _panel: ColorRect
+var _panel_title: Label
+var _panel_body: Label
+var _panel_kind := ""  # "" | pause | dead | won
+var _weapon_icons: Array[TextureRect] = []
+
+
+class HudDraw:
+	extends Control
+	var hud: Hud
+
+	func _draw() -> void:
+		hud.draw_widgets(self)
+
+
+func _ready() -> void:
+	layer = 10
+	process_mode = Node.PROCESS_MODE_ALWAYS
+	_draw_node = HudDraw.new()
+	_draw_node.hud = self
+	_draw_node.set_anchors_preset(Control.PRESET_FULL_RECT)
+	_draw_node.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(_draw_node)
+
+	_level = _label(Vector2(12, 8), 12, Color(1.0, 0.85, 0.45))
+	_terms = _label(Vector2(470, 8), 11, Color(0.55, 0.95, 1.0))
+	_terms.size = Vector2(158, 16)
+	_terms.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	_weapon = _label(Vector2(470, 296), 12, Color(0.9, 0.92, 0.95))
+	_weapon.size = Vector2(158, 16)
+	_weapon.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	_msg = _label(Vector2(0, 58), 15, Color.WHITE)
+	_msg.size = Vector2(640, 20)
+	_msg.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_prompt = _label(Vector2(0, 300), 12, Color(0.6, 1.0, 1.0))
+	_prompt.size = Vector2(640, 20)
+	_prompt.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_boss_name = _label(Vector2(0, 318), 10, Color(1.0, 0.55, 0.45))
+	_boss_name.size = Vector2(640, 14)
+	_boss_name.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_boss_name.text = "GUARDIAN"
+
+	var weapons_tex: Texture2D = preload("res://assets/sprites/weapons.png")
+	for i in Game.WEAPONS.size():
+		var at := AtlasTexture.new()
+		at.atlas = weapons_tex
+		at.region = Rect2(i * 20, 0, 20, 10)
+		var tr := TextureRect.new()
+		tr.texture = at
+		tr.stretch_mode = TextureRect.STRETCH_SCALE
+		tr.size = Vector2(40, 20)
+		tr.position = Vector2(628 - 40 - (Game.WEAPONS.size() - 1 - i) * 44, 318)
+		add_child(tr)
+		_weapon_icons.append(tr)
+
+	_panel = ColorRect.new()
+	_panel.color = Color(0, 0, 0, 0.78)
+	_panel.set_anchors_preset(Control.PRESET_FULL_RECT)
+	_panel.visible = false
+	add_child(_panel)
+	_panel_title = _label(Vector2(0, 110), 30, Color(1.0, 0.3, 0.25))
+	_panel_title.size = Vector2(640, 40)
+	_panel_title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_panel_title.reparent(_panel)
+	_panel_body = _label(Vector2(0, 160), 12, Color(0.85, 0.88, 0.9))
+	_panel_body.size = Vector2(640, 120)
+	_panel_body.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_panel_body.reparent(_panel)
+
+	Game.message.connect(_on_message)
+
+
+func _exit_tree() -> void:
+	if Game.message.is_connected(_on_message):
+		Game.message.disconnect(_on_message)
+
+
+func _label(pos: Vector2, font_size: int, color: Color) -> Label:
+	var l := Label.new()
+	l.position = pos
+	l.add_theme_font_size_override("font_size", font_size)
+	l.add_theme_color_override("font_color", color)
+	l.add_theme_color_override("font_outline_color", Color.BLACK)
+	l.add_theme_constant_override("outline_size", 4)
+	l.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(l)
+	return l
+
+
+func _on_message(text: String, color: Color) -> void:
+	_msg.text = text
+	_msg.add_theme_color_override("font_color", color)
+	_msg_t = 3.0
+
+
+func _process(delta: float) -> void:
+	_msg_t -= delta
+	_msg.modulate.a = clampf(_msg_t, 0.0, 1.0)
+	var p := world.player
+	_level.text = "LV %d" % Game.level + ("  MAX" if Game.level >= Game.MAX_LEVEL else "")
+	_terms.text = "TERMINALS %d / %d" % [world.online_count(), world.terminals.size()]
+	if p:
+		var w := p.current()
+		_weapon.text = str(w["name"]) + ("  RELOADING" if p.reloading > 0.0 else "")
+	for i in _weapon_icons.size():
+		var unlocked := i < Game.level
+		_weapon_icons[i].visible = unlocked
+		_weapon_icons[i].modulate = Color.WHITE if p and i == p.weapon else Color(1, 1, 1, 0.35)
+	_prompt.text = prompt
+	prompt = ""
+	_boss_name.visible = world.active_boss != null and not world.active_boss.dead
+	_draw_node.queue_redraw()
+
+
+func draw_widgets(c: Control) -> void:
+	var p := world.player
+	if p == null:
+		return
+	# XP bar
+	c.draw_rect(Rect2(12, 26, 110, 4), Color(0, 0, 0, 0.6))
+	c.draw_rect(Rect2(12, 26, 110 * Game.xp_progress(), 4), Color(1.0, 0.8, 0.3))
+	# terminals
+	for i in world.terminals.size():
+		var on := world.terminals[i].state == Terminal.ONLINE
+		var r := Rect2(628 - (world.terminals.size() - i) * 14, 26, 10, 10)
+		c.draw_rect(r, Color(0.35, 0.9, 1.0) if on else Color(0.1, 0.12, 0.14))
+		c.draw_rect(r, Color(0.35, 0.9, 1.0, 0.8), false, 1.0)
+	# RIG spine (5 segments, 2 HP each), bottom-left
+	var segs := 5
+	var hpf := float(p.hp) / Player.MAX_HP
+	var col := Color(0.3, 1.0, 0.7) if hpf > 0.5 else (Color(1.0, 0.85, 0.2) if hpf > 0.25 else Color(1.0, 0.2, 0.15))
+	var blink := p.hp <= 3 and int(Time.get_ticks_msec() / 200.0) % 2 == 0
+	c.draw_rect(Rect2(14, 236, 14, 112), Color(0, 0, 0, 0.55))
+	for i in segs:
+		var filled := p.hp - i * 2  # bottom segment first
+		var r := Rect2(17, 330 - i * 21, 8, 18)
+		c.draw_rect(r, Color(0.08, 0.1, 0.1))
+		if filled >= 2:
+			c.draw_rect(r, col if not blink else col.darkened(0.6))
+		elif filled == 1:
+			c.draw_rect(Rect2(r.position + Vector2(0, 9), Vector2(8, 9)), col if not blink else col.darkened(0.6))
+		c.draw_rect(r, Color(col, 0.6), false, 1.0)
+	# ammo pips, bottom-right
+	var w := p.current()
+	var mag := int(w["mag"])
+	var ammo := p.ammo[p.weapon]
+	var pip_w := 3.0 if mag > 12 else 5.0
+	var x0 := 628.0 - mag * (pip_w + 1.0)
+	for i in mag:
+		var r := Rect2(x0 + i * (pip_w + 1.0), 312, pip_w, 4)
+		c.draw_rect(r, Color(1.0, 0.85, 0.4) if i < ammo else Color(0.2, 0.2, 0.22))
+	if p.reloading > 0.0:
+		var k := 1.0 - p.reloading / p.reload_total
+		c.draw_rect(Rect2(x0, 308, (628.0 - x0) * k, 2), Color(0.5, 0.9, 1.0))
+	# boss bar
+	var b := world.active_boss
+	if b != null and is_instance_valid(b) and not b.dead:
+		c.draw_rect(Rect2(170, 332, 300, 6), Color(0, 0, 0, 0.7))
+		c.draw_rect(Rect2(170, 332, 300 * clampf(b.hp / b.max_hp, 0, 1), 6), Color(0.8, 0.15, 0.1))
+		c.draw_rect(Rect2(170, 332, 300, 6), Color(1, 0.5, 0.4, 0.7), false, 1.0)
+
+
+# ------------------------------------------------------------------ panels
+func show_end(won: bool) -> void:
+	_panel_kind = "won" if won else "dead"
+	_panel.visible = true
+	_panel_title.text = "EVAC SIGNAL SENT" if won else "SIGNAL LOST"
+	_panel_title.add_theme_color_override("font_color", Color(0.4, 1.0, 0.85) if won else Color(1.0, 0.3, 0.25))
+	var t := int(Game.run_time)
+	_panel_body.text = "Time %d:%02d    Kills %d    Level %d    Terminals %d/3\n\n%s  New ship        %s  Title" % [
+		t / 60, t % 60, Game.kills, Game.level, world.online_count(),
+		Game.btn("A", "ENTER"), Game.btn("B", "BACKSPACE")]
+
+
+func _set_pause(on: bool) -> void:
+	get_tree().paused = on
+	_panel.visible = on
+	_panel_kind = "pause" if on else ""
+	if on:
+		_panel_title.text = "PAUSED"
+		_panel_title.add_theme_color_override("font_color", Color(0.6, 0.9, 1.0))
+		_panel_body.text = ("Move: left stick / WASD     Aim: right stick / mouse     Fire: RT / click\n"
+			+ "Focus aim: LT / right click     Weapons: LB RB / Q E     Reload: X / R\n"
+			+ "Interact: A / F     Locator: Y / TAB\n\n%s  Resume        %s  Quit to title") % [
+			Game.btn("A", "ENTER"), Game.btn("B", "BACKSPACE")]
+
+
+func _unhandled_input(event: InputEvent) -> void:
+	if _panel_kind == "" and event.is_action_pressed("pause") and world.state == "play":
+		_set_pause(true)
+		get_viewport().set_input_as_handled()
+	elif _panel_kind == "pause":
+		if event.is_action_pressed("pause") or event.is_action_pressed("confirm"):
+			_set_pause(false)
+			get_viewport().set_input_as_handled()
+		elif event.is_action_pressed("back"):
+			_set_pause(false)
+			_to_title()
+	elif _panel_kind == "dead" or _panel_kind == "won":
+		if event.is_action_pressed("confirm"):
+			Game.reset_run()
+			get_tree().reload_current_scene()
+		elif event.is_action_pressed("back"):
+			_to_title()
+
+
+func _to_title() -> void:
+	get_tree().paused = false
+	Sfx.ambient(false)
+	get_tree().change_scene_to_file("res://scenes/title.tscn")

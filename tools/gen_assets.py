@@ -1,0 +1,570 @@
+"""Generate every sprite for DEAD SIGNAL into <out>/assets/sprites."""
+import math
+import os
+import random
+import sys
+
+from PIL import Image, ImageDraw
+
+import player_art
+
+OUT = os.path.join(sys.argv[1], "assets", "sprites")
+os.makedirs(OUT, exist_ok=True)
+rng = random.Random(7)
+
+OUTLINE = (10, 7, 9, 255)
+
+
+def rgba(c, a=255):
+    return (c[0], c[1], c[2], a)
+
+
+def new(w, h):
+    return Image.new("RGBA", (w, h), (0, 0, 0, 0))
+
+
+def outline(im, col=OUTLINE):
+    """1px outline around every opaque pixel (4-neighbour)."""
+    w, h = im.size
+    px = im.load()
+    out = im.copy()
+    po = out.load()
+    for y in range(h):
+        for x in range(w):
+            if px[x, y][3] == 0:
+                for dx, dy in ((1, 0), (-1, 0), (0, 1), (0, -1)):
+                    nx, ny = x + dx, y + dy
+                    if 0 <= nx < w and 0 <= ny < h and px[nx, ny][3] > 0 and px[nx, ny][:3] != col[:3]:
+                        po[x, y] = col
+                        break
+    return out
+
+
+def save(im, name):
+    im.save(os.path.join(OUT, name))
+
+
+def strip(frames):
+    w, h = frames[0].size
+    s = new(w * len(frames), h)
+    for i, f in enumerate(frames):
+        s.paste(f, (i * w, 0))
+    return s
+
+
+def dots(d, pts, col):
+    for p in pts:
+        d.point(p, fill=rgba(col))
+
+
+# ---------------------------------------------------------------- player
+def make_player():
+    f = player_art.frames()
+    order = ["down_0", "down_1", "down_0", "down_2",
+             "up_0", "up_1", "up_0", "up_2",
+             "side_0", "side_1", "side_2", "side_1"]
+    imgs = []
+    for k in order:
+        im = new(32, 32)
+        for y, row in enumerate(f[k]):
+            for x, ch in enumerate(row):
+                c = player_art.PAL[ch]
+                if c:
+                    im.putpixel((x, y), rgba(c))
+        if k.startswith("down"):
+            # vertical ridges on the dome, Dead Space style
+            for y in range(2, 7):
+                for x in (12, 19):
+                    if im.getpixel((x, y))[:3] == player_art.PAL["H"]:
+                        im.putpixel((x, y), rgba(player_art.PAL["h"]))
+        imgs.append(im)
+    # 3 rows of 4 frames: down, up, side(right)
+    sheet = new(32 * 4, 32 * 3)
+    for i, im in enumerate(imgs):
+        sheet.paste(im, ((i % 4) * 32, (i // 4) * 32))
+    save(sheet, "player.png")
+
+
+# ---------------------------------------------------------------- zombie
+Z = {
+    "skin": (170, 165, 140), "skin_l": (208, 202, 176), "skin_d": (110, 106, 85),
+    "meat": (125, 29, 29), "blood": (181, 42, 42), "bone": (230, 220, 192),
+    "bone_d": (168, 156, 126), "suit": (47, 58, 68), "suit_l": (74, 88, 102),
+    "eye": (232, 210, 80), "void": (0, 0, 0),
+}
+
+
+def zombie_frame(step, attack=False):
+    im = new(32, 32)
+    d = ImageDraw.Draw(im)
+    bob = 1 if step % 2 else 0
+    # legs
+    lx = [(-2, 2), (0, 0), (2, -2), (0, 0)][step % 4]
+    d.rectangle([12 + lx[0], 23, 13 + lx[0], 29], fill=rgba(Z["suit"]))
+    d.rectangle([16 + lx[1], 23, 17 + lx[1], 29], fill=rgba(Z["suit_l"]))
+    d.rectangle([11 + lx[0], 29, 14 + lx[0], 30], fill=rgba(Z["skin_d"]))
+    d.rectangle([15 + lx[1], 29, 18 + lx[1], 30], fill=rgba(Z["skin_d"]))
+    # back arm (limp)
+    d.line([(11, 17 + bob), (9, 24 + bob)], fill=rgba(Z["skin_d"]), width=2)
+    # hunched torso
+    d.ellipse([9, 14 + bob, 21, 25 + bob], fill=rgba(Z["suit"]))
+    d.ellipse([12, 15 + bob, 20, 22 + bob], fill=rgba(Z["suit_l"]))
+    d.polygon([(14, 17 + bob), (18, 16 + bob), (17, 22 + bob), (13, 21 + bob)], fill=rgba(Z["meat"]))
+    dots(d, [(15, 18 + bob), (16, 20 + bob), (14, 21 + bob)], Z["bone"])  # exposed ribs
+    # head - big, hanging forward
+    hy = 3 + bob
+    d.ellipse([12, hy, 28, hy + 14], fill=rgba(Z["skin"]))
+    d.ellipse([14, hy + 1, 26, hy + 8], fill=rgba(Z["skin_l"]))
+    d.chord([12, hy, 28, hy + 14], 110, 250, fill=rgba(Z["skin_d"]))
+    # eye socket
+    d.rectangle([22, hy + 5, 24, hy + 7], fill=rgba(Z["void"]))
+    d.point((23, hy + 6), fill=rgba(Z["eye"]))
+    d.rectangle([17, hy + 5, 18, hy + 6], fill=rgba(Z["void"]))
+    # split jaw
+    d.polygon([(19, hy + 10), (28, hy + 9), (27, hy + 15), (20, hy + 13)], fill=rgba(Z["meat"]))
+    dots(d, [(21, hy + 10), (23, hy + 10), (25, hy + 10), (22, hy + 13), (24, hy + 13)], Z["bone"])
+    d.line([(26, hy + 15), (26, hy + 17)], fill=rgba(Z["blood"]))
+    # blade arm (necromorph slasher)
+    sx, sy = 19, 16 + bob
+    if attack:
+        tip, mid = (28, 1), (25, 9)
+    else:
+        sway = [0, 1, 0, -1][step % 4]
+        tip, mid = (30, 27 + sway), (25, 21 + sway)
+    d.line([(sx, sy), mid], fill=rgba(Z["skin_d"]), width=2)
+    d.polygon([mid, (mid[0] + 2, mid[1] - 1), tip], fill=rgba(Z["bone"]))
+    d.line([mid, tip], fill=rgba(Z["bone_d"]))
+    return outline(im)
+
+
+def make_zombie():
+    frames = [zombie_frame(i) for i in range(4)] + [zombie_frame(0, attack=True)]
+    save(strip(frames), "zombie.png")
+
+
+# ---------------------------------------------------------------- hell dog
+D = {"m": (120, 22, 22), "M": (176, 40, 34), "hi": (222, 90, 70), "bone": (226, 214, 186),
+     "bone_d": (150, 136, 110), "eye": (255, 190, 40), "dark": (60, 10, 14)}
+
+
+def dog_frame(step):
+    im = new(32, 32)
+    d = ImageDraw.Draw(im)
+    # gallop: 0 extended, 1 gathering, 2 gathered, 3 push
+    legs = {
+        0: [((9, 21), (4, 27)), ((12, 21), (8, 28)), ((21, 21), (26, 27)), ((23, 21), (29, 26))],
+        1: [((9, 21), (7, 28)), ((12, 21), (11, 28)), ((21, 21), (22, 28)), ((23, 21), (25, 28))],
+        2: [((9, 21), (12, 28)), ((12, 21), (15, 28)), ((21, 21), (18, 28)), ((23, 21), (20, 28))],
+        3: [((9, 21), (8, 28)), ((12, 21), (11, 27)), ((21, 21), (24, 28)), ((23, 21), (26, 28))],
+    }[step]
+    body_y = [0, 1, 0, -1][step]
+    for i, (a, b) in enumerate(legs):
+        col = D["dark"] if i in (0, 2) else D["m"]
+        d.line([(a[0], a[1] + body_y), b], fill=rgba(col), width=2)
+        d.point(b, fill=rgba(D["bone"]))
+    # tail
+    d.line([(7, 17 + body_y), (2, 13 + body_y + (step % 2))], fill=rgba(D["m"]), width=2)
+    # body
+    d.ellipse([6, 14 + body_y, 25, 23 + body_y], fill=rgba(D["m"]))
+    d.ellipse([8, 15 + body_y, 23, 19 + body_y], fill=rgba(D["M"]))
+    for x in (11, 14, 17, 20):  # ribs
+        d.line([(x, 16 + body_y), (x - 1, 21 + body_y)], fill=rgba(D["bone_d"]))
+    # spine spikes
+    for x in (9, 13, 17, 21):
+        d.polygon([(x, 15 + body_y), (x + 2, 15 + body_y), (x, 11 + body_y)], fill=rgba(D["bone"]))
+    # neck + head (elongated skull-like)
+    hy = 11 + body_y
+    d.polygon([(21, 16 + body_y), (25, hy + 1), (27, hy + 6), (23, 21 + body_y)], fill=rgba(D["m"]))
+    d.ellipse([22, hy, 30, hy + 7], fill=rgba(D["M"]))
+    d.rectangle([27, hy + 3, 31, hy + 5], fill=rgba(D["M"]))
+    d.line([(25, hy + 1), (29, hy + 2)], fill=rgba(D["hi"]))
+    # open jaw with teeth
+    d.polygon([(25, hy + 6), (31, hy + 6), (30, hy + 9), (25, hy + 8)], fill=rgba(D["dark"]))
+    dots(d, [(27, hy + 6), (29, hy + 6), (28, hy + 8), (30, hy + 8)], D["bone"])
+    d.rectangle([26, hy + 2, 27, hy + 3], fill=rgba(D["eye"]))
+    # ears / horns
+    d.polygon([(23, hy + 1), (24, hy - 3), (25, hy + 1)], fill=rgba(D["bone"]))
+    return outline(im)
+
+
+def make_dog():
+    save(strip([dog_frame(i) for i in range(4)]), "dog.png")
+
+
+# ---------------------------------------------------------------- boss
+B = {"f": (176, 120, 110), "fl": (214, 160, 146), "fd": (122, 70, 66), "vein": (92, 40, 70),
+     "meat": (120, 20, 24), "bile": (150, 200, 60), "bone": (232, 220, 196), "eye": (250, 230, 120),
+     "pus": (220, 200, 110)}
+
+
+def boss_frame(phase, open_maw=False):
+    im = new(64, 64)
+    d = ImageDraw.Draw(im)
+    sq = [0, 1, 2, 1][phase]
+    # stubby legs
+    for lx in (18, 40):
+        d.rectangle([lx, 52, lx + 6, 60], fill=rgba(B["fd"]))
+        d.rectangle([lx - 1, 59, lx + 7, 61], fill=rgba(B["meat"]))
+    # body sack
+    top = 6 + sq
+    d.ellipse([5 - sq, top, 59 + sq, 58], fill=rgba(B["fd"]))
+    d.ellipse([8 - sq, top + 1, 56 + sq, 52], fill=rgba(B["f"]))
+    d.ellipse([14, top + 3, 44, top + 22], fill=rgba(B["fl"]))
+    # veins
+    vr = random.Random(3)
+    for _ in range(9):
+        x, y = vr.randint(12, 50), vr.randint(top + 6, 48)
+        for _ in range(6):
+            nx, ny = x + vr.randint(-3, 3), y + vr.randint(-1, 3)
+            d.line([(x, y), (nx, ny)], fill=rgba(B["vein"]))
+            x, y = nx, ny
+    # pustules
+    for (x, y) in [(15, 30), (48, 26), (44, 44), (19, 44), (36, 16)]:
+        d.ellipse([x - 2, y - 2 + sq // 2, x + 2, y + 2 + sq // 2], fill=rgba(B["pus"]))
+        d.point((x - 1, y - 1 + sq // 2), fill=rgba((255, 250, 210)))
+    # tiny vestigial head on top with too many eyes
+    d.ellipse([24, top - 4, 40, top + 8], fill=rgba(B["f"]))
+    for (x, y) in [(28, top), (35, top), (31, top + 3)]:
+        d.rectangle([x, y, x + 1, y + 1], fill=rgba((0, 0, 0)))
+        d.point((x, y), fill=rgba(B["eye"]))
+    # vestigial arms
+    d.line([(8, 30), (2, 40 - sq)], fill=rgba(B["fd"]), width=3)
+    d.line([(56, 30), (62, 40 - sq)], fill=rgba(B["fd"]), width=3)
+    # belly maw (vertical)
+    if open_maw:
+        d.ellipse([24, 22, 40, 50], fill=rgba(B["meat"]))
+        d.ellipse([27, 26, 37, 46], fill=rgba((40, 4, 8)))
+        for y in range(25, 48, 3):
+            d.polygon([(25, y), (29, y + 1), (25, y + 2)], fill=rgba(B["bone"]))
+            d.polygon([(39, y), (35, y + 1), (39, y + 2)], fill=rgba(B["bone"]))
+        d.ellipse([29, 34, 35, 40], fill=rgba(B["bile"]))
+    else:
+        d.line([(32, 24), (32, 48)], fill=rgba(B["meat"]), width=2)
+        for y in range(26, 48, 4):
+            d.point((30, y), fill=rgba(B["bone"]))
+            d.point((34, y + 2), fill=rgba(B["bone"]))
+    return outline(im)
+
+
+def make_boss():
+    frames = [boss_frame(i) for i in range(4)] + [boss_frame(1, True), boss_frame(2, True)]
+    save(strip(frames), "boss.png")
+
+
+# ---------------------------------------------------------------- tiles 16x16
+T = 16
+METAL = (38, 41, 47)
+METAL_D = (24, 26, 30)
+METAL_L = (56, 61, 69)
+RUST = (92, 52, 34)
+
+
+def plate(var):
+    im = Image.new("RGBA", (T, T), rgba(METAL))
+    d = ImageDraw.Draw(im)
+    d.line([(0, 0), (15, 0)], fill=rgba(METAL_L))
+    d.line([(0, 0), (0, 15)], fill=rgba(METAL_L))
+    d.line([(0, 15), (15, 15)], fill=rgba(METAL_D))
+    d.line([(15, 0), (15, 15)], fill=rgba(METAL_D))
+    for p in [(2, 2), (13, 2), (2, 13), (13, 13)]:
+        d.point(p, fill=rgba(METAL_L))
+        d.point((p[0] + 1, p[1] + 1), fill=rgba(METAL_D))
+    r = random.Random(var)
+    if var == 1:  # grime
+        for _ in range(14):
+            d.point((r.randint(1, 14), r.randint(1, 14)), fill=rgba((30, 32, 30)))
+        d.line([(4, 9), (10, 8)], fill=rgba(METAL_D))
+    if var == 2:  # rust stain
+        for _ in range(18):
+            x, y = r.randint(3, 12), r.randint(3, 12)
+            d.point((x, y), fill=rgba(RUST))
+    if var == 3:  # dried blood
+        for _ in range(26):
+            x, y = int(8 + r.gauss(0, 2.6)), int(8 + r.gauss(0, 2.2))
+            if 1 <= x <= 14 and 1 <= y <= 14:
+                d.point((x, y), fill=rgba((84, 18, 18)))
+    return im
+
+
+def grating():
+    im = Image.new("RGBA", (T, T), rgba((20, 22, 25)))
+    d = ImageDraw.Draw(im)
+    for y in range(1, 16, 3):
+        d.line([(1, y), (14, y)], fill=rgba((46, 50, 56)))
+        d.line([(1, y + 1), (14, y + 1)], fill=rgba((30, 33, 37)))
+    d.rectangle([0, 0, 15, 15], outline=rgba((52, 56, 63)))
+    return im
+
+
+def hazard():
+    im = plate(0)
+    d = ImageDraw.Draw(im)
+    for i in range(-16, 16, 6):
+        d.polygon([(i, 15), (i + 3, 15), (i + 18, 0), (i + 15, 0)], fill=rgba((150, 120, 30)))
+    d.rectangle([0, 0, 15, 15], outline=rgba(METAL_D))
+    return im
+
+
+def wall_top():
+    im = Image.new("RGBA", (T, T), rgba((14, 15, 18)))
+    d = ImageDraw.Draw(im)
+    d.rectangle([0, 0, 15, 15], outline=rgba((22, 24, 28)))
+    d.point((4, 4), fill=rgba((26, 28, 33)))
+    d.point((11, 11), fill=rgba((26, 28, 33)))
+    return im
+
+
+def wall_face(var):
+    im = Image.new("RGBA", (T, T), rgba((50, 55, 62)))
+    d = ImageDraw.Draw(im)
+    d.line([(0, 0), (15, 0)], fill=rgba((80, 86, 95)))   # top lip
+    d.line([(0, 1), (15, 1)], fill=rgba((66, 72, 80)))
+    for x in (3, 8, 13):  # ribs
+        d.line([(x, 2), (x, 12)], fill=rgba((36, 40, 46)))
+        d.line([(x + 1, 2), (x + 1, 12)], fill=rgba((64, 70, 78)))
+    d.rectangle([0, 13, 15, 15], fill=rgba((22, 24, 28)))  # skirting shadow
+    if var == 1:  # pipe
+        d.line([(0, 6), (15, 6)], fill=rgba((90, 70, 50)))
+        d.line([(0, 7), (15, 7)], fill=rgba((60, 44, 32)))
+    if var == 2:  # warning light
+        d.rectangle([6, 4, 9, 7], fill=rgba((20, 20, 20)))
+        d.rectangle([7, 5, 8, 6], fill=rgba((200, 40, 30)))
+    if var == 3:  # blood hand smear
+        for y in range(3, 12):
+            d.point((5 + (y % 2), y), fill=rgba((110, 20, 20)))
+            d.point((9 + (y % 3 == 0), y), fill=rgba((110, 20, 20)))
+    return im
+
+
+def make_tiles():
+    tiles = [plate(0), plate(1), plate(2), plate(3), grating(), hazard(),
+             wall_top(), wall_face(0), wall_face(1), wall_face(2), wall_face(3)]
+    atlas = new(T * len(tiles), T)
+    for i, t in enumerate(tiles):
+        atlas.paste(t, (i * T, 0))
+    save(atlas, "tiles.png")
+
+
+# ---------------------------------------------------------------- props
+def terminal(state):
+    """state 0 locked(red) 1 ready(amber) 2 online(cyan)."""
+    im = new(24, 28)
+    d = ImageDraw.Draw(im)
+    scr = [(190, 40, 40), (230, 160, 40), (70, 230, 255)][state]
+    d.rectangle([3, 14, 20, 26], fill=rgba((44, 48, 55)))      # base
+    d.rectangle([3, 14, 20, 15], fill=rgba((72, 78, 88)))
+    d.rectangle([6, 18, 17, 20], fill=rgba((26, 28, 32)))      # keyboard
+    for x in range(7, 17, 2):
+        d.point((x, 19), fill=rgba((80, 86, 96)))
+    d.rectangle([2, 1, 21, 13], fill=rgba((34, 37, 43)))       # monitor
+    d.rectangle([4, 3, 19, 11], fill=rgba(tuple(int(c * 0.35) for c in scr)))
+    for y in range(4, 11, 2):
+        w = [10, 13, 7, 11][(y // 2) % 4]
+        d.line([(5, y), (5 + w, y)], fill=rgba(scr))
+    if state == 0:
+        d.line([(8, 5), (15, 10)], fill=rgba((255, 120, 100)))
+        d.line([(15, 5), (8, 10)], fill=rgba((255, 120, 100)))
+    d.rectangle([10, 22, 13, 24], fill=rgba(scr))
+    return outline(im)
+
+
+def make_props():
+    save(strip([terminal(0), terminal(1), terminal(2)]), "terminal.png")
+    # med pack
+    im = new(12, 12)
+    d = ImageDraw.Draw(im)
+    d.rounded_rectangle([1, 2, 10, 10], 2, fill=rgba((200, 204, 210)))
+    d.rectangle([1, 8, 10, 10], fill=rgba((140, 144, 152)))
+    d.rectangle([5, 3, 6, 8], fill=rgba((210, 30, 40)))
+    d.rectangle([3, 5, 8, 6], fill=rgba((210, 30, 40)))
+    d.rectangle([4, 1, 7, 2], fill=rgba((90, 96, 104)))
+    save(outline(im), "medpack.png")
+    # vent
+    im = new(16, 16)
+    d = ImageDraw.Draw(im)
+    d.rectangle([1, 2, 14, 13], fill=rgba((30, 32, 36)))
+    for y in range(4, 13, 2):
+        d.line([(3, y), (12, y)], fill=rgba((8, 8, 10)))
+    d.rectangle([1, 2, 14, 13], outline=rgba((70, 75, 84)))
+    save(im, "vent.png")
+    # corpse decal (dead crew member)
+    im = new(24, 16)
+    d = ImageDraw.Draw(im)
+    d.ellipse([2, 6, 22, 15], fill=rgba((70, 14, 14, 200)))
+    d.rectangle([7, 7, 18, 11], fill=rgba((52, 64, 74)))
+    d.ellipse([16, 5, 22, 11], fill=rgba((170, 160, 140)))
+    d.line([(8, 8), (3, 4)], fill=rgba((52, 64, 74)), width=2)
+    save(outline(im), "corpse.png")
+
+
+# ---------------------------------------------------------------- weapons (pointing right, grip at left)
+def make_weapons():
+    G1, G2, G3 = (70, 74, 82), (110, 116, 126), (36, 38, 44)
+    acc = (230, 160, 50)
+    sheet = new(20 * 4, 10)
+    # pistol
+    im = new(20, 10)
+    d = ImageDraw.Draw(im)
+    d.rectangle([3, 3, 13, 5], fill=rgba(G2))
+    d.rectangle([3, 5, 6, 8], fill=rgba(G3))
+    d.line([(4, 3), (12, 3)], fill=rgba((150, 156, 166)))
+    d.point((12, 4), fill=rgba(acc))
+    sheet.paste(outline(im), (0, 0))
+    # shotgun
+    im = new(20, 10)
+    d = ImageDraw.Draw(im)
+    d.rectangle([1, 3, 18, 5], fill=rgba(G1))
+    d.rectangle([1, 4, 5, 7], fill=rgba((90, 60, 40)))
+    d.rectangle([8, 5, 13, 6], fill=rgba(G3))
+    d.line([(6, 3), (18, 3)], fill=rgba(G2))
+    sheet.paste(outline(im), (20, 0))
+    # machine gun
+    im = new(20, 10)
+    d = ImageDraw.Draw(im)
+    d.rectangle([1, 2, 17, 5], fill=rgba(G1))
+    d.rectangle([7, 5, 9, 8], fill=rgba(G3))   # mag
+    d.rectangle([3, 5, 5, 7], fill=rgba(G3))
+    d.line([(17, 4), (19, 4)], fill=rgba(G2))
+    d.line([(2, 2), (15, 2)], fill=rgba(G2))
+    d.point((14, 3), fill=rgba(acc))
+    sheet.paste(outline(im), (40, 0))
+    # grenade launcher-hand: a grenade
+    im = new(20, 10)
+    d = ImageDraw.Draw(im)
+    d.ellipse([5, 2, 11, 8], fill=rgba((70, 90, 50)))
+    d.rectangle([7, 1, 9, 2], fill=rgba(G2))
+    d.point((8, 5), fill=rgba(acc))
+    sheet.paste(outline(im), (60, 0))
+    save(sheet, "weapons.png")
+
+
+# ---------------------------------------------------------------- fx
+def make_fx():
+    # bullet (6x2), pellet (2x2), bile (8x8), grenade (6x6)
+    im = new(6, 2)
+    ImageDraw.Draw(im).rectangle([0, 0, 5, 1], fill=rgba((255, 230, 140)))
+    im.putpixel((5, 0), rgba((255, 255, 230)))
+    save(im, "bullet.png")
+    im = new(8, 8)
+    d = ImageDraw.Draw(im)
+    d.ellipse([0, 0, 7, 7], fill=rgba((110, 170, 40)))
+    d.ellipse([1, 1, 4, 4], fill=rgba((190, 240, 90)))
+    save(im, "bile.png")
+    im = new(6, 6)
+    d = ImageDraw.Draw(im)
+    d.ellipse([0, 0, 5, 5], fill=rgba((70, 90, 50)))
+    d.point((2, 1), fill=rgba((150, 170, 110)))
+    im.putpixel((3, 3), rgba((255, 80, 40)))
+    save(im, "grenade.png")
+    # muzzle flash 3 frames 12x12
+    frames = []
+    for i in range(3):
+        im = new(12, 12)
+        d = ImageDraw.Draw(im)
+        r = 5 - i
+        d.polygon([(0, 6 - r // 2), (11 - i * 2, 6), (0, 6 + r // 2)], fill=rgba((255, 200, 80)))
+        d.ellipse([0, 6 - r // 2, r, 6 + r // 2], fill=rgba((255, 250, 220)))
+        frames.append(im)
+    save(strip(frames), "muzzle.png")
+    # explosion 6 frames 48x48
+    frames = []
+    for i in range(6):
+        im = new(48, 48)
+        d = ImageDraw.Draw(im)
+        r = 8 + i * 3.5
+        cols = [(255, 250, 210), (255, 210, 90), (240, 130, 40), (170, 60, 30), (70, 50, 45), (40, 36, 36)]
+        rr = random.Random(i)
+        for k in range(14):
+            a = rr.random() * math.tau
+            dist = rr.random() * r * 0.6
+            cx, cy = 24 + math.cos(a) * dist, 24 + math.sin(a) * dist
+            pr = r * (0.35 + rr.random() * 0.3)
+            ci = min(5, i + (k % 3) // 2)
+            d.ellipse([cx - pr, cy - pr, cx + pr, cy + pr], fill=rgba(cols[ci], 255 if i < 4 else 170))
+        frames.append(im)
+    save(strip(frames), "explosion.png")
+    # blood splats 4 variants 16x16
+    frames = []
+    for v in range(4):
+        im = new(16, 16)
+        rr = random.Random(100 + v)
+        for _ in range(40):
+            x, y = int(8 + rr.gauss(0, 2.8)), int(8 + rr.gauss(0, 2.8))
+            if 0 <= x < 16 and 0 <= y < 16:
+                im.putpixel((x, y), rgba((120 + rr.randint(-20, 20), 16, 18)))
+        frames.append(im)
+    save(strip(frames), "blood.png")
+    # green ichor (boss) splats
+    frames = []
+    for v in range(2):
+        im = new(16, 16)
+        rr = random.Random(200 + v)
+        for _ in range(40):
+            x, y = int(8 + rr.gauss(0, 3)), int(8 + rr.gauss(0, 3))
+            if 0 <= x < 16 and 0 <= y < 16:
+                im.putpixel((x, y), rgba((90, 140 + rr.randint(-20, 20), 40)))
+        frames.append(im)
+    save(strip(frames), "ichor.png")
+    # gib 4 variants 6x6
+    frames = []
+    for v in range(4):
+        im = new(6, 6)
+        d = ImageDraw.Draw(im)
+        d.ellipse([0, 1, 4 + v % 2, 5], fill=rgba((140, 30, 30)))
+        if v % 2:
+            d.line([(1, 3), (5, 2)], fill=rgba((230, 220, 190)))
+        frames.append(im)
+    save(strip(frames), "gibs.png")
+
+
+# ---------------------------------------------------------------- lights (smooth, not pixel)
+def make_lights():
+    import numpy as np
+    n = 256
+    y, x = np.mgrid[0:n, 0:n]
+    cx = cy = (n - 1) / 2
+    r = np.sqrt((x - cx) ** 2 + (y - cy) ** 2) / (n / 2)
+    a = np.clip(1 - r, 0, 1) ** 1.6
+    img = np.zeros((n, n, 4), np.uint8)
+    img[..., :3] = 255
+    img[..., 3] = (a * 255).astype(np.uint8)
+    Image.fromarray(img, "RGBA").save(os.path.join(OUT, "light_radial.png"))
+    # flashlight cone, origin at the centre of the texture, pointing right
+    ang = np.arctan2(y - cy, x - cx)
+    half = math.radians(26)
+    edge = np.clip((half - np.abs(ang)) / math.radians(8), 0, 1)
+    fall = np.clip(1 - r, 0, 1) ** 0.9
+    near = np.clip(r * 8, 0, 1)
+    a = edge * fall * near
+    img[..., 3] = (a * 255).astype(np.uint8)
+    Image.fromarray(img, "RGBA").save(os.path.join(OUT, "light_cone.png"))
+
+
+def make_ui():
+    # locator arrow 16x16 (points right)
+    im = new(16, 16)
+    d = ImageDraw.Draw(im)
+    d.polygon([(2, 3), (14, 8), (2, 13), (6, 8)], fill=rgba((90, 230, 255)))
+    save(im, "locator.png")
+    # app icon 64x64 from player front frame scaled
+    f = player_art.frames()["down_0"]
+    im = Image.new("RGBA", (32, 32), rgba((12, 14, 18)))
+    for yy, row in enumerate(f):
+        for xx, ch in enumerate(row):
+            c = player_art.PAL[ch]
+            if c:
+                im.putpixel((xx, yy), rgba(c))
+    im.resize((128, 128), Image.NEAREST).save(os.path.join(sys.argv[1], "icon.png"))
+
+
+make_player()
+make_zombie()
+make_dog()
+make_boss()
+make_tiles()
+make_props()
+make_weapons()
+make_fx()
+make_lights()
+make_ui()
+print("sprites ok ->", OUT)

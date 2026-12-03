@@ -1,0 +1,631 @@
+class_name World
+extends Node2D
+## Builds a run: procedural map, lighting, entities, HUD. Owns game flow.
+
+const TILE := 16
+const ZOOM := 1.5
+const MAX_ENEMIES := 75
+const MAX_DECALS := 450
+
+# atlas columns in tiles.png
+const T_PLATE: Array[int] = [0, 0, 0, 0, 0, 0, 0, 1, 1, 2, 3]
+const T_GRATE := 4
+const T_HAZARD := 5
+const T_WALL_TOP := 6
+const T_WALL_FACE: Array[int] = [7, 7, 7, 7, 7, 8, 8, 9, 10]
+
+var gen := MapGen.new()
+var rng := RandomNumberGenerator.new()
+var tilemap: TileMapLayer
+var astar := AStarGrid2D.new()
+var decals: Node2D
+var entities: Node2D
+var glow: CanvasLayer
+var fog_layer: CanvasLayer
+var fog_mat: ShaderMaterial
+var hud: Hud
+var camera: Camera2D
+var player: Player
+var enemies: Array[Enemy] = []
+var terminals: Array[Terminal] = []
+var active_boss: Boss = null
+var state := "play"  # play | dead | won
+var shake := 0.0
+var _decal_list: Array[Node2D] = []
+var _cam_look := Vector2.ZERO
+
+var tex := {
+	"tiles": preload("res://assets/sprites/tiles.png"),
+	"blood": preload("res://assets/sprites/blood.png"),
+	"ichor": preload("res://assets/sprites/ichor.png"),
+	"gibs": preload("res://assets/sprites/gibs.png"),
+	"corpse": preload("res://assets/sprites/corpse.png"),
+	"explosion": preload("res://assets/sprites/explosion.png"),
+	"radial": preload("res://assets/sprites/light_radial.png"),
+	"medpack": preload("res://assets/sprites/medpack.png"),
+	"vent": preload("res://assets/sprites/vent.png"),
+}
+
+
+func _ready() -> void:
+	if Game.run_seed == 0:
+		Game.reset_run()
+	rng.seed = Game.run_seed
+	gen.generate(Game.run_seed)
+	_build_layers()
+	_build_tiles()
+	_build_astar()
+	_spawn_player()
+	_spawn_terminals_and_bosses()
+	_spawn_population()
+	_spawn_props()
+	Game.leveled_up.connect(_on_level_up)
+	Sfx.ambient(true)
+	Game.say("RESTORE POWER: REBOOT 3 TERMINALS", Color(0.6, 1.0, 1.0))
+	await get_tree().create_timer(3.0).timeout
+	if is_instance_valid(self) and state == "play":
+		Game.say("Press %s for the LOCATOR" % Game.btn("Y", "TAB"), Color(0.6, 0.85, 1.0))
+
+
+func _exit_tree() -> void:
+	if Game.leveled_up.is_connected(_on_level_up):
+		Game.leveled_up.disconnect(_on_level_up)
+
+
+# ------------------------------------------------------------------ build
+func _build_layers() -> void:
+	var cm := CanvasModulate.new()
+	cm.color = Color(0.055, 0.06, 0.075)
+	add_child(cm)
+
+	tilemap = TileMapLayer.new()
+	tilemap.z_index = -20
+	add_child(tilemap)
+
+	decals = Node2D.new()
+	decals.z_index = -10
+	add_child(decals)
+
+	entities = Node2D.new()
+	entities.y_sort_enabled = true
+	add_child(entities)
+
+	fog_layer = CanvasLayer.new()
+	fog_layer.layer = 1
+	add_child(fog_layer)
+	var fog := ColorRect.new()
+	fog.set_anchors_preset(Control.PRESET_FULL_RECT)
+	fog.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	fog_mat = ShaderMaterial.new()
+	fog_mat.shader = preload("res://shaders/fog.gdshader")
+	fog.material = fog_mat
+	fog_layer.add_child(fog)
+
+	glow = CanvasLayer.new()  # unlit, drawn in world space above the fog
+	glow.layer = 2
+	glow.follow_viewport_enabled = true
+	add_child(glow)
+
+	camera = Camera2D.new()
+	camera.zoom = Vector2(ZOOM, ZOOM)
+	camera.limit_left = 0
+	camera.limit_top = 0
+	camera.limit_right = MapGen.W * TILE
+	camera.limit_bottom = MapGen.H * TILE
+	add_child(camera)
+	camera.make_current()
+
+	hud = Hud.new()
+	hud.world = self
+	add_child(hud)
+
+
+func _build_tileset() -> TileSet:
+	var ts := TileSet.new()
+	ts.tile_size = Vector2i(TILE, TILE)
+	ts.add_physics_layer()
+	ts.set_physics_layer_collision_layer(0, 1)
+	ts.set_physics_layer_collision_mask(0, 0)
+	ts.add_occlusion_layer()
+	var src := TileSetAtlasSource.new()
+	src.texture = tex["tiles"]
+	src.texture_region_size = Vector2i(TILE, TILE)
+	ts.add_source(src, 0)
+	var h := TILE / 2.0
+	var full := PackedVector2Array([Vector2(-h, -h), Vector2(h, -h), Vector2(h, h), Vector2(-h, h)])
+	# face tiles only block light in their top strip so the lit face stays visible
+	var top := PackedVector2Array([Vector2(-h, -h), Vector2(h, -h), Vector2(h, -h + 5), Vector2(-h, -h + 5)])
+	for i in 11:
+		var coords := Vector2i(i, 0)
+		src.create_tile(coords)
+		if i < T_WALL_TOP:
+			continue
+		var td := src.get_tile_data(coords, 0)
+		td.add_collision_polygon(0)
+		td.set_collision_polygon_points(0, 0, full)
+		var occ := OccluderPolygon2D.new()
+		occ.polygon = full if i == T_WALL_TOP else top
+		td.add_occluder_polygon(0)
+		td.set_occluder_polygon(0, 0, occ)
+	return ts
+
+
+func _build_tiles() -> void:
+	tilemap.tile_set = _build_tileset()
+	for y in MapGen.H:
+		for x in MapGen.W:
+			var c := Vector2i(x, y)
+			var v := gen.cell(x, y)
+			if v == MapGen.ROOM:
+				tilemap.set_cell(c, 0, Vector2i(T_PLATE[rng.randi() % T_PLATE.size()], 0))
+			elif v == MapGen.CORR:
+				tilemap.set_cell(c, 0, Vector2i(T_GRATE, 0))
+			elif gen.is_wall(x, y):
+				if gen.is_floor(x, y + 1):
+					tilemap.set_cell(c, 0, Vector2i(T_WALL_FACE[rng.randi() % T_WALL_FACE.size()], 0))
+				else:
+					tilemap.set_cell(c, 0, Vector2i(T_WALL_TOP, 0))
+
+
+func _build_astar() -> void:
+	astar.region = Rect2i(0, 0, MapGen.W, MapGen.H)
+	astar.cell_size = Vector2(TILE, TILE)
+	astar.offset = Vector2(TILE / 2.0, TILE / 2.0)
+	astar.diagonal_mode = AStarGrid2D.DIAGONAL_MODE_ONLY_IF_NO_OBSTACLES
+	astar.update()
+	for y in MapGen.H:
+		for x in MapGen.W:
+			if not gen.is_floor(x, y):
+				astar.set_point_solid(Vector2i(x, y), true)
+
+
+func cell_center(c: Vector2i) -> Vector2:
+	return Vector2(c) * TILE + Vector2(TILE, TILE) * 0.5
+
+
+func room_rect_px(i: int) -> Rect2:
+	var r := gen.rooms[i]
+	return Rect2(Vector2(r.position) * TILE, Vector2(r.size) * TILE)
+
+
+## random floor cell inside a room, away from its walls
+func random_cell_in_room(i: int, margin: int = 1) -> Vector2i:
+	var r := gen.rooms[i]
+	return Vector2i(rng.randi_range(r.position.x + margin, r.end.x - 1 - margin),
+		rng.randi_range(r.position.y + margin, r.end.y - 1 - margin))
+
+
+func _spawn_player() -> void:
+	player = Player.new()
+	player.world = self
+	player.position = cell_center(gen.rooms[gen.start_room].get_center())
+	entities.add_child(player)
+	camera.position = player.position
+	camera.reset_smoothing()
+
+
+func _spawn_terminals_and_bosses() -> void:
+	for ri: int in gen.terminal_rooms:
+		var r := gen.rooms[ri]
+		var c := Vector2i(r.get_center().x, r.position.y)
+		for dx in range(-1, 2):  # hazard floor around the console
+			for dy in range(0, 2):
+				tilemap.set_cell(c + Vector2i(dx, dy), 0, Vector2i(T_HAZARD, 0))
+		var t := Terminal.new()
+		t.world = self
+		t.locked = true
+		t.position = cell_center(c) + Vector2(0, 6)
+		entities.add_child(t)
+		terminals.append(t)
+		var b := Boss.new()
+		b.world = self
+		b.arena = room_rect_px(ri).grow(-20)
+		b.terminal = t
+		b.position = cell_center(r.get_center() + Vector2i(0, 2))
+		add_enemy(b)
+
+
+func _spawn_population() -> void:
+	var start := gen.rooms[gen.start_room]
+	for i in gen.rooms.size():
+		if i == gen.start_room or i in gen.terminal_rooms:
+			continue
+		var d := gen.room_dist(i)
+		var area := gen.rooms[i].get_area()
+		var zombies := clampi(int(area / 26.0) + rng.randi_range(-1, 1), 1, 6)
+		for k in zombies:
+			_spawn_enemy_at_cell(random_cell_in_room(i), "zombie")
+		if d > 30:
+			for k in rng.randi_range(0, 2):
+				_spawn_enemy_at_cell(random_cell_in_room(i), "dog")
+		if rng.randf() < 0.5:
+			_spawn_vent(i)
+	# stragglers in corridors, never right next to the start
+	var placed := 0
+	var tries := 0
+	while placed < 14 and tries < 2000:
+		tries += 1
+		var x := rng.randi_range(1, MapGen.W - 2)
+		var y := rng.randi_range(1, MapGen.H - 2)
+		if gen.cell(x, y) != MapGen.CORR or gen.dist[gen.idx(x, y)] < 16:
+			continue
+		if start.grow(4).has_point(Vector2i(x, y)):
+			continue
+		_spawn_enemy_at_cell(Vector2i(x, y), "dog" if rng.randf() < 0.25 else "zombie")
+		placed += 1
+
+
+func _spawn_enemy_at_cell(c: Vector2i, kind: String) -> Enemy:
+	return spawn_enemy(cell_center(c) + Vector2(rng.randf_range(-4, 4), rng.randf_range(-4, 4)), kind)
+
+
+func spawn_enemy(pos: Vector2, kind: String) -> Enemy:
+	if enemies.size() >= MAX_ENEMIES:
+		return null
+	var e: Enemy = Dog.new() if kind == "dog" else Zombie.new()
+	e.world = self
+	e.position = pos
+	add_enemy(e)
+	return e
+
+
+func add_enemy(e: Enemy) -> void:
+	enemies.append(e)
+	entities.add_child(e)
+
+
+func _spawn_vent(room_i: int) -> void:
+	var r := gen.rooms[room_i]
+	var v := Vent.new()
+	v.world = self
+	v.texture = tex["vent"]
+	# against the north wall, a random column
+	v.position = cell_center(Vector2i(rng.randi_range(r.position.x + 1, r.end.x - 2), r.position.y - 1))
+	decals.add_child(v)
+
+
+func _spawn_props() -> void:
+	# med packs
+	var rooms_left: Array[int] = []
+	for i in gen.rooms.size():
+		if i != gen.start_room:
+			rooms_left.append(i)
+	rooms_left.shuffle()
+	for k in mini(9, rooms_left.size()):
+		spawn_medpack(cell_center(random_cell_in_room(rooms_left[k])))
+	# corpses & lamps for atmosphere
+	for i in gen.rooms.size():
+		if rng.randf() < 0.45:
+			var s := Sprite2D.new()
+			s.texture = tex["corpse"]
+			s.position = cell_center(random_cell_in_room(i))
+			s.flip_h = rng.randf() < 0.5
+			add_decal(s)
+			for b in 3:
+				spawn_blood_decal(s.position + Vector2(rng.randf_range(-10, 10), rng.randf_range(-6, 6)), false)
+		if rng.randf() < 0.6:
+			_spawn_lamp(i)
+
+
+func _spawn_lamp(room_i: int) -> void:
+	var r := gen.rooms[room_i]
+	var l := Flicker.new()
+	l.texture = tex["radial"]
+	l.texture_scale = rng.randf_range(0.45, 0.7)
+	var red := rng.randf() < 0.35
+	l.color = Color(1.0, 0.25, 0.2) if red else Color(1.0, 0.85, 0.6)
+	l.energy = 0.9
+	l.shadow_enabled = true
+	l.position = cell_center(Vector2i(rng.randi_range(r.position.x + 1, r.end.x - 2), r.position.y)) + Vector2(0, 4)
+	add_child(l)
+
+
+func spawn_medpack(pos: Vector2) -> void:
+	var m := Medpack.new()
+	m.world = self
+	m.texture = tex["medpack"]
+	m.position = pos
+	entities.add_child(m)
+
+
+# ------------------------------------------------------------------ queries
+func space() -> PhysicsDirectSpaceState2D:
+	return get_world_2d().direct_space_state
+
+
+func has_los(a: Vector2, b: Vector2) -> bool:
+	var q := PhysicsRayQueryParameters2D.create(a, b, 1)
+	return space().intersect_ray(q).is_empty()
+
+
+## first wall hit between a and b, or b if clear
+func ray_end(a: Vector2, b: Vector2) -> Vector2:
+	var q := PhysicsRayQueryParameters2D.create(a, b, 1)
+	var hit := space().intersect_ray(q)
+	return b if hit.is_empty() else hit["position"]
+
+
+func find_path(from: Vector2, to: Vector2) -> PackedVector2Array:
+	var a := Vector2i((from / TILE).floor())
+	var b := Vector2i((to / TILE).floor())
+	if not astar.is_in_boundsv(a) or not astar.is_in_boundsv(b):
+		return PackedVector2Array()
+	return astar.get_point_path(a, b, true)
+
+
+static func _seg_dist(a: Vector2, b: Vector2, p: Vector2) -> Vector2:
+	## returns (distance, t along segment)
+	var ab := b - a
+	var l2 := ab.length_squared()
+	var t := 0.0 if l2 == 0.0 else clampf((p - a).dot(ab) / l2, 0.0, 1.0)
+	return Vector2((a + ab * t).distance_to(p), t)
+
+
+func enemy_on_segment(a: Vector2, b: Vector2) -> Enemy:
+	var best: Enemy = null
+	var best_t := 2.0
+	for e: Enemy in enemies:
+		if not is_instance_valid(e) or e.dead:
+			continue
+		var r := _seg_dist(a, b, e.global_position)
+		if r.x <= e.hurt_radius and r.y < best_t:
+			best_t = r.y
+			best = e
+	return best
+
+
+func player_on_segment(a: Vector2, b: Vector2, radius: float) -> bool:
+	return not player.dead and _seg_dist(a, b, player.global_position).x <= radius
+
+
+## gunfire wakes up nearby monsters
+func make_noise(pos: Vector2, radius: float) -> void:
+	for e: Enemy in enemies:
+		if not e.dead and not (e is Boss) and e.global_position.distance_to(pos) < radius:
+			e.alert()
+
+
+# ------------------------------------------------------------------ spawns used by actors
+func spawn_bullet(ground_pos: Vector2, dir: Vector2, speed: float, dmg: float, life: float,
+		team: int, knock: float = 30.0, texture_name: String = "bullet", height: float = 11.0) -> void:
+	var b := Bullet.new()
+	b.world = self
+	b.ground = ground_pos
+	b.vel = dir * speed
+	b.dmg = dmg
+	b.life = life
+	b.team = team
+	b.knock = knock
+	b.height = height
+	b.texture = load("res://assets/sprites/%s.png" % texture_name)
+	glow.add_child(b)
+
+
+func spawn_grenade(ground_pos: Vector2, dir: Vector2, w: Dictionary) -> void:
+	var g := Grenade.new()
+	g.world = self
+	var target := ground_pos + dir * float(w["range"])
+	g.from = ground_pos
+	g.to = ray_end(ground_pos, target) - dir * 6.0
+	g.fuse = w["fuse"]
+	g.radius = w["radius"]
+	g.dmg = w["dmg"]
+	glow.add_child(g)
+
+
+func explode(pos: Vector2, radius: float, dmg: float) -> void:
+	Sfx.play_at("explosion", pos, 2.0)
+	add_shake(7.0)
+	make_noise(pos, 400.0)
+	var fx := AnimatedFx.new()
+	fx.setup(tex["explosion"], 6, 0.07)
+	fx.position = pos + Vector2(0, -8)
+	glow.add_child(fx)
+	var l := PointLight2D.new()
+	l.texture = tex["radial"]
+	l.texture_scale = 1.1
+	l.color = Color(1.0, 0.6, 0.25)
+	l.energy = 2.5
+	l.position = pos
+	add_child(l)
+	var tw := l.create_tween()
+	tw.tween_property(l, "energy", 0.0, 0.5)
+	tw.tween_callback(l.queue_free)
+	var scorch := Sprite2D.new()
+	scorch.texture = tex["radial"]
+	scorch.modulate = Color(0, 0, 0, 0.55)
+	scorch.scale = Vector2(0.2, 0.14)
+	scorch.position = pos
+	add_decal(scorch)
+	for e: Enemy in enemies.duplicate():
+		if e.dead:
+			continue
+		var d := e.global_position.distance_to(pos)
+		if d <= radius + e.hurt_radius * 0.5 and has_los(pos, e.global_position):
+			var k := 1.0 - clampf(d / (radius + 1.0), 0.0, 1.0) * 0.5
+			e.take_damage(dmg * k, (e.global_position - pos).normalized(), 160.0)
+
+
+func add_shake(amount: float) -> void:
+	shake = maxf(shake, amount)
+
+
+func add_decal(n: Node2D) -> void:
+	decals.add_child(n)
+	_decal_list.append(n)
+	if _decal_list.size() > MAX_DECALS:
+		var old: Node2D = _decal_list.pop_front()
+		if is_instance_valid(old):
+			old.queue_free()
+
+
+func spawn_blood_decal(pos: Vector2, green: bool) -> void:
+	var s := Sprite2D.new()
+	s.texture = tex["ichor"] if green else tex["blood"]
+	s.hframes = 2 if green else 4
+	s.frame = rng.randi() % s.hframes
+	s.position = pos
+	s.rotation = rng.randf() * TAU
+	add_decal(s)
+
+
+func spawn_blood(pos: Vector2, dir: Vector2, amount: int, green: bool = false) -> void:
+	var p := CPUParticles2D.new()
+	p.one_shot = true
+	p.amount = amount
+	p.lifetime = 0.45
+	p.explosiveness = 0.95
+	p.direction = dir if dir != Vector2.ZERO else Vector2.UP
+	p.spread = 40.0 if dir != Vector2.ZERO else 180.0
+	p.gravity = Vector2.ZERO
+	p.initial_velocity_min = 40.0
+	p.initial_velocity_max = 130.0
+	p.damping_min = 160.0
+	p.damping_max = 260.0
+	p.scale_amount_min = 1.0
+	p.scale_amount_max = 2.5
+	p.color = Color(0.45, 0.7, 0.15) if green else Color(0.55, 0.05, 0.06)
+	p.position = pos + Vector2(0, -8)
+	add_child(p)
+	p.emitting = true
+	get_tree().create_timer(0.8).timeout.connect(p.queue_free)
+	spawn_blood_decal(pos + dir * rng.randf_range(4, 14), green)
+
+
+func spawn_gibs(pos: Vector2, count: int, green: bool = false) -> void:
+	for i in count:
+		var g := Sprite2D.new()
+		g.texture = tex["gibs"]
+		g.hframes = 4
+		g.frame = rng.randi() % 4
+		if green:
+			g.modulate = Color(0.7, 1.0, 0.5)
+		g.position = pos + Vector2(0, -8)
+		add_decal(g)
+		var target := pos + Vector2.from_angle(rng.randf() * TAU) * rng.randf_range(8, 30)
+		var tw := g.create_tween().set_parallel(true)
+		tw.tween_property(g, "position", target, 0.35).set_ease(Tween.EASE_OUT)
+		tw.tween_property(g, "rotation", rng.randf_range(-6, 6), 0.35)
+	for i in count / 2:
+		spawn_blood_decal(pos + Vector2(rng.randf_range(-12, 12), rng.randf_range(-8, 8)), green)
+
+
+func spawn_spark(pos: Vector2) -> void:
+	var p := CPUParticles2D.new()
+	p.one_shot = true
+	p.amount = 5
+	p.lifetime = 0.2
+	p.explosiveness = 1.0
+	p.spread = 180.0
+	p.gravity = Vector2.ZERO
+	p.initial_velocity_min = 30.0
+	p.initial_velocity_max = 80.0
+	p.color = Color(1.0, 0.85, 0.4)
+	p.position = pos
+	glow.add_child(p)
+	p.emitting = true
+	get_tree().create_timer(0.5).timeout.connect(p.queue_free)
+
+
+# ------------------------------------------------------------------ flow
+func on_enemy_died(e: Enemy) -> void:
+	enemies.erase(e)
+	if e == active_boss:
+		active_boss = null
+
+
+func on_boss_awake(b: Boss) -> void:
+	active_boss = b
+
+
+func on_terminal_online() -> void:
+	var online := 0
+	for t: Terminal in terminals:
+		if t.state == Terminal.ONLINE:
+			online += 1
+	if online >= terminals.size():
+		_win()
+	else:
+		Game.say("TERMINAL ONLINE  %d / %d" % [online, terminals.size()], Color(0.5, 1.0, 0.8))
+
+
+func online_count() -> int:
+	var n := 0
+	for t: Terminal in terminals:
+		if t.state == Terminal.ONLINE:
+			n += 1
+	return n
+
+
+func nearest_offline_terminal(from: Vector2) -> Terminal:
+	var best: Terminal = null
+	var best_d := INF
+	for t: Terminal in terminals:
+		if t.state == Terminal.ONLINE:
+			continue
+		var p := find_path(from, t.global_position)
+		var d := float(p.size()) if p.size() > 0 else from.distance_to(t.global_position)
+		if d < best_d:
+			best_d = d
+			best = t
+	return best
+
+
+func show_locator() -> void:
+	var t := nearest_offline_terminal(player.global_position)
+	if t == null:
+		return
+	var path := find_path(player.global_position, t.global_position + Vector2(0, 10))
+	if path.is_empty():
+		return
+	Sfx.play("beep", -4.0, 0.0)
+	var lp := LocatorPath.new()
+	lp.points = path
+	glow.add_child(lp)
+
+
+func on_player_dead() -> void:
+	state = "dead"
+	Sfx.play("roar", -4.0)
+	await get_tree().create_timer(1.6).timeout
+	hud.show_end(false)
+
+
+func _win() -> void:
+	state = "won"
+	Sfx.play("online", 2.0, 0.0)
+	Game.say("ALL TERMINALS ONLINE — EVAC SIGNAL SENT", Color(0.6, 1.0, 0.8))
+	for e: Enemy in enemies.duplicate():
+		if not e.dead:
+			e.take_damage(9999.0, Vector2.ZERO, 0.0)
+	await get_tree().create_timer(2.5).timeout
+	hud.show_end(true)
+
+
+func _on_level_up(lv: int) -> void:
+	var w: Dictionary = Game.WEAPONS[lv - 1]
+	Sfx.play("levelup", 0.0, 0.0)
+	Game.say("LEVEL %d — %s ONLINE" % [lv, w["name"]], Color(1.0, 0.85, 0.4))
+	if player and not player.dead:
+		player.select_weapon(lv - 1)
+
+
+func _process(delta: float) -> void:
+	if state == "play":
+		Game.run_time += delta
+	if player:
+		Sfx.listener = player.global_position
+		var look := player.aim * 28.0 if not player.dead else Vector2.ZERO
+		_cam_look = _cam_look.lerp(look, minf(1.0, delta * 4.0))
+		camera.position = camera.position.lerp(player.global_position + _cam_look + Vector2(0, -10), minf(1.0, delta * 9.0))
+	shake = maxf(0.0, shake - delta * 18.0)
+	camera.offset = Vector2(randf_range(-shake, shake), randf_range(-shake, shake))
+	var view := get_viewport().get_visible_rect().size / ZOOM
+	fog_mat.set_shader_parameter("cam_pos", camera.get_screen_center_position())
+	fog_mat.set_shader_parameter("view_size", view)
+	var hurt := 0.0
+	if player:
+		hurt = clampf(player.hurt_flash * 2.5, 0.0, 1.0)
+		if not player.dead and player.hp <= 3:
+			hurt = maxf(hurt, 0.25 + 0.15 * sin(Time.get_ticks_msec() / 160.0))
+	fog_mat.set_shader_parameter("hurt", hurt)
