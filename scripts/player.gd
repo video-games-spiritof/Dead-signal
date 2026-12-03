@@ -1,26 +1,42 @@
 class_name Player
 extends CharacterBody2D
-## Twin-stick engineer. Left stick moves, right stick (or mouse) aims, RT fires.
+## Twin-stick hero. Left stick moves, right stick (or mouse) aims, RT attacks.
+## Stats and tools come from the chosen character (Game.CHARACTERS):
+##   red   ENGINEER  guns, LT focus aim, X reload
+##   green BRUISER   melee, LT sprint (stamina), X shove
+##   white OCCULTIST traps/shrines/summons, LT focus, X repel pulse
 
-const SPEED := 82.0
-const FOCUS_SPEED := 48.0
-const MAX_HP := 10
 const GUN_HEIGHT := 11.0
+const FOCUS_MULT := 0.58
+const SPRINT_MULT := 1.45
+const STAMINA_MAX := 2.5
+const SHOVE_CD := 1.2
+const REPEL_CD := 5.0
 
 var world: World
-var hp := MAX_HP
+var char_id := "red"
+var max_hp := 10
+var hp := 10
+var speed := 82.0
 var dead := false
 var aim := Vector2.DOWN
 var weapon := 0
 var ammo: Array[int] = []
 var cooldown := 0.0
+var cooldown_total := 1.0
 var reloading := 0.0
 var reload_total := 1.0
 var iframes := 0.0
 var hurt_flash := 0.0
 var focus := false
+var sprinting := false
+var stamina := STAMINA_MAX
+var ability_cd := 0.0
+var ability_cd_total := 1.0
 var knock := Vector2.ZERO
 
+var _data: Dictionary
+var _stamina_delay := 0.0
 var _sprite: Sprite2D
 var _gun_pivot: Node2D
 var _gun: Sprite2D
@@ -35,6 +51,12 @@ var _step_t := 0.0
 
 
 func _ready() -> void:
+	char_id = Game.character
+	_data = Game.char_data()
+	max_hp = int(_data["hp"])
+	hp = max_hp
+	speed = float(_data["speed"])
+
 	motion_mode = CharacterBody2D.MOTION_MODE_FLOATING
 	collision_layer = 2
 	collision_mask = 1 | 4
@@ -45,7 +67,7 @@ func _ready() -> void:
 	add_child(shape)
 
 	_sprite = Sprite2D.new()
-	_sprite.texture = preload("res://assets/sprites/player.png")
+	_sprite.texture = load(str(_data["texture"]))
 	_sprite.hframes = 4
 	_sprite.vframes = 3
 	_sprite.offset = Vector2(0, -14)
@@ -53,6 +75,7 @@ func _ready() -> void:
 
 	_gun_pivot = Node2D.new()
 	_gun_pivot.position = Vector2(0, -GUN_HEIGHT)
+	_gun_pivot.visible = char_id != "white"  # the occultist works bare-handed
 	add_child(_gun_pivot)
 	_gun = Sprite2D.new()
 	_gun.texture = preload("res://assets/sprites/weapons.png")
@@ -97,8 +120,8 @@ func _ready() -> void:
 	_muzzle.visible = false
 	world.glow.add_child(_muzzle)
 
-	for w in Game.WEAPONS:
-		ammo.append(int(w["mag"]))
+	for w in Game.tools():
+		ammo.append(int(w.get("mag", 0)))
 	select_weapon(0)
 
 
@@ -110,14 +133,19 @@ func _exit_tree() -> void:
 
 
 func current() -> Dictionary:
-	return Game.WEAPONS[weapon]
+	return Game.tools()[weapon]
+
+
+func uses_ammo() -> bool:
+	return current().has("mag")
 
 
 func select_weapon(i: int) -> void:
 	weapon = clampi(i, 0, Game.level - 1)
 	reloading = 0.0
 	cooldown = 0.15
-	_gun.region_rect = Rect2(weapon * 20, 0, 20, 10)
+	cooldown_total = 0.15
+	_gun.region_rect = Rect2(int(current()["icon"]) * 20, 0, 20, 10)
 
 
 func _cycle(dir: int) -> void:
@@ -129,7 +157,7 @@ func _cycle(dir: int) -> void:
 
 func start_reload() -> void:
 	var w := current()
-	if reloading > 0.0 or ammo[weapon] >= int(w["mag"]):
+	if not w.has("mag") or reloading > 0.0 or ammo[weapon] >= int(w["mag"]):
 		return
 	reload_total = float(w["reload"])
 	reloading = reload_total
@@ -148,9 +176,39 @@ func _unhandled_input(event: InputEvent) -> void:
 	elif event.is_action_pressed("prev_weapon"):
 		_cycle(-1)
 	elif event.is_action_pressed("reload"):
-		start_reload()
+		_use_ability()
 	elif event.is_action_pressed("locator"):
 		world.show_locator()
+
+
+## Reload / Ability button: reload (red), shove (green), repel pulse (white)
+func _use_ability() -> void:
+	match str(_data["ability"]):
+		"reload":
+			start_reload()
+		"shove":
+			if ability_cd > 0.0:
+				return
+			ability_cd = SHOVE_CD
+			ability_cd_total = SHOVE_CD
+			world.melee(global_position, aim, 38.0, 80.0, 1.0, 320.0, 0.8)
+			_slash_fx(38.0, 80.0, Color(0.6, 1.0, 0.5))
+			knock += aim * 60.0
+			Sfx.play("thud", -2.0)
+			world.add_shake(2.5)
+		"repel":
+			if ability_cd > 0.0:
+				return
+			ability_cd = REPEL_CD
+			ability_cd_total = REPEL_CD
+			world.melee(global_position, aim, 46.0, 360.0, 0.5, 280.0, 0.6)
+			var r := Ring.new()
+			r.radius = 46.0
+			r.duration = 0.25
+			r.color = Color(0.8, 0.55, 1.0)
+			r.target = self
+			world.glow.add_child(r)
+			Sfx.play("summon", 0.0, 0.0)
 
 
 func _physics_process(delta: float) -> void:
@@ -160,6 +218,7 @@ func _physics_process(delta: float) -> void:
 	iframes = maxf(0.0, iframes - delta)
 	hurt_flash = maxf(0.0, hurt_flash - delta)
 	cooldown = maxf(0.0, cooldown - delta)
+	ability_cd = maxf(0.0, ability_cd - delta)
 	if reloading > 0.0:
 		reloading -= delta
 		if reloading <= 0.0:
@@ -175,17 +234,28 @@ func _physics_process(delta: float) -> void:
 		var to_mouse := get_global_mouse_position() - (global_position + Vector2(0, -GUN_HEIGHT))
 		if to_mouse.length() > 4.0:
 			aim = to_mouse.normalized()
-	focus = Input.is_action_pressed("focus")
 
-	# --- move
+	# --- move (LT = focus aim, or sprint for the bruiser)
 	var move := Input.get_vector("move_left", "move_right", "move_up", "move_down") if playing else Vector2.ZERO
+	var lt := playing and Input.is_action_pressed("focus")
+	var can_sprint := str(_data["lt"]) == "sprint"
+	focus = lt and not can_sprint
+	sprinting = lt and can_sprint and stamina > 0.0 and move.length() > 0.1
+	if sprinting:
+		stamina = maxf(0.0, stamina - delta)
+		_stamina_delay = 0.6
+	else:
+		_stamina_delay -= delta
+		if _stamina_delay <= 0.0:
+			stamina = minf(STAMINA_MAX, stamina + delta)
 	if stick.length() <= 0.3 and not Game.using_mouse and move.length() > 0.2:
 		aim = aim.slerp(move.normalized(), minf(1.0, delta * 10.0)).normalized()
-	velocity = move * (FOCUS_SPEED if focus else SPEED) + knock
+	var mult := SPRINT_MULT if sprinting else (FOCUS_MULT if focus else 1.0)
+	velocity = move * speed * mult + knock
 	knock = knock.move_toward(Vector2.ZERO, 500.0 * delta)
 	move_and_slide()
 
-	# --- fire
+	# --- attack
 	if playing and Input.is_action_pressed("fire"):
 		_try_fire()
 
@@ -213,11 +283,45 @@ func _try_fire() -> void:
 	if cooldown > 0.0 or reloading > 0.0:
 		return
 	var w := current()
+	var kind := str(w["kind"])
+	cooldown = float(w["interval"])
+	cooldown_total = cooldown
+	match kind:
+		"gun", "grenade":
+			if not _fire_gun(w):
+				return
+		"melee":
+			var hits := world.melee(global_position, aim, float(w["range"]), float(w["arc"]),
+				float(w["dmg"]), float(w["knock"]), float(w["stun"]))
+			_slash_fx(float(w["range"]), float(w["arc"]), Color(1.0, 1.0, 0.85))
+			knock += aim * 30.0
+			if hits > 0:
+				Sfx.play("thud", -2.0)
+				world.add_shake(float(w["shake"]))
+		"pound":
+			world.melee(global_position, aim, float(w["radius"]), 360.0, float(w["dmg"]),
+				float(w["knock"]), float(w["stun"]))
+			var r := Ring.new()
+			r.radius = float(w["radius"])
+			r.duration = 0.2
+			r.color = Color(1.0, 0.85, 0.4)
+			r.target = self
+			world.glow.add_child(r)
+		"place":
+			var pos := world.ray_end(global_position, global_position + aim * 28.0) - aim * 4.0
+			world.place_structure(w, pos)
+	Sfx.play(str(w["sfx"]), -3.0)
+	if kind != "melee":
+		world.add_shake(float(w.get("shake", 0.0)))
+	world.make_noise(global_position, float(w.get("noise", 0.0)))
+
+
+## returns false when the shot didn't happen (empty magazine)
+func _fire_gun(w: Dictionary) -> bool:
 	if ammo[weapon] <= 0:
 		start_reload()
-		return
+		return false
 	ammo[weapon] -= 1
-	cooldown = float(w["interval"])
 	var origin := muzzle_ground()
 	if not world.has_los(global_position, origin):
 		origin = global_position
@@ -232,11 +336,19 @@ func _try_fire() -> void:
 				0, float(w["knock"]))
 		_muzzle_t = 0.07
 		knock -= aim * float(w["shake"]) * 8.0
-	Sfx.play(str(w["sfx"]), -3.0)
-	world.add_shake(float(w["shake"]))
-	world.make_noise(global_position, float(w["noise"]))
 	if ammo[weapon] <= 0:
 		start_reload()  # auto-reload; Reload (R / X) also reloads early
+	return true
+
+
+func _slash_fx(reach: float, arc_deg: float, color: Color) -> void:
+	var s := Slash.new()
+	s.reach = reach
+	s.arc = deg_to_rad(arc_deg)
+	s.color = color
+	s.global_position = global_position + Vector2(0, -8)
+	s.rotation = aim.angle()
+	world.glow.add_child(s)
 
 
 func hurt(amount: int, from_dir: Vector2) -> void:
@@ -254,8 +366,13 @@ func hurt(amount: int, from_dir: Vector2) -> void:
 		_die()
 
 
+## med packs restore 40% of max health
+func heal_amount() -> int:
+	return maxi(1, int(ceil(max_hp * 0.4)))
+
+
 func heal(amount: int) -> void:
-	hp = mini(MAX_HP, hp + amount)
+	hp = mini(max_hp, hp + amount)
 
 
 func _die() -> void:
@@ -281,10 +398,11 @@ func _animate(delta: float, move: Vector2) -> void:
 		flip = true
 	var moving := move.length() > 0.1
 	if moving:
-		_anim_t += delta * (7.0 if focus else 10.0)
+		var rate := 7.0 if focus else (16.0 if sprinting else 10.0)
+		_anim_t += delta * rate
 		_step_t -= delta
 		if _step_t <= 0.0:
-			_step_t = 0.42 if focus else 0.3
+			_step_t = 3.0 / rate
 			Sfx.play("step", -10.0, 0.2)
 	else:
 		_anim_t = 0.0
@@ -295,23 +413,24 @@ func _animate(delta: float, move: Vector2) -> void:
 
 	_gun_pivot.rotation = a
 	_gun.flip_v = aim.x < 0.0
-	# gun behind the body when aiming up
+	# held item behind the body when aiming up
 	var gun_index := 0 if row == 1 else get_child_count() - 1
 	if _gun_pivot.get_index() != gun_index:
 		move_child(_gun_pivot, gun_index)
 
 	_cone.rotation = a
-	var hpf := float(hp) / MAX_HP
+	var hpf := float(hp) / max_hp
 	_rig.color = Color(1.0, 0.2, 0.15).lerp(Color(1.0, 0.85, 0.2), clampf(hpf * 2.0, 0, 1)) if hpf < 0.5 \
 		else Color(1.0, 0.85, 0.2).lerp(Color(0.3, 1.0, 0.7), (hpf - 0.5) * 2.0)
 
-	# laser sight + muzzle flash live in the unlit glow layer
+	# laser sight + muzzle flash live in the unlit glow layer (guns only)
 	var vis_off := Vector2(0, -GUN_HEIGHT)
 	var start := global_position + vis_off + aim * 14.0
-	var end := world.ray_end(global_position, global_position + aim * (300.0 if focus else 180.0)) + vis_off
 	_laser.visible = current()["kind"] == "gun"
-	_laser.points = PackedVector2Array([start, end])
-	_laser.default_color = Color(1.0, 0.15, 0.1, 0.55 if focus else 0.25)
+	if _laser.visible:
+		var end := world.ray_end(global_position, global_position + aim * (300.0 if focus else 180.0)) + vis_off
+		_laser.points = PackedVector2Array([start, end])
+		_laser.default_color = Color(1.0, 0.15, 0.1, 0.55 if focus else 0.25)
 	_muzzle_t -= delta
 	_muzzle.visible = _muzzle_t > 0.0
 	if _muzzle.visible:

@@ -141,6 +141,32 @@ x = lowpass(noise(0.07), 0.5) * env(int(SR * 0.07), 0.0005, 0.06, 7) + \
     0.3 * np.sin(2 * np.pi * 900 * t(0.07)) * env(int(SR * 0.07), 0.0005, 0.03, 8)
 write("step", x, 0.25)
 
+# melee whoosh
+d = 0.18
+x = noise(d)
+x = (x - lowpass(x, 0.3)) * np.sin(np.linspace(0, np.pi, int(SR * d))) ** 2
+write("swing", x, 0.4)
+# heavy melee impact
+x = lowpass(noise(0.2), 0.12) * env(int(SR * 0.2), 0.001, 0.15, 5)
+x += np.sin(2 * np.pi * 70 * t(0.2)) * env(int(SR * 0.2), 0.001, 0.15, 5)
+write("thud", x, 0.8)
+# trap / structure placed: ratchet clicks
+x = np.zeros(int(SR * 0.25))
+for k in range(4):
+    i = int(k * 0.05 * SR)
+    c = noise(0.015) * env(int(SR * 0.015), 0.0005, 0.015, 8)
+    x[i:i + len(c)] += c
+write("place", x, 0.4)
+# trap snap
+x = noise(0.08) * env(int(SR * 0.08), 0.0005, 0.06, 7) + 0.6 * np.sin(2 * np.pi * 1200 * t(0.08)) * env(int(SR * 0.08), 0.0005, 0.04, 8)
+write("snap", x, 0.6)
+# bat squeak
+tt = t(0.09)
+write("bat", np.sin(2 * np.pi * (3200 + 1500 * np.sin(2 * np.pi * 25 * tt)) * tt) * env(len(tt), 0.002, 0.08, 4), 0.25)
+# summon chime
+x = np.concatenate([np.sin(2 * np.pi * f * t(0.12)) * env(int(SR * 0.12), 0.003, 0.12, 3) for f in (330, 311, 247)])
+write("summon", x, 0.4)
+
 # ambient drone loop (8s, seamless: integer cycles)
 d = 8.0
 tt = t(d)

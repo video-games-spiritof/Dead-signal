@@ -33,6 +33,7 @@ var state := "play"  # play | dead | won
 var shake := 0.0
 var _decal_list: Array[Node2D] = []
 var _cam_look := Vector2.ZERO
+var _structures: Dictionary = {}  ## occultist summons by type -> Array[Node]
 
 var tex := {
 	"tiles": preload("res://assets/sprites/tiles.png"),
@@ -446,6 +447,90 @@ func explode(pos: Vector2, radius: float, dmg: float) -> void:
 			e.take_damage(dmg * k, (e.global_position - pos).normalized(), 160.0)
 
 
+## Melee hit on every monster within reach and inside the arc (360 = all around).
+## Returns how many were hit.
+func melee(origin: Vector2, dir: Vector2, reach: float, arc_deg: float, dmg: float,
+		knockback: float, stun: float) -> int:
+	var hits := 0
+	var half := deg_to_rad(arc_deg) / 2.0
+	for e: Enemy in enemies.duplicate():
+		if e.dead:
+			continue
+		var to := e.global_position - origin
+		var d := to.length()
+		if d > reach + e.hurt_radius:
+			continue
+		if arc_deg < 360.0 and d > 4.0 and absf(dir.angle_to(to)) > half:
+			continue
+		if not has_los(origin, e.global_position):
+			continue
+		if stun > 0.0:
+			e.stun_for(stun)
+		e.take_damage(dmg, to.normalized() if d > 0.1 else dir, knockback)
+		hits += 1
+	return hits
+
+
+func structure_count(what: String) -> int:
+	var list: Array = _structures.get(what, [])
+	var n := 0
+	for node in list:
+		if is_instance_valid(node):
+			n += 1
+	return n
+
+
+## Occultist: place a trap / shrine / web / totem. The oldest one goes when over the limit.
+func place_structure(w: Dictionary, pos: Vector2) -> void:
+	var what := str(w["what"])
+	var list: Array = []
+	for node in _structures.get(what, []):
+		if is_instance_valid(node):
+			list.append(node)
+	while list.size() >= int(w["max"]):
+		var old: Node = list.pop_front()
+		old.queue_free()
+	var n: Node2D
+	match what:
+		"trap":
+			var t := SpikeTrap.new()
+			t.world = self
+			t.dmg = float(w["dmg"])
+			t.stun = float(w["stun"])
+			n = t
+			t.position = pos
+			decals.add_child(t)
+		"shrine":
+			var sh := BatShrine.new()
+			sh.world = self
+			sh.life = float(w["life"])
+			sh.max_bats = int(w["bats"])
+			sh.bat_dmg = float(w["dmg"])
+			n = sh
+			sh.position = pos
+			entities.add_child(sh)
+		"web":
+			var wb := WebSnare.new()
+			wb.world = self
+			wb.life = float(w["life"])
+			wb.radius = float(w["radius"])
+			n = wb
+			wb.position = pos
+			decals.add_child(wb)
+		"totem":
+			var tt := BoneTotem.new()
+			tt.world = self
+			tt.life = float(w["life"])
+			tt.dmg = float(w["dmg"])
+			n = tt
+			tt.position = pos
+			entities.add_child(tt)
+	if n:
+		list.append(n)
+		spawn_spark(pos + Vector2(0, -4))
+	_structures[what] = list
+
+
 func add_shake(amount: float) -> void:
 	shake = maxf(shake, amount)
 
@@ -603,7 +688,7 @@ func _win() -> void:
 
 
 func _on_level_up(lv: int) -> void:
-	var w: Dictionary = Game.WEAPONS[lv - 1]
+	var w: Dictionary = Game.tools()[lv - 1]
 	Sfx.play("levelup", 0.0, 0.0)
 	Game.say("LEVEL %d — %s ONLINE" % [lv, w["name"]], Color(1.0, 0.85, 0.4))
 	if player and not player.dead:

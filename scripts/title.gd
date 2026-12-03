@@ -16,7 +16,7 @@ func _ready() -> void:
 	bg.set_anchors_preset(Control.PRESET_FULL_RECT)
 	add_child(bg)
 
-	_sprite("res://assets/sprites/player.png", Rect2(0, 0, 32, 32), Vector2(272, 128), 96, false, Color.WHITE)
+	_sprite("res://assets/sprites/player_red.png", Rect2(0, 0, 32, 32), Vector2(272, 128), 96, false, Color.WHITE)
 	_sprite("res://assets/sprites/zombie.png", Rect2(0, 0, 32, 32), Vector2(110, 150), 80, false, Color(0.45, 0.45, 0.55))
 	_sprite("res://assets/sprites/dog.png", Rect2(0, 0, 32, 32), Vector2(450, 156), 80, true, Color(0.45, 0.45, 0.55))
 
@@ -72,9 +72,8 @@ func _label(text: String, pos: Vector2, font_size: int, color: Color) -> Label:
 
 
 func _on_start() -> void:
-	Game.reset_run()
-	Sfx.play("online", -4.0, 0.0)
-	get_tree().change_scene_to_file("res://scenes/world.tscn")
+	Sfx.play("beep", -4.0, 0.0)
+	get_tree().change_scene_to_file("res://scenes/charselect.tscn")
 
 
 func _on_options() -> void:

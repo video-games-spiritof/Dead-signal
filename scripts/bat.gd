@@ -1,0 +1,60 @@
+class_name Bat
+extends Sprite2D
+## Summoned bat: flies to the nearest monster near its shrine and bites it. Monsters ignore bats.
+
+const SPEED := 130.0
+const HUNT_RANGE := 190.0
+const BITE_EVERY := 0.6
+
+var world: World
+var home: Node2D
+var dmg := 1.5
+var _bite_t := 0.0
+var _t := 0.0
+var _vel := Vector2.ZERO
+var _target: Enemy
+
+
+func _ready() -> void:
+	texture = preload("res://assets/sprites/bat.png")
+	hframes = 2
+	offset = Vector2(0, -16)  # flies above the floor
+	_t = randf() * 10.0
+
+
+func _physics_process(delta: float) -> void:
+	if not is_instance_valid(home):
+		queue_free()
+		return
+	_t += delta
+	_bite_t -= delta
+	frame = int(_t * 12.0) % 2
+	if _target == null or not is_instance_valid(_target) or _target.dead \
+			or _target.global_position.distance_to(home.global_position) > HUNT_RANGE:
+		_target = _find_target()
+	var goal: Vector2
+	if _target:
+		goal = _target.global_position
+	else:  # circle the shrine
+		goal = home.global_position + Vector2.from_angle(_t * 2.0) * 20.0
+	var want := (goal - global_position).limit_length(1.0) * SPEED
+	_vel = _vel.lerp(want, minf(1.0, delta * 5.0))
+	global_position += _vel * delta + Vector2(0, sin(_t * 9.0) * 0.3)
+	flip_h = _vel.x < 0.0
+	if _target and _bite_t <= 0.0 and global_position.distance_to(_target.global_position) < 10.0:
+		_bite_t = BITE_EVERY
+		_target.take_damage(dmg, _vel.normalized(), 10.0)
+		Sfx.play_at("bat", global_position, -6.0, 0.3)
+
+
+func _find_target() -> Enemy:
+	var best: Enemy = null
+	var best_d := HUNT_RANGE
+	for e: Enemy in world.enemies:
+		if e.dead:
+			continue
+		var d := e.global_position.distance_to(home.global_position)
+		if d < best_d:
+			best_d = d
+			best = e
+	return best

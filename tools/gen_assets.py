@@ -58,31 +58,42 @@ def dots(d, pts, col):
 
 
 # ---------------------------------------------------------------- player
+HERO_PALETTES = {
+    "red": {},  # the original rust-red engineer
+    "green": {"h": (28, 50, 30), "H": (52, 96, 48), "L": (112, 162, 80),
+              "c": (255, 196, 60), "C": (255, 240, 190),
+              "a": (26, 40, 26), "A": (58, 92, 52), "B": (98, 140, 74), "r": (178, 146, 40)},
+    "white": {"h": (118, 114, 124), "H": (194, 190, 198), "L": (238, 236, 242),
+              "c": (186, 110, 255), "C": (240, 214, 255),
+              "a": (96, 92, 104), "A": (172, 168, 180), "B": (218, 216, 226), "r": (116, 40, 140),
+              "j": (40, 30, 50), "s": (60, 20, 80)},
+}
+
+
 def make_player():
     f = player_art.frames()
     order = ["down_0", "down_1", "down_0", "down_2",
              "up_0", "up_1", "up_0", "up_2",
              "side_0", "side_1", "side_2", "side_1"]
-    imgs = []
-    for k in order:
-        im = new(32, 32)
-        for y, row in enumerate(f[k]):
-            for x, ch in enumerate(row):
-                c = player_art.PAL[ch]
-                if c:
-                    im.putpixel((x, y), rgba(c))
-        if k.startswith("down"):
-            # vertical ridges on the dome, Dead Space style
-            for y in range(2, 7):
-                for x in (12, 19):
-                    if im.getpixel((x, y))[:3] == player_art.PAL["H"]:
-                        im.putpixel((x, y), rgba(player_art.PAL["h"]))
-        imgs.append(im)
-    # 3 rows of 4 frames: down, up, side(right)
-    sheet = new(32 * 4, 32 * 3)
-    for i, im in enumerate(imgs):
-        sheet.paste(im, ((i % 4) * 32, (i // 4) * 32))
-    save(sheet, "player.png")
+    for hero, swap in HERO_PALETTES.items():
+        pal = dict(player_art.PAL)
+        pal.update(swap)
+        sheet = new(32 * 4, 32 * 3)  # rows: down, up, side(right)
+        for i, k in enumerate(order):
+            im = new(32, 32)
+            for y, row in enumerate(f[k]):
+                for x, ch in enumerate(row):
+                    c = pal[ch]
+                    if c:
+                        im.putpixel((x, y), rgba(c))
+            if k.startswith("down"):
+                # vertical ridges on the dome, Dead Space style
+                for y in range(2, 7):
+                    for x in (12, 19):
+                        if im.getpixel((x, y))[:3] == pal["H"]:
+                            im.putpixel((x, y), rgba(pal["h"]))
+            sheet.paste(im, ((i % 4) * 32, (i // 4) * 32))
+        save(sheet, "player_%s.png" % hero)
 
 
 # ---------------------------------------------------------------- zombie
@@ -401,7 +412,7 @@ def make_props():
 def make_weapons():
     G1, G2, G3 = (70, 74, 82), (110, 116, 126), (36, 38, 44)
     acc = (230, 160, 50)
-    sheet = new(20 * 4, 10)
+    sheet = new(20 * 12, 10)
     # pistol
     im = new(20, 10)
     d = ImageDraw.Draw(im)
@@ -435,7 +446,145 @@ def make_weapons():
     d.rectangle([7, 1, 9, 2], fill=rgba(G2))
     d.point((8, 5), fill=rgba(acc))
     sheet.paste(outline(im), (60, 0))
+    steel, steel_l, wood, brass = (130, 136, 146), (190, 196, 206), (110, 74, 44), (200, 160, 60)
+    bone, purple, glowp = (226, 218, 196), (110, 50, 140), (200, 140, 255)
+    icons = []
+    # 4 knuckles
+    im = new(20, 10)
+    d = ImageDraw.Draw(im)
+    for x in (6, 9, 12):
+        d.ellipse([x - 2, 2, x + 1, 5], outline=rgba(brass))
+    d.rectangle([4, 5, 14, 7], fill=rgba(brass))
+    icons.append(im)
+    # 5 cleaver
+    im = new(20, 10)
+    d = ImageDraw.Draw(im)
+    d.rectangle([1, 4, 6, 6], fill=rgba(wood))
+    d.polygon([(7, 2), (18, 2), (18, 8), (7, 6)], fill=rgba(steel))
+    d.line([(8, 7), (18, 8)], fill=rgba(steel_l))
+    icons.append(im)
+    # 6 sledgehammer
+    im = new(20, 10)
+    d = ImageDraw.Draw(im)
+    d.rectangle([1, 4, 13, 5], fill=rgba(wood))
+    d.rectangle([13, 0, 19, 9], fill=rgba((90, 94, 102)))
+    d.line([(14, 1), (14, 8)], fill=rgba(steel_l))
+    icons.append(im)
+    # 7 ground pound (fist + shock lines)
+    im = new(20, 10)
+    d = ImageDraw.Draw(im)
+    d.rounded_rectangle([7, 1, 13, 7], 2, fill=rgba((90, 140, 70)))
+    for x in (3, 16):
+        d.line([(x, 8), (x + 1, 5)], fill=rgba((255, 220, 120)))
+    d.line([(4, 9), (16, 9)], fill=rgba((255, 220, 120)))
+    icons.append(im)
+    # 8 spike trap
+    im = new(20, 10)
+    d = ImageDraw.Draw(im)
+    d.rectangle([3, 7, 16, 9], fill=rgba((70, 60, 74)))
+    for x in range(4, 16, 3):
+        d.polygon([(x, 7), (x + 2, 7), (x + 1, 2)], fill=rgba(bone))
+    icons.append(im)
+    # 9 bat shrine
+    im = new(20, 10)
+    d = ImageDraw.Draw(im)
+    d.rectangle([6, 4, 13, 9], fill=rgba((60, 50, 66)))
+    d.line([(9, 1), (9, 3)], fill=rgba((255, 200, 120)))
+    d.polygon([(4, 2), (7, 4), (4, 5)], fill=rgba(purple))
+    d.polygon([(15, 2), (12, 4), (15, 5)], fill=rgba(purple))
+    icons.append(im)
+    # 10 web snare
+    im = new(20, 10)
+    d = ImageDraw.Draw(im)
+    for a2 in range(0, 360, 45):
+        d.line([(10, 5), (10 + 6 * math.cos(math.radians(a2)), 5 + 4 * math.sin(math.radians(a2)))], fill=rgba((220, 220, 235)))
+    d.ellipse([7, 3, 13, 7], outline=rgba((220, 220, 235)))
+    icons.append(im)
+    # 11 bone totem
+    im = new(20, 10)
+    d = ImageDraw.Draw(im)
+    d.rectangle([9, 4, 10, 9], fill=rgba(wood))
+    d.ellipse([7, 0, 12, 5], fill=rgba(bone))
+    d.point((8, 2), fill=rgba(glowp))
+    d.point((11, 2), fill=rgba(glowp))
+    icons.append(im)
+    for i, im in enumerate(icons):
+        sheet.paste(outline(im), (80 + i * 20, 0))
     save(sheet, "weapons.png")
+
+
+def make_occult():
+    """White hero's summons: spike trap, bat shrine, bat, web, bone totem."""
+    bone, bone_d = (226, 218, 196), (160, 150, 130)
+    stone, stone_d = (70, 62, 78), (44, 38, 50)
+    purple, glowp = (110, 50, 140), (200, 140, 255)
+    # spike trap 16x16, 2 frames (armed, sprung)
+    frames = []
+    for sprung in (False, True):
+        im = new(16, 16)
+        d = ImageDraw.Draw(im)
+        d.ellipse([1, 5, 14, 14], fill=rgba(stone_d))
+        d.ellipse([2, 6, 13, 12], fill=rgba(stone))
+        h = 6 if sprung else 2
+        for x in (4, 7, 10):
+            d.polygon([(x, 10), (x + 2, 10), (x + 1, 10 - h)], fill=rgba(bone))
+        d.point((7, 12), fill=rgba(glowp))
+        frames.append(outline(im))
+    save(strip(frames), "trap.png")
+    # bat shrine 16x24, 2 frames (candle flicker)
+    frames = []
+    for f in range(2):
+        im = new(16, 24)
+        d = ImageDraw.Draw(im)
+        d.rectangle([2, 12, 13, 22], fill=rgba(stone_d))
+        d.rectangle([3, 12, 12, 14], fill=rgba(stone))
+        d.ellipse([5, 5, 10, 11], fill=rgba(bone))
+        d.point((6, 8), fill=rgba((20, 10, 20)))
+        d.point((9, 8), fill=rgba((20, 10, 20)))
+        d.polygon([(1, 6), (5, 8), (2, 10)], fill=rgba(purple))
+        d.polygon([(14, 6), (10, 8), (13, 10)], fill=rgba(purple))
+        d.line([(7, 15), (8, 20)], fill=rgba(glowp))
+        d.point((3, 11 - f), fill=rgba((255, 200, 120)))
+        d.point((12, 10 + f), fill=rgba((255, 200, 120)))
+        frames.append(outline(im))
+    save(strip(frames), "shrine.png")
+    # bat 12x10, 2 frames
+    frames = []
+    for f in range(2):
+        im = new(12, 10)
+        d = ImageDraw.Draw(im)
+        d.ellipse([4, 3, 7, 7], fill=rgba((40, 30, 50)))
+        if f == 0:
+            d.polygon([(4, 5), (0, 1), (1, 6)], fill=rgba(purple))
+            d.polygon([(7, 5), (11, 1), (10, 6)], fill=rgba(purple))
+        else:
+            d.polygon([(4, 5), (0, 8), (2, 4)], fill=rgba(purple))
+            d.polygon([(7, 5), (11, 8), (9, 4)], fill=rgba(purple))
+        d.point((5, 4), fill=rgba((255, 80, 80)))
+        d.point((6, 4), fill=rgba((255, 80, 80)))
+        frames.append(outline(im))
+    save(strip(frames), "bat.png")
+    # web 40x40
+    im = new(40, 40)
+    d = ImageDraw.Draw(im)
+    col = (220, 220, 235, 150)
+    for a2 in range(0, 360, 30):
+        d.line([(20, 20), (20 + 19 * math.cos(math.radians(a2)), 20 + 19 * math.sin(math.radians(a2)))], fill=col)
+    for r in (5, 10, 15, 19):
+        d.ellipse([20 - r, 20 - r, 20 + r, 20 + r], outline=col)
+    save(im, "web.png")
+    # bone totem 14x24
+    im = new(14, 24)
+    d = ImageDraw.Draw(im)
+    d.rectangle([5, 8, 8, 22], fill=rgba((110, 74, 44)))
+    d.rectangle([2, 20, 11, 22], fill=rgba(stone))
+    d.ellipse([2, 1, 11, 10], fill=rgba(bone))
+    d.rectangle([4, 7, 9, 10], fill=rgba(bone_d))
+    d.rectangle([4, 4, 5, 5], fill=rgba(glowp))
+    d.rectangle([8, 4, 9, 5], fill=rgba(glowp))
+    d.line([(1, 12), (12, 12)], fill=rgba(bone))
+    save(outline(im), "totem.png")
+
 
 
 # ---------------------------------------------------------------- fx
@@ -558,6 +707,7 @@ def make_ui():
 
 
 make_player()
+make_occult()
 make_zombie()
 make_dog()
 make_boss()

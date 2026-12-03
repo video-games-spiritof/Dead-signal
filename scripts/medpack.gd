@@ -1,8 +1,6 @@
 class_name Medpack
 extends Sprite2D
-## Health pickup. Walk over it while hurt.
-
-const HEAL := 4
+## Health pickup (40% of max health). Walk over it while hurt.
 
 var world: World
 var _t := 0.0
@@ -25,10 +23,11 @@ func _process(delta: float) -> void:
 	_t += delta * 3.0
 	offset.y = -6.0 + sin(_t) * 1.5
 	var p := world.player
-	if p.dead or p.hp >= Player.MAX_HP:
+	if p.dead or p.hp >= p.max_hp:
 		return
 	if p.global_position.distance_to(global_position) < 13.0:
-		p.heal(HEAL)
+		var amount := p.heal_amount()
+		p.heal(amount)
 		Sfx.play("heal", 0.0, 0.0)
-		Game.say("+%d HP" % HEAL, Color(0.5, 1.0, 0.6))
+		Game.say("+%d HP" % amount, Color(0.5, 1.0, 0.6))
 		queue_free()

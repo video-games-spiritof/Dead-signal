@@ -48,6 +48,11 @@ func take_damage(amount: float, dir: Vector2, knockback: float) -> void:
 		Game.say("THE GUARDIAN IS ENRAGED", Color(1.0, 0.5, 0.3))
 
 
+## bosses shrug off most crowd control
+func stun_for(t: float) -> void:
+	stun = maxf(stun, t * 0.3)
+
+
 func _wake() -> void:
 	awake = true
 	aggro = true
@@ -61,7 +66,9 @@ func _physics_process(delta: float) -> void:
 	if dead:
 		return
 	flash = maxf(0.0, flash - delta)
-	sprite.modulate = Color(4, 4, 4) if flash > 0.0 else Color.WHITE
+	stun = maxf(0.0, stun - delta)
+	slow = maxf(0.0, slow - delta)
+	sprite.modulate = status_tint()
 	var p := world.player
 	if not awake:
 		sprite.frame = 0
@@ -71,8 +78,10 @@ func _physics_process(delta: float) -> void:
 	if world.active_boss != self and arena.grow(40).has_point(p.global_position):
 		world.on_boss_awake(self)
 	desired = Vector2.ZERO
-	if world.state == "play" and not p.dead:
+	if world.state == "play" and not p.dead and stun <= 0.0:
 		_think(delta, p.global_position - global_position)
+	if slow > 0.0:
+		desired *= 0.5
 	velocity = desired + knock
 	knock = knock.move_toward(Vector2.ZERO, 700.0 * delta)
 	move_and_slide()

@@ -22,6 +22,7 @@ var _pause_menu: VBoxContainer
 var _pause_buttons: Array[Button] = []
 var _options: OptionsMenu
 var _weapon_icons: Array[TextureRect] = []
+var _ability: Label
 
 
 class HudDraw:
@@ -58,17 +59,19 @@ func _ready() -> void:
 	_boss_name.size = Vector2(640, 14)
 	_boss_name.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_boss_name.text = "GUARDIAN"
+	_ability = _label(Vector2(14, 214), 9, Color(0.75, 0.85, 0.9))
 
 	var weapons_tex: Texture2D = preload("res://assets/sprites/weapons.png")
-	for i in Game.WEAPONS.size():
+	var tools := Game.tools()
+	for i in tools.size():
 		var at := AtlasTexture.new()
 		at.atlas = weapons_tex
-		at.region = Rect2(i * 20, 0, 20, 10)
+		at.region = Rect2(int(tools[i]["icon"]) * 20, 0, 20, 10)
 		var tr := TextureRect.new()
 		tr.texture = at
 		tr.stretch_mode = TextureRect.STRETCH_SCALE
 		tr.size = Vector2(40, 20)
-		tr.position = Vector2(628 - 40 - (Game.WEAPONS.size() - 1 - i) * 44, 318)
+		tr.position = Vector2(628 - 40 - (tools.size() - 1 - i) * 44, 318)
 		add_child(tr)
 		_weapon_icons.append(tr)
 
@@ -136,6 +139,11 @@ func _process(delta: float) -> void:
 	if p:
 		var w := p.current()
 		_weapon.text = str(w["name"]) + ("  RELOADING" if p.reloading > 0.0 else "")
+		if w["kind"] == "place":
+			_weapon.text += "  %d/%d" % [world.structure_count(str(w["what"])), int(w["max"])]
+		var ability := str(Game.char_data()["ability"])
+		_ability.visible = ability != "reload"
+		_ability.text = "%s %s" % [ability.to_upper(), Game.btn_for("reload")]
 	for i in _weapon_icons.size():
 		var unlocked := i < Game.level
 		_weapon_icons[i].visible = unlocked
@@ -159,23 +167,43 @@ func draw_widgets(c: Control) -> void:
 		var r := Rect2(628 - (world.terminals.size() - i) * 14, 26, 10, 10)
 		c.draw_rect(r, Color(0.35, 0.9, 1.0) if on else Color(0.1, 0.12, 0.14))
 		c.draw_rect(r, Color(0.35, 0.9, 1.0, 0.8), false, 1.0)
-	# RIG spine (5 segments, 2 HP each), bottom-left
+	# RIG spine (5 segments of max_hp / 5 each), bottom-left
 	var segs := 5
-	var hpf := float(p.hp) / Player.MAX_HP
+	var seg_hp := float(p.max_hp) / segs
+	var hpf := float(p.hp) / p.max_hp
 	var col := Color(0.3, 1.0, 0.7) if hpf > 0.5 else (Color(1.0, 0.85, 0.2) if hpf > 0.25 else Color(1.0, 0.2, 0.15))
-	var blink := p.hp <= 3 and int(Time.get_ticks_msec() / 200.0) % 2 == 0
+	var blink := hpf <= 0.3 and int(Time.get_ticks_msec() / 200.0) % 2 == 0
 	c.draw_rect(Rect2(14, 236, 14, 112), Color(0, 0, 0, 0.55))
 	for i in segs:
-		var filled := p.hp - i * 2  # bottom segment first
+		var fill := clampf((p.hp - i * seg_hp) / seg_hp, 0.0, 1.0)  # bottom segment first
 		var r := Rect2(17, 330 - i * 21, 8, 18)
 		c.draw_rect(r, Color(0.08, 0.1, 0.1))
-		if filled >= 2:
-			c.draw_rect(r, col if not blink else col.darkened(0.6))
-		elif filled == 1:
-			c.draw_rect(Rect2(r.position + Vector2(0, 9), Vector2(8, 9)), col if not blink else col.darkened(0.6))
+		if fill > 0.0:
+			c.draw_rect(Rect2(r.position + Vector2(0, 18 * (1.0 - fill)), Vector2(8, 18 * fill)),
+				col if not blink else col.darkened(0.6))
 		c.draw_rect(r, Color(col, 0.6), false, 1.0)
-	# ammo pips, bottom-right
+	# stamina (sprint), right of the spine
+	if p.char_id == "green":
+		c.draw_rect(Rect2(31, 236, 4, 112), Color(0, 0, 0, 0.55))
+		var k := p.stamina / Player.STAMINA_MAX
+		c.draw_rect(Rect2(31, 236 + 112 * (1.0 - k), 4, 112 * k), Color(0.95, 0.9, 0.4))
+	# ability cooldown, above the spine
+	if _ability.visible:
+		var ready_k := 1.0 - p.ability_cd / maxf(p.ability_cd_total, 0.01)
+		c.draw_rect(Rect2(14, 229, 50, 3), Color(0, 0, 0, 0.6))
+		c.draw_rect(Rect2(14, 229, 50 * ready_k, 3), Color(0.5, 0.9, 1.0) if ready_k >= 1.0 else Color(0.4, 0.45, 0.5))
+	# ammo pips (guns) or cooldown bar (melee / summons), bottom-right
 	var w := p.current()
+	if not p.uses_ammo():
+		var k := 1.0 - p.cooldown / maxf(p.cooldown_total, 0.01)
+		c.draw_rect(Rect2(548, 312, 80, 4), Color(0.2, 0.2, 0.22))
+		c.draw_rect(Rect2(548, 312, 80 * k, 4), Color(1.0, 0.85, 0.4) if k >= 1.0 else Color(0.6, 0.55, 0.4))
+	else:
+		_draw_ammo(c, p, w)
+	_draw_boss(c)
+
+
+func _draw_ammo(c: Control, p: Player, w: Dictionary) -> void:
 	var mag := int(w["mag"])
 	var ammo := p.ammo[p.weapon]
 	var pip_w := 3.0 if mag > 12 else 5.0
@@ -186,7 +214,9 @@ func draw_widgets(c: Control) -> void:
 	if p.reloading > 0.0:
 		var k := 1.0 - p.reloading / p.reload_total
 		c.draw_rect(Rect2(x0, 308, (628.0 - x0) * k, 2), Color(0.5, 0.9, 1.0))
-	# boss bar
+
+
+func _draw_boss(c: Control) -> void:
 	var b := world.active_boss
 	if b != null and is_instance_valid(b) and not b.dead:
 		c.draw_rect(Rect2(170, 332, 300, 6), Color(0, 0, 0, 0.7))
@@ -203,7 +233,7 @@ func show_end(won: bool) -> void:
 	_panel_title.text = "EVAC SIGNAL SENT" if won else "SIGNAL LOST"
 	_panel_title.add_theme_color_override("font_color", Color(0.4, 1.0, 0.85) if won else Color(1.0, 0.3, 0.25))
 	var t := int(Game.run_time)
-	_panel_body.text = "Time %d:%02d    Kills %d    Level %d    Terminals %d/3\n\n%s  New ship        %s  Title" % [
+	_panel_body.text = Game.char_data()["name"] + "    Time %d:%02d    Kills %d    Level %d    Terminals %d/3\n\n%s  New ship        %s  Title" % [
 		t / 60, t % 60, Game.kills, Game.level, world.online_count(),
 		Game.btn("A", "ENTER"), Game.btn("B", "BACKSPACE")]
 

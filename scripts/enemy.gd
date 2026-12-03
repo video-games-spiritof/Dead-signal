@@ -23,6 +23,8 @@ var aggro := false
 var desired := Vector2.ZERO
 var knock := Vector2.ZERO
 var flash := 0.0
+var stun := 0.0  ## cannot act while > 0
+var slow := 0.0  ## moves at 35% speed while > 0
 var sprite: Sprite2D
 var _path := PackedVector2Array()
 var _path_i := 0
@@ -80,7 +82,9 @@ func _physics_process(delta: float) -> void:
 	if d > SLEEP_DISTANCE and not aggro:
 		return
 	flash = maxf(0.0, flash - delta)
-	sprite.modulate = Color(4, 4, 4) if flash > 0.0 else Color.WHITE
+	stun = maxf(0.0, stun - delta)
+	slow = maxf(0.0, slow - delta)
+	sprite.modulate = status_tint()
 	if not aggro and world.state == "play":
 		_sense_t -= delta
 		if _sense_t <= 0.0:
@@ -88,10 +92,14 @@ func _physics_process(delta: float) -> void:
 			if d < 60.0 or (d < sense_range and world.has_los(global_position, p.global_position)):
 				alert()
 	desired = Vector2.ZERO
-	if world.state == "play" and not p.dead:
+	if stun > 0.0:
+		pass
+	elif world.state == "play" and not p.dead:
 		think(delta, to_p, d)
 	elif not aggro or p.dead:
 		wander(delta)
+	if slow > 0.0:
+		desired *= 0.35
 	velocity = desired + knock
 	knock = knock.move_toward(Vector2.ZERO, 700.0 * delta)
 	move_and_slide()
@@ -122,6 +130,24 @@ func chase_dir(target: Vector2, delta: float) -> Vector2:
 	if _path_i < _path.size():
 		return (_path[_path_i] - global_position).normalized()
 	return (target - global_position).normalized()
+
+
+func stun_for(t: float) -> void:
+	stun = maxf(stun, t)
+
+
+func slow_for(t: float) -> void:
+	slow = maxf(slow, t)
+
+
+func status_tint() -> Color:
+	if flash > 0.0:
+		return Color(4, 4, 4)
+	if stun > 0.0:
+		return Color(0.7, 0.8, 1.6)
+	if slow > 0.0:
+		return Color(0.85, 0.85, 1.1)
+	return Color.WHITE
 
 
 func take_damage(amount: float, dir: Vector2, knockback: float) -> void:

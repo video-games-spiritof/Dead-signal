@@ -9,21 +9,59 @@ signal message(text: String, color: Color)
 const XP_LEVELS: Array[int] = [0, 8, 24, 50]
 const MAX_LEVEL := 4
 
-## One entry per weapon, unlocked when Game.level >= index + 1.
+## Red's weapons, one unlocked per level (Game.level >= index + 1). "icon" = column in weapons.png.
 ## spread = half-angle in degrees (dispersion grows with distance). Ammo reloads are unlimited.
 const WEAPONS: Array[Dictionary] = [
-	{"name": "PISTOL", "kind": "gun", "dmg": 2.0, "interval": 0.30, "spread": 1.5, "pellets": 1,
+	{"name": "PISTOL", "icon": 0, "kind": "gun", "dmg": 2.0, "interval": 0.30, "spread": 1.5, "pellets": 1,
 		"mag": 12, "reload": 0.9, "speed": 520.0, "life": 0.6, "knock": 40.0,
 		"sfx": "pistol", "shake": 1.0, "noise": 220.0},
-	{"name": "SHOTGUN", "kind": "gun", "dmg": 1.4, "interval": 0.55, "spread": 24.0, "pellets": 7,
+	{"name": "SHOTGUN", "icon": 1, "kind": "gun", "dmg": 1.4, "interval": 0.55, "spread": 24.0, "pellets": 7,
 		"mag": 4, "reload": 1.3, "speed": 430.0, "life": 0.32, "knock": 70.0,
 		"sfx": "shotgun", "shake": 3.5, "noise": 300.0},
-	{"name": "MACHINE GUN", "kind": "gun", "dmg": 1.1, "interval": 0.075, "spread": 16.0, "pellets": 1,
+	{"name": "MACHINE GUN", "icon": 2, "kind": "gun", "dmg": 1.1, "interval": 0.075, "spread": 10.0, "pellets": 1,
 		"mag": 24, "reload": 1.6, "speed": 560.0, "life": 0.55, "knock": 25.0,
 		"sfx": "mg", "shake": 1.2, "noise": 280.0},
-	{"name": "GRENADE", "kind": "grenade", "dmg": 10.0, "interval": 0.4, "mag": 1, "reload": 2.2,
+	{"name": "GRENADE", "icon": 3, "kind": "grenade", "dmg": 10.0, "interval": 0.4, "mag": 1, "reload": 2.2,
 		"range": 130.0, "fuse": 1.0, "radius": 56.0, "sfx": "throw", "shake": 0.5, "noise": 120.0},
 ]
+
+## Green: melee only. kind "melee" = arc swing in front, "pound" = shockwave around you.
+const GREEN_TOOLS: Array[Dictionary] = [
+	{"name": "KNUCKLES", "icon": 4, "kind": "melee", "dmg": 3.5, "interval": 0.26, "range": 22.0,
+		"arc": 110.0, "knock": 60.0, "stun": 0.0, "sfx": "swing", "shake": 1.0, "noise": 120.0},
+	{"name": "CLEAVER", "icon": 5, "kind": "melee", "dmg": 7.0, "interval": 0.5, "range": 28.0,
+		"arc": 150.0, "knock": 90.0, "stun": 0.2, "sfx": "swing", "shake": 2.0, "noise": 140.0},
+	{"name": "SLEDGEHAMMER", "icon": 6, "kind": "melee", "dmg": 13.0, "interval": 0.85, "range": 32.0,
+		"arc": 170.0, "knock": 220.0, "stun": 0.6, "sfx": "swing", "shake": 4.0, "noise": 180.0},
+	{"name": "GROUND POUND", "icon": 7, "kind": "pound", "dmg": 10.0, "interval": 2.5, "radius": 60.0,
+		"knock": 200.0, "stun": 1.2, "sfx": "slam", "shake": 7.0, "noise": 300.0},
+]
+
+## White: summoner. kind "place" puts a structure in front of you; "max" = how many at once.
+const WHITE_TOOLS: Array[Dictionary] = [
+	{"name": "SPIKE TRAP", "icon": 8, "kind": "place", "what": "trap", "max": 6, "interval": 0.6,
+		"dmg": 7.0, "stun": 1.5, "sfx": "place", "noise": 0.0},
+	{"name": "BAT SHRINE", "icon": 9, "kind": "place", "what": "shrine", "max": 2, "interval": 3.0,
+		"life": 25.0, "bats": 3, "dmg": 1.5, "sfx": "summon", "noise": 0.0},
+	{"name": "WEB SNARE", "icon": 10, "kind": "place", "what": "web", "max": 3, "interval": 2.0,
+		"life": 14.0, "radius": 40.0, "sfx": "place", "noise": 0.0},
+	{"name": "BONE TOTEM", "icon": 11, "kind": "place", "what": "totem", "max": 2, "interval": 5.0,
+		"life": 20.0, "dmg": 1.5, "sfx": "summon", "noise": 0.0},
+]
+
+## Playable characters. "ability" is what the Reload / Ability button does.
+const CHARACTERS: Dictionary = {
+	"red": {"name": "ENGINEER", "color": Color(0.85, 0.35, 0.2), "hp": 10, "speed": 82.0,
+		"ability": "reload", "lt": "focus", "texture": "res://assets/sprites/player_red.png",
+		"blurb": "Gunner. Pistol, shotgun, machine gun and grenades. Keeps the horde at range."},
+	"green": {"name": "BRUISER", "color": Color(0.4, 0.85, 0.3), "hp": 20, "speed": 164.0,
+		"ability": "shove", "lt": "sprint", "texture": "res://assets/sprites/player_green.png",
+		"blurb": "Melee only. Huge damage at arm's length, sprints, shoves enemies back. Twice the health and speed."},
+	"white": {"name": "OCCULTIST", "color": Color(0.85, 0.8, 1.0), "hp": 5, "speed": 82.0,
+		"ability": "repel", "lt": "focus", "texture": "res://assets/sprites/player_white.png",
+		"blurb": "Summoner. Spike traps, bat shrines, web snares and bone totems fight for her. Half the health."},
+}
+const CHARACTER_ORDER: Array[String] = ["red", "green", "white"]
 
 const SETTINGS_PATH := "user://settings.cfg"
 
@@ -33,8 +71,8 @@ const ACTIONS: Array = [
 	["move_left", "Move left", 0.2], ["move_right", "Move right", 0.2],
 	["aim_up", "Aim up", 0.25], ["aim_down", "Aim down", 0.25],
 	["aim_left", "Aim left", 0.25], ["aim_right", "Aim right", 0.25],
-	["fire", "Fire", 0.3], ["focus", "Focus aim", 0.3], ["reload", "Reload", 0.5],
-	["prev_weapon", "Previous weapon", 0.5], ["next_weapon", "Next weapon", 0.5],
+	["fire", "Attack", 0.3], ["focus", "Focus aim / Sprint", 0.3], ["reload", "Reload / Ability", 0.5],
+	["prev_weapon", "Previous tool", 0.5], ["next_weapon", "Next tool", 0.5],
 	["interact", "Interact", 0.5], ["locator", "Locator", 0.5], ["pause", "Pause", 0.5],
 ]
 
@@ -74,6 +112,7 @@ var level := 1
 var kills := 0
 var run_time := 0.0
 var run_seed := 0
+var character := "red"
 var using_mouse := false
 
 ## settings
@@ -92,6 +131,20 @@ func reset_run() -> void:
 	kills = 0
 	run_time = 0.0
 	run_seed = randi()
+
+
+func char_data() -> Dictionary:
+	return CHARACTERS[character]
+
+
+## The current character's 4 tools (weapons / melee moves / summons), unlocked by level.
+func tools() -> Array[Dictionary]:
+	match character:
+		"green":
+			return GREEN_TOOLS
+		"white":
+			return WHITE_TOOLS
+	return WEAPONS
 
 
 func add_xp(amount: int) -> void:
