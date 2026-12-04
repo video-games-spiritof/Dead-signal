@@ -46,7 +46,7 @@ func think(delta: float, to_p: Vector2, d: float) -> void:
 		sprite.flip_h = to_p.x < 0.0
 		if _windup <= 0.0:
 			if d < REACH + 4.0:
-				world.player.hurt(1, to_p.normalized())
+				hit_target(1, to_p.normalized())
 			_recover = RECOVER
 		return
 	if _recover > 0.0:
@@ -59,7 +59,7 @@ func think(delta: float, to_p: Vector2, d: float) -> void:
 		return
 	# speed up a little when close: the lurch
 	var s := speed * (1.35 if d < 70.0 else 1.0)
-	desired = chase_dir(world.player.global_position, delta) * s
+	desired = chase_dir(target_pos(), delta) * s
 	_anim(delta)
 
 

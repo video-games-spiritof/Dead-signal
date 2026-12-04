@@ -57,7 +57,6 @@ def shot(d, k, body_hz, curve, gain=0.8):
 
 write("pistol", shot(0.22, 0.45, 160, 5))
 write("shotgun", shot(0.5, 0.3, 90, 4) + 0.3 * shot(0.5, 0.8, 60, 6), 0.95)
-write("mg", shot(0.11, 0.55, 190, 6), 0.7)
 write("throw", lowpass(noise(0.18), 0.15) * np.sin(np.linspace(0, np.pi, int(SR * 0.18))), 0.5)
 
 # explosion: long low rumble
@@ -166,6 +165,45 @@ write("bat", np.sin(2 * np.pi * (3200 + 1500 * np.sin(2 * np.pi * 25 * tt)) * tt
 # summon chime
 x = np.concatenate([np.sin(2 * np.pi * f * t(0.12)) * env(int(SR * 0.12), 0.003, 0.12, 3) for f in (330, 311, 247)])
 write("summon", x, 0.4)
+
+# chainsaw: buzzing saw with engine wobble (short, replayed while held)
+tt = t(0.3)
+f = 95 + 10 * np.sin(2 * np.pi * 9 * tt)
+ph = np.cumsum(2 * np.pi * f / SR)
+saw = 2 * ((ph / (2 * np.pi)) % 1) - 1
+x = np.tanh(3 * (saw + 0.4 * noise(0.3)))
+write("chainsaw", lowpass(x, 0.5) * np.minimum(1, np.minimum(tt, 0.3 - tt) / 0.02), 0.45)
+# grapple: zip out, clank on hit
+tt = t(0.2)
+write("zip", np.sin(2 * np.pi * (2000 - 6000 * tt) * tt) * 0.4 + (noise(0.2) - lowpass(noise(0.2), 0.4)) * env(len(tt), 0.002, 0.2, 2), 0.35)
+x = np.sin(2 * np.pi * 900 * t(0.25)) * env(int(SR * 0.25), 0.0005, 0.2, 6) + 0.6 * np.sin(2 * np.pi * 1370 * t(0.25)) * env(int(SR * 0.25), 0.0005, 0.12, 8)
+write("clank", x + 0.4 * noise(0.25) * env(int(SR * 0.25), 0.0005, 0.03, 9), 0.5)
+# stim injection: hiss + rising tone
+tt = t(0.6)
+x = (noise(0.6) - lowpass(noise(0.6), 0.3)) * env(len(tt), 0.005, 0.3, 3) * 0.6
+x += np.sin(2 * np.pi * (300 + 900 * tt) * tt) * np.sin(np.linspace(0, np.pi, len(tt))) * 0.5
+write("stim", x, 0.5)
+# aspiration: noise sweeping down (sucking in)
+d = 0.7
+tt = t(d)
+x = noise(d)
+out = np.zeros_like(x)
+acc = 0.0
+for i, v in enumerate(x):
+    k = 0.5 - 0.45 * i / len(x)
+    acc += k * (v - acc)
+    out[i] = acc
+write("vacuum", out * np.sin(np.linspace(0, np.pi, len(tt))) ** 0.5, 0.6)
+# portal warp: wobbling chord
+tt = t(0.45)
+x = sum(np.sin(2 * np.pi * f0 * tt * (1 + 0.04 * np.sin(2 * np.pi * 14 * tt))) for f0 in (440, 554, 659))
+write("portal", x * env(len(tt), 0.01, 0.45, 2), 0.4)
+# minimap ping
+tt = t(0.25)
+write("ping", np.sin(2 * np.pi * 1320 * tt) * env(len(tt), 0.002, 0.25, 5), 0.3)
+# channelling hum (build)
+tt = t(0.5)
+write("channel", (np.sin(2 * np.pi * 220 * tt) + 0.5 * np.sin(2 * np.pi * 331 * tt)) * np.sin(np.linspace(0, np.pi, len(tt))), 0.25)
 
 # ambient drone loop (8s, seamless: integer cycles)
 d = 8.0

@@ -41,9 +41,9 @@ func think(delta: float, to_p: Vector2, d: float) -> void:
 	_t -= delta
 	match _state:
 		"run":
-			desired = chase_dir(world.player.global_position, delta) * RUN
+			desired = chase_dir(target_pos(), delta) * RUN
 			_anim(delta, 1.6)
-			if d < 85.0 and d > 20.0 and world.has_los(global_position, world.player.global_position):
+			if d < 85.0 and d > 20.0 and world.has_los(global_position, target_pos()):
 				_state = "crouch"
 				_t = CROUCH
 				_dash_dir = to_p.normalized()
@@ -62,7 +62,7 @@ func think(delta: float, to_p: Vector2, d: float) -> void:
 			_anim(delta, 3.0)
 			if not _hit_done and d < 15.0:
 				_hit_done = true
-				world.player.hurt(1, _dash_dir)
+				hit_target(1, _dash_dir)
 			if _t <= 0.0:
 				_state = "recover"
 				_t = 0.55

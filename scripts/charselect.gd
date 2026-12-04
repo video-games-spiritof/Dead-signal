@@ -1,7 +1,7 @@
 extends Control
-## Character select: three cards (red / green / white). A or click picks, B goes back.
+## Character select: three cards showing only the survivors. A or click picks, B goes back.
 
-const CARD_SIZE := Vector2(180, 250)
+const CARD_SIZE := Vector2(170, 200)
 
 var _cards: Array[Button] = []
 var _sprites: Array[TextureRect] = []
@@ -20,13 +20,11 @@ func _ready() -> void:
 		Vector2(0, 334), Vector2(640, 16), 10, Color(0.5, 0.55, 0.6))
 	hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 
-	var red_hp := float(Game.CHARACTERS["red"]["hp"])
-	var red_speed := float(Game.CHARACTERS["red"]["speed"])
 	for i in Game.CHARACTER_ORDER.size():
 		var id := Game.CHARACTER_ORDER[i]
 		var data: Dictionary = Game.CHARACTERS[id]
 		var card := Button.new()
-		card.position = Vector2(30 + i * 200, 64)
+		card.position = Vector2(40 + i * 195, 80)
 		card.size = CARD_SIZE
 		card.pressed.connect(_pick.bind(id))
 		card.focus_entered.connect(Sfx.play.bind("beep", -10.0, 0.0))
@@ -39,22 +37,11 @@ func _ready() -> void:
 		var tr := TextureRect.new()
 		tr.texture = at
 		tr.stretch_mode = TextureRect.STRETCH_SCALE
-		tr.size = Vector2(96, 96)
-		tr.position = Vector2((CARD_SIZE.x - 96) / 2.0, 8)
+		tr.size = Vector2(144, 144)
+		tr.position = (CARD_SIZE - Vector2(144, 144)) / 2.0
 		tr.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		card.add_child(tr)
 		_sprites.append(tr)
-
-		var name_l := _label(str(data["name"]), Vector2(0, 106), Vector2(CARD_SIZE.x, 20), 16, data["color"], card)
-		name_l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-		var stats := "HEALTH %s     SPEED %s" % [
-			_bar(float(data["hp"]) / red_hp), _bar(float(data["speed"]) / red_speed)]
-		var stats_l := _label(stats, Vector2(8, 130), Vector2(CARD_SIZE.x - 16, 16), 9, Color(0.8, 0.85, 0.9), card)
-		stats_l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-		var blurb := _label(str(data["blurb"]), Vector2(10, 152), Vector2(CARD_SIZE.x - 20, 90), 10,
-			Color(0.7, 0.74, 0.78), card)
-		blurb.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		blurb.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 
 	# left/right moves between cards
 	for i in _cards.size():
@@ -63,11 +50,6 @@ func _ready() -> void:
 		_cards[i].focus_neighbor_left = _cards[i].get_path_to(prev)
 		_cards[i].focus_neighbor_right = _cards[i].get_path_to(next)
 	_cards[maxi(0, Game.CHARACTER_ORDER.find(Game.character))].grab_focus()
-
-
-## "x0.5" style label relative to the red hero
-func _bar(ratio: float) -> String:
-	return "x%s" % (str(ratio) if ratio != int(ratio) else str(int(ratio)))
 
 
 func _label(text: String, pos: Vector2, size_px: Vector2, font_size: int, color: Color,

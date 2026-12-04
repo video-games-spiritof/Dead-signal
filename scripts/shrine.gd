@@ -1,17 +1,21 @@
 class_name BatShrine
 extends Node2D
-## White's bat shrine: keeps up to `max_bats` bats alive that hunt nearby monsters, then crumbles.
+## White's bat shrine (max 5, permanent until destroyed). Keeps up to `max_bats` bats alive
+## that hunt nearby monsters. Monsters attack shrines that are close to them.
 
 const SPAWN_EVERY := 2.5
 
 var world: World
-var life := 25.0
+var hp := 8.0
 var max_bats := 3
 var bat_dmg := 1.5
+var bat_hp := 2.0
+var dead := false
 var _bats: Array[Bat] = []
 var _spawn_t := 0.3
 var _sprite: Sprite2D
 var _anim := 0.0
+var _flash := 0.0
 
 
 func _ready() -> void:
@@ -29,18 +33,28 @@ func _ready() -> void:
 	add_child(l)
 
 
-func _process(delta: float) -> void:
-	life -= delta
-	_anim += delta * 6.0
-	_sprite.frame = int(_anim) % 2
-	if life <= 0.0:
+func take_damage(amount: float) -> void:
+	if dead:
+		return
+	hp -= amount
+	_flash = 0.1
+	world.spawn_spark(global_position + Vector2(0, -10))
+	Sfx.play_at("hit", global_position, -4.0)
+	if hp <= 0.0:
+		dead = true
 		for b in _bats:
 			if is_instance_valid(b):
 				b.queue_free()
+		world.spawn_gibs(global_position, 3, true)
+		Sfx.play_at("snap", global_position, 0.0)
 		queue_free()
-		return
-	if life < 3.0:
-		modulate.a = 0.4 + 0.6 * absf(sin(life * 8.0))
+
+
+func _process(delta: float) -> void:
+	_anim += delta * 6.0
+	_flash -= delta
+	_sprite.frame = int(_anim) % 2
+	_sprite.modulate = Color(4, 4, 4) if _flash > 0.0 else Color.WHITE
 	for i in range(_bats.size() - 1, -1, -1):
 		if not is_instance_valid(_bats[i]):
 			_bats.remove_at(i)
@@ -51,6 +65,7 @@ func _process(delta: float) -> void:
 		b.world = world
 		b.home = self
 		b.dmg = bat_dmg
+		b.hp = bat_hp
 		b.position = global_position + Vector2(0, -10)
 		world.entities.add_child(b)
 		_bats.append(b)

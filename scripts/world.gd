@@ -33,7 +33,9 @@ var state := "play"  # play | dead | won
 var shake := 0.0
 var _decal_list: Array[Node2D] = []
 var _cam_look := Vector2.ZERO
-var _structures: Dictionary = {}  ## occultist summons by type -> Array[Node]
+var _structures: Dictionary = {}  ## occultist builds by type -> Array[Node]
+var _teleport_cd: Dictionary = {}  ## instance id -> msec when it may use a mirror again
+var pings: Array[Dictionary] = []  ## minimap pings {pos, t, color}
 
 var tex := {
 	"tiles": preload("res://assets/sprites/tiles.png"),
@@ -471,64 +473,124 @@ func melee(origin: Vector2, dir: Vector2, reach: float, arc_deg: float, dmg: flo
 	return hits
 
 
-func structure_count(what: String) -> int:
-	var list: Array = _structures.get(what, [])
-	var n := 0
-	for node in list:
-		if is_instance_valid(node):
-			n += 1
-	return n
-
-
-## Occultist: place a trap / shrine / web / totem. The oldest one goes when over the limit.
-func place_structure(w: Dictionary, pos: Vector2) -> void:
-	var what := str(w["what"])
+func structure_list(what: String) -> Array:
 	var list: Array = []
 	for node in _structures.get(what, []):
-		if is_instance_valid(node):
+		if is_instance_valid(node) and not node.is_queued_for_deletion():
 			list.append(node)
-	while list.size() >= int(w["max"]):
+	_structures[what] = list
+	return list
+
+
+func structure_count(what: String) -> int:
+	return structure_list(what).size()
+
+
+## false (with a message) when a limited structure is at its cap and doesn't replace the oldest
+func can_place(w: Dictionary) -> bool:
+	var cap := int(w.get("max", 0))
+	if cap <= 0 or w.get("replace", false) or structure_count(str(w["what"])) < cap:
+		return true
+	Game.say("MAX %d %sS" % [cap, str(w["name"])], Color(1.0, 0.6, 0.5))
+	Sfx.play("denied", -4.0, 0.0)
+	return false
+
+
+## Occultist: build a shrine / trap / fountain / mirror at pos.
+func place_structure(w: Dictionary, pos: Vector2) -> void:
+	var what := str(w["what"])
+	var list := structure_list(what)
+	var cap := int(w.get("max", 0))
+	while cap > 0 and list.size() >= cap:  # mirrors: the oldest one goes
 		var old: Node = list.pop_front()
 		old.queue_free()
 	var n: Node2D
 	match what:
-		"trap":
-			var t := SpikeTrap.new()
-			t.world = self
-			t.dmg = float(w["dmg"])
-			t.stun = float(w["stun"])
-			n = t
-			t.position = pos
-			decals.add_child(t)
 		"shrine":
 			var sh := BatShrine.new()
 			sh.world = self
-			sh.life = float(w["life"])
+			sh.hp = float(w["hp"])
 			sh.max_bats = int(w["bats"])
 			sh.bat_dmg = float(w["dmg"])
+			sh.bat_hp = float(w["bat_hp"])
 			n = sh
-			sh.position = pos
 			entities.add_child(sh)
-		"web":
-			var wb := WebSnare.new()
-			wb.world = self
-			wb.life = float(w["life"])
-			wb.radius = float(w["radius"])
-			n = wb
-			wb.position = pos
-			decals.add_child(wb)
-		"totem":
-			var tt := BoneTotem.new()
-			tt.world = self
-			tt.life = float(w["life"])
-			tt.dmg = float(w["dmg"])
-			n = tt
-			tt.position = pos
-			entities.add_child(tt)
+		"trap":
+			var t := SpikeTrap.new()
+			t.world = self
+			t.slow_time = float(w["slow_time"])
+			n = t
+			decals.add_child(t)
+		"fountain":
+			var f := HealFountain.new()
+			f.world = self
+			f.radius = float(w["radius"])
+			f.heal_every = float(w["heal_every"])
+			n = f
+			entities.add_child(f)
+		"mirror":
+			var m := Mirror.new()
+			m.world = self
+			n = m
+			entities.add_child(m)
 	if n:
+		n.global_position = pos
 		list.append(n)
 		spawn_spark(pos + Vector2(0, -4))
 	_structures[what] = list
+
+
+## closest bat shrine near a monster, for monsters to attack instead of the player
+func structure_target(pos: Vector2, radius: float) -> BatShrine:
+	var best: BatShrine = null
+	var best_d := radius
+	for node in structure_list("shrine"):
+		var sh := node as BatShrine
+		if sh == null or sh.dead:
+			continue
+		var d := sh.global_position.distance_to(pos)
+		if d < best_d:
+			best_d = d
+			best = sh
+	return best
+
+
+func other_mirror(m: Mirror) -> Mirror:
+	for node in structure_list("mirror"):
+		if node != m:
+			return node as Mirror
+	return null
+
+
+func can_teleport(b: Node) -> bool:
+	return Time.get_ticks_msec() >= int(_teleport_cd.get(b.get_instance_id(), 0))
+
+
+func mark_teleported(b: Node) -> void:
+	_teleport_cd[b.get_instance_id()] = Time.get_ticks_msec() + 1000
+
+
+## Bruiser aspiration: yank every (non-boss) monster in range right next to `center`.
+func vacuum(center: Vector2, radius: float, stun: float) -> int:
+	var n := 0
+	for e: Enemy in enemies:
+		if e.dead or e is Boss:
+			continue
+		var to := center - e.global_position
+		var d := to.length()
+		if d > radius or d < 1.0 or not has_los(center, e.global_position):
+			continue
+		# knockback decays at 700 px/s², so this speed stops it ~18 px from the centre
+		e.knock = to / d * sqrt(2.0 * 700.0 * maxf(d - 18.0, 0.0))
+		e.stun_for(stun)
+		n += 1
+	return n
+
+
+## minimap event marker (e.g. a snare catching something)
+func minimap_ping(pos: Vector2, color: Color) -> void:
+	pings.append({"pos": pos, "t": 0.0, "color": color})
+	Sfx.play("ping", -10.0, 0.0)
 
 
 func add_shake(amount: float) -> void:
@@ -703,6 +765,10 @@ func _process(delta: float) -> void:
 		var look := player.aim * 28.0 if not player.dead else Vector2.ZERO
 		_cam_look = _cam_look.lerp(look, minf(1.0, delta * 4.0))
 		camera.position = camera.position.lerp(player.global_position + _cam_look + Vector2(0, -10), minf(1.0, delta * 9.0))
+	for i in range(pings.size() - 1, -1, -1):
+		pings[i]["t"] = float(pings[i]["t"]) + delta
+		if float(pings[i]["t"]) > 2.0:
+			pings.remove_at(i)
 	shake = maxf(0.0, shake - delta * 18.0)
 	camera.offset = Vector2(randf_range(-shake, shake), randf_range(-shake, shake))
 	var view := get_viewport().get_visible_rect().size / ZOOM

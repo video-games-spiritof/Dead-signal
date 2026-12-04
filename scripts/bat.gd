@@ -1,14 +1,17 @@
 class_name Bat
 extends Sprite2D
-## Summoned bat: flies to the nearest monster near its shrine and bites it. Monsters ignore bats.
+## Summoned bat: flies to the nearest monster near its shrine and bites it.
+## Has a little hidden health: each bite costs it some (monsters fight back), so bats die off.
 
 const SPEED := 130.0
 const HUNT_RANGE := 190.0
 const BITE_EVERY := 0.6
+const BITE_COST := 0.5
 
 var world: World
 var home: Node2D
 var dmg := 1.5
+var hp := 2.0
 var _bite_t := 0.0
 var _t := 0.0
 var _vel := Vector2.ZERO
@@ -45,6 +48,10 @@ func _physics_process(delta: float) -> void:
 		_bite_t = BITE_EVERY
 		_target.take_damage(dmg, _vel.normalized(), 10.0)
 		Sfx.play_at("bat", global_position, -6.0, 0.3)
+		hp -= BITE_COST
+		if hp <= 0.0:
+			world.spawn_spark(global_position + offset)
+			queue_free()
 
 
 func _find_target() -> Enemy:

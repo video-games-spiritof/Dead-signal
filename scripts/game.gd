@@ -18,48 +18,48 @@ const WEAPONS: Array[Dictionary] = [
 	{"name": "SHOTGUN", "icon": 1, "kind": "gun", "dmg": 1.4, "interval": 0.55, "spread": 24.0, "pellets": 7,
 		"mag": 4, "reload": 1.3, "speed": 430.0, "life": 0.32, "knock": 70.0,
 		"sfx": "shotgun", "shake": 3.5, "noise": 300.0},
-	{"name": "MACHINE GUN", "icon": 2, "kind": "gun", "dmg": 1.1, "interval": 0.075, "spread": 10.0, "pellets": 1,
-		"mag": 24, "reload": 1.6, "speed": 560.0, "life": 0.55, "knock": 25.0,
-		"sfx": "mg", "shake": 1.2, "noise": 280.0},
+	{"name": "GRAPPLE", "icon": 2, "kind": "hook", "interval": 0.9, "range": 230.0, "speed": 620.0,
+		"pull": 430.0, "dmg": 2.0, "stun": 0.5, "sfx": "zip", "shake": 0.5, "noise": 60.0},
 	{"name": "GRENADE", "icon": 3, "kind": "grenade", "dmg": 10.0, "interval": 0.4, "mag": 1, "reload": 2.2,
 		"range": 130.0, "fuse": 1.0, "radius": 56.0, "sfx": "throw", "shake": 0.5, "noise": 120.0},
 ]
 
-## Green: melee only. kind "melee" = arc swing in front, "pound" = shockwave around you.
+## Green: close combat. "utility" tools (stim, aspiration) hand back the last attack tool after use.
 const GREEN_TOOLS: Array[Dictionary] = [
-	{"name": "KNUCKLES", "icon": 4, "kind": "melee", "dmg": 3.5, "interval": 0.26, "range": 22.0,
-		"arc": 110.0, "knock": 60.0, "stun": 0.0, "sfx": "swing", "shake": 1.0, "noise": 120.0},
-	{"name": "CLEAVER", "icon": 5, "kind": "melee", "dmg": 7.0, "interval": 0.5, "range": 28.0,
-		"arc": 150.0, "knock": 90.0, "stun": 0.2, "sfx": "swing", "shake": 2.0, "noise": 140.0},
-	{"name": "SLEDGEHAMMER", "icon": 6, "kind": "melee", "dmg": 13.0, "interval": 0.85, "range": 32.0,
-		"arc": 170.0, "knock": 220.0, "stun": 0.6, "sfx": "swing", "shake": 4.0, "noise": 180.0},
-	{"name": "GROUND POUND", "icon": 7, "kind": "pound", "dmg": 10.0, "interval": 2.5, "radius": 60.0,
-		"knock": 200.0, "stun": 1.2, "sfx": "slam", "shake": 7.0, "noise": 300.0},
+	{"name": "CHAINSAW", "icon": 4, "kind": "chainsaw", "dmg": 1.1, "interval": 0.07, "range": 22.0,
+		"arc": 70.0, "knock": 15.0, "stun": 0.05, "sfx": "chainsaw", "shake": 0.6, "noise": 200.0},
+	{"name": "STIM PACK", "icon": 5, "kind": "stim", "utility": true, "interval": 20.0, "duration": 10.0,
+		"regen_every": 1.5, "sfx": "stim", "noise": 0.0},
+	{"name": "SHOCK BURST", "icon": 6, "kind": "burst", "interval": 3.0, "radius": 40.0, "dmg": 8.0,
+		"knock": 180.0, "stun": 0.4, "dash": 340.0, "dash_time": 0.22, "sfx": "slam", "shake": 4.0, "noise": 200.0},
+	{"name": "ASPIRATION", "icon": 7, "kind": "vacuum", "utility": true, "interval": 10.0, "radius": 110.0,
+		"stun": 0.7, "sfx": "vacuum", "shake": 2.0, "noise": 150.0},
 ]
 
-## White: summoner. kind "place" puts a structure in front of you; "max" = how many at once.
+## White: builder. kind "build" = channel for build_time seconds standing still (max 0 = no limit),
+## kind "place" = instant. Mirrors replace the oldest one when over the limit.
 const WHITE_TOOLS: Array[Dictionary] = [
-	{"name": "SPIKE TRAP", "icon": 8, "kind": "place", "what": "trap", "max": 6, "interval": 0.6,
-		"dmg": 7.0, "stun": 1.5, "sfx": "place", "noise": 0.0},
-	{"name": "BAT SHRINE", "icon": 9, "kind": "place", "what": "shrine", "max": 2, "interval": 3.0,
-		"life": 25.0, "bats": 3, "dmg": 1.5, "sfx": "summon", "noise": 0.0},
-	{"name": "WEB SNARE", "icon": 10, "kind": "place", "what": "web", "max": 3, "interval": 2.0,
-		"life": 14.0, "radius": 40.0, "sfx": "place", "noise": 0.0},
-	{"name": "BONE TOTEM", "icon": 11, "kind": "place", "what": "totem", "max": 2, "interval": 5.0,
-		"life": 20.0, "dmg": 1.5, "sfx": "summon", "noise": 0.0},
+	{"name": "BAT SHRINE", "icon": 8, "kind": "build", "what": "shrine", "build_time": 3.0, "max": 5,
+		"interval": 0.5, "hp": 8.0, "bats": 3, "dmg": 1.5, "bat_hp": 2.0, "sfx": "summon", "noise": 0.0},
+	{"name": "SNARE TRAP", "icon": 9, "kind": "build", "what": "trap", "build_time": 3.0, "max": 0,
+		"interval": 0.5, "slow_time": 4.0, "sfx": "place", "noise": 0.0},
+	{"name": "HEALING FOUNTAIN", "icon": 10, "kind": "build", "what": "fountain", "build_time": 3.0, "max": 0,
+		"interval": 0.5, "radius": 32.0, "heal_every": 2.0, "sfx": "heal", "noise": 0.0},
+	{"name": "MIRROR", "icon": 11, "kind": "place", "what": "mirror", "max": 2, "replace": true,
+		"interval": 1.5, "sfx": "portal", "noise": 0.0},
 ]
 
 ## Playable characters. "ability" is what the Reload / Ability button does.
 const CHARACTERS: Dictionary = {
 	"red": {"name": "ENGINEER", "color": Color(0.85, 0.35, 0.2), "hp": 10, "speed": 82.0,
 		"ability": "reload", "lt": "focus", "texture": "res://assets/sprites/player_red.png",
-		"blurb": "Gunner. Pistol, shotgun, machine gun and grenades. Keeps the horde at range."},
+		"blurb": "Gunner. Pistol, shotgun, grappling hook and grenades."},
 	"green": {"name": "BRUISER", "color": Color(0.4, 0.85, 0.3), "hp": 20, "speed": 164.0,
 		"ability": "shove", "lt": "sprint", "texture": "res://assets/sprites/player_green.png",
-		"blurb": "Melee only. Huge damage at arm's length, sprints, shoves enemies back. Twice the health and speed."},
+		"blurb": "Close combat: chainsaw, stims, shock burst, aspiration. Twice the health and speed."},
 	"white": {"name": "OCCULTIST", "color": Color(0.85, 0.8, 1.0), "hp": 5, "speed": 82.0,
 		"ability": "repel", "lt": "focus", "texture": "res://assets/sprites/player_white.png",
-		"blurb": "Summoner. Spike traps, bat shrines, web snares and bone totems fight for her. Half the health."},
+		"blurb": "Builder: bat shrines, snare traps, healing fountains, mirror portals. Half the health."},
 }
 const CHARACTER_ORDER: Array[String] = ["red", "green", "white"]
 

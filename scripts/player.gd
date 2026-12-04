@@ -1,10 +1,11 @@
 class_name Player
 extends CharacterBody2D
-## Twin-stick hero. Left stick moves, right stick (or mouse) aims, RT attacks.
+## Twin-stick hero. Left stick moves, right stick (or mouse) aims, RT uses the current tool.
 ## Stats and tools come from the chosen character (Game.CHARACTERS):
-##   red   ENGINEER  guns, LT focus aim, X reload
-##   green BRUISER   melee, LT sprint (stamina), X shove
-##   white OCCULTIST traps/shrines/summons, LT focus, X repel pulse
+##   red   ENGINEER  pistol, shotgun, grapple, grenade · LT focus aim · X reload
+##   green BRUISER   chainsaw, stim, shock burst, aspiration · LT sprint · X shove
+##   white OCCULTIST bat shrine, snare trap, fountain, mirror · LT focus · X repel
+## Every tool has its own cooldown.
 
 const GUN_HEIGHT := 11.0
 const FOCUS_MULT := 0.58
@@ -12,6 +13,7 @@ const SPRINT_MULT := 1.45
 const STAMINA_MAX := 2.5
 const SHOVE_CD := 1.2
 const REPEL_CD := 5.0
+const PULL_TIMEOUT := 0.9
 
 var world: World
 var char_id := "red"
@@ -22,8 +24,8 @@ var dead := false
 var aim := Vector2.DOWN
 var weapon := 0
 var ammo: Array[int] = []
-var cooldown := 0.0
-var cooldown_total := 1.0
+var tool_cd: Array[float] = []
+var tool_cd_total: Array[float] = []
 var reloading := 0.0
 var reload_total := 1.0
 var iframes := 0.0
@@ -33,10 +35,25 @@ var sprinting := false
 var stamina := STAMINA_MAX
 var ability_cd := 0.0
 var ability_cd_total := 1.0
+var stim_t := 0.0  ## bruiser stim: x2 speed, x2 attack speed, regen
+var pulling := false  ## being reeled in by the grapple
+var building := false  ## occultist channelling a build
+var build_progress := 0.0
 var knock := Vector2.ZERO
 
 var _data: Dictionary
+var _last_attack := 0
 var _stamina_delay := 0.0
+var _regen_t := 0.0
+var _dash_t := 0.0
+var _dash_vel := Vector2.ZERO
+var _hook: GrappleHook
+var _pull_t := 0.0
+var _build_tool := -1
+var _build_pos := Vector2.ZERO
+var _build_ring: Ring
+var _build_hum := 0.0
+var _saw_sfx := 0.0
 var _sprite: Sprite2D
 var _gun_pivot: Node2D
 var _gun: Sprite2D
@@ -122,6 +139,8 @@ func _ready() -> void:
 
 	for w in Game.tools():
 		ammo.append(int(w.get("mag", 0)))
+		tool_cd.append(0.0)
+		tool_cd_total.append(1.0)
 	select_weapon(0)
 
 
@@ -130,8 +149,11 @@ func _exit_tree() -> void:
 		_laser.queue_free()
 	if is_instance_valid(_muzzle):
 		_muzzle.queue_free()
+	if is_instance_valid(_build_ring):
+		_build_ring.queue_free()
 
 
+# ------------------------------------------------------------------ tools
 func current() -> Dictionary:
 	return Game.tools()[weapon]
 
@@ -140,11 +162,18 @@ func uses_ammo() -> bool:
 	return current().has("mag")
 
 
+## 0 = just used, 1 = ready (for the HUD)
+func readiness() -> float:
+	return 1.0 - tool_cd[weapon] / maxf(tool_cd_total[weapon], 0.01)
+
+
 func select_weapon(i: int) -> void:
+	_cancel_build()
 	weapon = clampi(i, 0, Game.level - 1)
 	reloading = 0.0
-	cooldown = 0.15
-	cooldown_total = 0.15
+	if not current().get("utility", false):
+		_last_attack = weapon
+	tool_cd[weapon] = maxf(tool_cd[weapon], 0.12)
 	_gun.region_rect = Rect2(int(current()["icon"]) * 20, 0, 20, 10)
 
 
@@ -166,6 +195,11 @@ func start_reload() -> void:
 
 func muzzle_ground() -> Vector2:
 	return global_position + aim * 12.0
+
+
+func _set_cd(seconds: float) -> void:
+	tool_cd[weapon] = seconds
+	tool_cd_total[weapon] = seconds
 
 
 func _unhandled_input(event: InputEvent) -> void:
@@ -202,23 +236,21 @@ func _use_ability() -> void:
 			ability_cd = REPEL_CD
 			ability_cd_total = REPEL_CD
 			world.melee(global_position, aim, 46.0, 360.0, 0.5, 280.0, 0.6)
-			var r := Ring.new()
-			r.radius = 46.0
-			r.duration = 0.25
-			r.color = Color(0.8, 0.55, 1.0)
-			r.target = self
-			world.glow.add_child(r)
+			_ring_fx(46.0, 0.25, Color(0.8, 0.55, 1.0))
 			Sfx.play("summon", 0.0, 0.0)
 
 
+# ------------------------------------------------------------------ frame
 func _physics_process(delta: float) -> void:
 	if dead:
 		_laser.visible = false
 		return
 	iframes = maxf(0.0, iframes - delta)
 	hurt_flash = maxf(0.0, hurt_flash - delta)
-	cooldown = maxf(0.0, cooldown - delta)
 	ability_cd = maxf(0.0, ability_cd - delta)
+	for i in tool_cd.size():
+		tool_cd[i] = maxf(0.0, tool_cd[i] - delta)
+	_tick_stim(delta)
 	if reloading > 0.0:
 		reloading -= delta
 		if reloading <= 0.0:
@@ -235,8 +267,23 @@ func _physics_process(delta: float) -> void:
 		if to_mouse.length() > 4.0:
 			aim = to_mouse.normalized()
 
-	# --- move (LT = focus aim, or sprint for the bruiser)
 	var move := Input.get_vector("move_left", "move_right", "move_up", "move_down") if playing else Vector2.ZERO
+
+	# --- grapple pull overrides everything
+	if pulling:
+		_tick_pull(delta)
+		_animate(delta, Vector2.ZERO)
+		return
+
+	# --- shock-burst dash
+	if _dash_t > 0.0:
+		_dash_t -= delta
+		velocity = _dash_vel
+		move_and_slide()
+		_animate(delta, Vector2.ZERO)
+		return
+
+	# --- move (LT = focus aim, or sprint for the bruiser)
 	var lt := playing and Input.is_action_pressed("focus")
 	var can_sprint := str(_data["lt"]) == "sprint"
 	focus = lt and not can_sprint
@@ -251,12 +298,19 @@ func _physics_process(delta: float) -> void:
 	if stick.length() <= 0.3 and not Game.using_mouse and move.length() > 0.2:
 		aim = aim.slerp(move.normalized(), minf(1.0, delta * 10.0)).normalized()
 	var mult := SPRINT_MULT if sprinting else (FOCUS_MULT if focus else 1.0)
+	if stim_t > 0.0:
+		mult *= 2.0
+	if building:
+		mult = 0.0
 	velocity = move * speed * mult + knock
 	knock = knock.move_toward(Vector2.ZERO, 500.0 * delta)
 	move_and_slide()
 
-	# --- attack
-	if playing and Input.is_action_pressed("fire"):
+	# --- use tool
+	var firing := playing and Input.is_action_pressed("fire")
+	if building:
+		_tick_build(delta, firing, move)
+	elif firing:
 		_try_fire()
 
 	_animate(delta, move)
@@ -280,42 +334,92 @@ func _assist(dir: Vector2) -> Vector2:
 
 
 func _try_fire() -> void:
-	if cooldown > 0.0 or reloading > 0.0:
+	if tool_cd[weapon] > 0.0 or reloading > 0.0:
 		return
 	var w := current()
 	var kind := str(w["kind"])
-	cooldown = float(w["interval"])
-	cooldown_total = cooldown
+	var interval := float(w["interval"])
+	if stim_t > 0.0 and not w.get("utility", false):
+		interval *= 0.5  # stim: double attack speed
 	match kind:
 		"gun", "grenade":
+			_set_cd(interval)
 			if not _fire_gun(w):
 				return
-		"melee":
-			var hits := world.melee(global_position, aim, float(w["range"]), float(w["arc"]),
-				float(w["dmg"]), float(w["knock"]), float(w["stun"]))
-			_slash_fx(float(w["range"]), float(w["arc"]), Color(1.0, 1.0, 0.85))
-			knock += aim * 30.0
-			if hits > 0:
-				Sfx.play("thud", -2.0)
-				world.add_shake(float(w["shake"]))
-		"pound":
+		"hook":
+			_set_cd(interval)
+			_fire_hook(w)
+		"chainsaw":
+			_set_cd(interval)
+			world.melee(global_position, aim, float(w["range"]), float(w["arc"]), float(w["dmg"]),
+				float(w["knock"]), float(w["stun"]))
+			if randf() < 0.5:
+				_slash_fx(float(w["range"]), float(w["arc"]), Color(1.0, 0.6, 0.3))
+			_saw_sfx -= interval
+			if _saw_sfx <= 0.0:
+				_saw_sfx = 0.25
+				Sfx.play("chainsaw", -6.0, 0.05)
+			world.add_shake(float(w["shake"]))
+			world.make_noise(global_position, float(w["noise"]))
+			return
+		"stim":
+			_set_cd(interval)
+			stim_t = float(w["duration"])
+			_regen_t = float(w["regen_every"])
+			Game.say("STIM — SPEED AND ATTACKS x2", Color(0.5, 1.0, 0.5))
+			select_weapon(_last_attack)
+		"burst":
+			_set_cd(interval)
 			world.melee(global_position, aim, float(w["radius"]), 360.0, float(w["dmg"]),
 				float(w["knock"]), float(w["stun"]))
-			var r := Ring.new()
+			_ring_fx(float(w["radius"]), 0.2, Color(1.0, 0.85, 0.4))
+			_dash_t = float(w["dash_time"])
+			_dash_vel = -aim * float(w["dash"])  # dash away from where you look
+			iframes = maxf(iframes, _dash_t + 0.05)
+		"vacuum":
+			_set_cd(interval)
+			var pulled := world.vacuum(global_position, float(w["radius"]), float(w["stun"]))
+			var r := Ring.new()  # shrinking ring = things get sucked in
 			r.radius = float(w["radius"])
-			r.duration = 0.2
-			r.color = Color(1.0, 0.85, 0.4)
+			r.duration = 0.35
+			r.color = Color(0.6, 0.85, 1.0)
 			r.target = self
+			r.inward = true
 			world.glow.add_child(r)
+			if pulled == 0:
+				Game.say("NOTHING TO PULL", Color(0.6, 0.7, 0.8))
+			select_weapon(_last_attack)
 		"place":
-			var pos := world.ray_end(global_position, global_position + aim * 28.0) - aim * 4.0
-			world.place_structure(w, pos)
+			if not world.can_place(w):
+				_set_cd(0.6)
+				return
+			_set_cd(interval)
+			world.place_structure(w, _place_pos())
+		"build":
+			if not world.can_place(w):
+				_set_cd(0.6)
+				return
+			_start_build()
+			return
 	Sfx.play(str(w["sfx"]), -3.0)
-	if kind != "melee":
-		world.add_shake(float(w.get("shake", 0.0)))
+	world.add_shake(float(w.get("shake", 0.0)))
 	world.make_noise(global_position, float(w.get("noise", 0.0)))
 
 
+func _tick_stim(delta: float) -> void:
+	if stim_t <= 0.0:
+		return
+	stim_t -= delta
+	_regen_t -= delta
+	if _regen_t <= 0.0:
+		_regen_t = float(Game.GREEN_TOOLS[1]["regen_every"])
+		if hp < max_hp:
+			hp += 1
+	if stim_t <= 0.0:
+		Game.say("STIM WORE OFF", Color(0.6, 0.7, 0.6))
+
+
+# ------------------------------------------------------------------ guns
 ## returns false when the shot didn't happen (empty magazine)
 func _fire_gun(w: Dictionary) -> bool:
 	if ammo[weapon] <= 0:
@@ -341,6 +445,109 @@ func _fire_gun(w: Dictionary) -> bool:
 	return true
 
 
+# ------------------------------------------------------------------ grapple
+func _fire_hook(w: Dictionary) -> void:
+	if is_instance_valid(_hook):
+		_hook.queue_free()
+	_hook = GrappleHook.new()
+	_hook.world = world
+	_hook.player = self
+	_hook.ground = muzzle_ground() if world.has_los(global_position, muzzle_ground()) else global_position
+	_hook.dir = aim
+	_hook.speed = float(w["speed"])
+	_hook.max_range = float(w["range"])
+	_hook.dmg = float(w["dmg"])
+	_hook.stun = float(w["stun"])
+	_hook.pull_speed = float(w["pull"])
+	world.glow.add_child(_hook)
+
+
+## called by the hook when it bites into a wall, object or monster
+func start_pull(hook: GrappleHook) -> void:
+	_cancel_build()
+	_hook = hook
+	pulling = true
+	_pull_t = 0.0
+
+
+func _tick_pull(delta: float) -> void:
+	_pull_t += delta
+	if not is_instance_valid(_hook):
+		_end_pull()
+		return
+	var to := _hook.ground - global_position
+	var stop := 12.0
+	if is_instance_valid(_hook.target_enemy):
+		stop += _hook.target_enemy.body_radius + 4.0
+	if to.length() <= stop or _pull_t > PULL_TIMEOUT:
+		_end_pull()
+		return
+	var before := global_position
+	velocity = to.normalized() * _hook.pull_speed
+	move_and_slide()
+	if _pull_t > 0.1 and global_position.distance_to(before) < 0.5:
+		_end_pull()  # blocked by something
+
+
+func _end_pull() -> void:
+	pulling = false
+	knock = Vector2.ZERO
+	if is_instance_valid(_hook):
+		_hook.queue_free()
+	_hook = null
+
+
+# ------------------------------------------------------------------ builds (occultist)
+func _place_pos() -> Vector2:
+	return world.ray_end(global_position, global_position + aim * 28.0) - aim * 4.0
+
+
+func _start_build() -> void:
+	building = true
+	build_progress = 0.0
+	_build_tool = weapon
+	_build_pos = _place_pos()
+	_build_hum = 0.0
+	_build_ring = Ring.new()
+	_build_ring.radius = 10.0
+	_build_ring.color = Color(0.8, 0.55, 1.0)
+	_build_ring.manual = true
+	_build_ring.global_position = _build_pos + Vector2(0, -6)
+	world.glow.add_child(_build_ring)
+
+
+## channelling: hold the attack button and stand still for build_time seconds
+func _tick_build(delta: float, firing: bool, move: Vector2) -> void:
+	var w := current()
+	if not firing or move.length() > 0.2 or _build_tool != weapon:
+		_cancel_build()
+		return
+	build_progress += delta / float(w["build_time"])
+	_build_hum -= delta
+	if _build_hum <= 0.0:
+		_build_hum = 0.5
+		Sfx.play("channel", -6.0, 0.0)
+	_build_ring.visible = true
+	_build_ring.progress = build_progress
+	_build_ring.queue_redraw()
+	world.hud.prompt = "CHANNELLING %s…" % str(w["name"])
+	if build_progress >= 1.0:
+		var pos := _build_pos
+		_cancel_build()
+		_set_cd(float(w["interval"]))
+		world.place_structure(w, pos)
+		Sfx.play(str(w["sfx"]), -2.0)
+
+
+func _cancel_build() -> void:
+	building = false
+	build_progress = 0.0
+	if is_instance_valid(_build_ring):
+		_build_ring.queue_free()
+	_build_ring = null
+
+
+# ------------------------------------------------------------------ fx
 func _slash_fx(reach: float, arc_deg: float, color: Color) -> void:
 	var s := Slash.new()
 	s.reach = reach
@@ -351,9 +558,20 @@ func _slash_fx(reach: float, arc_deg: float, color: Color) -> void:
 	world.glow.add_child(s)
 
 
+func _ring_fx(radius: float, duration: float, color: Color) -> void:
+	var r := Ring.new()
+	r.radius = radius
+	r.duration = duration
+	r.color = color
+	r.target = self
+	world.glow.add_child(r)
+
+
+# ------------------------------------------------------------------ health
 func hurt(amount: int, from_dir: Vector2) -> void:
 	if dead or iframes > 0.0 or world.state != "play":
 		return
+	_cancel_build()
 	hp -= amount
 	iframes = 0.8
 	hurt_flash = 0.35
@@ -377,6 +595,8 @@ func heal(amount: int) -> void:
 
 func _die() -> void:
 	dead = true
+	_cancel_build()
+	_end_pull()
 	velocity = Vector2.ZERO
 	_sprite.rotation = PI / 2.0
 	_sprite.offset = Vector2(0, -6)
@@ -386,6 +606,7 @@ func _die() -> void:
 	world.on_player_dead()
 
 
+# ------------------------------------------------------------------ visuals
 func _animate(delta: float, move: Vector2) -> void:
 	var a := aim.angle()
 	var row := 2  # side
@@ -396,9 +617,9 @@ func _animate(delta: float, move: Vector2) -> void:
 		row = 1  # up
 	elif absf(a) >= PI * 0.75:
 		flip = true
-	var moving := move.length() > 0.1
+	var moving := move.length() > 0.1 and not building
 	if moving:
-		var rate := 7.0 if focus else (16.0 if sprinting else 10.0)
+		var rate := 7.0 if focus else (16.0 if sprinting or stim_t > 0.0 else 10.0)
 		_anim_t += delta * rate
 		_step_t -= delta
 		if _step_t <= 0.0:
@@ -408,8 +629,9 @@ func _animate(delta: float, move: Vector2) -> void:
 		_anim_t = 0.0
 	_sprite.frame = row * 4 + (int(_anim_t) % 4 if moving else 0)
 	_sprite.flip_h = flip
-	# blink while invulnerable
+	# blink while invulnerable, green tint while stimmed
 	_sprite.visible = iframes <= 0.0 or int(iframes * 20.0) % 2 == 0
+	_sprite.modulate = Color(0.8, 1.4, 0.8) if stim_t > 0.0 else Color.WHITE
 
 	_gun_pivot.rotation = a
 	_gun.flip_v = aim.x < 0.0
@@ -423,14 +645,17 @@ func _animate(delta: float, move: Vector2) -> void:
 	_rig.color = Color(1.0, 0.2, 0.15).lerp(Color(1.0, 0.85, 0.2), clampf(hpf * 2.0, 0, 1)) if hpf < 0.5 \
 		else Color(1.0, 0.85, 0.2).lerp(Color(0.3, 1.0, 0.7), (hpf - 0.5) * 2.0)
 
-	# laser sight + muzzle flash live in the unlit glow layer (guns only)
+	# laser sight + muzzle flash live in the unlit glow layer (guns and grapple)
 	var vis_off := Vector2(0, -GUN_HEIGHT)
 	var start := global_position + vis_off + aim * 14.0
-	_laser.visible = current()["kind"] == "gun"
+	var kind := str(current()["kind"])
+	_laser.visible = kind == "gun" or kind == "hook"
 	if _laser.visible:
-		var end := world.ray_end(global_position, global_position + aim * (300.0 if focus else 180.0)) + vis_off
+		var reach := 230.0 if kind == "hook" else (300.0 if focus else 180.0)
+		var end := world.ray_end(global_position, global_position + aim * reach) + vis_off
 		_laser.points = PackedVector2Array([start, end])
-		_laser.default_color = Color(1.0, 0.15, 0.1, 0.55 if focus else 0.25)
+		_laser.default_color = Color(0.3, 0.8, 1.0, 0.3) if kind == "hook" \
+			else Color(1.0, 0.15, 0.1, 0.55 if focus else 0.25)
 	_muzzle_t -= delta
 	_muzzle.visible = _muzzle_t > 0.0
 	if _muzzle.visible:

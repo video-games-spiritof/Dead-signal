@@ -7,6 +7,7 @@ var radius := 40.0
 var color := Color.RED
 var duration := 0.8
 var manual := false
+var inward := false  ## shrinking ring (things being pulled in)
 var progress := 0.0
 var target: Node2D
 var _t := 0.0
@@ -29,5 +30,8 @@ func _draw() -> void:
 		draw_arc(Vector2.ZERO, radius, 0.0, TAU, 32, Color(color, 0.25), 2.0)
 		draw_arc(Vector2.ZERO, radius, -PI / 2.0, -PI / 2.0 + TAU * progress, 32, color, 2.0)
 	else:
+		if inward:
+			draw_arc(Vector2.ZERO, maxf(2.0, radius * (1.0 - progress)), 0.0, TAU, 40, Color(color, 1.0 - progress), 2.0)
+			return
 		draw_circle(Vector2.ZERO, radius * progress, Color(color, 0.18))
 		draw_arc(Vector2.ZERO, radius, 0.0, TAU, 40, Color(color, 0.5 + 0.5 * progress), 1.5)

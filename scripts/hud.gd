@@ -41,8 +41,12 @@ func _ready() -> void:
 	_draw_node.set_anchors_preset(Control.PRESET_FULL_RECT)
 	_draw_node.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(_draw_node)
+	var mm := Minimap.new()
+	mm.world = world
+	mm.position = Vector2(8, 8)
+	add_child(mm)
 
-	_level = _label(Vector2(12, 8), 12, Color(1.0, 0.85, 0.45))
+	_level = _label(Vector2(100, 8), 12, Color(1.0, 0.85, 0.45))
 	_terms = _label(Vector2(470, 8), 11, Color(0.55, 0.95, 1.0))
 	_terms.size = Vector2(158, 16)
 	_terms.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
@@ -139,8 +143,11 @@ func _process(delta: float) -> void:
 	if p:
 		var w := p.current()
 		_weapon.text = str(w["name"]) + ("  RELOADING" if p.reloading > 0.0 else "")
-		if w["kind"] == "place":
-			_weapon.text += "  %d/%d" % [world.structure_count(str(w["what"])), int(w["max"])]
+		if w.has("what"):
+			var n := world.structure_count(str(w["what"]))
+			_weapon.text += ("  %d/%d" % [n, int(w["max"])]) if int(w["max"]) > 0 else ("  x%d" % n)
+		if p.stim_t > 0.0:
+			_weapon.text += "  STIM %ds" % ceili(p.stim_t)
 		var ability := str(Game.char_data()["ability"])
 		_ability.visible = ability != "reload"
 		_ability.text = "%s %s" % [ability.to_upper(), Game.btn_for("reload")]
@@ -159,8 +166,8 @@ func draw_widgets(c: Control) -> void:
 	if p == null:
 		return
 	# XP bar
-	c.draw_rect(Rect2(12, 26, 110, 4), Color(0, 0, 0, 0.6))
-	c.draw_rect(Rect2(12, 26, 110 * Game.xp_progress(), 4), Color(1.0, 0.8, 0.3))
+	c.draw_rect(Rect2(100, 26, 110, 4), Color(0, 0, 0, 0.6))
+	c.draw_rect(Rect2(100, 26, 110 * Game.xp_progress(), 4), Color(1.0, 0.8, 0.3))
 	# terminals
 	for i in world.terminals.size():
 		var on := world.terminals[i].state == Terminal.ONLINE
@@ -195,7 +202,7 @@ func draw_widgets(c: Control) -> void:
 	# ammo pips (guns) or cooldown bar (melee / summons), bottom-right
 	var w := p.current()
 	if not p.uses_ammo():
-		var k := 1.0 - p.cooldown / maxf(p.cooldown_total, 0.01)
+		var k := p.build_progress if p.building else p.readiness()
 		c.draw_rect(Rect2(548, 312, 80, 4), Color(0.2, 0.2, 0.22))
 		c.draw_rect(Rect2(548, 312, 80 * k, 4), Color(1.0, 0.85, 0.4) if k >= 1.0 else Color(0.6, 0.55, 0.4))
 	else:

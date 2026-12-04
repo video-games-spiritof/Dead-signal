@@ -429,15 +429,17 @@ def make_weapons():
     d.rectangle([8, 5, 13, 6], fill=rgba(G3))
     d.line([(6, 3), (18, 3)], fill=rgba(G2))
     sheet.paste(outline(im), (20, 0))
-    # machine gun
+    # grappling hook launcher
     im = new(20, 10)
     d = ImageDraw.Draw(im)
-    d.rectangle([1, 2, 17, 5], fill=rgba(G1))
-    d.rectangle([7, 5, 9, 8], fill=rgba(G3))   # mag
-    d.rectangle([3, 5, 5, 7], fill=rgba(G3))
-    d.line([(17, 4), (19, 4)], fill=rgba(G2))
-    d.line([(2, 2), (15, 2)], fill=rgba(G2))
-    d.point((14, 3), fill=rgba(acc))
+    d.rectangle([2, 3, 12, 6], fill=rgba(G1))
+    d.rectangle([3, 6, 6, 8], fill=rgba(G3))
+    d.line([(3, 3), (11, 3)], fill=rgba(G2))
+    d.line([(12, 4), (15, 4)], fill=rgba((170, 150, 110)))  # rope stub
+    d.line([(15, 2), (15, 7)], fill=rgba((200, 204, 212)))   # hook prongs
+    d.line([(15, 2), (18, 0)], fill=rgba((200, 204, 212)))
+    d.line([(15, 7), (18, 9)], fill=rgba((200, 204, 212)))
+    d.point((16, 4), fill=rgba(acc))
     sheet.paste(outline(im), (40, 0))
     # grenade launcher-hand: a grenade
     im = new(20, 10)
@@ -449,43 +451,42 @@ def make_weapons():
     steel, steel_l, wood, brass = (130, 136, 146), (190, 196, 206), (110, 74, 44), (200, 160, 60)
     bone, purple, glowp = (226, 218, 196), (110, 50, 140), (200, 140, 255)
     icons = []
-    # 4 knuckles
+    # 4 chainsaw
     im = new(20, 10)
     d = ImageDraw.Draw(im)
-    for x in (6, 9, 12):
-        d.ellipse([x - 2, 2, x + 1, 5], outline=rgba(brass))
-    d.rectangle([4, 5, 14, 7], fill=rgba(brass))
+    d.rectangle([1, 3, 7, 8], fill=rgba((170, 60, 30)))
+    d.rectangle([2, 2, 5, 3], fill=rgba(G3))
+    d.rounded_rectangle([7, 3, 19, 7], 2, fill=rgba(steel))
+    for x in range(8, 19, 2):
+        d.point((x, 3), fill=rgba(G3))
+        d.point((x + 1, 7), fill=rgba(G3))
     icons.append(im)
-    # 5 cleaver
+    # 5 stim pack (syringe)
     im = new(20, 10)
     d = ImageDraw.Draw(im)
-    d.rectangle([1, 4, 6, 6], fill=rgba(wood))
-    d.polygon([(7, 2), (18, 2), (18, 8), (7, 6)], fill=rgba(steel))
-    d.line([(8, 7), (18, 8)], fill=rgba(steel_l))
+    d.rectangle([5, 3, 13, 6], fill=rgba((200, 210, 220)))
+    d.rectangle([6, 4, 12, 5], fill=rgba((120, 255, 120)))
+    d.rectangle([3, 2, 4, 7], fill=rgba(G2))
+    d.line([(1, 4), (3, 4)], fill=rgba(G2))
+    d.line([(14, 4), (18, 4)], fill=rgba(steel_l))
     icons.append(im)
-    # 6 sledgehammer
+    # 6 shock burst + dash back
     im = new(20, 10)
     d = ImageDraw.Draw(im)
-    d.rectangle([1, 4, 13, 5], fill=rgba(wood))
-    d.rectangle([13, 0, 19, 9], fill=rgba((90, 94, 102)))
-    d.line([(14, 1), (14, 8)], fill=rgba(steel_l))
+    d.ellipse([9, 1, 17, 9], outline=rgba((255, 220, 120)))
+    d.ellipse([11, 3, 15, 7], fill=rgba((255, 240, 170)))
+    d.polygon([(1, 5), (5, 2), (5, 8)], fill=rgba((120, 220, 90)))
+    d.line([(5, 5), (9, 5)], fill=rgba((120, 220, 90)))
     icons.append(im)
-    # 7 ground pound (fist + shock lines)
+    # 7 aspiration (vacuum nozzle + inward arrows)
     im = new(20, 10)
     d = ImageDraw.Draw(im)
-    d.rounded_rectangle([7, 1, 13, 7], 2, fill=rgba((90, 140, 70)))
-    for x in (3, 16):
-        d.line([(x, 8), (x + 1, 5)], fill=rgba((255, 220, 120)))
-    d.line([(4, 9), (16, 9)], fill=rgba((255, 220, 120)))
+    d.rectangle([1, 4, 8, 6], fill=rgba(G1))
+    d.polygon([(8, 2), (12, 0), (12, 9), (8, 7)], fill=rgba(steel))
+    for y in (1, 5, 8):
+        d.line([(18, y), (14, 4 + (y > 5) - (y < 5))], fill=rgba((150, 220, 255)))
     icons.append(im)
-    # 8 spike trap
-    im = new(20, 10)
-    d = ImageDraw.Draw(im)
-    d.rectangle([3, 7, 16, 9], fill=rgba((70, 60, 74)))
-    for x in range(4, 16, 3):
-        d.polygon([(x, 7), (x + 2, 7), (x + 1, 2)], fill=rgba(bone))
-    icons.append(im)
-    # 9 bat shrine
+    # 8 bat shrine
     im = new(20, 10)
     d = ImageDraw.Draw(im)
     d.rectangle([6, 4, 13, 9], fill=rgba((60, 50, 66)))
@@ -493,20 +494,29 @@ def make_weapons():
     d.polygon([(4, 2), (7, 4), (4, 5)], fill=rgba(purple))
     d.polygon([(15, 2), (12, 4), (15, 5)], fill=rgba(purple))
     icons.append(im)
-    # 10 web snare
+    # 9 snare trap
     im = new(20, 10)
     d = ImageDraw.Draw(im)
-    for a2 in range(0, 360, 45):
-        d.line([(10, 5), (10 + 6 * math.cos(math.radians(a2)), 5 + 4 * math.sin(math.radians(a2)))], fill=rgba((220, 220, 235)))
-    d.ellipse([7, 3, 13, 7], outline=rgba((220, 220, 235)))
+    d.ellipse([3, 3, 16, 9], outline=rgba((150, 120, 200)))
+    d.ellipse([6, 4, 13, 8], fill=rgba((80, 50, 110)))
+    d.line([(4, 6), (15, 6)], fill=rgba(glowp))
+    d.point((9, 6), fill=rgba((255, 255, 255)))
     icons.append(im)
-    # 11 bone totem
+    # 10 healing fountain
     im = new(20, 10)
     d = ImageDraw.Draw(im)
-    d.rectangle([9, 4, 10, 9], fill=rgba(wood))
-    d.ellipse([7, 0, 12, 5], fill=rgba(bone))
-    d.point((8, 2), fill=rgba(glowp))
-    d.point((11, 2), fill=rgba(glowp))
+    d.rectangle([5, 6, 14, 9], fill=rgba((90, 86, 100)))
+    d.rectangle([8, 3, 11, 6], fill=rgba((110, 106, 120)))
+    d.line([(9, 0), (9, 3)], fill=rgba((120, 255, 170)))
+    d.point((7, 1), fill=rgba((120, 255, 170)))
+    d.point((12, 2), fill=rgba((120, 255, 170)))
+    icons.append(im)
+    # 11 mirror portal
+    im = new(20, 10)
+    d = ImageDraw.Draw(im)
+    d.ellipse([6, 0, 13, 9], fill=rgba((80, 70, 40)))
+    d.ellipse([7, 1, 12, 8], fill=rgba((150, 200, 255)))
+    d.line([(8, 2), (9, 4)], fill=rgba((240, 250, 255)))
     icons.append(im)
     for i, im in enumerate(icons):
         sheet.paste(outline(im), (80 + i * 20, 0))
@@ -514,21 +524,22 @@ def make_weapons():
 
 
 def make_occult():
-    """White hero's summons: spike trap, bat shrine, bat, web, bone totem."""
+    """White hero's builds: snare trap, bat shrine, bat, healing fountain, mirror. Plus the grapple hook."""
     bone, bone_d = (226, 218, 196), (160, 150, 130)
     stone, stone_d = (70, 62, 78), (44, 38, 50)
     purple, glowp = (110, 50, 140), (200, 140, 255)
-    # spike trap 16x16, 2 frames (armed, sprung)
+    # snare trap 16x16, 2 frames (idle, triggered glow)
     frames = []
-    for sprung in (False, True):
+    for hot in (False, True):
         im = new(16, 16)
         d = ImageDraw.Draw(im)
         d.ellipse([1, 5, 14, 14], fill=rgba(stone_d))
-        d.ellipse([2, 6, 13, 12], fill=rgba(stone))
-        h = 6 if sprung else 2
-        for x in (4, 7, 10):
-            d.polygon([(x, 10), (x + 2, 10), (x + 1, 10 - h)], fill=rgba(bone))
-        d.point((7, 12), fill=rgba(glowp))
+        d.ellipse([3, 7, 12, 12], fill=rgba((80, 50, 110)))
+        for a2 in range(0, 360, 60):
+            x2 = 7.5 + 6 * math.cos(math.radians(a2))
+            y2 = 9.5 + 4 * math.sin(math.radians(a2))
+            d.line([(7.5, 9.5), (x2, y2)], fill=rgba(glowp if hot else (150, 120, 200)))
+        d.point((7, 9), fill=rgba((255, 255, 255) if hot else glowp))
         frames.append(outline(im))
     save(strip(frames), "trap.png")
     # bat shrine 16x24, 2 frames (candle flicker)
@@ -564,26 +575,40 @@ def make_occult():
         d.point((6, 4), fill=rgba((255, 80, 80)))
         frames.append(outline(im))
     save(strip(frames), "bat.png")
-    # web 40x40
-    im = new(40, 40)
+    # healing fountain 16x22, 2 frames
+    frames = []
+    for f in range(2):
+        im = new(16, 22)
+        d = ImageDraw.Draw(im)
+        d.ellipse([1, 14, 14, 21], fill=rgba(stone_d))
+        d.ellipse([3, 15, 12, 19], fill=rgba((60, 150, 120)))
+        d.rectangle([6, 6, 9, 16], fill=rgba(stone))
+        d.ellipse([4, 4, 11, 8], fill=rgba(stone))
+        for k, (x, y) in enumerate([(5, 2), (10, 1), (7, 0), (8, 3)]):
+            if (k + f) % 2 == 0:
+                d.point((x, y), fill=rgba((140, 255, 190)))
+        d.line([(7, 4), (7, 2 - f)], fill=rgba((140, 255, 190)))
+        frames.append(outline(im))
+    save(strip(frames), "fountain.png")
+    # mirror portal 16x26, 2 frames (shimmer)
+    frames = []
+    for f in range(2):
+        im = new(16, 26)
+        d = ImageDraw.Draw(im)
+        d.ellipse([1, 0, 14, 23], fill=rgba((96, 80, 40)))
+        d.ellipse([3, 2, 12, 21], fill=rgba((90, 120, 190)))
+        d.ellipse([4, 4, 11, 19], fill=rgba((140, 190, 250)))
+        d.line([(5, 6 + f * 3), (7, 10 + f * 3)], fill=rgba((240, 250, 255)))
+        d.rectangle([5, 22, 10, 25], fill=rgba(stone))
+        frames.append(outline(im))
+    save(strip(frames), "mirror.png")
+    # grapple hook head 8x8 (points right)
+    im = new(8, 8)
     d = ImageDraw.Draw(im)
-    col = (220, 220, 235, 150)
-    for a2 in range(0, 360, 30):
-        d.line([(20, 20), (20 + 19 * math.cos(math.radians(a2)), 20 + 19 * math.sin(math.radians(a2)))], fill=col)
-    for r in (5, 10, 15, 19):
-        d.ellipse([20 - r, 20 - r, 20 + r, 20 + r], outline=col)
-    save(im, "web.png")
-    # bone totem 14x24
-    im = new(14, 24)
-    d = ImageDraw.Draw(im)
-    d.rectangle([5, 8, 8, 22], fill=rgba((110, 74, 44)))
-    d.rectangle([2, 20, 11, 22], fill=rgba(stone))
-    d.ellipse([2, 1, 11, 10], fill=rgba(bone))
-    d.rectangle([4, 7, 9, 10], fill=rgba(bone_d))
-    d.rectangle([4, 4, 5, 5], fill=rgba(glowp))
-    d.rectangle([8, 4, 9, 5], fill=rgba(glowp))
-    d.line([(1, 12), (12, 12)], fill=rgba(bone))
-    save(outline(im), "totem.png")
+    d.line([(0, 4), (5, 4)], fill=rgba((200, 204, 212)))
+    d.line([(5, 4), (7, 1)], fill=rgba((230, 234, 240)))
+    d.line([(5, 4), (7, 7)], fill=rgba((230, 234, 240)))
+    save(im, "hook.png")
 
 
 

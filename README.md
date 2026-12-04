@@ -12,23 +12,37 @@ The game uses the **Compatibility (OpenGL 3)** renderer, so it runs on Intel Mac
 
 ## Characters
 
-You choose your survivor after pressing Start. All three share the same XP levels: each level unlocks their next tool, and LB/RB switch between unlocked tools.
+After Start you pick a survivor from three cards that show only the characters. All three share the same XP levels: each level unlocks their next tool, LB/RB switch between unlocked tools, and every tool has its own cooldown.
 
 | | Red: **Engineer** | Green: **Bruiser** | White: **Occultist** |
 |---|---|---|---|
 | Health | 10 | 20 (×2) | 5 (×½) |
 | Speed | normal | ×2 | normal |
-| Style | guns, keeps the horde at range | melee only, huge damage at arm's length | traps and summons fight for her |
 | LT | focus aim | **sprint** (stamina bar next to health) | focus aim |
 | X / R | reload early (reload is automatic when empty) | **shove**: cone push-back with a stun (1.2 s cooldown) | **repel**: pulse that pushes everything away (5 s cooldown) |
-| Lv 1 | Pistol | Knuckles: fast jabs | Spike trap: snaps on the first monster (7 dmg, 1.5 s stun), max 6 |
-| Lv 2 | Shotgun | Cleaver: wide, heavy cuts | Bat shrine: keeps 3 bats hunting nearby monsters, lasts 25 s, max 2 |
-| Lv 3 | Machine gun | Sledgehammer: 13 dmg, big knockback and stun | Web snare: slows monsters inside to 35%, lasts 14 s, max 3 |
-| Lv 4 | Grenade | Ground pound: shockwave all around, stuns | Bone totem: turret that shoots bone shards, lasts 20 s, max 2 |
+| Lv 1 | Pistol | **Chainsaw**: continuous close-range damage | **Bat shrine** (3 s channel, max 5) |
+| Lv 2 | Shotgun | **Stim pack**: ×2 speed and attack speed, +1 HP every 1.5 s, for 10 s (20 s cooldown) | **Snare trap** (3 s channel, no limit) |
+| Lv 3 | **Grapple** | **Shock burst**: damage all around, then a dash backwards (away from where you aim), 3 s cooldown | **Healing fountain** (3 s channel, no limit) |
+| Lv 4 | Grenade | **Aspiration**: pulls every monster within a medium radius next to you and stuns them, 10 s cooldown | **Mirror** (instant, max 2) |
 
-- The Occultist places structures just in front of her. When you go over a structure's limit, the oldest one disappears.
-- Bosses shrug off most of a stun or slow.
+- **Grapple:** fires a hook (230 px range). When it hits a wall, object or monster, you're reeled in fast. A hooked monster takes a little damage and is stunned.
+- **Bruiser utilities:** after using the stim or aspiration, you switch back to your last attack tool automatically.
+- **Channelling (Occultist):** hold RT and stand still. Moving, releasing RT or getting hit cancels the build.
+  - **Bat shrine:** keeps 3 bats hunting nearby monsters. Bats have a small hidden health pool and wear out as they bite. Shrines are permanent but destructible: monsters next to one attack it instead of you.
+  - **Snare trap:** slows monsters that step on it by 70% for 4 s, re-arms after 1.5 s, and pings the minimap each time it catches something.
+  - **Healing fountain:** permanent; heals 1 HP every 2 s while you stand within 32 px.
+  - **Mirror:** with two placed, anything that walks into one (you or a monster, not bosses) comes out of the other. A third mirror replaces the oldest.
+- Bosses shrug off most of a stun or slow and can't be pulled.
 - Med packs restore 40% of the survivor's max health.
+
+## Minimap
+
+A round minimap sits in the top-left corner:
+
+- It reveals the ship as you explore.
+- The 3 terminals are always shown (red, amber or cyan) and stay pinned to the rim when they're far away.
+- It also shows the Occultist's shrines, fountains and mirrors, plus pings from snare traps.
+- Monsters are never shown.
 
 ## Controls (defaults, all rebindable)
 
@@ -68,7 +82,7 @@ Settings are saved to `user://settings.cfg`. On macOS that's `~/Library/Applicat
 |---|---|---|
 | 1 | 0 | **Pistol**: precise (±1.5°), moderate fire rate, 12-round magazine |
 | 2 | 8 | **Shotgun**: 7 pellets, wide spread (±24°), 4 shells per reload |
-| 3 | 24 | **Machine gun**: 24 rounds, about 4× the pistol's fire rate. Spreads out at range, but much tighter than the shotgun (±10°). Hold Focus to halve it |
+| 3 | 24 | **Grapple**: hook that reels you in to whatever it hits (wall, object or monster), 0.9 s cooldown |
 | 4 | 50 | **Grenade**: 1 at a time, thrown about 130 px, explodes 1 s after landing, area damage blocked by walls |
 
 ## Monsters
@@ -114,10 +128,13 @@ scripts/
   terminal.gd medpack.gd vent.gd bullet.gd grenade.gd
   hud.gd               health, ammo, XP, terminals, boss bar, pause menu, end screens
   options.gd           options menu: rebinding (keyboard + controller)
-  trap.gd shrine.gd bat.gd web.gd totem.gd   Occultist summons
+  hook.gd              Engineer grapple
+  trap.gd shrine.gd bat.gd fountain.gd mirror.gd   Occultist builds
+  minimap.gd           round minimap (explored area, terminals, pings)
   charselect.gd        character select screen
   title.gd locator.gd ring.gd slash.gd fx.gd flicker.gd
 shaders/fog.gdshader   fog, vignette, grain, hurt pulse
+shaders/circle_mask.gdshader   round clip for the minimap
 assets/sprites/        generated pixel art (player, enemies, tiles, FX, lights)
 assets/sfx/            generated sound effects
 tools/                 Python scripts that generate every sprite and sound
