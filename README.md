@@ -10,6 +10,25 @@ A top-down pixel-art survival horror game made in Godot 4. Play solo or with up 
 
 The game uses the **Compatibility (OpenGL 3)** renderer, so it runs on Intel Macs and other low-end machines. The window opens at 1280×720 and can be resized.
 
+### Ready-made builds
+
+Every push to GitHub builds the game automatically (`.github/workflows/build.yml`, Godot 4.5.2):
+
+1. Open the repository's **Actions** tab and click the latest **Build** run for your branch.
+2. Download an artifact from the bottom of the page:
+   - **DeadSignal-windows:** `DeadSignal.exe` (64-bit).
+   - **DeadSignal-macos:** a universal app that runs on Intel Macs and Apple Silicon (M1 and later).
+   - **DeadSignal-linux:** a `.tar.gz` with a 64-bit binary for any distribution, Arch included.
+3. Unzip it and run it.
+
+The builds aren't signed, so the first launch needs one extra step:
+
+- **macOS:** run `xattr -cr "Dead Signal.app"` in Terminal, or try to open the app once and then click **Open Anyway** in System Settings → Privacy & Security.
+- **Windows:** in the SmartScreen warning, click **More info**, then **Run anyway**.
+- **Linux:** `tar -xzf DeadSignal-linux.tar.gz && ./DeadSignal.x86_64`.
+
+Export presets live in `export_presets.cfg`. To build locally, use **Project → Export** in Godot.
+
 ## Multiplayer (up to 3 players)
 
 From the title screen, pick **HOST GAME** or **JOIN GAME**. Everyone chooses a name and a survivor; the host presses **START**.
@@ -168,6 +187,8 @@ Every new run generates new maps. Each area's seed is the run seed (`Game.run_se
 
 ```
 project.godot          config, Compatibility renderer, 640×360 base resolution
+export_presets.cfg     Windows / macOS (universal) / Linux export presets
+.github/workflows/     CI: builds all three platforms on every push
 scenes/                title, charselect, lobby, subway (the ride), and one scene per area:
                        dormitory.tscn laboratory.tscn prison.tscn cantina.tscn (World + `area`)
 scripts/
