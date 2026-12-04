@@ -5,7 +5,7 @@ extends Node2D
 const TILE := 16
 const ZOOM := 1.5
 const MAX_ENEMIES := 75
-const MAX_DECALS := 450
+const MAX_DECALS := 250
 
 # atlas columns in tiles.png
 const T_PLATE: Array[int] = [0, 0, 0, 0, 0, 0, 0, 1, 1, 2, 3]
@@ -35,6 +35,7 @@ var _decal_list: Array[Node2D] = []
 var _cam_look := Vector2.ZERO
 var _structures: Dictionary = {}  ## occultist builds by type -> Array[Node]
 var _teleport_cd: Dictionary = {}  ## instance id -> msec when it may use a mirror again
+var _fx_budget := 6  ## blood bursts allowed per frame (chainsaw hits many times a second)
 var pings: Array[Dictionary] = []  ## minimap pings {pos, t, color}
 
 var tex := {
@@ -318,7 +319,7 @@ func _spawn_lamp(room_i: int) -> void:
 	var red := rng.randf() < 0.35
 	l.color = Color(1.0, 0.25, 0.2) if red else Color(1.0, 0.85, 0.6)
 	l.energy = 0.9
-	l.shadow_enabled = true
+	l.shadow_enabled = false  # perf
 	l.position = cell_center(Vector2i(rng.randi_range(r.position.x + 1, r.end.x - 2), r.position.y)) + Vector2(0, 4)
 	add_child(l)
 
@@ -540,18 +541,19 @@ func place_structure(w: Dictionary, pos: Vector2) -> void:
 	_structures[what] = list
 
 
-## closest bat shrine near a monster, for monsters to attack instead of the player
-func structure_target(pos: Vector2, radius: float) -> BatShrine:
-	var best: BatShrine = null
+## closest bat shrine or snare trap near a monster, for monsters to attack instead of the player
+func structure_target(pos: Vector2, radius: float) -> Node2D:
+	var best: Node2D = null
 	var best_d := radius
-	for node in structure_list("shrine"):
-		var sh := node as BatShrine
-		if sh == null or sh.dead:
-			continue
-		var d := sh.global_position.distance_to(pos)
-		if d < best_d:
-			best_d = d
-			best = sh
+	for what in ["shrine", "trap"]:
+		for node in structure_list(what):
+			var n := node as Node2D
+			if n == null or bool(n.get("dead")):
+				continue
+			var d := n.global_position.distance_to(pos)
+			if d < best_d:
+				best_d = d
+				best = n
 	return best
 
 
@@ -617,6 +619,9 @@ func spawn_blood_decal(pos: Vector2, green: bool) -> void:
 
 
 func spawn_blood(pos: Vector2, dir: Vector2, amount: int, green: bool = false) -> void:
+	if _fx_budget <= 0:
+		return
+	_fx_budget -= 1
 	var p := CPUParticles2D.new()
 	p.one_shot = true
 	p.amount = amount
@@ -769,6 +774,7 @@ func _process(delta: float) -> void:
 		pings[i]["t"] = float(pings[i]["t"]) + delta
 		if float(pings[i]["t"]) > 2.0:
 			pings.remove_at(i)
+	_fx_budget = 6
 	shake = maxf(0.0, shake - delta * 18.0)
 	camera.offset = Vector2(randf_range(-shake, shake), randf_range(-shake, shake))
 	var view := get_viewport().get_visible_rect().size / ZOOM

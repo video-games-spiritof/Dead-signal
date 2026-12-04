@@ -1,18 +1,18 @@
 class_name BatShrine
 extends Node2D
-## White's bat shrine (max 5, permanent until destroyed). Keeps up to `max_bats` bats alive
-## that hunt nearby monsters. Monsters attack shrines that are close to them.
+## White's bat shrine (max 5: a 6th replaces the oldest). Spawns a bat right away, then one
+## every 5 s (up to `max_bats` alive). Bats fly to the nearest monster. Monsters attack shrines near them.
 
-const SPAWN_EVERY := 2.5
+const SPAWN_EVERY := 5.0
 
 var world: World
 var hp := 8.0
-var max_bats := 3
+var max_bats := 5
 var bat_dmg := 1.5
 var bat_hp := 2.0
 var dead := false
 var _bats: Array[Bat] = []
-var _spawn_t := 0.3
+var _spawn_t := 0.0  # first bat immediately
 var _sprite: Sprite2D
 var _anim := 0.0
 var _flash := 0.0
@@ -33,7 +33,7 @@ func _ready() -> void:
 	add_child(l)
 
 
-func take_damage(amount: float) -> void:
+func take_damage(amount: float, _attacker: Node = null) -> void:
 	if dead:
 		return
 	hp -= amount

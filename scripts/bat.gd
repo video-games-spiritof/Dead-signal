@@ -1,10 +1,10 @@
 class_name Bat
 extends Sprite2D
-## Summoned bat: flies to the nearest monster near its shrine and bites it.
+## Summoned bat: flies to the nearest monster (anywhere nearby, not just around its shrine) and bites it.
 ## Has a little hidden health: each bite costs it some (monsters fight back), so bats die off.
 
 const SPEED := 130.0
-const HUNT_RANGE := 190.0
+const HUNT_RANGE := 400.0  ## measured from the bat
 const BITE_EVERY := 0.6
 const BITE_COST := 0.5
 
@@ -16,6 +16,7 @@ var _bite_t := 0.0
 var _t := 0.0
 var _vel := Vector2.ZERO
 var _target: Enemy
+var _retarget := 0.0
 
 
 func _ready() -> void:
@@ -32,8 +33,9 @@ func _physics_process(delta: float) -> void:
 	_t += delta
 	_bite_t -= delta
 	frame = int(_t * 12.0) % 2
-	if _target == null or not is_instance_valid(_target) or _target.dead \
-			or _target.global_position.distance_to(home.global_position) > HUNT_RANGE:
+	_retarget -= delta
+	if _target == null or not is_instance_valid(_target) or _target.dead or _retarget <= 0.0:
+		_retarget = 0.4  # keep switching to whichever monster is nearest
 		_target = _find_target()
 	var goal: Vector2
 	if _target:
@@ -60,7 +62,7 @@ func _find_target() -> Enemy:
 	for e: Enemy in world.enemies:
 		if e.dead:
 			continue
-		var d := e.global_position.distance_to(home.global_position)
+		var d := e.global_position.distance_to(global_position)
 		if d < best_d:
 			best_d = d
 			best = e

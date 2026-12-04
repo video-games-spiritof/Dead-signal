@@ -40,7 +40,7 @@ const GREEN_TOOLS: Array[Dictionary] = [
 ## kind "place" = instant. Mirrors replace the oldest one when over the limit.
 const WHITE_TOOLS: Array[Dictionary] = [
 	{"name": "BAT SHRINE", "icon": 8, "kind": "build", "what": "shrine", "build_time": 3.0, "max": 5,
-		"interval": 0.5, "hp": 8.0, "bats": 3, "dmg": 1.5, "bat_hp": 2.0, "sfx": "summon", "noise": 0.0},
+		"replace": true, "interval": 0.5, "hp": 8.0, "bats": 5, "dmg": 1.5, "bat_hp": 2.0, "sfx": "summon", "noise": 0.0},
 	{"name": "SNARE TRAP", "icon": 9, "kind": "build", "what": "trap", "build_time": 3.0, "max": 0,
 		"interval": 0.5, "slow_time": 4.0, "sfx": "place", "noise": 0.0},
 	{"name": "HEALING FOUNTAIN", "icon": 10, "kind": "build", "what": "fountain", "build_time": 3.0, "max": 0,
@@ -54,9 +54,9 @@ const CHARACTERS: Dictionary = {
 	"red": {"name": "ENGINEER", "color": Color(0.85, 0.35, 0.2), "hp": 10, "speed": 82.0,
 		"ability": "reload", "lt": "focus", "texture": "res://assets/sprites/player_red.png",
 		"blurb": "Gunner. Pistol, shotgun, grappling hook and grenades."},
-	"green": {"name": "BRUISER", "color": Color(0.4, 0.85, 0.3), "hp": 20, "speed": 164.0,
+	"green": {"name": "BRUISER", "color": Color(0.4, 0.85, 0.3), "hp": 20, "speed": 82.0,
 		"ability": "shove", "lt": "sprint", "texture": "res://assets/sprites/player_green.png",
-		"blurb": "Close combat: chainsaw, stims, shock burst, aspiration. Twice the health and speed."},
+		"blurb": "Close combat: chainsaw, stims, shock burst, aspiration. Twice the health."},
 	"white": {"name": "OCCULTIST", "color": Color(0.85, 0.8, 1.0), "hp": 5, "speed": 82.0,
 		"ability": "repel", "lt": "focus", "texture": "res://assets/sprites/player_white.png",
 		"blurb": "Builder: bat shrines, snare traps, healing fountains, mirror portals. Half the health."},

@@ -33,8 +33,13 @@ var _wander := Vector2.ZERO
 var _wander_t := 0.0
 var _sense_t := 0.0
 var anim_t := 0.0
-var _shrine: BatShrine  ## a nearby bat shrine this monster attacks instead of the player
-var _shrine_t := 0.0
+var _struct: Node2D  ## a nearby bat shrine / snare this monster attacks instead of the player
+var _struct_t := 0.0
+var _next_hit_fx := 0
+var _los := false  ## cached line of sight to the player (refreshed ~5 times a second)
+var _los_t := 0.0
+var seen := false  ## in the player's light and line of sight (shown on the minimap)
+var revealed_until := 0  ## msec: also shown on the minimap until then (snare events)
 
 
 func _ready() -> void:
@@ -81,29 +86,32 @@ func _physics_process(delta: float) -> void:
 	var p := world.player
 	var to_p := p.global_position - global_position
 	var d := to_p.length()
-	if d > SLEEP_DISTANCE and not aggro:
+	if d > SLEEP_DISTANCE:  # far away monsters sleep, even when hunting (big perf win)
+		seen = false
 		return
 	flash = maxf(0.0, flash - delta)
 	stun = maxf(0.0, stun - delta)
 	slow = maxf(0.0, slow - delta)
 	sprite.modulate = status_tint()
-	if not aggro and world.state == "play":
-		_sense_t -= delta
-		if _sense_t <= 0.0:
-			_sense_t = 0.25
-			if d < 60.0 or (d < sense_range and world.has_los(global_position, p.global_position)):
-				alert()
-	# a bat shrine closer than the player becomes the target
+	_los_t -= delta
+	if _los_t <= 0.0:
+		_los_t = randf_range(0.18, 0.26)
+		_los = world.has_los(global_position, p.global_position)
+		# "seen" = lit by the aura or inside the flashlight cone, with line of sight
+		seen = _los and (d < 70.0 or (d < 230.0 and absf(p.aim.angle_to(-to_p)) < deg_to_rad(30.0)))
+		if not aggro and world.state == "play" and (d < 60.0 or (d < sense_range and _los)):
+			alert()
+	# a shrine or snare closer than the player becomes the target
 	if aggro:
-		_shrine_t -= delta
-		if _shrine_t <= 0.0:
-			_shrine_t = 0.3
-			_shrine = world.structure_target(global_position, 70.0)
-		if is_instance_valid(_shrine) and not _shrine.dead and global_position.distance_to(_shrine.global_position) < d:
-			to_p = _shrine.global_position - global_position
+		_struct_t -= delta
+		if _struct_t <= 0.0:
+			_struct_t = 0.3
+			_struct = world.structure_target(global_position, 70.0)
+		if _struct_alive() and global_position.distance_to(_struct.global_position) < d:
+			to_p = _struct.global_position - global_position
 			d = to_p.length()
 		else:
-			_shrine = null
+			_struct = null
 	desired = Vector2.ZERO
 	if stun > 0.0:
 		pass
@@ -120,6 +128,19 @@ func _physics_process(delta: float) -> void:
 		sprite.flip_h = velocity.x < 0.0
 
 
+## shown on the minimap for a few seconds
+func reveal(seconds: float) -> void:
+	revealed_until = maxi(revealed_until, Time.get_ticks_msec() + int(seconds * 1000.0))
+
+
+func on_minimap() -> bool:
+	return seen or Time.get_ticks_msec() < revealed_until
+
+
+func _struct_alive() -> bool:
+	return is_instance_valid(_struct) and not bool(_struct.get("dead"))
+
+
 func wander(delta: float) -> void:
 	_wander_t -= delta
 	if _wander_t <= 0.0:
@@ -130,7 +151,8 @@ func wander(delta: float) -> void:
 
 ## direction toward a target: straight if visible, otherwise follow an A* path
 func chase_dir(target: Vector2, delta: float) -> Vector2:
-	if world.has_los(global_position, target):
+	var can_see := _los if target == world.player.global_position else world.has_los(global_position, target)
+	if can_see:
 		_path = PackedVector2Array()
 		return (target - global_position).normalized()
 	_repath -= delta
@@ -145,15 +167,20 @@ func chase_dir(target: Vector2, delta: float) -> Vector2:
 	return (target - global_position).normalized()
 
 
-## where to chase: the targeted shrine, or the player
+## where to chase: the targeted shrine / snare, or the player
 func target_pos() -> Vector2:
-	return _shrine.global_position if is_instance_valid(_shrine) else world.player.global_position
+	return _struct.global_position if _struct_alive() else world.player.global_position
+
+
+## cached line of sight to whatever is being chased (structures sit in the open)
+func can_see_target() -> bool:
+	return true if _struct_alive() else _los
 
 
 ## land an attack on the current target
 func hit_target(amount: int, dir: Vector2) -> void:
-	if is_instance_valid(_shrine) and not _shrine.dead:
-		_shrine.take_damage(amount)
+	if _struct_alive():
+		_struct.call("take_damage", float(amount), self)
 	else:
 		world.player.hurt(amount, dir)
 
@@ -183,7 +210,8 @@ func take_damage(amount: float, dir: Vector2, knockback: float) -> void:
 	flash = 0.07
 	knock += dir * knockback
 	alert()
-	if amount < 1000.0:
+	if amount < 1000.0 and Time.get_ticks_msec() >= _next_hit_fx:
+		_next_hit_fx = Time.get_ticks_msec() + 120  # rapid hits (chainsaw) share one splash/sound
 		world.spawn_blood(global_position, dir, 5, green_blood)
 		Sfx.play_at("hit", global_position, -4.0)
 	if hp <= 0.0:

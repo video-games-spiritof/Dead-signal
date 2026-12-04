@@ -43,7 +43,7 @@ func think(delta: float, to_p: Vector2, d: float) -> void:
 		"run":
 			desired = chase_dir(target_pos(), delta) * RUN
 			_anim(delta, 1.6)
-			if d < 85.0 and d > 20.0 and world.has_los(global_position, target_pos()):
+			if d < 85.0 and d > 20.0 and can_see_target():
 				_state = "crouch"
 				_t = CROUCH
 				_dash_dir = to_p.normalized()

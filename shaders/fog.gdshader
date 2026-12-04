@@ -1,6 +1,6 @@
 shader_type canvas_item;
 // Screen-space overlay: drifting fog anchored to world space, vignette,
-// film grain and a red pulse when hurt. Cheap value-noise fbm (4 octaves).
+// film grain and a red pulse when hurt. Cheap value-noise fbm (3 octaves + 1 detail layer).
 
 uniform vec2 cam_pos = vec2(0.0);
 uniform vec2 view_size = vec2(426.0, 240.0);
@@ -20,10 +20,10 @@ float vnoise(vec2 p) {
 			   mix(hash(i + vec2(0.0, 1.0)), hash(i + vec2(1.0, 1.0)), u.x), u.y);
 }
 
-float fbm(vec2 p) {
+float fbm(vec2 p) {  // 3 octaves: cheap enough for old integrated GPUs
 	float v = 0.0;
 	float a = 0.5;
-	for (int i = 0; i < 4; i++) {
+	for (int i = 0; i < 3; i++) {
 		v += a * vnoise(p);
 		p *= 2.03;
 		a *= 0.5;
@@ -35,7 +35,7 @@ void fragment() {
 	vec2 world = cam_pos + (UV - 0.5) * view_size;
 	float t = TIME;
 	float f = fbm(world * 0.011 + vec2(t * 0.05, t * 0.018));
-	f += 0.35 * fbm(world * 0.03 - vec2(t * 0.09, -t * 0.03));
+	f += 0.3 * vnoise(world * 0.03 - vec2(t * 0.09, -t * 0.03));
 	f = smoothstep(0.45, 1.05, f);
 	float vig = smoothstep(0.38, 0.9, length((UV - 0.5) * vec2(1.25, 1.0)));
 	float grain = hash(UV * 1000.0 + fract(t * 7.0) * 61.0) - 0.5;

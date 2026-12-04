@@ -33,7 +33,7 @@ func _ready() -> void:
 	_light.texture = preload("res://assets/sprites/light_radial.png")
 	_light.texture_scale = 0.55
 	_light.energy = 1.0
-	_light.shadow_enabled = true
+	_light.shadow_enabled = false  # perf
 	_light.position = Vector2(0, -14)
 	add_child(_light)
 	# static body so the console blocks movement and bullets

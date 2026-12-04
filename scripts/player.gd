@@ -54,6 +54,9 @@ var _build_pos := Vector2.ZERO
 var _build_ring: Ring
 var _build_hum := 0.0
 var _saw_sfx := 0.0
+var _saw_t := 0.0  ## > 0 while the chainsaw is running
+var _saw_phase := 0.0
+var _saw_tick := 0
 var _sprite: Sprite2D
 var _gun_pivot: Node2D
 var _gun: Sprite2D
@@ -107,15 +110,15 @@ func _ready() -> void:
 	_cone.energy = 1.25
 	_cone.color = Color(1.0, 0.95, 0.85)
 	_cone.shadow_enabled = true
-	_cone.shadow_filter = Light2D.SHADOW_FILTER_PCF5
+	_cone.shadow_filter = Light2D.SHADOW_FILTER_NONE  # cheap on old GPUs
 	_cone.position = Vector2(0, -6)
 	add_child(_cone)
 	_aura = PointLight2D.new()
 	_aura.texture = radial
-	_aura.texture_scale = 0.55
+	_aura.texture_scale = 0.45
 	_aura.energy = 0.75
 	_aura.color = Color(0.75, 0.85, 1.0)
-	_aura.shadow_enabled = true
+	_aura.shadow_enabled = false  # perf: only the flashlight casts shadows
 	_aura.position = Vector2(0, -6)
 	add_child(_aura)
 	_rig = PointLight2D.new()  # the RIG spine glow: colour = health
@@ -353,8 +356,16 @@ func _try_fire() -> void:
 			_set_cd(interval)
 			world.melee(global_position, aim, float(w["range"]), float(w["arc"]), float(w["dmg"]),
 				float(w["knock"]), float(w["stun"]))
-			if randf() < 0.5:
-				_slash_fx(float(w["range"]), float(w["arc"]), Color(1.0, 0.6, 0.3))
+			_saw_t = 0.15
+			_saw_tick += 1
+			if _saw_tick % 2 == 0:  # sparks follow the sweeping blade
+				var s := Slash.new()
+				s.reach = float(w["range"])
+				s.arc = deg_to_rad(28.0)
+				s.color = Color(1.0, 0.6, 0.3)
+				s.global_position = global_position + Vector2(0, -8)
+				s.rotation = aim.angle() + _saw_offset()
+				world.glow.add_child(s)
 			_saw_sfx -= interval
 			if _saw_sfx <= 0.0:
 				_saw_sfx = 0.25
@@ -548,6 +559,11 @@ func _cancel_build() -> void:
 
 
 # ------------------------------------------------------------------ fx
+## current chainsaw sweep angle around the aim direction (±35°)
+func _saw_offset() -> float:
+	return sin(_saw_phase) * deg_to_rad(35.0) if _saw_t > 0.0 else 0.0
+
+
 func _slash_fx(reach: float, arc_deg: float, color: Color) -> void:
 	var s := Slash.new()
 	s.reach = reach
@@ -633,7 +649,13 @@ func _animate(delta: float, move: Vector2) -> void:
 	_sprite.visible = iframes <= 0.0 or int(iframes * 20.0) % 2 == 0
 	_sprite.modulate = Color(0.8, 1.4, 0.8) if stim_t > 0.0 else Color.WHITE
 
-	_gun_pivot.rotation = a
+	# chainsaw: the blade sweeps left-right in front while it runs
+	if _saw_t > 0.0:
+		_saw_t -= delta
+		_saw_phase += delta * 9.0
+	else:
+		_saw_phase = 0.0
+	_gun_pivot.rotation = a + _saw_offset()
 	_gun.flip_v = aim.x < 0.0
 	# held item behind the body when aiming up
 	var gun_index := 0 if row == 1 else get_child_count() - 1

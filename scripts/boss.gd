@@ -75,6 +75,7 @@ func _physics_process(delta: float) -> void:
 		if world.state == "play" and not p.dead and arena.grow(12).has_point(p.global_position):
 			_wake()
 		return
+	seen = global_position.distance_to(p.global_position) < 230.0  # big enough to notice
 	if world.active_boss != self and arena.grow(40).has_point(p.global_position):
 		world.on_boss_awake(self)
 	desired = Vector2.ZERO

@@ -1,8 +1,9 @@
 class_name Minimap
 extends Control
 ## Round minimap (top-left). Reveals the ship around the player as it's explored.
-## Shows terminals (clamped to the rim when far away), the occultist's builds,
-## snare pings, and the player as an arrow. Monsters are not shown.
+## Shows terminals (clamped to the rim when far away), the occultist's builds
+## (snares = small green boxes), pings, the player (blue arrow) and monsters (red dots)
+## only while you can see them or after a snare caught them / they destroyed one.
 
 const SIZE := 84.0
 const SCALE := 2.0  ## pixels per tile
@@ -95,13 +96,23 @@ func _draw() -> void:
 		Rect2(origin - Vector2(half, half), Vector2(half, half) * 2.0))
 
 	# occultist builds
-	var marks := {"mirror": Color(0.55, 0.75, 1.0), "fountain": Color(0.4, 1.0, 0.6), "shrine": Color(0.8, 0.5, 1.0)}
+	var marks := {"mirror": Color(0.75, 0.8, 1.0), "fountain": Color(0.4, 1.0, 0.85),
+		"shrine": Color(0.8, 0.5, 1.0), "trap": Color(0.3, 1.0, 0.35)}
 	for what in marks:
+		var box := 2.0 if what == "trap" else 3.0
 		for node in world.structure_list(what):
 			var n := node as Node2D
 			var m := _to_map(n.global_position, origin, false)
 			if m.distance_to(center) < SIZE / 2.0:
-				draw_rect(Rect2(m - Vector2(1.5, 1.5), Vector2(3, 3)), marks[what])
+				draw_rect(Rect2(m - Vector2(box, box) / 2.0, Vector2(box, box)), marks[what])
+
+	# monsters: only when seen, or revealed by a snare
+	for e in world.enemies:
+		if e.dead or not e.on_minimap():
+			continue
+		var m := _to_map(e.global_position, origin, false)
+		if m.distance_to(center) < SIZE / 2.0 - 1.0:
+			draw_circle(m, 2.5 if e is Boss else 1.5, Color(1.0, 0.2, 0.15))
 
 	# snare pings: expanding rings
 	for ping in world.pings:
@@ -125,6 +136,6 @@ func _draw() -> void:
 	var a := p.aim
 	var side := Vector2(-a.y, a.x)
 	draw_colored_polygon(PackedVector2Array([center + a * 5.0, center - a * 3.0 + side * 3.0,
-		center - a * 3.0 - side * 3.0]), Color.WHITE)
+		center - a * 3.0 - side * 3.0]), Color(0.35, 0.65, 1.0))
 
 	draw_arc(center, SIZE / 2.0 - 1.0, 0.0, TAU, 48, Color(0.4, 0.85, 1.0, 0.7), 2.0)
