@@ -11,6 +11,7 @@ var life := 0.5
 var team := 0
 var knock := 30.0
 var height := 11.0
+var visual_only := false  ## client copy: no damage, just stops where the host's would
 
 
 func _ready() -> void:
@@ -27,25 +28,29 @@ func _physics_process(delta: float) -> void:
 	if team == 0:
 		var e := world.enemy_on_segment(from, end)
 		if e:
-			e.take_damage(dmg, vel.normalized(), knock)
+			if not visual_only:
+				e.take_damage(dmg, vel.normalized(), knock)
 			queue_free()
 			return
-	elif world.player_on_segment(from, end, 7.0):
-		world.player.hurt(dmg, vel.normalized())
-		world.spawn_blood(end, vel.normalized(), 4, true)
-		queue_free()
-		return
+	else:
+		var hit_p := world.player_on_segment(from, end, 7.0)
+		if hit_p:
+			if not visual_only:
+				hit_p.hurt(dmg, vel.normalized())
+				world.spawn_blood(end, vel.normalized(), 4, true)
+			queue_free()
+			return
 	if not hit.is_empty():
 		if team == 0:
-			world.spawn_spark(end + Vector2(0, -height))
-		else:
+			world._spark_local(end + Vector2(0, -height))  # each machine draws its own sparks
+		elif not visual_only:
 			world.spawn_blood_decal(end, true)
 		queue_free()
 		return
 	ground = to
 	life -= delta
 	if life <= 0.0:
-		if team == 1:
+		if team == 1 and not visual_only:
 			world.spawn_blood_decal(ground, true)
 		queue_free()
 		return

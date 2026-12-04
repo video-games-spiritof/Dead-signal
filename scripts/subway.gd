@@ -28,7 +28,7 @@ func _process(delta: float) -> void:
 	queue_redraw()
 	if _t >= RIDE_TIME and not _left:
 		_left = true
-		Game.goto_area(to_area)
+		Game.finish_ride(to_area)
 
 
 func _draw() -> void:

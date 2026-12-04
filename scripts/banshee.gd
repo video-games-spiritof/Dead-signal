@@ -78,8 +78,8 @@ func think(delta: float, to_p: Vector2, d: float) -> void:
 
 func _scream() -> void:
 	_scream_t = 0.7
-	Sfx.play_at("scream", global_position, 0.0, 0.1)
-	world.add_shake(2.0)
+	world.sfx_at("scream", global_position, 0.0, 0.1)
+	world.shake_area(2.0)
 
 
 func _spawn_baby() -> void:

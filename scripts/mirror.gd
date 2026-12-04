@@ -7,6 +7,7 @@ const ENTER_RADIUS := 9.0
 const EXIT_DIST := 16.0
 
 var world: World
+var puppet := false  ## client copy: drawn only
 var _sprite: Sprite2D
 var _anim := 0.0
 
@@ -32,10 +33,14 @@ func _process(delta: float) -> void:
 
 
 func _physics_process(_delta: float) -> void:
+	if puppet:
+		return
 	var other := world.other_mirror(self)
 	if other == null:
 		return
-	var bodies: Array[CharacterBody2D] = [world.player]
+	var bodies: Array[CharacterBody2D] = []
+	for p in world.alive_players():
+		bodies.append(p)
 	for e: Enemy in world.enemies:
 		if not e.dead and not e.heavy:
 			bodies.append(e)
@@ -45,6 +50,6 @@ func _physics_process(_delta: float) -> void:
 			var out := world.ray_end(other.global_position, other.global_position + dir * EXIT_DIST) - dir * 2.0
 			b.global_position = out
 			world.mark_teleported(b)
-			Sfx.play_at("portal", global_position, -2.0)
+			world.sfx_at("portal", global_position, -2.0)
 			world.spawn_spark(global_position + Vector2(0, -12))
 			world.spawn_spark(out + Vector2(0, -12))

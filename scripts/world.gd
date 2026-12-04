@@ -2,8 +2,9 @@ class_name World
 extends Node2D
 ## One area of the ship (Dormitory, Laboratory, Prison or Cantina), set by `area`.
 ## Builds its procedural map, lighting, monsters, its boss, its computer and its subway
-## station. Areas are kept alive by Game while you're elsewhere, so `arrive()` is called
-## every time you get off the subway here.
+## station. Areas are kept alive by Game while nobody is there.
+## Multiplayer: on the host this is the real simulation (any number of players);
+## on a client it's a `puppet` copy driven by Net (snapshots + events + dump).
 
 const TILE := 16
 const ZOOM := 1.5
@@ -20,6 +21,17 @@ const TILE_COUNT := 15
 const DOG_PACKS := 2
 
 @export var area := "dormitory"
+var puppet := false  ## client copy: no simulation, mirrors the host
+
+## every player standing in this area; `player` is the one the camera / HUD follow
+var players: Array[Player] = []
+var events: Array = []  ## host: things that happened this frame, sent to clients by Net
+var enemy_by_id: Dictionary = {}
+var med_by_id: Dictionary = {}
+var struct_by_id: Dictionary = {}
+var bat_by_id: Dictionary = {}
+var _next_id := 0
+var _built := false
 
 var data: Dictionary  ## Game.AREAS[area]
 var gen := MapGen.new()
@@ -85,11 +97,11 @@ func _ready() -> void:
 	_build_layers()
 	_build_tiles()
 	_build_astar()
-	_spawn_player()
 	_spawn_station()
 	_spawn_terminal_and_boss()
 	_spawn_population()
 	_spawn_props()
+	_built = true
 
 
 func _enter_tree() -> void:
@@ -102,25 +114,140 @@ func _exit_tree() -> void:
 		Game.leveled_up.disconnect(_on_level_up)
 
 
-## Called by Game every time the player gets off the subway here.
-func arrive() -> void:
-	state = "play"
-	if not Game.player_state.is_empty():
-		player.import_state(Game.player_state)
-	player.global_position = station.arrival_point()
-	player.velocity = Vector2.ZERO
-	camera.position = player.position
+## The area became the displayed one (camera, ambience, name).
+func on_shown() -> void:
 	camera.make_current()
+	if player:
+		camera.position = player.position
 	camera.reset_smoothing()
 	Sfx.ambient(true)
 	Game.say(str(data["name"]), Color(0.75, 0.8, 0.85))
-	if not _visited:
+
+
+## Host: a player gets off the subway here (`state` carries health / ammo between areas).
+func add_player(peer: int, char_id: String, state: Dictionary) -> Player:
+	var p := Player.new()
+	p.world = self
+	p.peer_id = peer
+	p.char_id = char_id
+	p.position = station.arrival_point() + Vector2(players.size() * 12, 0)
+	entities.add_child(p)
+	players.append(p)
+	if not state.is_empty():
+		p.import_state(state)
+	if peer == Net.my_id and not _visited:
 		_visited = true
-		var left := Game.AREA_ORDER.size() - Game.online_count()
-		await get_tree().create_timer(2.5).timeout
-		if is_inside_tree() and state == "play":
-			Game.say("REBOOT THIS AREA'S COMPUTER  ·  %d LEFT  ·  %s LOCATOR" % [left, Game.btn_for("locator")],
-				Color(0.6, 0.9, 1.0))
+		_first_visit_hint()
+	return p
+
+
+func _first_visit_hint() -> void:
+	var left := Game.AREA_ORDER.size() - Game.online_count()
+	await get_tree().create_timer(2.5).timeout
+	if is_inside_tree() and state == "play":
+		Game.say("REBOOT THIS AREA'S COMPUTER  ·  %d LEFT  ·  %s LOCATOR" % [left, Game.btn_for("locator")],
+			Color(0.6, 0.9, 1.0))
+
+
+func remove_player(peer: int) -> void:
+	var p := player_by_peer(peer)
+	if p == null:
+		return
+	players.erase(p)
+	if p == player:
+		player = null
+	p.queue_free()
+
+
+func player_by_peer(peer: int) -> Player:
+	for p in players:
+		if is_instance_valid(p) and p.peer_id == peer:
+			return p
+	return null
+
+
+## the camera / HUD follow this player (yourself, or the friend you spectate)
+func view_player(peer: int) -> void:
+	var p := player_by_peer(peer)
+	if p:
+		player = p
+		camera.position = p.position
+		camera.reset_smoothing()
+
+
+func alive_players() -> Array[Player]:
+	var out: Array[Player] = []
+	for p in players:
+		if is_instance_valid(p) and not p.dead:
+			out.append(p)
+	return out
+
+
+## closest living player (monsters chase this one)
+func nearest_player(pos: Vector2) -> Player:
+	var best: Player = null
+	var best_d := INF
+	for p in players:
+		if not is_instance_valid(p) or p.dead:
+			continue
+		var d := p.global_position.distance_squared_to(pos)
+		if d < best_d:
+			best_d = d
+			best = p
+	return best
+
+
+func new_id() -> int:
+	_next_id += 1
+	return _next_id
+
+
+## is this the area shown on this machine's screen?
+func is_displayed() -> bool:
+	return is_inside_tree() and get_tree().current_scene == self
+
+
+# ------------------------------------------------------------------ sounds, messages, effects (networked)
+## host: record something for the clients looking at this area
+func emit(ev: Array) -> void:
+	if _built and not puppet and Net.online:
+		events.append(ev)
+
+
+## area-wide sound (not positional)
+func sfx(sound: String, vol: float = 0.0, pitch: float = 0.08) -> void:
+	if is_displayed():
+		Sfx.play(sound, vol, pitch)
+	emit(["sfx", sound, null, vol, pitch])
+
+
+func sfx_at(sound: String, pos: Vector2, vol: float = 0.0, pitch: float = 0.1) -> void:
+	if is_displayed():
+		Sfx.play_at(sound, pos, vol, pitch)
+	emit(["sfx", sound, pos, vol, pitch])
+
+
+## a player's own sound: full volume for whoever is that player, positional for others
+func sfx_from(p: Player, sound: String, vol: float = 0.0, pitch: float = 0.08) -> void:
+	if is_displayed():
+		if p == player:
+			Sfx.play(sound, vol, pitch)
+		else:
+			Sfx.play_at(sound, p.global_position, vol, pitch)
+	emit(["sfx_p", p.peer_id, sound, p.global_position, vol, pitch])
+
+
+func say(text: String, color: Color) -> void:
+	if is_displayed():
+		Game.say(text, color)
+	emit(["say", text, color])
+
+
+## message for one player only
+func say_to(p: Player, text: String, color: Color) -> void:
+	if is_displayed() and p == player:
+		Game.say(text, color)
+	emit(["say_p", p.peer_id, text, color])
 
 
 # ------------------------------------------------------------------ build
@@ -264,13 +391,6 @@ func random_cell_in_room(i: int, margin: int = 1) -> Vector2i:
 		rng.randi_range(r.position.y + margin, r.end.y - 1 - margin))
 
 
-func _spawn_player() -> void:
-	player = Player.new()
-	player.world = self
-	player.position = cell_center(gen.rooms[gen.start_room].get_center())
-	entities.add_child(player)
-
-
 ## The start room is the subway station: platform floor, a parked car and the route console.
 func _spawn_station() -> void:
 	var r := gen.rooms[gen.start_room]
@@ -313,6 +433,7 @@ func _spawn_terminal_and_boss() -> void:
 	match str(data["boss"]):
 		"meatbag":
 			var b := Boss.new()
+			b.kind = "boss"
 			b.world = self
 			b.arena = arena
 			b.position = at
@@ -320,6 +441,7 @@ func _spawn_terminal_and_boss() -> void:
 		"banshee":
 			var b := Banshee.new()
 			b.make_boss()
+			b.kind = "banshee_boss"
 			b.world = self
 			b.position = at
 			b.leashed = true
@@ -328,6 +450,7 @@ func _spawn_terminal_and_boss() -> void:
 		"prisoner":
 			var b := Prisoner.new()
 			b.make_boss()
+			b.kind = "prisoner_boss"
 			b.world = self
 			b.position = at
 			b.leashed = true
@@ -531,8 +654,27 @@ func _spawn_enemy_at_cell(c: Vector2i, kind: String) -> Enemy:
 func spawn_enemy(pos: Vector2, kind: String) -> Enemy:
 	if enemies.size() >= MAX_ENEMIES:
 		return null
+	var e := make_enemy(kind)
+	e.world = self
+	e.position = pos
+	add_enemy(e)
+	return e
+
+
+## monster of a given kind (also used by clients to mirror the host's monsters)
+func make_enemy(kind: String) -> Enemy:
 	var e: Enemy
 	match kind:
+		"boss":
+			e = Boss.new()
+		"banshee_boss":
+			var b := Banshee.new()
+			b.make_boss()
+			e = b
+		"prisoner_boss":
+			var pr := Prisoner.new()
+			pr.make_boss()
+			e = pr
 		"dog":
 			e = Dog.new()
 		"mutant":
@@ -547,21 +689,27 @@ func spawn_enemy(pos: Vector2, kind: String) -> Enemy:
 			e = Prisoner.new()
 		_:
 			e = Zombie.new()
-	e.world = self
-	e.position = pos
-	add_enemy(e)
+	e.kind = kind
 	return e
 
 
-func add_enemy(e: Enemy) -> void:
+func add_enemy(e: Enemy, id: int = 0) -> void:
+	e.net_id = id if id > 0 else new_id()
+	e.puppet = puppet
+	enemy_by_id[e.net_id] = e
 	enemies.append(e)
 	entities.add_child(e)
+	emit(["enemy_add", e.net_id, e.kind, e.position])
 
 
 func _spawn_props() -> void:
 	# med packs
 	var rooms_left := _free_rooms()
-	rooms_left.shuffle()
+	for i in range(rooms_left.size() - 1, 0, -1):  # deterministic shuffle (clients rebuild the same area)
+		var j := rng.randi_range(0, i)
+		var tmp := rooms_left[i]
+		rooms_left[i] = rooms_left[j]
+		rooms_left[j] = tmp
 	for k in mini(6, rooms_left.size()):
 		spawn_medpack(cell_center(random_cell_in_room(rooms_left[k])))
 	# dead crew & lamps
@@ -591,12 +739,15 @@ func _spawn_lamp(room_i: int, color: Color) -> void:
 	add_child(l)
 
 
-func spawn_medpack(pos: Vector2) -> void:
+func spawn_medpack(pos: Vector2, id: int = 0) -> void:
 	var m := Medpack.new()
 	m.world = self
+	m.net_id = id if id > 0 else new_id()
 	m.texture = tex["medpack"]
 	m.position = pos
+	med_by_id[m.net_id] = m
 	entities.add_child(m)
+	emit(["med_add", m.net_id, pos])
 
 
 # ------------------------------------------------------------------ queries
@@ -645,8 +796,12 @@ func enemy_on_segment(a: Vector2, b: Vector2) -> Enemy:
 	return best
 
 
-func player_on_segment(a: Vector2, b: Vector2, radius: float) -> bool:
-	return not player.dead and _seg_dist(a, b, player.global_position).x <= radius
+## first living player crossed by a segment (monster projectiles)
+func player_on_segment(a: Vector2, b: Vector2, radius: float) -> Player:
+	for p in players:
+		if is_instance_valid(p) and not p.dead and _seg_dist(a, b, p.global_position).x <= radius:
+			return p
+	return null
 
 
 ## gunfire wakes up nearby monsters
@@ -659,48 +814,66 @@ func make_noise(pos: Vector2, radius: float) -> void:
 # ------------------------------------------------------------------ spawns used by actors
 func spawn_bullet(ground_pos: Vector2, dir: Vector2, speed: float, dmg: float, life: float,
 		team: int, knock: float = 30.0, texture_name: String = "bullet", height: float = 11.0) -> void:
+	emit(["bullet", ground_pos, dir * speed, life, team, texture_name, height])
+	_bullet_local(ground_pos, dir * speed, life, team, texture_name, height, dmg, knock, puppet)
+
+
+func _bullet_local(ground_pos: Vector2, vel: Vector2, life: float, team: int, texture_name: String,
+		height: float, dmg: float, knock: float, visual: bool) -> void:
 	var b := Bullet.new()
 	b.world = self
 	b.ground = ground_pos
-	b.vel = dir * speed
+	b.vel = vel
 	b.dmg = dmg
 	b.life = life
 	b.team = team
 	b.knock = knock
 	b.height = height
+	b.visual_only = visual
 	b.texture = load("res://assets/sprites/%s.png" % texture_name)
 	glow.add_child(b)
 
 
 func spawn_grenade(ground_pos: Vector2, dir: Vector2, w: Dictionary) -> void:
-	var g := Grenade.new()
-	g.world = self
-	var target := ground_pos + dir * float(w["range"])
-	g.from = ground_pos
-	g.to = ray_end(ground_pos, target) - dir * 6.0
-	g.fuse = w["fuse"]
-	g.radius = w["radius"]
-	g.dmg = w["dmg"]
-	glow.add_child(g)
+	spawn_grenade_at(ground_pos, ground_pos + dir * float(w["range"]), w)
 
 
 ## throw a grenade at a chosen landing spot (stops short of walls)
 func spawn_grenade_at(ground_pos: Vector2, target: Vector2, w: Dictionary) -> void:
+	var dir := (target - ground_pos).normalized()
+	var to := ray_end(ground_pos, target) - dir * 6.0
+	emit(["grenade", ground_pos, to, float(w["fuse"]), float(w["radius"])])
+	_grenade_local(ground_pos, to, float(w["fuse"]), float(w["radius"]), float(w["dmg"]), puppet)
+
+
+func _grenade_local(from: Vector2, to: Vector2, fuse: float, radius: float, dmg: float, visual: bool) -> void:
 	var g := Grenade.new()
 	g.world = self
-	var dir := (target - ground_pos).normalized()
-	g.from = ground_pos
-	g.to = ray_end(ground_pos, target) - dir * 6.0
-	g.fuse = w["fuse"]
-	g.radius = w["radius"]
-	g.dmg = w["dmg"]
+	g.from = from
+	g.to = to
+	g.fuse = fuse
+	g.radius = radius
+	g.dmg = dmg
+	g.visual_only = visual
 	glow.add_child(g)
 
 
 func explode(pos: Vector2, radius: float, dmg: float) -> void:
-	Sfx.play_at("explosion", pos, 2.0)
-	add_shake(7.0)
+	sfx_at("explosion", pos, 2.0)
 	make_noise(pos, 400.0)
+	emit(["explode", pos])
+	_explode_visual(pos)
+	for e: Enemy in enemies.duplicate():
+		if e.dead:
+			continue
+		var d := e.global_position.distance_to(pos)
+		if d <= radius + e.hurt_radius * 0.5 and has_los(pos, e.global_position):
+			var k := 1.0 - clampf(d / (radius + 1.0), 0.0, 1.0) * 0.5
+			e.take_damage(dmg * k, (e.global_position - pos).normalized(), 160.0)
+
+
+func _explode_visual(pos: Vector2) -> void:
+	add_shake(7.0)
 	var fx := AnimatedFx.new()
 	fx.setup(tex["explosion"], 6, 0.07)
 	fx.position = pos + Vector2(0, -8)
@@ -721,13 +894,34 @@ func explode(pos: Vector2, radius: float, dmg: float) -> void:
 	scorch.scale = Vector2(0.2, 0.14)
 	scorch.position = pos
 	add_decal(scorch)
-	for e: Enemy in enemies.duplicate():
-		if e.dead:
-			continue
-		var d := e.global_position.distance_to(pos)
-		if d <= radius + e.hurt_radius * 0.5 and has_los(pos, e.global_position):
-			var k := 1.0 - clampf(d / (radius + 1.0), 0.0, 1.0) * 0.5
-			e.take_damage(dmg * k, (e.global_position - pos).normalized(), 160.0)
+
+
+## swing arc (melee / chainsaw / shove)
+func fx_slash(pos: Vector2, rot: float, reach: float, arc: float, color: Color) -> void:
+	emit(["slash", pos, rot, reach, arc, color])
+	var s := Slash.new()
+	s.reach = reach
+	s.arc = arc
+	s.color = color
+	s.global_position = pos
+	s.rotation = rot
+	glow.add_child(s)
+
+
+## expanding (or shrinking) ring, optionally following a node on this machine
+func fx_ring(pos: Vector2, radius: float, duration: float, color: Color, inward: bool = false,
+		follow: Node2D = null) -> void:
+	emit(["ring", pos, radius, duration, color, inward])
+	var r := Ring.new()
+	r.radius = radius
+	r.duration = duration
+	r.color = color
+	r.inward = inward
+	if follow:
+		r.target = follow
+	else:
+		r.anchor = pos
+	glow.add_child(r)
 
 
 ## Melee hit on every monster within reach and inside the arc (360 = all around).
@@ -772,8 +966,8 @@ func can_place(w: Dictionary) -> bool:
 	var cap := int(w.get("max", 0))
 	if cap <= 0 or w.get("replace", false) or structure_count(str(w["what"])) < cap:
 		return true
-	Game.say("MAX %d %sS" % [cap, str(w["name"])], Color(1.0, 0.6, 0.5))
-	Sfx.play("denied", -4.0, 0.0)
+	say("MAX %d %sS" % [cap, str(w["name"])], Color(1.0, 0.6, 0.5))
+	sfx("denied", -4.0, 0.0)
 	return false
 
 
@@ -782,9 +976,20 @@ func place_structure(w: Dictionary, pos: Vector2) -> void:
 	var what := str(w["what"])
 	var list := structure_list(what)
 	var cap := int(w.get("max", 0))
-	while cap > 0 and list.size() >= cap:  # mirrors: the oldest one goes
+	while cap > 0 and list.size() >= cap:  # the oldest one goes
 		var old: Node = list.pop_front()
 		old.queue_free()
+	var params := {"hp": w.get("hp", 0.0), "bats": w.get("bats", 0), "dmg": w.get("dmg", 0.0),
+		"bat_hp": w.get("bat_hp", 0.0), "slow_time": w.get("slow_time", 0.0),
+		"radius": w.get("radius", 0.0), "heal_every": w.get("heal_every", 0.0)}
+	var id := new_id()
+	emit(["st_add", id, what, pos, params])
+	_structure_local(id, what, pos, params)
+	spawn_spark(pos + Vector2(0, -4))
+
+
+func _structure_local(id: int, what: String, pos: Vector2, w: Dictionary) -> void:
+	var list := structure_list(what)
 	var n: Node2D
 	match what:
 		"shrine":
@@ -815,10 +1020,21 @@ func place_structure(w: Dictionary, pos: Vector2) -> void:
 			n = m
 			entities.add_child(m)
 	if n:
+		n.set("puppet", puppet)
+		n.set_meta("net_id", id)
+		n.set_meta("what", what)
+		n.set_meta("params", w)
 		n.global_position = pos
 		list.append(n)
-		spawn_spark(pos + Vector2(0, -4))
+		struct_by_id[id] = n
 	_structures[what] = list
+
+
+## shrines register the bats they summon (clients mirror them)
+func register_bat(b: Bat) -> void:
+	b.net_id = new_id()
+	bat_by_id[b.net_id] = b
+	emit(["bat_add", b.net_id, b.position])
 
 
 ## closest bat shrine or snare trap near a monster, for monsters to attack instead of the player
@@ -871,8 +1087,20 @@ func vacuum(center: Vector2, radius: float, stun: float) -> int:
 
 ## minimap event marker (e.g. a snare catching something)
 func minimap_ping(pos: Vector2, color: Color) -> void:
+	emit(["ping", pos, color])
+	_ping_local(pos, color)
+
+
+func _ping_local(pos: Vector2, color: Color) -> void:
 	pings.append({"pos": pos, "t": 0.0, "color": color})
-	Sfx.play("ping", -10.0, 0.0)
+	if is_displayed():
+		Sfx.play("ping", -10.0, 0.0)
+
+
+## screen shake for everyone in this area
+func shake_area(amount: float) -> void:
+	add_shake(amount)
+	emit(["shake", amount])
 
 
 func add_shake(amount: float) -> void:
@@ -889,6 +1117,11 @@ func add_decal(n: Node2D) -> void:
 
 
 func spawn_blood_decal(pos: Vector2, green: bool) -> void:
+	emit(["decal", pos, green])
+	_decal_local(pos, green)
+
+
+func _decal_local(pos: Vector2, green: bool) -> void:
 	var s := Sprite2D.new()
 	s.texture = tex["ichor"] if green else tex["blood"]
 	s.hframes = 2 if green else 4
@@ -902,6 +1135,11 @@ func spawn_blood(pos: Vector2, dir: Vector2, amount: int, green: bool = false) -
 	if _fx_budget <= 0:
 		return
 	_fx_budget -= 1
+	emit(["blood", pos, dir, amount, green])
+	_blood_local(pos, dir, amount, green)
+
+
+func _blood_local(pos: Vector2, dir: Vector2, amount: int, green: bool) -> void:
 	var p := CPUParticles2D.new()
 	p.one_shot = true
 	p.amount = amount
@@ -921,10 +1159,15 @@ func spawn_blood(pos: Vector2, dir: Vector2, amount: int, green: bool = false) -
 	add_child(p)
 	p.emitting = true
 	get_tree().create_timer(0.8).timeout.connect(p.queue_free)
-	spawn_blood_decal(pos + dir * rng.randf_range(4, 14), green)
+	_decal_local(pos + dir * rng.randf_range(4, 14), green)
 
 
 func spawn_gibs(pos: Vector2, count: int, green: bool = false) -> void:
+	emit(["gibs", pos, count, green])
+	_gibs_local(pos, count, green)
+
+
+func _gibs_local(pos: Vector2, count: int, green: bool) -> void:
 	for i in count:
 		var g := Sprite2D.new()
 		g.texture = tex["gibs"]
@@ -939,10 +1182,15 @@ func spawn_gibs(pos: Vector2, count: int, green: bool = false) -> void:
 		tw.tween_property(g, "position", target, 0.35).set_ease(Tween.EASE_OUT)
 		tw.tween_property(g, "rotation", rng.randf_range(-6, 6), 0.35)
 	for i in count / 2:
-		spawn_blood_decal(pos + Vector2(rng.randf_range(-12, 12), rng.randf_range(-8, 8)), green)
+		_decal_local(pos + Vector2(rng.randf_range(-12, 12), rng.randf_range(-8, 8)), green)
 
 
 func spawn_spark(pos: Vector2) -> void:
+	emit(["spark", pos])
+	_spark_local(pos)
+
+
+func _spark_local(pos: Vector2) -> void:
 	var p := CPUParticles2D.new()
 	p.one_shot = true
 	p.amount = 5
@@ -962,6 +1210,7 @@ func spawn_spark(pos: Vector2) -> void:
 # ------------------------------------------------------------------ flow
 func on_enemy_died(e: Enemy) -> void:
 	enemies.erase(e)
+	enemy_by_id.erase(e.net_id)
 	if e == active_boss:
 		active_boss = null
 
@@ -973,15 +1222,19 @@ func on_boss_awake(b: Enemy, display_name: String) -> void:
 
 func on_terminal_online() -> void:
 	Game.terminals_online[area] = true
+	Net.mark_global_dirty()
 	var n := Game.online_count()
 	if n >= Game.AREA_ORDER.size():
 		_win()
 	else:
-		Game.say("COMPUTER ONLINE  %d / %d  —  TAKE THE SUBWAY" % [n, Game.AREA_ORDER.size()], Color(0.5, 1.0, 0.8))
+		Net.global_say("%s COMPUTER ONLINE  %d / %d" % [str(data["name"]), n, Game.AREA_ORDER.size()],
+			Color(0.5, 1.0, 0.8))
 
 
-## Locator: path to this area's computer, or to the subway once it's online.
+## Locator (local): path to this area's computer, or to the subway once it's online.
 func show_locator() -> void:
+	if player == null:
+		return
 	var target := station.global_position + Vector2(0, 10)
 	if terminals.size() > 0 and terminals[0].state != Terminal.ONLINE:
 		target = terminals[0].global_position + Vector2(0, 10)
@@ -994,26 +1247,40 @@ func show_locator() -> void:
 	glow.add_child(lp)
 
 
-func on_player_dead() -> void:
+## host: a player died. Solo: game over. Multiplayer: Net puts them in spectator mode.
+func on_player_dead(p: Player) -> void:
+	sfx("roar", -4.0)
+	if Net.online:
+		Net.on_player_died(p.peer_id)
+		return
 	state = "dead"
-	Sfx.play("roar", -4.0)
 	await get_tree().create_timer(1.6).timeout
-	hud.show_end(false)
+	if is_inside_tree():
+		hud.show_end(false)
 
 
 func _win() -> void:
-	state = "won"
 	Sfx.play("online", 2.0, 0.0)
-	Game.say("ALL COMPUTERS ONLINE — EVAC SIGNAL SENT", Color(0.6, 1.0, 0.8))
-	for e: Enemy in enemies.duplicate():
-		if not e.dead:
-			e.take_damage(9999.0, Vector2.ZERO, 0.0)
+	Net.global_say("ALL COMPUTERS ONLINE — EVAC SIGNAL SENT", Color(0.6, 1.0, 0.8))
+	for w in Game.areas.values():
+		var aw := w as World
+		if aw and aw.is_inside_tree():
+			aw.state = "won"
+			for e: Enemy in aw.enemies.duplicate():
+				if not e.dead:
+					e.take_damage(9999.0, Vector2.ZERO, 0.0)
 	await get_tree().create_timer(2.5).timeout
-	hud.show_end(true)
+	Net.end_game(true)
+
+
+## end screen on this machine (called by Net on every peer)
+func end_screen(won: bool) -> void:
+	state = "won" if won else "dead"
+	hud.show_end(won)
 
 
 func _on_level_up(lv: int) -> void:
-	if not is_inside_tree():
+	if not is_displayed():
 		return
 	var w: Dictionary = Game.tools()[lv - 1]
 	Sfx.play("levelup", 0.0, 0.0)
@@ -1021,18 +1288,20 @@ func _on_level_up(lv: int) -> void:
 		Game.btn_for("next_weapon")], Color(1.0, 0.85, 0.4))
 
 
-## cantina: once you step into the hall, its zombies may follow you anywhere
+## cantina: once anyone steps into the hall, its zombies may follow you anywhere
 func _tick_rooms(delta: float) -> void:
 	_room_check -= delta
 	if _room_check > 0.0 or hall_room < 0:
 		return
 	_room_check = 0.3
-	var c := Vector2i((player.global_position / TILE).floor())
-	if gen.room_at(c.x, c.y) == hall_room:
-		for e: Enemy in enemies:
-			if e.home_room == hall_room:
-				e.leashed = false
-		hall_room = -1
+	for p in alive_players():
+		var c := Vector2i((p.global_position / TILE).floor())
+		if gen.room_at(c.x, c.y) == hall_room:
+			for e: Enemy in enemies:
+				if e.home_room == hall_room:
+					e.leashed = false
+			hall_room = -1
+			return
 
 
 ## Random scripted scares. For now: a vent bursts open in the corridor you're in
@@ -1048,7 +1317,11 @@ func _tick_events(delta: float) -> void:
 
 
 func _vent_burst() -> bool:
-	var pc := Vector2i((player.global_position / TILE).floor())
+	var living := alive_players()
+	if living.is_empty():
+		return false
+	var victim: Player = living[rng.randi() % living.size()]
+	var pc := Vector2i((victim.global_position / TILE).floor())
 	if gen.cell(pc.x, pc.y) != MapGen.CORR:
 		return false
 	for attempt in 40:
@@ -1061,18 +1334,15 @@ func _vent_burst() -> bool:
 			if gen.cell(n.x, n.y) != MapGen.CORR:
 				continue
 			var spawn := cell_center(n)
-			if not has_los(player.global_position, spawn):
+			if not has_los(victim.global_position, spawn):
 				continue
-			var v := Sprite2D.new()
-			v.texture = tex["vent"]
-			v.position = cell_center(c)
-			v.rotation = Vector2(o).angle() - PI / 2.0
-			decals.add_child(v)
+			var rot := Vector2(o).angle() - PI / 2.0
+			emit(["vent", cell_center(c), rot])
+			_vent_local(cell_center(c), rot)
 			spawn_spark(cell_center(c))
 			spawn_spark(cell_center(c) + Vector2(4, -4))
-			Sfx.play("clank", 2.0, 0.0)
-			Sfx.play("bark", 0.0, 0.0)
-			add_shake(3.0)
+			sfx_at("clank", cell_center(c), 4.0, 0.0)
+			sfx_at("bark", cell_center(c), 2.0, 0.0)
 			var dog := spawn_enemy(spawn, "mutant")
 			if dog:
 				dog.alert()
@@ -1080,10 +1350,23 @@ func _vent_burst() -> bool:
 	return false
 
 
+func _vent_local(pos: Vector2, rot: float) -> void:
+	var v := Sprite2D.new()
+	v.texture = tex["vent"]
+	v.position = pos
+	v.rotation = rot
+	decals.add_child(v)
+	add_shake(3.0)
+
+
 func _process(delta: float) -> void:
-	if state == "play":
+	if state == "play" and is_displayed() and Net.is_host():
 		Game.run_time += delta
-	if player:
+	if is_displayed():
+		_local_buttons()
+	if player and not is_instance_valid(player):
+		player = null
+	if player and is_displayed():
 		Sfx.listener = player.global_position
 		var look := player.aim * 28.0 if not player.dead else Vector2.ZERO
 		_cam_look = _cam_look.lerp(look, minf(1.0, delta * 4.0))
@@ -1093,7 +1376,7 @@ func _process(delta: float) -> void:
 		if float(pings[i]["t"]) > 2.0:
 			pings.remove_at(i)
 	_fx_budget = 6
-	if state == "play" and player and not player.dead:
+	if state == "play" and not puppet and not alive_players().is_empty():
 		_tick_rooms(delta)
 		_tick_events(delta)
 	shake = maxf(0.0, shake - delta * 18.0)
@@ -1107,3 +1390,286 @@ func _process(delta: float) -> void:
 		if not player.dead and player.hp <= player.max_hp * 0.3:
 			hurt = maxf(hurt, 0.25 + 0.15 * sin(Time.get_ticks_msec() / 160.0))
 	fog_mat.set_shader_parameter("hurt", hurt)
+
+
+## locator and spectator controls (local machine only)
+func _local_buttons() -> void:
+	if Input.is_action_just_pressed("locator"):
+		show_locator()
+	if Net.online and state == "play":
+		var me := player_by_peer(Net.my_id)
+		if me == null or me.dead:
+			if Input.is_action_just_pressed("next_weapon"):
+				Net.request_spectate(1)
+			elif Input.is_action_just_pressed("prev_weapon"):
+				Net.request_spectate(-1)
+
+
+# ------------------------------------------------------------------ network mirroring
+## host -> clients, 20 times a second: everything that moves
+func build_snapshot() -> Dictionary:
+	var ps := []
+	for p in players:
+		if is_instance_valid(p):
+			ps.append(p.net_state())
+	var es := PackedFloat32Array()
+	for e: Enemy in enemies:
+		if e.dead:
+			continue
+		var tint := e.sprite.modulate
+		es.append_array([e.net_id, e.position.x, e.position.y, e.sprite.frame, 1.0 if e.sprite.flip_h else 0.0,
+			tint.r, tint.g, tint.b])
+	var bs := PackedFloat32Array()
+	for id in bat_by_id.keys():
+		var b := bat_by_id[id] as Bat
+		if is_instance_valid(b):
+			bs.append_array([id, b.position.x, b.position.y])
+		else:
+			bat_by_id.erase(id)
+	var meds := PackedInt32Array()
+	for id in med_by_id.keys():
+		if is_instance_valid(med_by_id[id]):
+			meds.append(id)
+		else:
+			med_by_id.erase(id)
+	var sts := PackedInt32Array()
+	for id in struct_by_id.keys():
+		var n: Node = struct_by_id[id]
+		if is_instance_valid(n) and not n.is_queued_for_deletion():
+			sts.append(id)
+		else:
+			struct_by_id.erase(id)
+	var t: Terminal = terminals[0]
+	var boss := []
+	if is_instance_valid(active_boss) and not active_boss.dead:
+		boss = [active_boss.net_id, boss_name, active_boss.hp / active_boss.max_hp]
+	return {"p": ps, "e": es, "b": bs, "md": meds, "st": sts, "t": [t.state, t.progress], "boss": boss,
+		"hall": hall_room}
+
+
+## client: apply a snapshot (`view_peer` = whose eyes this client looks through)
+func apply_snapshot(snap: Dictionary, view_peer: int) -> void:
+	# players
+	var seen := {}
+	for d in snap["p"]:
+		var peer := int(d["id"])
+		seen[peer] = true
+		var p := player_by_peer(peer)
+		if p == null:
+			p = add_player(peer, str(d["c"]), {})
+		p.apply_net_state(d)
+	for p in players.duplicate():
+		if not seen.has(p.peer_id):
+			remove_player(p.peer_id)
+	var vp := player_by_peer(view_peer)
+	if vp and vp != player:
+		view_player(view_peer)
+	# monsters (anything missing from the snapshot has died)
+	var es: PackedFloat32Array = snap["e"]
+	var alive := {}
+	for i in range(0, es.size(), 8):
+		var id := int(es[i])
+		alive[id] = true
+		var e := enemy_by_id.get(id) as Enemy
+		if e:
+			e.apply_net(Vector2(es[i + 1], es[i + 2]), int(es[i + 3]), es[i + 4] > 0.5,
+				Color(es[i + 5], es[i + 6], es[i + 7]))
+	for id in enemy_by_id.keys():
+		if not alive.has(id):
+			var e := enemy_by_id[id] as Enemy
+			enemy_by_id.erase(id)
+			enemies.erase(e)
+			if is_instance_valid(e):
+				e.queue_free()
+	# bats
+	var bs: PackedFloat32Array = snap["b"]
+	var bats_alive := {}
+	for i in range(0, bs.size(), 3):
+		var id := int(bs[i])
+		bats_alive[id] = true
+		var b := bat_by_id.get(id) as Bat
+		if b == null:
+			b = _bat_local(id, Vector2(bs[i + 1], bs[i + 2]))
+		b.net_pos = Vector2(bs[i + 1], bs[i + 2])
+	_prune(bat_by_id, bats_alive)
+	# med packs and builds that are gone
+	var meds := {}
+	for id in snap["md"]:
+		meds[int(id)] = true
+	_prune(med_by_id, meds)
+	var sts := {}
+	for id in snap["st"]:
+		sts[int(id)] = true
+	_prune(struct_by_id, sts)
+	# computer, boss, cantina hall
+	var t: Terminal = terminals[0]
+	t.net_set(int(snap["t"][0]), float(snap["t"][1]))
+	var boss: Array = snap["boss"]
+	if boss.is_empty():
+		active_boss = null
+	else:
+		var be := enemy_by_id.get(int(boss[0])) as Enemy
+		if be:
+			active_boss = be
+			boss_name = str(boss[1])
+			be.hp = float(boss[2]) * be.max_hp
+	hall_room = int(snap["hall"])
+
+
+func _prune(map: Dictionary, keep: Dictionary) -> void:
+	for id in map.keys():
+		if not keep.has(id):
+			var n: Node = map[id]
+			map.erase(id)
+			if is_instance_valid(n):
+				n.queue_free()
+
+
+## host -> one client, when they start looking at this area
+func build_dump() -> Dictionary:
+	var es := []
+	for e: Enemy in enemies:
+		if not e.dead:
+			es.append([e.net_id, e.kind, e.position])
+	var meds := []
+	for id in med_by_id:
+		var m := med_by_id[id] as Node2D
+		if is_instance_valid(m):
+			meds.append([id, m.position])
+	var sts := []
+	for id in struct_by_id:
+		var n := struct_by_id[id] as Node2D
+		if is_instance_valid(n) and not n.is_queued_for_deletion():
+			sts.append([id, str(n.get_meta("what", "")), n.global_position, n.get_meta("params", {})])
+	var bats := []
+	for id in bat_by_id:
+		var b := bat_by_id[id] as Node2D
+		if is_instance_valid(b):
+			bats.append([id, b.position])
+	return {"e": es, "md": meds, "st": sts, "b": bats}
+
+
+## client: make this copy match the host's area exactly
+func apply_dump(dump: Dictionary) -> void:
+	var keep := {}
+	for row in dump["e"]:
+		var id := int(row[0])
+		keep[id] = true
+		var e := enemy_by_id.get(id) as Enemy
+		if e == null:
+			e = make_enemy(str(row[1]))
+			e.world = self
+			e.position = row[2]
+			add_enemy(e, id)
+		e.position = row[2]
+		e.net_pos = row[2]
+	for id in enemy_by_id.keys():
+		if not keep.has(id):
+			var e := enemy_by_id[id] as Enemy
+			enemy_by_id.erase(id)
+			enemies.erase(e)
+			if is_instance_valid(e):
+				e.queue_free()
+	var meds := {}
+	for row in dump["md"]:
+		meds[int(row[0])] = true
+		if not med_by_id.has(int(row[0])):
+			spawn_medpack(row[1], int(row[0]))
+	_prune(med_by_id, meds)
+	for row in dump["st"]:
+		if not struct_by_id.has(int(row[0])):
+			_structure_local(int(row[0]), str(row[1]), row[2], row[3])
+	for row in dump["b"]:
+		if not bat_by_id.has(int(row[0])):
+			_bat_local(int(row[0]), row[1])
+
+
+## client: a summoned bat mirrored from the host
+func _bat_local(id: int, pos: Vector2) -> Bat:
+	var b := Bat.new()
+	b.world = self
+	b.puppet = true
+	b.net_id = id
+	b.position = pos
+	b.net_pos = pos
+	bat_by_id[id] = b
+	entities.add_child(b)
+	return b
+
+
+## client: one thing that happened on the host (see emit())
+func apply_event(ev: Array) -> void:
+	match str(ev[0]):
+		"sfx":
+			if ev[2] == null:
+				Sfx.play(str(ev[1]), float(ev[3]), float(ev[4]))
+			else:
+				Sfx.play_at(str(ev[1]), ev[2], float(ev[3]), float(ev[4]))
+		"sfx_p":
+			if player and int(ev[1]) == player.peer_id:
+				Sfx.play(str(ev[2]), float(ev[4]), float(ev[5]))
+			else:
+				Sfx.play_at(str(ev[2]), ev[3], float(ev[4]), float(ev[5]))
+		"say":
+			Game.say(str(ev[1]), ev[2])
+		"say_p":
+			if int(ev[1]) == Net.my_id:
+				Game.say(str(ev[2]), ev[3])
+		"blood":
+			_blood_local(ev[1], ev[2], int(ev[3]), bool(ev[4]))
+		"decal":
+			_decal_local(ev[1], bool(ev[2]))
+		"gibs":
+			_gibs_local(ev[1], int(ev[2]), bool(ev[3]))
+		"spark":
+			_spark_local(ev[1])
+		"explode":
+			_explode_visual(ev[1])
+		"bullet":
+			_bullet_local(ev[1], ev[2], float(ev[3]), int(ev[4]), str(ev[5]), float(ev[6]), 0.0, 0.0, true)
+		"grenade":
+			_grenade_local(ev[1], ev[2], float(ev[3]), float(ev[4]), 0.0, true)
+		"slash":
+			var s := Slash.new()
+			s.global_position = ev[1]
+			s.rotation = float(ev[2])
+			s.reach = float(ev[3])
+			s.arc = float(ev[4])
+			s.color = ev[5]
+			glow.add_child(s)
+		"ring":
+			var r := Ring.new()
+			r.anchor = ev[1]
+			r.radius = float(ev[2])
+			r.duration = float(ev[3])
+			r.color = ev[4]
+			r.inward = bool(ev[5])
+			glow.add_child(r)
+		"shake":
+			add_shake(float(ev[1]))
+		"shake_p":
+			if player and int(ev[1]) == player.peer_id:
+				add_shake(float(ev[2]))
+		"muzzle":
+			var mp := player_by_peer(int(ev[1]))
+			if mp:
+				mp.flash_muzzle()
+		"vent":
+			_vent_local(ev[1], float(ev[2]))
+		"ping":
+			_ping_local(ev[1], ev[2])
+		"enemy_add":
+			if not enemy_by_id.has(int(ev[1])):
+				var e := make_enemy(str(ev[2]))
+				e.world = self
+				e.position = ev[3]
+				add_enemy(e, int(ev[1]))
+		"med_add":
+			if not med_by_id.has(int(ev[1])):
+				spawn_medpack(ev[2], int(ev[1]))
+		"st_add":
+			if not struct_by_id.has(int(ev[1])):
+				_structure_local(int(ev[1]), str(ev[2]), ev[3], ev[4])
+		"bat_add":
+			if not bat_by_id.has(int(ev[1])):
+				_bat_local(int(ev[1]), ev[2])

@@ -9,6 +9,9 @@ const BITE_EVERY := 0.6
 const BITE_COST := 0.5
 
 var world: World
+var net_id := 0
+var puppet := false  ## client copy: follows net_pos
+var net_pos := Vector2.ZERO
 var home: Node2D
 var dmg := 1.5
 var hp := 2.0
@@ -27,6 +30,12 @@ func _ready() -> void:
 
 
 func _physics_process(delta: float) -> void:
+	if puppet:
+		_t += delta
+		frame = int(_t * 12.0) % 2
+		flip_h = net_pos.x < position.x
+		position = position.lerp(net_pos, minf(1.0, delta * 15.0))
+		return
 	if not is_instance_valid(home):
 		queue_free()
 		return
@@ -49,7 +58,7 @@ func _physics_process(delta: float) -> void:
 	if _target and _bite_t <= 0.0 and global_position.distance_to(_target.global_position) < 10.0:
 		_bite_t = BITE_EVERY
 		_target.take_damage(dmg, _vel.normalized(), 10.0)
-		Sfx.play_at("bat", global_position, -6.0, 0.3)
+		world.sfx_at("bat", global_position, -6.0, 0.3)
 		hp -= BITE_COST
 		if hp <= 0.0:
 			world.spawn_spark(global_position + offset)

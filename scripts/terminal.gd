@@ -55,56 +55,53 @@ func _ready() -> void:
 	_refresh()
 
 
-func unlock() -> void:
-	if state == LOCKED:
-		state = READY
-		locked = false
-		_refresh()
-		Sfx.play("beep", 0.0, 0.0)
-		Game.say("GUARDIAN DOWN — TERMINAL UNLOCKED", Color(1.0, 0.8, 0.3))
-
-
 func _refresh() -> void:
 	_sprite.frame = state
 	_light.color = COLORS[state]
 
 
+## client: computer state mirrored from the host
+func net_set(new_state: int, new_progress: float) -> void:
+	if new_state != state:
+		state = new_state
+		_refresh()
+	progress = new_progress
+
+
 func _process(delta: float) -> void:
-	var p := world.player
-	_denied_t -= delta
-	var near := not p.dead and world.state == "play" and p.global_position.distance_to(global_position) < RANGE
 	_light.energy = 0.8 + 0.25 * sin(Time.get_ticks_msec() / (120.0 if state == READY else 400.0))
-	if state == ONLINE:
-		_ring.visible = false
-		if near:
-			world.hud.prompt = "TERMINAL ONLINE"
-		return
-	if not near:
-		progress = maxf(0.0, progress - delta)
-		_ring.visible = false
-		return
-	if state == LOCKED:
-		world.hud.prompt = "LOCKED — KILL THE GUARDIAN"
-		if Input.is_action_just_pressed("interact") and _denied_t <= 0.0:
-			_denied_t = 0.5
-			Sfx.play("denied", 0.0, 0.0)
-		return
-	world.hud.prompt = "HOLD %s TO REBOOT" % Game.btn_for("interact")
-	if Input.is_action_pressed("interact"):
-		progress += delta / HOLD_TIME
-		_beep_t -= delta
-		if _beep_t <= 0.0:
-			_beep_t = 0.35
-			Sfx.play("beep", -6.0, 0.0)
-		if progress >= 1.0:
-			state = ONLINE
-			_refresh()
-			Sfx.play("online", 0.0, 0.0)
-			world.add_shake(2.0)
-			world.on_terminal_online()
-	else:
-		progress = maxf(0.0, progress - delta * 0.5)
-	_ring.visible = progress > 0.0
+	# prompt for whoever this machine is watching
+	var v := world.player
+	var v_near := v != null and is_instance_valid(v) and not v.dead and world.state == "play" \
+		and v.global_position.distance_to(global_position) < RANGE
+	if v_near:
+		world.hud.prompt = "COMPUTER ONLINE" if state == ONLINE else "HOLD %s TO REBOOT" % Game.btn_for("interact")
+	if not world.puppet and state != ONLINE:
+		_tick_reboot(delta)
+	_ring.visible = state != ONLINE and progress > 0.0
 	_ring.global_position = global_position + Vector2(0, -30)
 	_ring.progress = progress
 	_ring.queue_redraw()
+
+
+## host: any living player holding Interact next to it reboots it
+func _tick_reboot(delta: float) -> void:
+	var holding := false
+	for p in world.alive_players():
+		if p.inp.interact and p.global_position.distance_to(global_position) < RANGE:
+			holding = true
+			break
+	if not holding or world.state != "play":
+		progress = maxf(0.0, progress - delta * 0.5)
+		return
+	progress += delta / HOLD_TIME
+	_beep_t -= delta
+	if _beep_t <= 0.0:
+		_beep_t = 0.35
+		world.sfx_at("beep", global_position, -6.0, 0.0)
+	if progress >= 1.0:
+		state = ONLINE
+		_refresh()
+		world.sfx_at("online", global_position, 0.0, 0.0)
+		world.shake_area(2.0)
+		world.on_terminal_online()

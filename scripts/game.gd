@@ -139,6 +139,7 @@ var run_time := 0.0
 var run_seed := 0
 var character := "red"
 var current_area := ""
+var lobby_mode := "host"  ## title -> lobby: "host" or "join"
 var areas: Dictionary = {}  ## area id -> World (kept alive; out of the tree while you're elsewhere)
 var terminals_online: Dictionary = {}  ## area id -> true
 var player_state: Dictionary = {}  ## carried between areas: hp, ammo, weapon, stamina
@@ -163,18 +164,42 @@ func reset_run() -> void:
 
 
 # ------------------------------------------------------------------ runs and areas
-## New run from the character select (or "new ship" after dying / winning).
-func start_run() -> void:
+## Solo, host and client all go through here.
+## - The displayed area is the current scene.
+## - Host (and solo): areas that still hold players but aren't displayed keep running in
+##   hidden SubViewports (own physics space, no rendering). Empty areas are detached.
+## - Client: areas are "puppet" copies (same seed = same map), driven by the host (see Net).
+
+var _bg_root: Node
+var _bg_ports: Dictionary = {}  ## area id -> SubViewport
+
+
+## New run (solo from the character select, or for everybody when the host starts).
+func start_run(seed_value: int = 0) -> void:
+	get_tree().paused = false
 	reset_run()
+	if seed_value != 0:
+		run_seed = seed_value
 	terminals_online = {}
 	player_state = {}
 	_drop_areas()
-	goto_area("dormitory")
+	Net.on_run_started()
+	show_area("dormitory")
+	if Net.is_host():
+		var w := areas["dormitory"] as World
+		for peer in Net.player_ids():
+			w.add_player(peer, Net.char_of(peer), {})
+		w.view_player(Net.my_id)
+		refresh_hosting()
+	else:
+		Net.client_ready("dormitory")
 
 
 func quit_to_title() -> void:
 	get_tree().paused = false
 	Sfx.ambient(false)
+	Sfx.set_loop("chainsaw", false)
+	Net.leave()
 	_drop_areas()
 	_swap_scene(load("res://scenes/title.tscn").instantiate())
 
@@ -183,30 +208,93 @@ func online_count() -> int:
 	return terminals_online.size()
 
 
-## Ride the subway: remember the player, show the ride scene, which then calls goto_area().
-func travel(dest: String) -> void:
+## The local player wants to ride the subway to `dest`.
+func request_travel(dest: String) -> void:
 	get_tree().paused = false
-	var w := areas.get(current_area) as World
-	if w and w.player:
-		player_state = w.player.export_state()
-	var ride: Node = load("res://scenes/subway.tscn").instantiate()
-	ride.set("from_area", current_area)
-	ride.set("to_area", dest)
-	_swap_scene(ride)
+	if Net.is_host():
+		Net.host_travel(Net.my_id, dest)
+	else:
+		Net.send_travel(dest)
 
 
-## Show an area (building it the first time) and place the player at its station.
-func goto_area(id: String) -> void:
-	current_area = id
+## Show the subway ride, which calls finish_ride() when it's over.
+func ride(from_id: String, dest: String) -> void:
+	var r: Node = load("res://scenes/subway.tscn").instantiate()
+	r.set("from_area", from_id)
+	r.set("to_area", dest)
+	_swap_scene(r)
+	refresh_hosting()
+
+
+func finish_ride(dest: String) -> void:
+	if Net.is_host():
+		Net.host_arrived(dest)
+	else:
+		show_area(dest)
+		Net.client_ready(dest)
+
+
+## The area (built on first use: it gets added somewhere in the tree, so its _ready runs).
+func get_area(id: String) -> World:
 	var w := areas.get(id) as World
 	if w == null:
 		w = (load(str(AREAS[id]["scene"])) as PackedScene).instantiate() as World
+		w.puppet = Net.online and not Net.is_host()
 		areas[id] = w
+	return w
+
+
+## Make `id` the displayed area.
+func show_area(id: String) -> void:
+	var w := get_area(id)
+	current_area = id
+	if w.is_inside_tree() and w != get_tree().current_scene:
+		w.get_parent().remove_child(w)  # leaving a background viewport
 	_swap_scene(w)
-	w.arrive()
+	refresh_hosting()
+	w.on_shown()
 
 
-## Replace the running scene. Areas are detached (kept), anything else is freed.
+## Host: keep every area that holds a player running (displayed one in the root,
+## the others in hidden viewports); detach the empty ones.
+func refresh_hosting() -> void:
+	for id in areas:
+		var w := areas[id] as World
+		if not is_instance_valid(w) or w == get_tree().current_scene:
+			continue
+		var need := Net.is_host() and Net.area_needed(id)
+		if need and not w.is_inside_tree():
+			_bg_port(id).add_child(w)
+		elif not need and w.is_inside_tree():
+			w.get_parent().remove_child(w)
+
+
+func _bg_port(id: String) -> SubViewport:
+	if _bg_root == null:
+		_bg_root = Node.new()
+		_bg_root.name = "BackgroundAreas"
+		add_child(_bg_root)
+	var port := _bg_ports.get(id) as SubViewport
+	if port == null:
+		port = SubViewport.new()
+		port.own_world_2d = true  # separate physics space per area
+		port.size = Vector2i(64, 64)
+		port.render_target_update_mode = SubViewport.UPDATE_DISABLED
+		port.audio_listener_enable_2d = false
+		_bg_root.add_child(port)
+		_bg_ports[id] = port
+	return port
+
+
+## Ensure an area exists and is in the tree (host: used when a remote player goes there).
+func host_area(id: String) -> World:
+	var w := get_area(id)
+	if not w.is_inside_tree():
+		_bg_port(id).add_child(w)
+	return w
+
+
+## Replace the running scene. Area worlds are just removed (kept), anything else is freed.
 func _swap_scene(node: Node) -> void:
 	var tree := get_tree()
 	var old := tree.current_scene
@@ -226,6 +314,8 @@ func _drop_areas() -> void:
 		if is_instance_valid(w):
 			if w == tree.current_scene:
 				continue  # freed by the next _swap_scene
+			if w.is_inside_tree():
+				w.get_parent().remove_child(w)
 			w.queue_free()
 	areas.clear()
 
@@ -234,9 +324,17 @@ func char_data() -> Dictionary:
 	return CHARACTERS[character]
 
 
-## The current character's 4 tools (weapons / melee moves / summons), unlocked by level.
+func char_data_for(char_id: String) -> Dictionary:
+	return CHARACTERS.get(char_id, CHARACTERS["red"])
+
+
+## The local character's 4 tools (weapons / melee moves / summons), unlocked by level.
 func tools() -> Array[Dictionary]:
-	match character:
+	return tools_for(character)
+
+
+func tools_for(char_id: String) -> Array[Dictionary]:
+	match char_id:
 		"green":
 			return GREEN_TOOLS
 		"white":
@@ -245,7 +343,15 @@ func tools() -> Array[Dictionary]:
 
 
 func add_xp(amount: int) -> void:
-	xp += amount
+	if not Net.is_host():
+		return  # the host owns XP and shares it
+	set_xp(xp + amount)
+	Net.mark_global_dirty()
+
+
+## shared team XP (also applied on clients when the host broadcasts it)
+func set_xp(value: int) -> void:
+	xp = value
 	while level < MAX_LEVEL and xp >= XP_LEVELS[level]:
 		level += 1
 		leveled_up.emit(level)

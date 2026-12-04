@@ -11,6 +11,7 @@ var to := Vector2.ZERO
 var fuse := 1.0
 var radius := 56.0
 var dmg := 10.0
+var visual_only := false  ## client copy: the host sends the explosion
 var _t := 0.0
 var _landed := false
 var _ring: Ring
@@ -30,7 +31,8 @@ func _physics_process(delta: float) -> void:
 		if k >= 1.0:
 			_landed = true
 			_t = 0.0
-			Sfx.play_at("empty", to, 0.0, 0.0)
+			if not visual_only:
+				world.sfx_at("empty", to, 0.0, 0.0)
 			_ring = Ring.new()
 			_ring.radius = radius
 			_ring.duration = fuse
@@ -40,5 +42,6 @@ func _physics_process(delta: float) -> void:
 		return
 	modulate = Color(3, 1, 1) if int(_t * 10.0) % 2 == 0 else Color.WHITE
 	if _t >= fuse:
-		world.explode(to, radius, dmg)
+		if not visual_only:
+			world.explode(to, radius, dmg)
 		queue_free()

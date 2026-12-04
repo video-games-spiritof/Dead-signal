@@ -1,6 +1,6 @@
 # Dead Signal
 
-A top-down pixel-art survival horror game made in Godot 4. Pick one of 3 survivors on a derelict ship split into 4 areas linked by a subway. Reboot the computer of each area while zombies, hell dogs and worse try to stop you.
+A top-down pixel-art survival horror game made in Godot 4. Play solo or with up to 2 friends. Pick one of 3 survivors on a derelict ship split into 4 areas linked by a subway. Reboot the computer of each area while zombies, hell dogs and worse try to stop you.
 
 ## Run it
 
@@ -9,6 +9,18 @@ A top-down pixel-art survival horror game made in Godot 4. Pick one of 3 survivo
 3. The first import takes a few seconds while Godot processes the sprites and sounds.
 
 The game uses the **Compatibility (OpenGL 3)** renderer, so it runs on Intel Macs and other low-end machines. The window opens at 1280×720 and can be resized.
+
+## Multiplayer (up to 3 players)
+
+From the title screen, pick **HOST GAME** or **JOIN GAME**. Everyone chooses a name and a survivor; the host presses **START**.
+
+- **Connection:** direct IP over ENet, UDP port **24680**. On the same network, friends type the host's local IP (shown in the host's lobby). Over the internet, the host forwards UDP 24680 on the router, or everyone joins the same Tailscale / ZeroTier network and uses that IP.
+- **Host-authoritative:** the host runs the game; friends send their inputs and receive the world. Expect a little delay on clients with a slow connection.
+- **Free roaming:** each player can ride the subway alone, so the team can be in different areas at once. The top of the HUD lists friends with their health and area; teammates show as light-blue dots on the minimap.
+- **Shared progress:** XP, level, kills and computers are shared by the team.
+- **Death:** a dead player spectates a living friend (LB/RB or Q/E to switch). When the friend they watch rides the subway, they come back with them at half health. The run is lost when everyone is down.
+- **Pause** doesn't stop the game online. At the end screen, only the host can start a new ship.
+- Monsters don't scale with the number of players.
 
 ## Characters
 
@@ -156,12 +168,15 @@ Every new run generates new maps. Each area's seed is the run seed (`Game.run_se
 
 ```
 project.godot          config, Compatibility renderer, 640×360 base resolution
-scenes/                title, charselect, subway (the ride), and one scene per area:
+scenes/                title, charselect, lobby, subway (the ride), and one scene per area:
                        dormitory.tscn laboratory.tscn prison.tscn cantina.tscn (World + `area`)
 scripts/
   game.gd   (autoload) run state, areas + subway travel (scene swapping, kept areas),
                        characters + tool tables, XP, settings, input map, UI theme
   sfx.gd    (autoload) sound pool, distance attenuation, ambient loop
+  net.gd    (autoload) multiplayer: lobby, ENet host/join, inputs, snapshots, events, spectating
+  player_input.gd      one player's inputs (read locally or received from the network)
+  lobby.gd             host / join screen
   mapgen.gd            procedural ship (pure data)
   world.gd             one area: tilemap, lights, A* grid, station, computer, boss, fauna, effects
   player.gd            twin-stick movement, aim, guns / melee / summons, abilities, flashlight

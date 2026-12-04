@@ -27,7 +27,7 @@ func _texture() -> Texture2D:
 
 
 func on_alert() -> void:
-	Sfx.play_at("groan1" if randf() < 0.5 else "groan2", global_position, -2.0, 0.2)
+	world.sfx_at("groan1" if randf() < 0.5 else "groan2", global_position, -2.0, 0.2)
 	_groan_t = randf_range(4.0, 9.0)
 
 
@@ -39,7 +39,7 @@ func think(delta: float, to_p: Vector2, d: float) -> void:
 	_groan_t -= delta
 	if _groan_t <= 0.0:
 		_groan_t = randf_range(5.0, 10.0)
-		Sfx.play_at("groan1" if randf() < 0.5 else "groan2", global_position, -6.0, 0.25)
+		world.sfx_at("groan1" if randf() < 0.5 else "groan2", global_position, -6.0, 0.25)
 	if _windup > 0.0:
 		_windup -= delta
 		sprite.frame = 4

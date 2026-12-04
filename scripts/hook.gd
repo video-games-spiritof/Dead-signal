@@ -25,7 +25,7 @@ func _ready() -> void:
 	_head = Sprite2D.new()
 	_head.texture = preload("res://assets/sprites/hook.png")
 	add_child(_head)
-	Sfx.play("zip", -2.0)
+	world.sfx_at("zip", ground, -2.0)
 
 
 func _physics_process(delta: float) -> void:
@@ -71,7 +71,7 @@ func _physics_process(delta: float) -> void:
 func _attach(point: Vector2) -> void:
 	_state = "attached"
 	ground = point
-	Sfx.play_at("clank", point, 0.0, 0.1)
+	world.sfx_at("clank", point, 0.0, 0.1)
 	world.spawn_spark(point + Vector2(0, -HEIGHT))
 	player.start_pull(self)
 

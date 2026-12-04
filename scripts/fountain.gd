@@ -4,6 +4,7 @@ extends Node2D
 ## Slow green waves expand out to its healing radius.
 
 var world: World
+var puppet := false  ## client copy: drawn only
 var radius := 32.0
 var heal_every := 2.0
 var _t := 0.0
@@ -34,13 +35,21 @@ func _ready() -> void:
 func _process(delta: float) -> void:
 	_anim += delta * 4.0
 	_sprite.frame = int(_anim) % 2
-	var p := world.player
-	if p.dead or p.hp >= p.max_hp or p.global_position.distance_to(global_position) > radius:
+	if puppet:
+		return
+	var anyone := false
+	for p in world.alive_players():
+		if p.hp < p.max_hp and p.global_position.distance_to(global_position) <= radius:
+			anyone = true
+	if not anyone:
 		_t = heal_every
 		return
 	_t -= delta
-	if _t <= 0.0:
-		_t = heal_every
-		p.heal(1)
-		Sfx.play("heal", -8.0, 0.0)
-		world.spawn_spark(p.global_position + Vector2(0, -16))
+	if _t > 0.0:
+		return
+	_t = heal_every
+	for p in world.alive_players():  # everyone hurt inside the radius
+		if p.hp < p.max_hp and p.global_position.distance_to(global_position) <= radius:
+			p.heal(1)
+			world.sfx_from(p, "heal", -8.0, 0.0)
+			world.spawn_spark(p.global_position + Vector2(0, -16))

@@ -6,6 +6,12 @@ extends CharacterBody2D
 const SLEEP_DISTANCE := 650.0
 
 var world: World
+var net_id := 0
+var kind := "zombie"
+var puppet := false  ## client copy: position / frame / tint come from the host
+var net_pos := Vector2.ZERO
+var target_player: Player  ## the living player this monster goes after (the nearest)
+var _seen_t := 0.0
 var max_hp := 6.0
 var hp := 6.0
 var speed := 26.0
@@ -49,8 +55,9 @@ var revealed_until := 0  ## msec: also shown on the minimap until then (snare ev
 
 func _ready() -> void:
 	motion_mode = CharacterBody2D.MOTION_MODE_FLOATING
-	collision_layer = 4
-	collision_mask = 1 | 2 | 4
+	collision_layer = 0 if puppet else 4
+	collision_mask = 0 if puppet else 1 | 2 | 4
+	net_pos = position
 	var shape := CollisionShape2D.new()
 	var circle := CircleShape2D.new()
 	circle.radius = body_radius
@@ -88,7 +95,17 @@ func on_alert() -> void:
 func _physics_process(delta: float) -> void:
 	if dead:
 		return
-	var p := world.player
+	if puppet:
+		_puppet_tick(delta)
+		return
+	_update_seen(delta)
+	target_player = world.nearest_player(global_position)
+	var p := target_player
+	if p == null:
+		velocity = knock
+		knock = knock.move_toward(Vector2.ZERO, 700.0 * delta)
+		move_and_slide()
+		return
 	var to_p := p.global_position - global_position
 	var d := to_p.length()
 	if d > SLEEP_DISTANCE:  # far away monsters sleep, even when hunting (big perf win)
@@ -102,8 +119,6 @@ func _physics_process(delta: float) -> void:
 	if _los_t <= 0.0:
 		_los_t = randf_range(0.18, 0.26)
 		_los = world.has_los(global_position, p.global_position)
-		# "seen" = lit by the aura or inside the flashlight cone, with line of sight
-		seen = _los and (d < 70.0 or (d < 230.0 and absf(p.aim.angle_to(-to_p)) < deg_to_rad(30.0)))
 		if not aggro and world.state == "play" and (d < 60.0 or (d < sense_range and _los)):
 			alert()
 	# a shrine or snare closer than the player becomes the target
@@ -135,6 +150,37 @@ func _physics_process(delta: float) -> void:
 		sprite.flip_h = velocity.x < 0.0
 
 
+## minimap visibility, from the point of view of whoever this machine is watching:
+## lit by their aura or inside their flashlight cone, with line of sight
+func _update_seen(delta: float) -> void:
+	_seen_t -= delta
+	if _seen_t > 0.0:
+		return
+	_seen_t = randf_range(0.2, 0.3)
+	var v := world.player
+	if v == null or not is_instance_valid(v) or not world.is_displayed():
+		seen = false
+		return
+	var to_v := v.global_position - global_position
+	var dv := to_v.length()
+	seen = (dv < 70.0 or (dv < 230.0 and absf(v.aim.angle_to(-to_v)) < deg_to_rad(30.0))) \
+		and world.has_los(global_position, v.global_position)
+
+
+## client: mirror the host
+func apply_net(pos: Vector2, frame_i: int, flip: bool, tint: Color) -> void:
+	net_pos = pos
+	if frame_i < frames:
+		sprite.frame = frame_i
+	sprite.flip_h = flip
+	sprite.modulate = tint
+
+
+func _puppet_tick(delta: float) -> void:
+	position = position.lerp(net_pos, minf(1.0, delta * 15.0))
+	_update_seen(delta)
+
+
 ## shown on the minimap for a few seconds
 func reveal(seconds: float) -> void:
 	revealed_until = maxi(revealed_until, Time.get_ticks_msec() + int(seconds * 1000.0))
@@ -158,7 +204,8 @@ func wander(delta: float) -> void:
 
 ## direction toward a target: straight if visible, otherwise follow an A* path
 func chase_dir(target: Vector2, delta: float) -> Vector2:
-	var can_see := _los if target == world.player.global_position else world.has_los(global_position, target)
+	var can_see := _los if target_player and target == target_player.global_position \
+		else world.has_los(global_position, target)
 	if can_see:
 		_path = PackedVector2Array()
 		return (target - global_position).normalized()
@@ -176,7 +223,9 @@ func chase_dir(target: Vector2, delta: float) -> Vector2:
 
 ## where to chase: the targeted shrine / snare, or the player
 func target_pos() -> Vector2:
-	return _struct.global_position if _struct_alive() else world.player.global_position
+	if _struct_alive():
+		return _struct.global_position
+	return target_player.global_position if target_player else global_position
 
 
 ## cached line of sight to whatever is being chased (structures sit in the open)
@@ -188,8 +237,8 @@ func can_see_target() -> bool:
 func hit_target(amount: float, dir: Vector2) -> void:
 	if _struct_alive():
 		_struct.call("take_damage", amount, self)
-	else:
-		world.player.hurt(amount, dir)
+	elif target_player:
+		target_player.hurt(amount, dir)
 
 
 ## path-only movement (no line-of-sight raycasts): used for roaming
@@ -234,7 +283,7 @@ func take_damage(amount: float, dir: Vector2, knockback: float) -> void:
 	if amount < 1000.0 and Time.get_ticks_msec() >= _next_hit_fx:
 		_next_hit_fx = Time.get_ticks_msec() + 120  # rapid hits (chainsaw) share one splash/sound
 		world.spawn_blood(global_position, dir, 5, green_blood)
-		Sfx.play_at("hit", global_position, -4.0)
+		world.sfx_at("hit", global_position, -4.0)
 	if hp <= 0.0:
 		die(dir)
 

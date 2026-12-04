@@ -10,6 +10,7 @@ const CHECK_EVERY := 0.1
 const REVEAL_TIME := 5.0
 
 var world: World
+var puppet := false  ## client copy: drawn only
 var slow_time := 4.0
 var hp := 3.0
 var dead := false
@@ -36,7 +37,7 @@ func take_damage(amount: float, attacker: Node = null) -> void:
 		dead = true
 		world.minimap_ping(global_position, Color(1.0, 0.3, 0.25))
 		world.spawn_spark(global_position + Vector2(0, -4))
-		Sfx.play_at("snap", global_position, 0.0)
+		world.sfx_at("snap", global_position, 0.0)
 		queue_free()
 
 
@@ -46,7 +47,7 @@ func _physics_process(delta: float) -> void:
 	frame = 1 if _cd > 0.0 else 0
 	modulate = Color(4, 4, 4) if _flash > 0.0 else Color.WHITE
 	_check -= delta
-	if _cd > 0.0 or _check > 0.0:
+	if puppet or _cd > 0.0 or _check > 0.0:
 		return
 	_check = CHECK_EVERY  # cheap: no need to scan monsters every frame
 	for e: Enemy in world.enemies:
@@ -57,6 +58,6 @@ func _physics_process(delta: float) -> void:
 			_cd = REARM
 			e.slow_for(slow_time)
 			e.reveal(REVEAL_TIME)
-			Sfx.play_at("snap", global_position, -4.0)
+			world.sfx_at("snap", global_position, -4.0)
 			world.minimap_ping(global_position, Color(0.4, 1.0, 0.5))
 			return
