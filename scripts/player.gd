@@ -43,12 +43,17 @@ var stamina := STAMINA_MAX
 var ability_cd := 0.0
 var ability_cd_total := 1.0
 var stim_t := 0.0  ## bruiser stim: x2 speed, x2 attack speed, regen
+var shield := 0.0  ## absorbs damage before health (upgraded stim / fountain), never above 25% max hp
+var boost_t := 0.0  ## upgraded grapple / mirror: speed and attack speed x boost_mult
+var boost_mult := 1.0
 var pulling := false  ## being reeled in by the grapple
 var building := false  ## occultist channelling a build
 var build_progress := 0.0
 var knock := Vector2.ZERO
 
 var _data: Dictionary
+var _tools: Array[Dictionary] = []  ## this player's tools with their upgrades applied
+var _tools_ver := -1
 var _last_attack := 0
 var _stamina_delay := 0.0
 var _regen_t := 0.0
@@ -161,8 +166,8 @@ func _ready() -> void:
 	_rope.visible = false
 	world.glow.add_child(_rope)
 	_name_tag()
-	for w in Game.tools_for(char_id):
-		ammo.append(int(w.get("mag", 0)))
+	for i in Game.tools_for(char_id).size():
+		ammo.append(int(tool(i).get("mag", 0)))
 		tool_cd.append(0.0)
 		tool_cd_total.append(1.0)
 	select_weapon(0)
@@ -189,7 +194,51 @@ func import_state(s: Dictionary) -> void:
 
 # ------------------------------------------------------------------ tools
 func current() -> Dictionary:
-	return Game.tools_for(char_id)[weapon]
+	return tool(weapon)
+
+
+## tool stats, upgrade included
+func tool(i: int) -> Dictionary:
+	if _tools_ver != Game.upgrades_version:
+		_tools_ver = Game.upgrades_version
+		_tools.clear()
+		var ups: Array = Game.UPGRADES[char_id]
+		var base := Game.tools_for(char_id)
+		for k in base.size():
+			_tools.append(base[k].merged(ups[k]["set"], true) if has_up(k) else base[k])
+	return _tools[i]
+
+
+func has_up(i: int) -> bool:
+	return Game.has_upgrade(peer_id, i)
+
+
+## host: an upgrade was just picked for tool i
+func on_upgrade(i: int) -> void:
+	var w := tool(i)
+	if w.has("mag"):
+		ammo[i] = int(w["mag"])
+		if i == weapon:
+			reloading = 0.0
+	if i == weapon:
+		_gun.region_rect = Rect2(int(w["icon"]) * 20, 0, 20, 10)
+	world.say_to(self, "UPGRADED: %s" % str(w["name"]), Color(1.0, 0.85, 0.4))
+	_sfx("levelup", 0.0, 0.0)
+
+
+func add_shield(fraction: float) -> void:
+	shield = maxf(shield, max_hp * fraction)  # refills, never stacks
+
+
+func boost(seconds: float, mult: float) -> void:
+	if boost_t <= 0.0 or mult >= boost_mult:
+		boost_mult = mult
+	boost_t = maxf(boost_t, seconds)
+
+
+## attack speed: stim x2, boosts
+func _atk_mult() -> float:
+	return (2.0 if stim_t > 0.0 else 1.0) * (boost_mult if boost_t > 0.0 else 1.0)
 
 
 ## the person at this machine controls this player
@@ -303,6 +352,7 @@ func _physics_process(delta: float) -> void:
 	for i in tool_cd.size():
 		tool_cd[i] = maxf(0.0, tool_cd[i] - delta)
 	_tick_stim(delta)
+	boost_t = maxf(0.0, boost_t - delta)
 	if reloading > 0.0:
 		reloading -= delta
 		if reloading <= 0.0:
@@ -351,6 +401,8 @@ func _physics_process(delta: float) -> void:
 	var mult := SPRINT_MULT if sprinting else (FOCUS_MULT if focus else 1.0)
 	if stim_t > 0.0:
 		mult *= 2.0
+	if boost_t > 0.0:
+		mult *= boost_mult
 	if building:
 		mult = 0.0
 	_last_move = move
@@ -393,8 +445,8 @@ func _try_fire() -> void:
 	var w := current()
 	var kind := str(w["kind"])
 	var interval := float(w["interval"])
-	if stim_t > 0.0 and not w.get("utility", false):
-		interval *= 0.5  # stim: double attack speed
+	if not w.get("utility", false):
+		interval /= _atk_mult()  # stim / boosts
 	match kind:
 		"gun", "grenade":
 			_set_cd(interval)
@@ -420,6 +472,9 @@ func _try_fire() -> void:
 			stim_t = float(w["duration"])
 			_regen_t = float(w["regen_every"])
 			world.say_to(self, "STIM — SPEED AND ATTACKS x2", Color(0.5, 1.0, 0.5))
+			if w.has("invuln"):
+				iframes = maxf(iframes, float(w["invuln"]))
+				add_shield(float(w["shield"]))
 			select_weapon(_last_attack)
 		"burst":
 			_set_cd(interval)
@@ -429,10 +484,14 @@ func _try_fire() -> void:
 			_dash_t = float(w["dash_time"])
 			_dash_vel = -aim * float(w["dash"])  # dash away from where you look
 			iframes = maxf(iframes, _dash_t + 0.05)
+			if w.has("bolts"):
+				world.spawn_bolts(self, float(w["bolts"]))
 		"vacuum":
 			_set_cd(interval)
 			var pulled := world.vacuum(global_position, float(w["radius"]), float(w["stun"]))
 			world.fx_ring(global_position, float(w["radius"]), 0.35, Color(0.6, 0.85, 1.0), true, self)
+			if w.has("flames"):
+				world.spawn_hazard(global_position, float(w["radius"]), float(w["flames"]), 1.5, false, "flames")
 			if pulled == 0:
 				world.say_to(self, "NOTHING TO PULL", Color(0.6, 0.7, 0.8))
 			select_weapon(_last_attack)
@@ -485,6 +544,12 @@ func _fire_gun(w: Dictionary) -> bool:
 			var spd := float(w["speed"]) * randf_range(0.9, 1.1)
 			world.spawn_bullet(origin, Vector2.from_angle(ang), spd, float(w["dmg"]), float(w["life"]),
 				0, float(w["knock"]))
+		if w.get("fire_trail", false):  # fire down the middle of the blast cone
+			for k in [18.0, 36.0, 54.0]:
+				var at := world.ray_end(origin, origin + aim * k)
+				if at.distance_to(origin) < k - 4.0:
+					break  # hit a wall
+				world.spawn_hazard(at, 11.0, 3.0, 2.0, false, "fire")
 		_muzzle_t = 0.07
 		world.emit(["muzzle", peer_id])
 		knock -= aim * float(w["shake"]) * 8.0
@@ -515,7 +580,7 @@ func _tick_grenade(delta: float, firing: bool, stick: Vector2) -> void:
 	if _g_hold >= GRENADE_TAP:
 		target = _grenade_target(stick)
 	_cancel_grenade()
-	_set_cd(float(w["interval"]))
+	_set_cd(float(w["interval"]) / _atk_mult())
 	ammo[weapon] -= 1
 	var origin := muzzle_ground() if world.has_los(global_position, muzzle_ground()) else global_position
 	world.spawn_grenade_at(origin, target, w)
@@ -577,6 +642,8 @@ func start_pull(hook: GrappleHook) -> void:
 	_hook = hook
 	pulling = true
 	_pull_t = 0.0
+	if has_up(2):
+		boost(float(tool(2)["haste"]) + 0.3, 2.0)
 
 
 func _tick_pull(delta: float) -> void:
@@ -676,6 +743,15 @@ func hurt(amount: float, from_dir: Vector2) -> void:
 	if dead or iframes > 0.0 or world.state != "play":
 		return
 	_cancel_build()
+	if shield > 0.0:
+		var absorbed := minf(shield, amount)
+		shield -= absorbed
+		amount -= absorbed
+		if amount <= 0.0:
+			iframes = 0.5
+			hurt_flash = 0.12
+			_sfx("clank", -2.0)
+			return
 	hp -= amount
 	iframes = 0.8
 	hurt_flash = 0.35
@@ -768,7 +844,8 @@ func net_state() -> Dictionary:
 		"w": weapon, "hp": hp, "dd": dead, "fo": focus, "sp": sprinting, "st": stim_t, "if": iframes,
 		"sw": _saw_t, "bd": building, "bp": build_progress, "bx": _build_pos, "am": ammo,
 		"rl": reloading, "rlt": reload_total, "cd": tool_cd, "cdt": tool_cd_total,
-		"ac": ability_cd, "act": ability_cd_total, "sa": stamina, "hk": hook_pos, "hf": hurt_flash}
+		"ac": ability_cd, "act": ability_cd_total, "sa": stamina, "hk": hook_pos, "hf": hurt_flash,
+		"sh": shield, "bt": boost_t}
 
 
 func apply_net_state(d: Dictionary) -> void:
@@ -804,6 +881,8 @@ func apply_net_state(d: Dictionary) -> void:
 	ability_cd_total = float(d["act"])
 	stamina = float(d["sa"])
 	hurt_flash = float(d["hf"])
+	shield = float(d["sh"])
+	boost_t = float(d["bt"])
 	_net_hook = d["hk"]
 	if bool(d["dd"]) and not dead:
 		_die_visual()
@@ -872,7 +951,8 @@ func _animate(delta: float, move: Vector2) -> void:
 	_sprite.flip_h = flip
 	# blink while invulnerable, green tint while stimmed
 	_sprite.visible = iframes <= 0.0 or int(iframes * 20.0) % 2 == 0
-	_sprite.modulate = Color(0.8, 1.4, 0.8) if stim_t > 0.0 else Color.WHITE
+	_sprite.modulate = Color(0.8, 1.4, 0.8) if stim_t > 0.0 \
+		else (Color(1.35, 1.2, 0.7) if boost_t > 0.0 else Color.WHITE)
 
 	# chainsaw: the blade sweeps left-right in front while it runs (engine loop while held)
 	if self == world.player and world.is_displayed():

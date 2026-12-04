@@ -7,6 +7,7 @@ var world: World
 var puppet := false  ## client copy: drawn only
 var radius := 32.0
 var heal_every := 2.0
+var shield := 0.0  ## upgrade: healing also gives a shield (fraction of max health)
 var _t := 0.0
 var _sprite: Sprite2D
 var _anim := 0.0
@@ -39,7 +40,7 @@ func _process(delta: float) -> void:
 		return
 	var anyone := false
 	for p in world.alive_players():
-		if p.hp < p.max_hp and p.global_position.distance_to(global_position) <= radius:
+		if _wants(p):
 			anyone = true
 	if not anyone:
 		_t = heal_every
@@ -48,8 +49,17 @@ func _process(delta: float) -> void:
 	if _t > 0.0:
 		return
 	_t = heal_every
-	for p in world.alive_players():  # everyone hurt inside the radius
-		if p.hp < p.max_hp and p.global_position.distance_to(global_position) <= radius:
-			p.heal(1)
+	for p in world.alive_players():  # everyone hurt (or unshielded) inside the radius
+		if _wants(p):
+			if p.hp < p.max_hp:
+				p.heal(1)
+			if shield > 0.0:
+				p.add_shield(shield)
 			world.sfx_from(p, "heal", -8.0, 0.0)
 			world.spawn_spark(p.global_position + Vector2(0, -16))
+
+
+func _wants(p: Player) -> bool:
+	if p.global_position.distance_to(global_position) > radius:
+		return false
+	return p.hp < p.max_hp or (shield > 0.0 and p.shield < p.max_hp * shield - 0.01)

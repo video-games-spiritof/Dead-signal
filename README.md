@@ -86,6 +86,31 @@ After Start you pick a survivor from three cards that show only the characters. 
 - Bosses shrug off most of a stun or slow and can't be pulled.
 - Med packs restore 40% of the survivor's max health.
 
+## Skill upgrades
+
+Each computer brought online gives **every player one skill upgrade**. A tool can be upgraded once, so the 4 computers upgrade all 4 tools. You can upgrade a tool you haven't unlocked yet; it arrives upgraded.
+
+The picker never opens in the middle of a fight. While an upgrade is waiting, the HUD says **UPGRADE READY**, and the menu opens once no monster has been within about 220 px of you for 2 s. Solo pauses the game while you choose; online it keeps running.
+
+| | Tool | Upgrade |
+|---|---|---|
+| Red | Pistol | **Machine gun:** 24 rounds, much faster fire, a little less precise |
+| | Shotgun | A trail of fire down the middle of the blast, 3 s, damage over time |
+| | Grapple | A successful grapple gives 3 s of x2 speed and x2 fire rate |
+| | Grenade | **Cluster:** 3 smaller blasts go off around the first one |
+| Green | Chainsaw | x2 reach and damage |
+| | Stim pack | Also 1 s of invincibility, then a shield of 25% of max health |
+| | Shock burst | 3 electric bolts circle you for 5 s, hurting and slowing monsters |
+| | Aspiration | Leaves a circle of flames as wide as the pull, 4 s |
+| White | Bat shrine | Bats get x2 health and damage, and leave a poison cloud (damage + slow) for 5 s when they die |
+| | Snare trap | Snares crawl like spiders toward monsters within ~90 px (still destructible) |
+| | Healing fountain | Much wider radius (32 → 96 px), and healing also gives a shield of 25% of max health |
+| | Mirror | Allies going through get +50% speed and attack speed for 5 s; monsters get -50% |
+
+- **Shield:** shown as a blue bar left of the health spine. It absorbs damage before health and stays until broken. A new shield refills it to 25% of max health; it never stacks above that.
+- **White's builds** take the upgrade when they're built: rebuild older shrines, snares, fountains and mirrors to get it.
+- Upgrade stats live in `Game.UPGRADES`.
+
 ## Minimap
 
 A round minimap sits in the top-left corner:
@@ -229,6 +254,8 @@ scripts/
   options.gd           options menu: rebinding (keyboard + controller)
   hook.gd              Engineer grapple
   trap.gd shrine.gd bat.gd fountain.gd mirror.gd   Occultist builds
+  upgrade_menu.gd      skill upgrade picker (opens once out of danger)
+  hazard.gd bolts.gd   upgrade effects: fire / poison patches, electric bolts
   minimap.gd           round minimap (explored area, terminals, pings)
   charselect.gd        character select screen
   station.gd subway_menu.gd subway.gd   subway console, destination menu, ride scene

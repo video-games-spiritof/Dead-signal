@@ -12,6 +12,7 @@ var fuse := 1.0
 var radius := 56.0
 var dmg := 10.0
 var visual_only := false  ## client copy: the host sends the explosion
+var cluster := false  ## upgrade: 3 smaller blasts follow
 var _t := 0.0
 var _landed := false
 var _ring: Ring
@@ -44,4 +45,6 @@ func _physics_process(delta: float) -> void:
 	if _t >= fuse:
 		if not visual_only:
 			world.explode(to, radius, dmg)
+			if cluster:
+				world.cluster_explode(to, radius, dmg)
 		queue_free()

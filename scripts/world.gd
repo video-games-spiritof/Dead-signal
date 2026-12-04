@@ -843,11 +843,14 @@ func spawn_grenade_at(ground_pos: Vector2, target: Vector2, w: Dictionary) -> vo
 	var dir := (target - ground_pos).normalized()
 	var to := ray_end(ground_pos, target) - dir * 6.0
 	emit(["grenade", ground_pos, to, float(w["fuse"]), float(w["radius"])])
-	_grenade_local(ground_pos, to, float(w["fuse"]), float(w["radius"]), float(w["dmg"]), puppet)
+	_grenade_local(ground_pos, to, float(w["fuse"]), float(w["radius"]), float(w["dmg"]), puppet,
+		bool(w.get("cluster", false)))
 
 
-func _grenade_local(from: Vector2, to: Vector2, fuse: float, radius: float, dmg: float, visual: bool) -> void:
+func _grenade_local(from: Vector2, to: Vector2, fuse: float, radius: float, dmg: float, visual: bool,
+		cluster: bool = false) -> void:
 	var g := Grenade.new()
+	g.cluster = cluster
 	g.world = self
 	g.from = from
 	g.to = to
@@ -870,6 +873,53 @@ func explode(pos: Vector2, radius: float, dmg: float) -> void:
 		if d <= radius + e.hurt_radius * 0.5 and has_los(pos, e.global_position):
 			var k := 1.0 - clampf(d / (radius + 1.0), 0.0, 1.0) * 0.5
 			e.take_damage(dmg * k, (e.global_position - pos).normalized(), 160.0)
+
+
+## upgraded grenade: 3 smaller blasts around the first one
+func cluster_explode(pos: Vector2, radius: float, dmg: float) -> void:
+	await get_tree().create_timer(0.3, false).timeout
+	if not is_inside_tree():
+		return
+	var start := randf() * TAU
+	for i in 3:
+		var at := ray_end(pos, pos + Vector2.from_angle(start + TAU * i / 3.0) * radius * 0.9)
+		explode(at, radius * 0.55, dmg * 0.5)
+
+
+## skill upgrades: burning / poison patch on the floor
+func spawn_hazard(pos: Vector2, radius: float, life: float, dps: float, slows: bool, kind: String) -> void:
+	emit(["hazard", pos, radius, life, kind])
+	_hazard_local(pos, radius, life, dps, slows, kind, puppet)
+
+
+func _hazard_local(pos: Vector2, radius: float, life: float, dps: float, slows: bool, kind: String,
+		visual: bool) -> void:
+	var h := Hazard.new()
+	h.world = self
+	h.radius = radius
+	h.life = life
+	h.dps = dps
+	h.slows = slows
+	h.kind = kind
+	h.visual_only = visual
+	h.global_position = pos
+	glow.add_child(h)
+
+
+## upgraded shock burst: electric bolts circling the player
+func spawn_bolts(p: Player, life: float) -> void:
+	emit(["bolts", p.peer_id, life])
+	_bolts_local(p, life, puppet)
+
+
+func _bolts_local(p: Player, life: float, visual: bool) -> void:
+	var b := Bolts.new()
+	b.world = self
+	b.player = p
+	b.life = life
+	b.visual_only = visual
+	b.global_position = p.global_position
+	glow.add_child(b)
 
 
 func _explode_visual(pos: Vector2) -> void:
@@ -981,7 +1031,9 @@ func place_structure(w: Dictionary, pos: Vector2) -> void:
 		old.queue_free()
 	var params := {"hp": w.get("hp", 0.0), "bats": w.get("bats", 0), "dmg": w.get("dmg", 0.0),
 		"bat_hp": w.get("bat_hp", 0.0), "slow_time": w.get("slow_time", 0.0),
-		"radius": w.get("radius", 0.0), "heal_every": w.get("heal_every", 0.0)}
+		"radius": w.get("radius", 0.0), "heal_every": w.get("heal_every", 0.0),
+		"poison": w.get("poison", false), "crawl": w.get("crawl", false), "shield": w.get("shield", 0.0),
+		"haste": w.get("haste", false)}
 	var id := new_id()
 	emit(["st_add", id, what, pos, params])
 	_structure_local(id, what, pos, params)
@@ -999,12 +1051,14 @@ func _structure_local(id: int, what: String, pos: Vector2, w: Dictionary) -> voi
 			sh.max_bats = int(w["bats"])
 			sh.bat_dmg = float(w["dmg"])
 			sh.bat_hp = float(w["bat_hp"])
+			sh.poison = bool(w.get("poison", false))
 			n = sh
 			entities.add_child(sh)
 		"trap":
 			var t := SpikeTrap.new()
 			t.world = self
 			t.slow_time = float(w["slow_time"])
+			t.crawl = bool(w.get("crawl", false))
 			n = t
 			decals.add_child(t)
 		"fountain":
@@ -1012,11 +1066,13 @@ func _structure_local(id: int, what: String, pos: Vector2, w: Dictionary) -> voi
 			f.world = self
 			f.radius = float(w["radius"])
 			f.heal_every = float(w["heal_every"])
+			f.shield = float(w.get("shield", 0.0))
 			n = f
 			entities.add_child(f)
 		"mirror":
 			var m := Mirror.new()
 			m.world = self
+			m.haste = bool(w.get("haste", false))
 			n = m
 			entities.add_child(m)
 	if n:
@@ -1222,6 +1278,7 @@ func on_boss_awake(b: Enemy, display_name: String) -> void:
 
 func on_terminal_online() -> void:
 	Game.terminals_online[area] = true
+	Game.grant_picks()
 	Net.mark_global_dirty()
 	var n := Game.online_count()
 	if n >= Game.AREA_ORDER.size():
@@ -1439,12 +1496,17 @@ func build_snapshot() -> Dictionary:
 			sts.append(id)
 		else:
 			struct_by_id.erase(id)
+	var crawlers := PackedFloat32Array()  # upgraded snares move: send their positions
+	for node in structure_list("trap"):
+		var tr := node as SpikeTrap
+		if tr.crawl:
+			crawlers.append_array([int(tr.get_meta("net_id", 0)), tr.position.x, tr.position.y])
 	var t: Terminal = terminals[0]
 	var boss := []
 	if is_instance_valid(active_boss) and not active_boss.dead:
 		boss = [active_boss.net_id, boss_name, active_boss.hp / active_boss.max_hp]
 	return {"p": ps, "e": es, "b": bs, "md": meds, "st": sts, "t": [t.state, t.progress], "boss": boss,
-		"hall": hall_room}
+		"hall": hall_room, "tr": crawlers}
 
 
 ## client: apply a snapshot (`view_peer` = whose eyes this client looks through)
@@ -1501,6 +1563,11 @@ func apply_snapshot(snap: Dictionary, view_peer: int) -> void:
 	for id in snap["st"]:
 		sts[int(id)] = true
 	_prune(struct_by_id, sts)
+	var crawlers: PackedFloat32Array = snap.get("tr", PackedFloat32Array())
+	for i in range(0, crawlers.size(), 3):
+		var tr := struct_by_id.get(int(crawlers[i])) as SpikeTrap
+		if tr:
+			tr.net_pos = Vector2(crawlers[i + 1], crawlers[i + 2])
 	# computer, boss, cantina hall
 	var t: Terminal = terminals[0]
 	t.net_set(int(snap["t"][0]), float(snap["t"][1]))
@@ -1673,3 +1740,9 @@ func apply_event(ev: Array) -> void:
 		"bat_add":
 			if not bat_by_id.has(int(ev[1])):
 				_bat_local(int(ev[1]), ev[2])
+		"hazard":
+			_hazard_local(ev[1], float(ev[2]), float(ev[3]), 0.0, false, str(ev[4]), true)
+		"bolts":
+			var bp := player_by_peer(int(ev[1]))
+			if bp:
+				_bolts_local(bp, float(ev[2]), true)

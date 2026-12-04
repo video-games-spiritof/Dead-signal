@@ -11,6 +11,7 @@ var hp := 8.0
 var max_bats := 5
 var bat_dmg := 1.5
 var bat_hp := 2.0
+var poison := false  ## upgrade: bats leave a poison cloud when they die
 var dead := false
 var _bats: Array[Bat] = []
 var _spawn_t := 0.0  # first bat immediately
@@ -69,6 +70,7 @@ func _process(delta: float) -> void:
 		b.home = self
 		b.dmg = bat_dmg
 		b.hp = bat_hp
+		b.poison = poison
 		b.position = global_position + Vector2(0, -10)
 		world.entities.add_child(b)
 		world.register_bat(b)

@@ -49,6 +49,42 @@ const WHITE_TOOLS: Array[Dictionary] = [
 		"interval": 1.5, "sfx": "portal", "noise": 0.0},
 ]
 
+## Skill upgrades: each computer brought online gives every player one pick, one per tool.
+## "set" overrides the tool's stats (Player.tool()); flags are read by the code using the tool.
+const UPGRADES: Dictionary = {
+	"red": [
+		{"desc": "Becomes a machine gun: 24 rounds, much faster fire.",
+			"set": {"name": "MACHINE GUN", "dmg": 1.5, "interval": 0.09, "spread": 4.0, "mag": 24, "reload": 1.5,
+				"speed": 560.0, "life": 0.55, "knock": 25.0, "shake": 0.8, "noise": 260.0}},
+		{"desc": "Leaves a trail of fire in the middle of the blast for 3 s.",
+			"set": {"name": "FIRE SHOTGUN", "fire_trail": true}},
+		{"desc": "A successful grapple gives 3 s of x2 speed and fire rate.",
+			"set": {"name": "GRAPPLE+", "haste": 3.0}},
+		{"desc": "Explodes again in 3 smaller blasts around the first one.",
+			"set": {"name": "CLUSTER GRENADE", "cluster": true}},
+	],
+	"green": [
+		{"desc": "Twice the reach and damage.",
+			"set": {"name": "CHAINSAW+", "range": 44.0, "dmg": 2.2}},
+		{"desc": "Also 1 s of invincibility, then a shield of 25% of your health.",
+			"set": {"name": "STIM PACK+", "invuln": 1.0, "shield": 0.25}},
+		{"desc": "3 electric bolts circle you for 5 s, hurting and slowing monsters.",
+			"set": {"name": "SHOCK BURST+", "bolts": 5.0}},
+		{"desc": "Leaves a circle of flames as wide as the pull.",
+			"set": {"name": "ASPIRATION+", "flames": 4.0}},
+	],
+	"white": [
+		{"desc": "Bats get x2 health and damage, and leave a poison cloud (slows) when they die.",
+			"set": {"name": "BAT SHRINE+", "dmg": 3.0, "bat_hp": 4.0, "poison": true}},
+		{"desc": "Snares crawl like spiders toward monsters nearby.",
+			"set": {"name": "SNARE TRAP+", "crawl": true}},
+		{"desc": "Much wider healing, and it also gives a shield of 25% of your health.",
+			"set": {"name": "HEALING FOUNTAIN+", "radius": 96.0, "shield": 0.25}},
+		{"desc": "Allies going through get +50% speed and attack speed for 5 s; monsters get -50%.",
+			"set": {"name": "MIRROR+", "haste": true}},
+	],
+}
+
 ## Playable characters. "ability" is what the Reload / Ability button does.
 const CHARACTERS: Dictionary = {
 	"red": {"name": "ENGINEER", "color": Color(0.85, 0.35, 0.2), "hp": 10, "speed": 82.0,
@@ -143,6 +179,9 @@ var lobby_mode := "host"  ## title -> lobby: "host" or "join"
 var areas: Dictionary = {}  ## area id -> World (kept alive; out of the tree while you're elsewhere)
 var terminals_online: Dictionary = {}  ## area id -> true
 var player_state: Dictionary = {}  ## carried between areas: hp, ammo, weapon, stamina
+var upgrades: Dictionary = {}  ## peer -> Array of upgraded tool indices (host-owned, synced)
+var picks: Dictionary = {}  ## peer -> upgrades still to choose
+var upgrades_version := 0  ## bumped on every change (players rebuild their tool stats)
 var using_mouse := false
 
 ## settings
@@ -161,6 +200,9 @@ func reset_run() -> void:
 	kills = 0
 	run_time = 0.0
 	run_seed = randi()
+	upgrades = {}
+	picks = {}
+	upgrades_version += 1
 
 
 # ------------------------------------------------------------------ runs and areas
@@ -331,6 +373,42 @@ func char_data_for(char_id: String) -> Dictionary:
 ## The local character's 4 tools (weapons / melee moves / summons), unlocked by level.
 func tools() -> Array[Dictionary]:
 	return tools_for(character)
+
+
+## ------------------------------------------------------------------ skill upgrades
+func has_upgrade(peer: int, tool_i: int) -> bool:
+	return tool_i in (upgrades.get(peer, []) as Array)
+
+
+func picks_left(peer: int) -> int:
+	return int(picks.get(peer, 0))
+
+
+## host: a computer came online, everyone gets a pick (if anything is left to upgrade)
+func grant_picks() -> void:
+	for peer in Net.player_ids():
+		var taken := (upgrades.get(peer, []) as Array).size()
+		if taken + picks_left(peer) < 4:
+			picks[peer] = picks_left(peer) + 1
+	upgrades_version += 1
+	Net.mark_global_dirty()
+
+
+## host: apply a player's choice
+func choose_upgrade(peer: int, tool_i: int) -> void:
+	if picks_left(peer) <= 0 or tool_i < 0 or tool_i > 3 or has_upgrade(peer, tool_i):
+		return
+	var list: Array = upgrades.get(peer, [])
+	list.append(tool_i)
+	upgrades[peer] = list
+	picks[peer] = picks_left(peer) - 1
+	upgrades_version += 1
+	Net.mark_global_dirty()
+	for id in areas:
+		var w := areas[id] as World
+		var p := w.player_by_peer(peer)
+		if p:
+			p.on_upgrade(tool_i)
 
 
 func tools_for(char_id: String) -> Array[Dictionary]:

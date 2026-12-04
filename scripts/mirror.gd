@@ -8,6 +8,7 @@ const EXIT_DIST := 16.0
 
 var world: World
 var puppet := false  ## client copy: drawn only
+var haste := false  ## upgrade: allies +50% speed and attack speed, monsters -50%, for 5 s
 var _sprite: Sprite2D
 var _anim := 0.0
 
@@ -50,6 +51,11 @@ func _physics_process(_delta: float) -> void:
 			var out := world.ray_end(other.global_position, other.global_position + dir * EXIT_DIST) - dir * 2.0
 			b.global_position = out
 			world.mark_teleported(b)
+			if haste:
+				if b is Player:
+					(b as Player).boost(5.0, 1.5)
+				elif b is Enemy:
+					(b as Enemy).weaken_for(5.0)
 			world.sfx_at("portal", global_position, -2.0)
 			world.spawn_spark(global_position + Vector2(0, -12))
 			world.spawn_spark(out + Vector2(0, -12))

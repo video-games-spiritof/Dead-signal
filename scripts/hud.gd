@@ -26,6 +26,8 @@ var _weapon_icons: Array[TextureRect] = []
 var _ability: Label
 var _team: Label  ## multiplayer: friends' health and area
 var _spect: Label
+var _upgrade: UpgradeMenu
+var _calm_t := 0.0  ## seconds without a monster close by (the upgrade menu waits for calm)
 
 
 class HudDraw:
@@ -170,11 +172,38 @@ func _process(delta: float) -> void:
 		_weapon_icons[i].visible = unlocked
 		_weapon_icons[i].modulate = Color.WHITE if p and i == p.weapon else Color(1, 1, 1, 0.35)
 	_update_team()
+	_tick_upgrade(delta)
 	_prompt.text = prompt
 	prompt = ""
 	_boss_name.visible = world.active_boss != null and not world.active_boss.dead
 	_boss_name.text = world.boss_name
 	_draw_node.queue_redraw()
+
+
+## Pending skill upgrade: open the picker once nothing has been close for a moment,
+## so it never pops up in the middle of a fight.
+func _tick_upgrade(delta: float) -> void:
+	var p := world.player
+	if p == null or not p.is_local() or p.dead or Game.picks_left(p.peer_id) <= 0 \
+			or world.state != "play" or is_instance_valid(_upgrade):
+		_calm_t = 0.0
+		return
+	var danger := p.building or p.pulling
+	for e: Enemy in world.enemies:
+		if not e.dead and e.global_position.distance_to(p.global_position) < 220.0:
+			danger = true
+			break
+	_calm_t = 0.0 if danger else _calm_t + delta
+	if _calm_t < 2.0:
+		if prompt == "":
+			prompt = "UPGRADE READY — get somewhere safe"
+		return
+	if _panel_kind != "" or is_instance_valid(_subway):
+		return
+	_calm_t = 0.0
+	_upgrade = UpgradeMenu.new()
+	_upgrade.player = p
+	add_child(_upgrade)
 
 
 func _update_team() -> void:
@@ -226,6 +255,10 @@ func draw_widgets(c: Control) -> void:
 			c.draw_rect(Rect2(r.position + Vector2(0, 18 * (1.0 - fill)), Vector2(8, 18 * fill)),
 				col if not blink else col.darkened(0.6))
 		c.draw_rect(r, Color(col, 0.6), false, 1.0)
+	# shield (upgrades), left of the spine
+	if p.shield > 0.0:
+		var sk := clampf(p.shield / p.max_hp, 0.0, 1.0)
+		c.draw_rect(Rect2(9, 236 + 112 * (1.0 - sk), 3, 112 * sk), Color(0.45, 0.75, 1.0))
 	# stamina (sprint), right of the spine
 	if p.char_id == "green":
 		c.draw_rect(Rect2(31, 236, 4, 112), Color(0, 0, 0, 0.55))

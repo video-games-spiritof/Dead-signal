@@ -15,6 +15,7 @@ var net_pos := Vector2.ZERO
 var home: Node2D
 var dmg := 1.5
 var hp := 2.0
+var poison := false  ## upgrade: a poison cloud (damage + slow) where it dies
 var _bite_t := 0.0
 var _t := 0.0
 var _vel := Vector2.ZERO
@@ -62,6 +63,8 @@ func _physics_process(delta: float) -> void:
 		hp -= BITE_COST
 		if hp <= 0.0:
 			world.spawn_spark(global_position + offset)
+			if poison:
+				world.spawn_hazard(global_position, 18.0, 5.0, 0.8, true, "poison")
 			queue_free()
 
 

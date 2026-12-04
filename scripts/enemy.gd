@@ -36,6 +36,7 @@ var knock := Vector2.ZERO
 var flash := 0.0
 var stun := 0.0  ## cannot act while > 0
 var slow := 0.0  ## moves at 30% speed while > 0
+var weaken := 0.0  ## upgraded mirror: half speed and half attack speed while > 0
 var sprite: Sprite2D
 var _path := PackedVector2Array()
 var _path_i := 0
@@ -114,6 +115,7 @@ func _physics_process(delta: float) -> void:
 	flash = maxf(0.0, flash - delta)
 	stun = maxf(0.0, stun - delta)
 	slow = maxf(0.0, slow - delta)
+	weaken = maxf(0.0, weaken - delta)
 	sprite.modulate = status_tint()
 	_los_t -= delta
 	if _los_t <= 0.0:
@@ -136,13 +138,15 @@ func _physics_process(delta: float) -> void:
 	if stun > 0.0:
 		pass
 	elif world.state == "play" and not p.dead:
-		think(delta, to_p, d)
+		think(delta * (0.5 if weaken > 0.0 else 1.0), to_p, d)  # weakened: attacks wind up twice as slow
 	elif not aggro or p.dead:
 		wander(delta)
 	if leashed and home.has_area() and not home.has_point(global_position + desired * 0.2):
 		desired = Vector2.ZERO  # stays in its room until the player has been inside
 	if slow > 0.0:
 		desired *= 0.3  # 70% slow
+	if weaken > 0.0:
+		desired *= 0.5
 	velocity = desired + knock
 	knock = knock.move_toward(Vector2.ZERO, 700.0 * delta)
 	move_and_slide()
@@ -263,6 +267,10 @@ func slow_for(t: float) -> void:
 	slow = maxf(slow, t)
 
 
+func weaken_for(t: float) -> void:
+	weaken = maxf(weaken, t)
+
+
 func status_tint() -> Color:
 	if flash > 0.0:
 		return Color(4, 4, 4)
@@ -270,6 +278,8 @@ func status_tint() -> Color:
 		return Color(0.7, 0.8, 1.6)
 	if slow > 0.0:
 		return Color(0.85, 0.85, 1.1)
+	if weaken > 0.0:
+		return Color(1.1, 0.75, 1.3)
 	return base_tint
 
 
