@@ -461,7 +461,7 @@ def make_prisoner():
 
 
 def make_room_props():
-    """Cantina table, nursery crib + toy, prison cell bars + shackles."""
+    """Cantina table, laboratory tanks / operating table / tray / glass, prison cell bars + shackles."""
     metal, metal_d, metal_l = (90, 96, 104), (54, 58, 64), (140, 146, 156)
     # cantina table with trays (24x16)
     im = new(24, 16)
@@ -475,25 +475,54 @@ def make_room_props():
     d.point((6, 6), fill=rgba((110, 30, 20)))
     d.point((17, 7), fill=rgba((90, 120, 40)))
     save(outline(im), "table.png")
-    # crib (20x16)
-    im = new(20, 16)
+    # specimen tank (16x28), 2 frames: intact (green fluid + something inside), shattered
+    frames = []
+    for broken in (False, True):
+        im = new(16, 28)
+        d = ImageDraw.Draw(im)
+        d.rectangle([1, 23, 14, 27], fill=rgba(metal_d))          # base
+        d.rectangle([1, 0, 14, 3], fill=rgba(metal_d))            # cap
+        d.line([(3, 1), (12, 1)], fill=rgba(metal_l))
+        if not broken:
+            d.rectangle([2, 4, 13, 22], fill=rgba((60, 150, 90, 200)))
+            d.ellipse([5, 8, 10, 13], fill=rgba((170, 150, 160)))  # curled specimen
+            d.line([(7, 13), (6, 19)], fill=rgba((170, 150, 160)))
+            d.point((8, 10), fill=rgba((0, 0, 0)))
+            for (x, y) in [(4, 18), (11, 9), (10, 16)]:
+                d.point((x, y), fill=rgba((190, 255, 210)))      # bubbles
+            d.line([(3, 5), (3, 20)], fill=rgba((200, 255, 220, 160)))
+        else:
+            d.polygon([(2, 22), (2, 14), (4, 17), (6, 12), (8, 18)], fill=rgba((150, 200, 200, 170)))
+            d.polygon([(13, 22), (13, 10), (11, 15), (10, 13), (9, 22)], fill=rgba((150, 200, 200, 170)))
+            d.rectangle([2, 21, 13, 22], fill=rgba((60, 150, 90)))  # leftover fluid
+        frames.append(outline(im))
+    save(strip(frames), "tank.png")
+    # operating table with restraints and a stain (26x14)
+    im = new(26, 14)
     d = ImageDraw.Draw(im)
-    d.rectangle([1, 4, 18, 13], fill=rgba((200, 196, 204)))
-    d.rectangle([3, 6, 16, 11], fill=rgba((150, 146, 160)))
-    for x in range(1, 19, 3):
-        d.line([(x, 2), (x, 14)], fill=rgba((226, 222, 230)))
-    d.line([(1, 2), (18, 2)], fill=rgba((226, 222, 230)))
-    d.point((9, 8), fill=rgba((110, 20, 20)))
-    save(outline(im), "crib.png")
-    # toy (8x8): a little stitched doll
-    im = new(8, 8)
+    d.rectangle([3, 9, 4, 13], fill=rgba(metal_d))
+    d.rectangle([21, 9, 22, 13], fill=rgba(metal_d))
+    d.rectangle([0, 3, 25, 9], fill=rgba((176, 182, 188)))
+    d.line([(0, 3), (25, 3)], fill=rgba((214, 220, 226)))
+    for x in (5, 12, 19):
+        d.rectangle([x, 3, x + 1, 9], fill=rgba((90, 60, 40)))   # leather straps
+    d.ellipse([8, 4, 16, 8], fill=rgba((120, 20, 24)))
+    d.point((18, 6), fill=rgba((120, 20, 24)))
+    save(outline(im), "optable.png")
+    # surgical tray (10x6)
+    im = new(10, 6)
     d = ImageDraw.Draw(im)
-    d.ellipse([2, 0, 5, 3], fill=rgba((196, 160, 120)))
-    d.rectangle([2, 3, 5, 6], fill=rgba((150, 60, 60)))
-    d.line([(1, 4), (2, 4)], fill=rgba((196, 160, 120)))
-    d.line([(5, 4), (6, 4)], fill=rgba((196, 160, 120)))
-    d.point((3, 1), fill=rgba((0, 0, 0)))
-    save(outline(im), "toy.png")
+    d.rectangle([0, 1, 9, 5], fill=rgba(metal))
+    d.line([(2, 3), (7, 2)], fill=rgba(metal_l))
+    d.line([(2, 4), (6, 4)], fill=rgba((200, 200, 210)))
+    d.point((8, 3), fill=rgba((120, 20, 24)))
+    save(outline(im), "tray.png")
+    # broken glass shards (12x8)
+    im = new(12, 8)
+    d = ImageDraw.Draw(im)
+    for (x, y) in [(1, 2), (4, 5), (7, 1), (9, 6), (5, 3), (10, 3)]:
+        d.polygon([(x, y), (x + 2, y + 1), (x, y + 2)], fill=rgba((170, 220, 220, 200)))
+    save(im, "glass.png")
     # cell bars over a wall face (16x16)
     im = new(16, 16)
     d = ImageDraw.Draw(im)
@@ -527,21 +556,21 @@ def room_floor(kind):
         d.line([(7, 0), (7, 7)], fill=rgba((24, 24, 26)))
         d.line([(11, 8), (11, 15)], fill=rgba((24, 24, 26)))
         d.point((3, 12), fill=rgba((58, 58, 60)))
-    elif kind == "nursery":  # pale stained tiles
-        im.paste(rgba((92, 96, 104)), (0, 0, 16, 16))
-        d.line([(0, 0), (15, 0)], fill=rgba((70, 74, 82)))
-        d.line([(0, 0), (0, 15)], fill=rgba((70, 74, 82)))
-        d.line([(8, 0), (8, 15)], fill=rgba((70, 74, 82)))
-        d.line([(0, 8), (15, 8)], fill=rgba((70, 74, 82)))
-        d.point((11, 4), fill=rgba((110, 60, 60)))
-        d.point((4, 12), fill=rgba((80, 90, 60)))
+    elif kind == "laboratory":  # clinical white tiles, a smear of blood and a hazard mark
+        im.paste(rgba((150, 158, 164)), (0, 0, 16, 16))
+        for v in (0, 8):
+            d.line([(0, v), (15, v)], fill=rgba((112, 120, 126)))
+            d.line([(v, 0), (v, 15)], fill=rgba((112, 120, 126)))
+        d.line([(10, 3), (13, 6)], fill=rgba((120, 40, 40)))
+        d.point((11, 5), fill=rgba((140, 40, 40)))
+        d.point((4, 12), fill=rgba((90, 140, 90)))
     return im
 
 
 def make_tiles():
     tiles = [plate(0), plate(1), plate(2), plate(3), grating(), hazard(),
              wall_top(), wall_face(0), wall_face(1), wall_face(2), wall_face(3),
-             room_floor("cantina"), room_floor("prison"), room_floor("nursery")]
+             room_floor("cantina"), room_floor("prison"), room_floor("laboratory")]
     atlas = new(T * len(tiles), T)
     for i, t in enumerate(tiles):
         atlas.paste(t, (i * T, 0))

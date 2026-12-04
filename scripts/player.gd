@@ -100,7 +100,7 @@ func _ready() -> void:
 	_gun = Sprite2D.new()
 	_gun.texture = preload("res://assets/sprites/weapons.png")
 	_gun.region_enabled = true
-	_gun.offset = Vector2(6, 0)
+	_gun.offset = Vector2(4, 0)  # grip sits on the pivot = the hand
 	_gun_pivot.add_child(_gun)
 
 	var radial: Texture2D = preload("res://assets/sprites/light_radial.png")
@@ -194,6 +194,11 @@ func start_reload() -> void:
 	reload_total = float(w["reload"])
 	reloading = reload_total
 	Sfx.play("reload", -2.0, 0.0)
+
+
+## where the weapon is held, in world space (visual height included)
+func hand_global() -> Vector2:
+	return global_position + _gun_pivot.position
 
 
 func muzzle_ground() -> Vector2:
@@ -414,7 +419,7 @@ func _try_fire() -> void:
 			return
 	Sfx.play(str(w["sfx"]), -3.0)
 	world.add_shake(float(w.get("shake", 0.0)))
-	world.make_noise(global_position, float(w.get("noise", 0.0)), kind == "gun")  # gunshots are loud
+	world.make_noise(global_position, float(w.get("noise", 0.0)))
 
 
 func _tick_stim(delta: float) -> void:
@@ -655,6 +660,15 @@ func _animate(delta: float, move: Vector2) -> void:
 		_saw_phase += delta * 9.0
 	else:
 		_saw_phase = 0.0
+	# the pivot is the hand: side view = front hand, front/back view = hand on the aim side
+	var side := 1.0 if aim.x >= 0.0 else -1.0
+	match row:
+		2:
+			_gun_pivot.position = Vector2(5.0 * side, -10.0)
+		0:
+			_gun_pivot.position = Vector2(8.0 * side, -9.0)
+		_:
+			_gun_pivot.position = Vector2(8.0 * side, -10.0)
 	_gun_pivot.rotation = a + _saw_offset()
 	_gun.flip_v = aim.x < 0.0
 	# held item behind the body when aiming up
@@ -669,7 +683,7 @@ func _animate(delta: float, move: Vector2) -> void:
 
 	# laser sight + muzzle flash live in the unlit glow layer (guns and grapple)
 	var vis_off := Vector2(0, -GUN_HEIGHT)
-	var start := global_position + vis_off + aim * 14.0
+	var start := hand_global() + aim * 12.0
 	var kind := str(current()["kind"])
 	_laser.visible = kind == "gun" or kind == "hook"
 	if _laser.visible:

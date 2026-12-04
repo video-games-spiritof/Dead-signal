@@ -77,6 +77,6 @@ func _attach(point: Vector2) -> void:
 
 
 func _draw() -> void:
-	var a := player.global_position + Vector2(0, -HEIGHT) + dir * 10.0
+	var a := player.hand_global() + dir * 10.0
 	var b := ground + Vector2(0, -HEIGHT)
 	draw_line(a, b, Color(0.75, 0.7, 0.55), 1.0)

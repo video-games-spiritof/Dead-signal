@@ -20,6 +20,7 @@ var frames := 4
 var heavy := false  ## bosses / prisoner: resist stuns, can't be pulled or teleported
 var base_tint := Color.WHITE
 var home := Rect2()  ## when leashed, the monster never leaves this rect (e.g. cantina zombies)
+var home_room := -1  ## room index: the leash breaks once the player has walked into it
 var leashed := false
 
 var dead := false
@@ -124,7 +125,7 @@ func _physics_process(delta: float) -> void:
 	elif not aggro or p.dead:
 		wander(delta)
 	if leashed and home.has_area() and not home.has_point(global_position + desired * 0.2):
-		desired = Vector2.ZERO  # stays in its room until a gunshot frees it
+		desired = Vector2.ZERO  # stays in its room until the player has been inside
 	if slow > 0.0:
 		desired *= 0.3  # 70% slow
 	velocity = desired + knock
@@ -189,12 +190,6 @@ func hit_target(amount: float, dir: Vector2) -> void:
 		_struct.call("take_damage", amount, self)
 	else:
 		world.player.hurt(amount, dir)
-
-
-## gunfire nearby: wake up and leave the room if leashed
-func hear_gunshot() -> void:
-	leashed = false
-	alert()
 
 
 ## path-only movement (no line-of-sight raycasts): used for roaming

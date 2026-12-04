@@ -12,7 +12,7 @@ The game uses the **Compatibility (OpenGL 3)** renderer, so it runs on Intel Mac
 
 ## Characters
 
-After Start you pick a survivor from three cards that show only the characters. All three share the same XP levels: each level unlocks their next tool, LB/RB switch between unlocked tools, and every tool has its own cooldown.
+After Start you pick a survivor from three cards that show only the characters. All three share the same XP levels: each level unlocks their next tool (not equipped automatically), LB/RB switch between unlocked tools, and every tool has its own cooldown.
 
 | | Red: **Engineer** | Green: **Bruiser** | White: **Occultist** |
 |---|---|---|---|
@@ -77,7 +77,7 @@ Settings are saved to `user://settings.cfg`. On macOS that's `~/Library/Applicat
 - **Goal:** bring all 3 terminals online. Each terminal is in a large room guarded by a **boss**. The terminal stays locked (red) until its boss is dead, turns amber when it's ready, and turns cyan when it's online. Hold Interact for 2.5 s to reboot it.
 - **Health:** depends on the character, shown as the 5-segment bar at the bottom left and by the RIG light on the suit (green → yellow → red). Med packs heal 40% of max health. Dogs sometimes drop one, and every boss drops two.
 - **Ammo:** unlimited. Guns reload automatically when the magazine is empty, and Reload (R / X) reloads early.
-- **XP and levels:** kills give XP (zombie 1, dog 2, boss 12). Each level unlocks the next tool and equips it automatically. The Engineer's weapons:
+- **XP and levels:** kills give XP (zombie 1, dog 2, boss 12). Each level unlocks the next tool. Switch to it yourself with LB/RB. The Engineer's weapons:
 
 | Level | XP | New weapon |
 |---|---|---|
@@ -91,21 +91,19 @@ Settings are saved to `user://settings.cfg`. On macOS that's `~/Library/Applicat
 - **Shambler (zombie):** slow, with a bone blade. It telegraphs each swing (0.45 s wind-up), lurches faster when close, and groans when it notices you.
 - **Hell dogs:** roam the ship in **packs of 3**. A leader wanders between rooms and the others follow. When one notices you, the whole pack comes. Each dog sprints, crouches, then lunges in a straight line.
 - **Mutated hound:** bigger, red, faster, tougher, and bites for 2. It only appears in the vent event (see Random events).
-- **Banshee** (nursery): floats around her room and keeps her distance. When she sees you she screams and births 2 **undead babies** every 4 s, with up to 6 alive at once. Babies are fast and fragile, bite for half a point, and give no XP. The banshee never leaves her room.
+- **Banshee** (laboratory, a failed experiment): floats around her room and keeps her distance. When she sees you she screams and births 2 **undead babies** every 4 s, with up to 6 alive at once. Babies are fast and fragile, bite for half a point, and give no XP. The banshee never leaves her room.
 - **The Prisoner** (prison): huge executioner with an iron cage over his head and a giant cleaver. He has 70 HP, walks very slowly, and swings very slowly (1.2 s wind-up), but hits for 4 at arm's length. He shrugs off stuns and can't be pulled or teleported.
 - **Meat-bag guardian (boss):** 150 HP. It sleeps until you enter its room. It fires bile volleys from its belly maw, and when you're close it does a belly slam (watch for the red ring). Below 40% HP it enrages and gets faster with wider volleys. It never leaves its room.
 
-Noise matters:
-- **Gunshots and explosions** wake every monster within earshot, and also free the cantina zombies from their room.
-- **Melee and the grapple** are quieter: they wake nearby monsters, but don't free the cantina zombies.
+Noise matters: gunshots and explosions wake every monster within earshot. Melee and the grapple are quieter.
 
 ## Rooms
 
 Besides the start room and the 3 terminal rooms, each ship gets themed rooms, each with its own floor and props. A name appears the first time you enter one:
 
-- **Cantina** (the 2 biggest free rooms): tables surrounded by lots of zombies. They don't leave the room, so you can walk away, unless a gunshot goes off nearby.
+- **Cantina** (the 2 biggest free rooms): tables surrounded by lots of zombies, plus **3 med packs**. The zombies never leave the cantina until you have stepped inside it. Once you have, they follow you anywhere.
 - **Prison block** (2): cell bars on the walls, shackles on the floor, and the Prisoner.
-- **Nursery** (2): cribs, toys, and a banshee.
+- **Laboratory** (2): clinical white tiles, specimen tanks glowing green along the wall (some shattered, with glass and fluid on the floor), operating tables with leather restraints, surgical trays and blood. It's the banshee's lair.
 - **Plain rooms:** at most 2 lone shamblers each. Dog packs start in plain rooms far from the start, and a few stragglers stand in corridors.
 
 ## Random events
@@ -137,7 +135,7 @@ The game targets old integrated GPUs (Intel Macs):
 1. Place up to 20 non-overlapping rooms. The first 5 are big arenas.
 2. Connect the rooms with a minimum spanning tree of 3-wide corridors, plus a few extra loops.
 3. Start in a random small room. The 3 terminal rooms are chosen among the biggest rooms, as far from the start and from each other as possible (BFS distance).
-4. Theme some rooms (cantina, prison, nursery) and fill them. Spawn dog packs, med packs, corpses and lamps.
+4. Theme some rooms (cantina, prison, laboratory) and fill them. Spawn dog packs, med packs, corpses and lamps.
 
 Every retry generates a new ship. The seed is `Game.run_seed`; set it to a fixed number to replay the same layout.
 

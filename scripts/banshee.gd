@@ -1,6 +1,6 @@
 class_name Banshee
 extends Enemy
-## Nursery banshee: floats around her room keeping her distance, and screams
+## Laboratory banshee (a failed experiment): floats around her room keeping her distance, and screams
 ## to birth undead babies when she sees you.
 
 const SPAWN_EVERY := 4.0

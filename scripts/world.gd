@@ -13,10 +13,10 @@ const T_GRATE := 4
 const T_HAZARD := 5
 const T_WALL_TOP := 6
 const T_WALL_FACE: Array[int] = [7, 7, 7, 7, 7, 8, 8, 9, 10]
-const T_ROOM_FLOOR := {"cantina": 11, "prison": 12, "nursery": 13}
-const ROOM_NAMES := {"cantina": "CANTINA", "prison": "PRISON BLOCK", "nursery": "NURSERY"}
+const T_ROOM_FLOOR := {"cantina": 11, "prison": 12, "laboratory": 13}
+const ROOM_NAMES := {"cantina": "CANTINA", "prison": "PRISON BLOCK", "laboratory": "LABORATORY"}
 ## how many rooms of each special type per ship (when there are enough rooms)
-const ROOM_TYPE_COUNTS := {"cantina": 2, "prison": 2, "nursery": 2}
+const ROOM_TYPE_COUNTS := {"cantina": 2, "prison": 2, "laboratory": 2}
 const DOG_PACKS := 3
 
 var gen := MapGen.new()
@@ -42,7 +42,7 @@ var _structures: Dictionary = {}  ## occultist builds by type -> Array[Node]
 var _teleport_cd: Dictionary = {}  ## instance id -> msec when it may use a mirror again
 var _fx_budget := 6  ## blood bursts allowed per frame (chainsaw hits many times a second)
 var pings: Array[Dictionary] = []
-var room_types: Dictionary = {}  ## room index -> "cantina" | "prison" | "nursery" (others are plain)
+var room_types: Dictionary = {}  ## room index -> "cantina" | "prison" | "laboratory" (others are plain)
 var _room_seen: Dictionary = {}
 var _room_check := 0.0
 var _event_t := 50.0  ## seconds until the next random event attempt  ## minimap pings {pos, t, color}
@@ -58,8 +58,10 @@ var tex := {
 	"medpack": preload("res://assets/sprites/medpack.png"),
 	"vent": preload("res://assets/sprites/vent.png"),
 	"table": preload("res://assets/sprites/table.png"),
-	"crib": preload("res://assets/sprites/crib.png"),
-	"toy": preload("res://assets/sprites/toy.png"),
+	"tank": preload("res://assets/sprites/tank.png"),
+	"optable": preload("res://assets/sprites/optable.png"),
+	"tray": preload("res://assets/sprites/tray.png"),
+	"glass": preload("res://assets/sprites/glass.png"),
 	"bars": preload("res://assets/sprites/bars.png"),
 	"shackles": preload("res://assets/sprites/shackles.png"),
 }
@@ -202,7 +204,7 @@ func _paint_room_floors() -> void:
 					tilemap.set_cell(Vector2i(x, y), 0, Vector2i(tile, 0))
 
 
-## pick which rooms become cantinas (the biggest free ones), prisons and nurseries
+## pick which rooms become cantinas (the biggest free ones), prisons and laboratories
 func _assign_room_types() -> void:
 	var pool: Array[int] = []
 	for i in gen.rooms.size():
@@ -218,7 +220,7 @@ func _assign_room_types() -> void:
 		var tmp := pool[i]
 		pool[i] = pool[j]
 		pool[j] = tmp
-	for kind in ["prison", "nursery"]:
+	for kind in ["prison", "laboratory"]:
 		for k in ROOM_TYPE_COUNTS[kind]:
 			if pool.size() > 0:
 				room_types[pool.pop_front()] = kind
@@ -299,8 +301,8 @@ func _spawn_population() -> void:
 				_populate_cantina(i)
 			"prison":
 				_populate_prison(i)
-			"nursery":
-				_populate_nursery(i)
+			"laboratory":
+				_populate_laboratory(i)
 			_:
 				plain.append(i)
 				for k in rng.randi_range(0, 2):  # a few lone shamblers
@@ -326,7 +328,8 @@ func _spawn_population() -> void:
 		placed += 1
 
 
-## Cantina: lots of zombies around tables. They stay inside unless they hear a gunshot.
+## Cantina: lots of zombies around tables and 3 med packs. The zombies stay inside
+## until the player has stepped into the cantina; after that they follow anywhere.
 func _populate_cantina(i: int) -> void:
 	var home := room_rect_px(i).grow(-6)
 	for k in rng.randi_range(3, 5):
@@ -340,6 +343,9 @@ func _populate_cantina(i: int) -> void:
 			if e:
 				e.leashed = true
 				e.home = home
+				e.home_room = i
+	for k in 3:  # supplies worth the risk
+		spawn_medpack(cell_center(random_cell_in_room(i, 1)))
 
 
 ## Prison: cell bars on the walls, shackles, and the Prisoner.
@@ -359,22 +365,52 @@ func _populate_prison(i: int) -> void:
 	_spawn_enemy_at_cell(r.get_center(), "prisoner")
 
 
-## Nursery: cribs, toys, and a banshee who never leaves the room.
-func _populate_nursery(i: int) -> void:
-	for k in rng.randi_range(3, 5):
-		var c := Sprite2D.new()
-		c.texture = tex["crib"]
-		c.offset = Vector2(0, -6)
-		c.position = cell_center(random_cell_in_room(i, 1))
-		entities.add_child(c)
-	for k in rng.randi_range(2, 4):
+## Laboratory: specimen tanks along the wall (some shattered), operating tables with
+## restraints, surgical trays, glass and blood. Something escaped: the banshee lives here.
+func _populate_laboratory(i: int) -> void:
+	var r := gen.rooms[i]
+	var used: Array[int] = []
+	for k in rng.randi_range(3, 5):  # tanks against the north wall
+		var x := rng.randi_range(r.position.x + 1, r.end.x - 2)
+		if x in used:
+			continue
+		used.append(x)
+		var tank := Sprite2D.new()
+		tank.texture = tex["tank"]
+		tank.hframes = 2
+		tank.frame = 1 if rng.randf() < 0.4 else 0
+		tank.offset = Vector2(0, -12)
+		tank.position = cell_center(Vector2i(x, r.position.y)) + Vector2(0, 4)
+		entities.add_child(tank)
+		if tank.frame == 1:  # shattered: glass and fluid on the floor
+			var g := Sprite2D.new()
+			g.texture = tex["glass"]
+			g.position = tank.position + Vector2(rng.randf_range(-6, 6), rng.randf_range(8, 14))
+			add_decal(g)
+			spawn_blood_decal(g.position, true)
+		if k < 2:  # eerie green glow from the tanks
+			var l := PointLight2D.new()
+			l.texture = tex["radial"]
+			l.texture_scale = 0.35
+			l.color = Color(0.4, 1.0, 0.55)
+			l.energy = 0.8
+			l.position = tank.position + Vector2(0, -10)
+			add_child(l)
+	for k in rng.randi_range(1, 3):
 		var t := Sprite2D.new()
-		t.texture = tex["toy"]
-		t.position = cell_center(random_cell_in_room(i))
-		add_decal(t)
+		t.texture = tex["optable"]
+		t.offset = Vector2(0, -6)
+		t.position = cell_center(random_cell_in_room(i, 2))
+		entities.add_child(t)
+		var tray := Sprite2D.new()
+		tray.texture = tex["tray"]
+		tray.position = t.position + Vector2(rng.randf_range(16, 20) * (1.0 if rng.randf() < 0.5 else -1.0), 4)
+		add_decal(tray)
+		for n in 2:
+			spawn_blood_decal(t.position + Vector2(rng.randf_range(-12, 12), rng.randf_range(2, 10)), false)
 	var b := _spawn_enemy_at_cell(gen.rooms[i].get_center(), "banshee")
 	if b:
-		b.leashed = true
+		b.leashed = true  # she never leaves (no home_room: her leash never breaks)
 		b.home = room_rect_px(i).grow(-10)
 
 
@@ -520,14 +556,9 @@ func player_on_segment(a: Vector2, b: Vector2, radius: float) -> bool:
 
 
 ## gunfire wakes up nearby monsters
-## loud = gunshot / explosion: also frees leashed monsters (cantina zombies)
-func make_noise(pos: Vector2, radius: float, loud: bool = false) -> void:
+func make_noise(pos: Vector2, radius: float) -> void:
 	for e: Enemy in enemies:
-		if e.dead or e is Boss or e.global_position.distance_to(pos) >= radius:
-			continue
-		if loud:
-			e.hear_gunshot()
-		else:
+		if not e.dead and not (e is Boss) and e.global_position.distance_to(pos) < radius:
 			e.alert()
 
 
@@ -562,7 +593,7 @@ func spawn_grenade(ground_pos: Vector2, dir: Vector2, w: Dictionary) -> void:
 func explode(pos: Vector2, radius: float, dmg: float) -> void:
 	Sfx.play_at("explosion", pos, 2.0)
 	add_shake(7.0)
-	make_noise(pos, 400.0, true)
+	make_noise(pos, 400.0)
 	var fx := AnimatedFx.new()
 	fx.setup(tex["explosion"], 6, 0.07)
 	fx.position = pos + Vector2(0, -8)
@@ -899,12 +930,11 @@ func _win() -> void:
 func _on_level_up(lv: int) -> void:
 	var w: Dictionary = Game.tools()[lv - 1]
 	Sfx.play("levelup", 0.0, 0.0)
-	Game.say("LEVEL %d — %s ONLINE" % [lv, w["name"]], Color(1.0, 0.85, 0.4))
-	if player and not player.dead:
-		player.select_weapon(lv - 1)
+	Game.say("LEVEL %d — %s UNLOCKED  (%s / %s)" % [lv, w["name"], Game.btn_for("prev_weapon"),
+		Game.btn_for("next_weapon")], Color(1.0, 0.85, 0.4))
 
 
-## announce a themed room the first time you walk in
+## announce a themed room the first time you walk in (and break its monsters' leash)
 func _tick_room_label(delta: float) -> void:
 	_room_check -= delta
 	if _room_check > 0.0:
@@ -915,6 +945,9 @@ func _tick_room_label(delta: float) -> void:
 	if ri >= 0 and room_types.has(ri) and not _room_seen.has(ri):
 		_room_seen[ri] = true
 		Game.say(ROOM_NAMES[room_types[ri]], Color(0.75, 0.7, 0.65))
+		for e: Enemy in enemies:  # you walked in: the room's leashed monsters may follow you out
+			if e.home_room == ri:
+				e.leashed = false
 
 
 ## Random scripted scares. For now: a vent bursts open in the corridor you're in
