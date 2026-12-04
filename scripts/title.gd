@@ -82,9 +82,7 @@ func _on_start() -> void:
 func _on_lobby(mode: String) -> void:
 	Sfx.play("beep", -4.0, 0.0)
 	Game.lobby_mode = mode
-	var lobby: Control = load("res://scenes/lobby.tscn").instantiate()
-	lobby.set("mode", mode)  # tell the lobby directly whether we host or join
-	get_tree().change_scene_to_node(lobby)
+	get_tree().change_scene_to_file("res://scenes/lobby.tscn")
 
 
 func _on_options() -> void:
