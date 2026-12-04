@@ -10,6 +10,7 @@ var _status: Label
 var _list: Label
 var _start: Button
 var _connect: Button
+var _mode_buttons: Dictionary = {}  ## host: "normal" / "horde" -> Button
 var _char_buttons: Dictionary = {}
 var _hosting := false
 
@@ -54,6 +55,20 @@ func _ready() -> void:
 		_start.size = Vector2(140, 22)
 		_start.pressed.connect(func() -> void: Net.start_game())
 		add_child(_start)
+		# game mode: NORMAL | THE HORDE (one of the two is selected)
+		var group := ButtonGroup.new()
+		for k in 2:
+			var m: String = ["normal", "horde"][k]
+			var mb := Button.new()
+			mb.text = "NORMAL" if m == "normal" else "THE HORDE"
+			mb.toggle_mode = true
+			mb.button_group = group
+			mb.button_pressed = Net.game_mode == m
+			mb.position = Vector2(40 + k * 102, 290)
+			mb.size = Vector2(98, 22)
+			mb.pressed.connect(_set_mode.bind(m))
+			add_child(mb)
+			_mode_buttons[m] = mb
 		_label("Invite code", Vector2(120, 176), 11, Color(0.7, 0.75, 0.8), 110)
 		_code = LineEdit.new()
 		_code.editable = false
@@ -181,6 +196,13 @@ func _refresh() -> void:
 	_list.text = "\n".join(lines) + ("\n\nWaiting for the host to start…" if not Net.is_host() and Net.online else "")
 	if _start:
 		_start.disabled = not _hosting
+	if Net.online and not Net.is_host():
+		_list.text = "Mode: %s\n%s" % ["The Horde" if Net.game_mode == "horde" else "Normal", _list.text]
+
+
+func _set_mode(m: String) -> void:
+	Sfx.play("beep", -4.0, 0.0)
+	Net.set_mode(m)
 
 
 func _back() -> void:

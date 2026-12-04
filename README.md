@@ -35,7 +35,8 @@ From the title screen, pick **HOST GAME** or **JOIN GAME**. Everyone chooses a n
 
 ### Inviting friends
 
-1. The host clicks **HOST GAME**. After a few seconds the lobby shows an **invite code**; click **COPY** and send it to your friends (Discord, text…).
+1. The host clicks **HOST GAME** and picks the mode: **NORMAL** (the game as described here) or **THE HORDE** (work in progress: for now it plays like Normal). Friends see the chosen mode in their lobby.
+   After a few seconds the lobby shows an **invite code**; click **COPY** and send it to your friends (Discord, text…).
 2. A friend clicks **JOIN GAME**, clicks **PASTE** (or types the code) and presses **CONNECT**.
 
 The game tries three ways in, in this order:

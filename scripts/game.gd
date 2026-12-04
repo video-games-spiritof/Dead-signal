@@ -177,6 +177,7 @@ var run_seed := 0
 var character := "red"
 var current_area := ""
 var lobby_mode := "host"  ## title -> lobby: "host" or "join"
+var mode := "normal"  ## game mode of the run: "normal" or "horde" (hosted games only)
 var areas: Dictionary = {}  ## area id -> World (kept alive; out of the tree while you're elsewhere)
 var terminals_online: Dictionary = {}  ## area id -> true
 var player_state: Dictionary = {}  ## carried between areas: hp, ammo, weapon
@@ -225,6 +226,8 @@ func start_run(seed_value: int = 0) -> void:
 		run_seed = seed_value
 	terminals_online = {}
 	player_state = {}
+	if not Net.online:
+		mode = "normal"  # The Horde is only for hosted games
 	_drop_areas()
 	Net.on_run_started()
 	show_area("dormitory")
