@@ -29,6 +29,7 @@ var _global_dirty := false
 var _global_t := 0.0
 var _client_area_ready := ""  ## client: area whose dump has been applied
 var invite: Invite  ## invite codes: UPnP + relay server
+var game_mode := "normal"  ## lobby choice: "normal" or "horde" (set by the host)
 var _joining := false  ## client: trying addresses, failures are handled by `invite`
 
 
@@ -93,6 +94,7 @@ func join_failed(reason: String) -> void:
 
 func leave() -> void:
 	invite.stop()
+	game_mode = "normal"
 	_joining = false
 	if online:
 		multiplayer.multiplayer_peer.close()
@@ -111,10 +113,20 @@ func update_me(player_name: String, char_id: String) -> void:
 	if is_host():
 		players[1]["name"] = player_name
 		players[1]["char"] = char_id
-		_h_lobby.rpc(players)
+		_h_lobby.rpc(players, game_mode)
 		lobby_changed.emit()
 	else:
 		_c_hello.rpc_id(1, player_name, char_id)
+
+
+## host: pick the game mode in the lobby
+func set_mode(m: String) -> void:
+	if not is_host():
+		return
+	game_mode = m
+	if online:
+		_h_lobby.rpc(players, game_mode)
+	lobby_changed.emit()
 
 
 func _new_player(player_name: String, char_id: String) -> Dictionary:
@@ -151,7 +163,7 @@ func _on_peer_disconnected(id: int) -> void:
 		if int(players[peer]["spectate"]) == id:
 			_retarget_spectator(peer)
 	Game.refresh_hosting()
-	_h_lobby.rpc(players)
+	_h_lobby.rpc(players, game_mode)
 	lobby_changed.emit()
 	Game.say("A PLAYER LEFT", Color(1.0, 0.6, 0.4))
 
@@ -171,24 +183,26 @@ func _c_hello(player_name: String, char_id: String) -> void:
 		players[id]["char"] = char_id
 	else:
 		players[id] = _new_player(player_name, char_id)
-	_h_lobby.rpc(players)
+	_h_lobby.rpc(players, game_mode)
 	lobby_changed.emit()
 
 
 @rpc("authority", "reliable")
-func _h_lobby(all: Dictionary) -> void:
+func _h_lobby(all: Dictionary, mode: String) -> void:
 	players = all
+	game_mode = mode
 	lobby_changed.emit()
 
 
 ## host: everybody into the dormitory with a fresh ship
 func start_game() -> void:
 	if is_host():
-		_h_start.rpc(randi() | 1)
+		_h_start.rpc(randi() | 1, game_mode)
 
 
 @rpc("authority", "reliable", "call_local")
-func _h_start(seed_value: int) -> void:
+func _h_start(seed_value: int, mode: String) -> void:
+	Game.mode = mode
 	Game.start_run(seed_value)
 
 
@@ -274,6 +288,14 @@ func host_arrived(dest: String) -> void:
 	_bring_spectators(my_id, dest)
 	Game.refresh_hosting()
 	mark_global_dirty()
+
+
+## The Horde, at dawn: every dead player comes back next to the friend they were watching
+func revive_dead() -> void:
+	if not online:
+		return
+	for id in _alive_ids():
+		_bring_spectators(int(id), str(players[id]["area"]))
 
 
 ## dead friends watching `leader` come back to life with them in `dest`
@@ -390,7 +412,7 @@ func _host_tick(delta: float) -> void:
 		_global_t = 0.5
 		_refresh_player_health()
 		_h_global.rpc({"xp": Game.xp, "kills": Game.kills, "time": Game.run_time,
-			"online": Game.terminals_online, "players": players, "ups": Game.upgrades, "picks": Game.picks})
+			"online": Game.terminals_online, "players": players, "ups": Game.upgrades, "picks": Game.picks, "horde": Game.horde})
 
 
 func _refresh_player_health() -> void:
@@ -479,6 +501,7 @@ func _h_global(d: Dictionary) -> void:
 	if Game.terminals_online.size() > before:
 		Sfx.play("online", 0.0, 0.0)
 	players = d["players"]
+	Game.horde = d["horde"]
 	Game.upgrades = d["ups"]
 	Game.picks = d["picks"]
 	Game.upgrades_version += 1

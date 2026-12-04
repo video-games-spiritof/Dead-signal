@@ -4,6 +4,7 @@ extends CharacterBody2D
 ## takes damage, bleeds, dies and grants XP. Subclasses implement think().
 
 const SLEEP_DISTANCE := 650.0
+const ENGAGE_RANGE := 130.0  ## wave monsters turn on a player this close (and in sight)
 
 var world: World
 var net_id := 0
@@ -28,6 +29,9 @@ var base_tint := Color.WHITE
 var home := Rect2()  ## when leashed, the monster never leaves this rect (e.g. cantina zombies)
 var home_room := -1  ## room index: the leash breaks once the player has walked into it
 var leashed := false
+var wave := false  ## The Horde: part of a night wave, marches on `objective` (Nexus / a computer)
+var objective: Node2D
+var _block: Node2D  ## wave: an Occultist creation in the way
 
 var dead := false
 var aggro := false
@@ -100,6 +104,9 @@ func _physics_process(delta: float) -> void:
 		_puppet_tick(delta)
 		return
 	_update_seen(delta)
+	if wave:
+		_wave_tick(delta)
+		return
 	target_player = world.nearest_player(global_position)
 	var p := target_player
 	if p == null:
@@ -123,6 +130,8 @@ func _physics_process(delta: float) -> void:
 		_los = world.has_los(global_position, p.global_position)
 		if not aggro and world.state == "play" and (d < 60.0 or (d < sense_range and _los)):
 			alert()
+		if leashed and home_room >= 0 and _los and d < sense_range:
+			leashed = false  # cantina: it saw you, it follows you out
 	# a shrine or snare closer than the player becomes the target
 	if aggro:
 		_struct_t -= delta
@@ -145,6 +154,51 @@ func _physics_process(delta: float) -> void:
 		desired = Vector2.ZERO  # stays in its room until the player has been inside
 	if slow > 0.0:
 		desired *= 0.3  # 70% slow
+	if weaken > 0.0:
+		desired *= 0.5
+	velocity = desired + knock
+	knock = knock.move_toward(Vector2.ZERO, 700.0 * delta)
+	move_and_slide()
+	if absf(velocity.x) > 2.0:
+		sprite.flip_h = velocity.x < 0.0
+
+
+## The Horde: head for the objective; fight players who come close and in sight on the way,
+## and break the Occultist's creations that stand in the way. Never sleeps.
+func _wave_tick(delta: float) -> void:
+	flash = maxf(0.0, flash - delta)
+	stun = maxf(0.0, stun - delta)
+	slow = maxf(0.0, slow - delta)
+	weaken = maxf(0.0, weaken - delta)
+	sprite.modulate = status_tint()
+	aggro = true
+	target_player = world.nearest_player(global_position)
+	var p := target_player
+	_los_t -= delta
+	if _los_t <= 0.0:
+		_los_t = randf_range(0.18, 0.26)
+		_los = p != null and world.has_los(global_position, p.global_position)
+	if not is_instance_valid(objective) or bool(objective.get("dead")):
+		objective = world.nexus
+	var engage := p != null and _los and global_position.distance_to(p.global_position) < ENGAGE_RANGE
+	_struct = null
+	if not engage:
+		_struct_t -= delta
+		if _struct_t <= 0.0:
+			_struct_t = 0.3
+			_block = world.structure_target(global_position, 40.0)
+		_struct = _block if is_instance_valid(_block) and not bool(_block.get("dead")) else objective
+	var goal := global_position
+	if engage:
+		goal = p.global_position
+	elif _struct_alive():
+		goal = _struct.global_position
+	var to := goal - global_position
+	desired = Vector2.ZERO
+	if stun <= 0.0 and world.state == "play":
+		think(delta * (0.5 if weaken > 0.0 else 1.0), to, to.length())
+	if slow > 0.0:
+		desired *= 0.3
 	if weaken > 0.0:
 		desired *= 0.5
 	velocity = desired + knock
@@ -287,6 +341,8 @@ func take_damage(amount: float, dir: Vector2, knockback: float) -> void:
 	if dead:
 		return
 	hp -= amount
+	if home_room >= 0:
+		leashed = false  # cantina: attacked, it comes after you
 	flash = 0.07
 	knock += dir * knockback
 	alert()

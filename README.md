@@ -86,6 +86,23 @@ After Start you pick a survivor from three cards that show only the characters. 
 - Bosses shrug off most of a stun or slow and can't be pulled.
 - Med packs restore 40% of the survivor's max health.
 
+## Game mode: The Horde (hosted games)
+
+In the host lobby, **MODE** switches between **Normal** (reboot the 4 computers) and **The Horde**. Solo always plays Normal.
+
+- **Goal:** survive until the **launch sequence** completes. The bar at the top centre fills on its own (about 15 min) and fills **35% faster for each computer online**.
+- **The Nexus** stands in the Dormitory station room, next to where everyone spawns. If the horde destroys it, the run is lost. Its health bar sits under the launch bar. The run is also lost if everyone is dead at once.
+- **Day and night:**
+  - **Day** (90 s the first time, then 75 s): explore, reboot computers, repair them.
+  - **Night:** a wave comes out of the far rooms of the Dormitory and marches on the Nexus. Each night has more zombies (4 + 2 per night) that are a bit tougher (+8% health per night). **Every 3rd night** brings hell hounds and a boss, in turn the meat-bag, the Banshee and the Prisoner. Wave monsters turn on players who come close and in sight, and break White's creations in their way.
+  - **Dawn** comes when the whole wave is dead. Everyone who died comes back (half health, next to the friend they were watching), and every area's normal monsters respawn. Bosses killed stay dead.
+- **Computers become targets:** every computer that is online when night falls is attacked:
+  - The Dormitory computer is attacked for real by part of the wave.
+  - In another area with a living player, a squad comes for it.
+  - In an area nobody is in, it slowly breaks down during the night.
+  - A damaged computer still counts. Hold Interact next to it to **repair** it (2 s from empty to full). At 0 it goes **offline** and must be **rebooted** again. Skill upgrade picks are only given the first time a computer comes online.
+- **HUD:** the launch bar, then the day countdown or the monsters left tonight, damaged computers, and the Nexus health.
+
 ## Skill upgrades
 
 Each computer brought online gives **every player one skill upgrade**. A tool can be upgraded once, so the 4 computers upgrade all 4 tools. You can upgrade a tool you haven't unlocked yet; it arrives upgraded.
@@ -192,7 +209,7 @@ The ship has 4 areas. Each one is its own scene with its own procedural layout, 
   - You can travel anytime.
 - **Kept as you left it:** each area is generated the first time you visit and then stays in memory. Dead monsters stay dead, and your computer progress and the Occultist's builds stay too.
 - **Carried between areas:** your health, ammo, XP and level.
-- **Cantina hall:** its zombies never leave the hall until you've stepped inside it. The hall also holds 3 med packs.
+- **Cantina hall:** a hall zombie only leaves the hall once it has seen you or been hit; gunshots alone only make it stir. The hall also holds 3 med packs.
 - **Locator** (Y / Tab): shows the way to this area's computer, or to the subway once it's online.
 - **On the minimap:** the station is a cyan square and the computer is a diamond.
 
@@ -244,6 +261,8 @@ scripts/
   net.gd    (autoload) multiplayer: lobby, ENet host/join, inputs, snapshots, events, spectating
   player_input.gd      one player's inputs (read locally or received from the network)
   lobby.gd             host / join screen (invite code, copy / paste)
+  horde.gd             The Horde: day / night waves, launch sequence, dawn (host)
+  nexus.gd             The Horde's Nexus
   invite.gd            invite codes: UPnP port opening + noray relay (punch-through, relay)
   mapgen.gd            procedural ship (pure data)
   world.gd             one area: tilemap, lights, A* grid, station, computer, boss, fauna, effects

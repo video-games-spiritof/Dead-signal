@@ -31,6 +31,10 @@ var med_by_id: Dictionary = {}
 var struct_by_id: Dictionary = {}
 var bat_by_id: Dictionary = {}
 var melee_kills := 0  ## set by melee()
+var nexus: Nexus  ## The Horde (dormitory only)
+var _roster: Array[Dictionary] = []  ## the area's fauna as first spawned (The Horde respawns it at dawn)
+var _packs_made := 0
+var _populating := false
 var _next_id := 0
 var _built := false
 
@@ -62,7 +66,6 @@ var _teleport_cd: Dictionary = {}  ## instance id -> msec when it may use a mirr
 var _fx_budget := 6  ## blood bursts allowed per frame (chainsaw hits many times a second)
 var pings: Array[Dictionary] = []  ## minimap pings {pos, t, color}
 var _visited := false
-var _room_check := 0.0
 var _event_t := 50.0  ## seconds until the next random event attempt
 
 var tex := {
@@ -100,7 +103,11 @@ func _ready() -> void:
 	_build_astar()
 	_spawn_station()
 	_spawn_terminal_and_boss()
+	if Game.mode == "horde" and area == "dormitory":
+		_spawn_nexus()
+	_populating = true
 	_spawn_population()
+	_populating = false
 	_spawn_props()
 	_built = true
 
@@ -461,6 +468,78 @@ func _spawn_terminal_and_boss() -> void:
 			hall_room = ri
 
 
+# ------------------------------------------------------------------ The Horde
+## the Nexus stands in the station room, next to where everyone spawns
+func _spawn_nexus() -> void:
+	nexus = Nexus.new()
+	nexus.world = self
+	nexus.puppet = puppet
+	var r := gen.rooms[gen.start_room]  # south part of the room, clear of the platform and arrivals
+	nexus.position = cell_center(Vector2i(r.get_center().x, r.end.y - 2))
+	entities.add_child(nexus)
+
+
+## host: the Nexus fell, the run is lost
+func on_nexus_destroyed() -> void:
+	Net.global_say("THE NEXUS HAS FALLEN", Color(1.0, 0.3, 0.25))
+	sfx("roar", 0.0)
+	shake_area(10.0)
+	if Game._director:
+		Game._director.set("ended", true)
+	await get_tree().create_timer(2.0).timeout
+	Net.end_game(false)
+
+
+## host: a night wave monster marching on `objective`
+func spawn_wave_enemy(kind: String, pos: Vector2, objective: Node2D, hp_mult: float) -> Enemy:
+	var e := make_enemy(kind)
+	e.world = self
+	e.position = pos
+	e.wave = true
+	e.objective = objective
+	e.aggro = true
+	e.max_hp *= hp_mult
+	add_enemy(e)
+	return e
+
+
+## somewhere to bring monsters in: a room far from `from`, out of every player's sight
+func far_spawn_point(from: Vector2) -> Vector2:
+	var best := random_room_point()
+	var best_d := 0.0
+	for k in 24:
+		var i := rng.randi() % gen.rooms.size()
+		if i == gen.start_room:
+			continue
+		var at := cell_center(random_cell_in_room(i))
+		var d := at.distance_to(from)
+		for p in alive_players():
+			d = minf(d, at.distance_to(p.global_position) + 60.0)
+		if d > best_d:
+			best_d = d
+			best = at
+		if d > 520.0:
+			break
+	return best
+
+
+## host, at dawn: the area's ordinary monsters come back (bosses killed stay dead)
+func respawn_fauna() -> void:
+	for e: Enemy in enemies.duplicate():
+		if e.dead or e is Boss or e.kind.ends_with("_boss"):
+			continue
+		enemies.erase(e)
+		enemy_by_id.erase(e.net_id)
+		e.queue_free()
+	for r in _roster:
+		var e := spawn_enemy(r["pos"], str(r["kind"]))
+		if e:
+			e.leashed = bool(r["leashed"])
+			e.home = r["home"]
+			e.home_room = int(r["home_room"])
+	_spawn_packs(_packs_made)
+
+
 # ------------------------------------------------------------------ population (themed per area)
 func _spawn_population() -> void:
 	match area:
@@ -577,7 +656,7 @@ func _prison_dressing(i: int) -> void:
 
 
 ## Cantina: the great hall is packed with zombies around tables (and 3 med packs).
-## They don't leave the hall until you've stepped into it. Side rooms are quieter.
+## A hall zombie only leaves the hall once it has seen you or been hit (noise isn't enough).
 func _populate_cantina() -> void:
 	var hall := gen.terminal_rooms[0]
 	var home := room_rect_px(hall).grow(-6)
@@ -611,6 +690,8 @@ func _prop(texture: Texture2D, pos: Vector2, offset: Vector2, solid_look: bool) 
 
 
 func _spawn_packs(count: int) -> void:
+	if _populating:
+		_packs_made += count
 	var rooms := _free_rooms().filter(func(i: int) -> bool: return gen.room_dist(i) > 25)
 	if rooms.is_empty():
 		rooms = _free_rooms()
@@ -699,6 +780,9 @@ func add_enemy(e: Enemy, id: int = 0) -> void:
 	e.puppet = puppet
 	enemy_by_id[e.net_id] = e
 	enemies.append(e)
+	if _populating and e.kind != "dog":  # dogs are respawned as packs
+		_roster.append({"kind": e.kind, "pos": e.position, "leashed": e.leashed, "home": e.home,
+			"home_room": e.home_room})
 	entities.add_child(e)
 	emit(["enemy_add", e.net_id, e.kind, e.position])
 
@@ -1324,14 +1408,25 @@ func on_boss_awake(b: Enemy, display_name: String) -> void:
 
 func on_terminal_online() -> void:
 	Game.terminals_online[area] = true
-	Game.grant_picks()
+	if not Game.terminals_ever.has(area):  # upgrades only for the first reboot
+		Game.terminals_ever[area] = true
+		Game.grant_picks()
 	Net.mark_global_dirty()
 	var n := Game.online_count()
-	if n >= Game.AREA_ORDER.size():
+	if Game.mode == "horde":
+		Net.global_say("%s COMPUTER ONLINE — THE LAUNCH SPEEDS UP" % str(data["name"]), Color(0.5, 1.0, 0.8))
+	elif n >= Game.AREA_ORDER.size():
 		_win()
 	else:
 		Net.global_say("%s COMPUTER ONLINE  %d / %d" % [str(data["name"]), n, Game.AREA_ORDER.size()],
 			Color(0.5, 1.0, 0.8))
+
+
+## The Horde: the computer was destroyed during the night, it has to be rebooted
+func on_terminal_destroyed() -> void:
+	Game.terminals_online.erase(area)
+	Net.mark_global_dirty()
+	Net.global_say("%s COMPUTER DESTROYED — REBOOT IT" % str(data["name"]), Color(1.0, 0.4, 0.3))
 
 
 ## Locator (local): path to this area's computer, or to the subway once it's online.
@@ -1362,9 +1457,9 @@ func on_player_dead(p: Player) -> void:
 		hud.show_end(false)
 
 
-func _win() -> void:
+func _win(message: String = "ALL COMPUTERS ONLINE — EVAC SIGNAL SENT") -> void:
 	Sfx.play("online", 2.0, 0.0)
-	Net.global_say("ALL COMPUTERS ONLINE — EVAC SIGNAL SENT", Color(0.6, 1.0, 0.8))
+	Net.global_say(message, Color(0.6, 1.0, 0.8))
 	for w in Game.areas.values():
 		var aw := w as World
 		if aw and aw.is_inside_tree():
@@ -1391,20 +1486,9 @@ func _on_level_up(lv: int) -> void:
 		Game.btn_for("next_weapon")], Color(1.0, 0.85, 0.4))
 
 
-## cantina: once anyone steps into the hall, its zombies may follow you anywhere
-func _tick_rooms(delta: float) -> void:
-	_room_check -= delta
-	if _room_check > 0.0 or hall_room < 0:
-		return
-	_room_check = 0.3
-	for p in alive_players():
-		var c := Vector2i((p.global_position / TILE).floor())
-		if gen.room_at(c.x, c.y) == hall_room:
-			for e: Enemy in enemies:
-				if e.home_room == hall_room:
-					e.leashed = false
-			hall_room = -1
-			return
+## cantina: hall zombies leave the hall one by one, when they see you or get hit (see Enemy)
+func _tick_rooms(_delta: float) -> void:
+	pass
 
 
 ## Random scripted scares. For now: a vent bursts open in the corridor you're in
@@ -1554,7 +1638,7 @@ func build_snapshot() -> Dictionary:
 	var boss := []
 	if is_instance_valid(active_boss) and not active_boss.dead:
 		boss = [active_boss.net_id, boss_name, active_boss.hp / active_boss.max_hp]
-	return {"p": ps, "e": es, "b": bs, "md": meds, "st": sts, "t": [t.state, t.progress], "boss": boss,
+	return {"p": ps, "e": es, "b": bs, "md": meds, "st": sts, "t": [t.state, t.progress, t.hp], "boss": boss,
 		"hall": hall_room, "tr": crawlers}
 
 
@@ -1621,7 +1705,7 @@ func apply_snapshot(snap: Dictionary, view_peer: int) -> void:
 				(mover as Mine).emerged = crawlers[i + 3] > 0.5
 	# computer, boss, cantina hall
 	var t: Terminal = terminals[0]
-	t.net_set(int(snap["t"][0]), float(snap["t"][1]))
+	t.net_set(int(snap["t"][0]), float(snap["t"][1]), float(snap["t"][2]))
 	var boss: Array = snap["boss"]
 	if boss.is_empty():
 		active_boss = null

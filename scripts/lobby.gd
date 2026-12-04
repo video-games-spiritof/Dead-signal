@@ -10,6 +10,7 @@ var _status: Label
 var _list: Label
 var _start: Button
 var _connect: Button
+var _mode: Button  ## host: Normal / The Horde
 var _char_buttons: Dictionary = {}
 var _hosting := false
 
@@ -54,6 +55,11 @@ func _ready() -> void:
 		_start.size = Vector2(140, 22)
 		_start.pressed.connect(func() -> void: Net.start_game())
 		add_child(_start)
+		_mode = Button.new()
+		_mode.position = Vector2(96, 290)
+		_mode.size = Vector2(148, 22)
+		_mode.pressed.connect(_toggle_mode)
+		add_child(_mode)
 		_label("Invite code", Vector2(120, 176), 11, Color(0.7, 0.75, 0.8), 110)
 		_code = LineEdit.new()
 		_code.editable = false
@@ -181,6 +187,16 @@ func _refresh() -> void:
 	_list.text = "\n".join(lines) + ("\n\nWaiting for the host to start…" if not Net.is_host() and Net.online else "")
 	if _start:
 		_start.disabled = not _hosting
+	if _mode:
+		_mode.text = "MODE: %s" % ("THE HORDE" if Net.game_mode == "horde" else "NORMAL")
+	if Net.online:
+		_list.text = "Mode: %s\n%s" % ["The Horde (defend the Nexus until launch)" if Net.game_mode == "horde"
+			else "Normal (reboot the 4 computers)", _list.text]
+
+
+func _toggle_mode() -> void:
+	Sfx.play("beep", -4.0, 0.0)
+	Net.set_mode("normal" if Net.game_mode == "horde" else "horde")
 
 
 func _back() -> void:
