@@ -69,7 +69,6 @@ After Start you pick a survivor from three cards that show only the characters. 
 |---|---|---|---|
 | Health | 10 | 20 (×2) | 5 (×½) |
 | Speed | normal | normal | normal |
-| LT | focus aim | **sprint** (stamina bar next to health) | focus aim |
 | X / R | reload early (reload is automatic when empty) | — | — |
 | Lv 1 | Pistol | **Chainsaw**: continuous damage, swung left-right in front of you with a continuous two-stroke engine sound (no knockback, enemies stay in reach) | **Bat shrine** (3 s channel, max 5) |
 | Lv 2 | Shotgun | **Stim pack**: ×2 speed and attack speed, +1 HP every 1.5 s, for 10 s (20 s cooldown) | **Snare trap** (3 s channel, no limit) |
@@ -130,7 +129,6 @@ A round minimap sits in the top-left corner:
 | Move | Left stick | WASD |
 | Aim | Right stick (light aim assist) | Mouse |
 | Attack / use tool | RT | Left click |
-| Focus aim (slower walk, tighter spread) / sprint for the Bruiser | LT | Right click |
 | Previous / next tool | LB / RB | Q / E, mouse wheel |
 | Reload early (Engineer only) | X | R |
 | Full-screen map (press again to close) | Back | M |

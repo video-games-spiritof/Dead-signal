@@ -2,17 +2,14 @@ class_name Player
 extends CharacterBody2D
 ## Twin-stick hero. Left stick moves, right stick (or mouse) aims, RT uses the current tool.
 ## Stats and tools come from the chosen character (Game.CHARACTERS):
-##   red   ENGINEER  pistol, shotgun, grapple, grenade · LT focus aim · X reload
-##   green BRUISER   chainsaw, stim, shock burst, aspiration · LT sprint
-##   white OCCULTIST bat shrine, snare trap, fountain, mirror · LT focus
+##   red   ENGINEER  pistol, shotgun, grapple, grenade · X reload
+##   green BRUISER   chainsaw, stim, shock burst, aspiration
+##   white OCCULTIST bat shrine, snare trap, fountain, mirror
 ## Every tool has its own cooldown.
 ## Multiplayer: the host simulates every player from their PlayerInput (`inp`); on a client
 ## every player is a `puppet` driven by net_state() snapshots.
 
 const GUN_HEIGHT := 11.0
-const FOCUS_MULT := 0.58
-const SPRINT_MULT := 1.45
-const STAMINA_MAX := 2.5
 const PULL_TIMEOUT := 0.9
 const GRENADE_TAP := 0.2  ## shorter press = quick throw; hold longer to aim the landing spot
 const GRENADE_MAX_RANGE := 220.0
@@ -35,9 +32,6 @@ var reloading := 0.0
 var reload_total := 1.0
 var iframes := 0.0
 var hurt_flash := 0.0
-var focus := false
-var sprinting := false
-var stamina := STAMINA_MAX
 var stim_t := 0.0  ## bruiser stim: x2 speed, x2 attack speed, regen
 var shield := 0.0  ## absorbs damage before health (upgraded stim / fountain), never above 25% max hp
 var boost_t := 0.0  ## upgraded grapple / mirror: speed and attack speed x boost_mult
@@ -51,7 +45,6 @@ var _data: Dictionary
 var _tools: Array[Dictionary] = []  ## this player's tools with their upgrades applied
 var _tools_ver := -1
 var _last_attack := 0
-var _stamina_delay := 0.0
 var _regen_t := 0.0
 var _dash_t := 0.0
 var _dash_vel := Vector2.ZERO
@@ -171,7 +164,7 @@ func _ready() -> void:
 
 ## carried between areas by the subway (each area has its own Player node)
 func export_state() -> Dictionary:
-	return {"hp": hp, "ammo": ammo.duplicate(), "weapon": weapon, "stamina": stamina}
+	return {"hp": hp, "ammo": ammo.duplicate(), "weapon": weapon}
 
 
 func import_state(s: Dictionary) -> void:
@@ -179,7 +172,6 @@ func import_state(s: Dictionary) -> void:
 	var a: Array = s.get("ammo", [])
 	for i in mini(a.size(), ammo.size()):
 		ammo[i] = int(a[i])
-	stamina = float(s.get("stamina", stamina))
 	reloading = 0.0
 	_end_pull()
 	_cancel_build()
@@ -360,21 +352,10 @@ func _physics_process(delta: float) -> void:
 		_animate(delta, Vector2.ZERO)
 		return
 
-	# --- move (LT = focus aim, or sprint for the bruiser)
-	var lt := playing and inp.focus
-	var can_sprint := str(_data["lt"]) == "sprint"
-	focus = lt and not can_sprint
-	sprinting = lt and can_sprint and stamina > 0.0 and move.length() > 0.1
-	if sprinting:
-		stamina = maxf(0.0, stamina - delta)
-		_stamina_delay = 0.6
-	else:
-		_stamina_delay -= delta
-		if _stamina_delay <= 0.0:
-			stamina = minf(STAMINA_MAX, stamina + delta)
+	# --- move
 	if stick.length() <= 0.3 and not inp.using_mouse and move.length() > 0.2:
 		aim = aim.slerp(move.normalized(), minf(1.0, delta * 10.0)).normalized()
-	var mult := SPRINT_MULT if sprinting else (FOCUS_MULT if focus else 1.0)
+	var mult := 1.0
 	if stim_t > 0.0:
 		mult *= 2.0
 	if boost_t > 0.0:
@@ -514,7 +495,7 @@ func _fire_gun(w: Dictionary) -> bool:
 	if w["kind"] == "grenade":
 		world.spawn_grenade(origin, aim, w)
 	else:
-		var spread := float(w["spread"]) * (0.5 if focus else 1.0)
+		var spread := float(w["spread"])
 		for i in int(w["pellets"]):
 			var ang := aim.angle() + deg_to_rad(randf_range(-spread, spread))
 			var spd := float(w["speed"]) * randf_range(0.9, 1.1)
@@ -817,10 +798,10 @@ func net_state() -> Dictionary:
 	if pulling and is_instance_valid(_hook):
 		hook_pos = _hook.ground
 	return {"id": peer_id, "c": char_id, "x": position.x, "y": position.y, "a": aim, "mv": _last_move,
-		"w": weapon, "hp": hp, "dd": dead, "fo": focus, "sp": sprinting, "st": stim_t, "if": iframes,
+		"w": weapon, "hp": hp, "dd": dead, "st": stim_t, "if": iframes,
 		"sw": _saw_t, "bd": building, "bp": build_progress, "bx": _build_pos, "am": ammo,
 		"rl": reloading, "rlt": reload_total, "cd": tool_cd, "cdt": tool_cd_total,
-		"sa": stamina, "hk": hook_pos, "hf": hurt_flash,
+		"hk": hook_pos, "hf": hurt_flash,
 		"sh": shield, "bt": boost_t}
 
 
@@ -835,8 +816,6 @@ func apply_net_state(d: Dictionary) -> void:
 		weapon = int(d["w"])
 		_gun.region_rect = Rect2(int(current()["icon"]) * 20, 0, 20, 10)
 	hp = float(d["hp"])
-	focus = bool(d["fo"])
-	sprinting = bool(d["sp"])
 	stim_t = float(d["st"])
 	iframes = float(d["if"])
 	_saw_t = float(d["sw"])
@@ -853,7 +832,6 @@ func apply_net_state(d: Dictionary) -> void:
 	for i in mini(cd.size(), tool_cd.size()):
 		tool_cd[i] = float(cd[i])
 		tool_cd_total[i] = float(cdt[i])
-	stamina = float(d["sa"])
 	hurt_flash = float(d["hf"])
 	shield = float(d["sh"])
 	boost_t = float(d["bt"])
@@ -909,7 +887,7 @@ func _animate(delta: float, move: Vector2) -> void:
 		flip = true
 	var moving := move.length() > 0.1 and not building
 	if moving:
-		var rate := 7.0 if focus else (16.0 if sprinting or stim_t > 0.0 else 10.0)
+		var rate := 16.0 if stim_t > 0.0 or boost_t > 0.0 else 10.0
 		_anim_t += delta * rate
 		_step_t -= delta
 		if _step_t <= 0.0:
@@ -963,11 +941,11 @@ func _animate(delta: float, move: Vector2) -> void:
 	var kind := str(current()["kind"])
 	_laser.visible = kind == "gun" or kind == "hook"
 	if _laser.visible:
-		var reach := 230.0 if kind == "hook" else (300.0 if focus else 180.0)
+		var reach := 230.0 if kind == "hook" else 180.0
 		var end := world.ray_end(global_position, global_position + aim * reach) + vis_off
 		_laser.points = PackedVector2Array([start, end])
 		_laser.default_color = Color(0.3, 0.8, 1.0, 0.3) if kind == "hook" \
-			else Color(1.0, 0.15, 0.1, 0.55 if focus else 0.25)
+			else Color(1.0, 0.15, 0.1, 0.25)
 	_muzzle_t -= delta
 	_muzzle.visible = _muzzle_t > 0.0
 	if _muzzle.visible:

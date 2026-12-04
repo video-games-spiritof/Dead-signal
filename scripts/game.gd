@@ -88,13 +88,13 @@ const UPGRADES: Dictionary = {
 ## Playable characters. "ability" is what the Reload button does ("reload" for the gunner, nothing otherwise).
 const CHARACTERS: Dictionary = {
 	"red": {"name": "ENGINEER", "color": Color(0.85, 0.35, 0.2), "hp": 10, "speed": 82.0,
-		"ability": "reload", "lt": "focus", "texture": "res://assets/sprites/player_red.png",
+		"ability": "reload", "texture": "res://assets/sprites/player_red.png",
 		"blurb": "Gunner. Pistol, shotgun, grappling hook and grenades."},
 	"green": {"name": "BRUISER", "color": Color(0.4, 0.85, 0.3), "hp": 20, "speed": 82.0,
-		"ability": "", "lt": "sprint", "texture": "res://assets/sprites/player_green.png",
+		"ability": "", "texture": "res://assets/sprites/player_green.png",
 		"blurb": "Close combat: chainsaw, stims, shock burst, aspiration. Twice the health."},
 	"white": {"name": "OCCULTIST", "color": Color(0.85, 0.8, 1.0), "hp": 5, "speed": 82.0,
-		"ability": "", "lt": "focus", "texture": "res://assets/sprites/player_white.png",
+		"ability": "", "texture": "res://assets/sprites/player_white.png",
 		"blurb": "Builder: bat shrines, snare traps, healing fountains, mirror portals. Half the health."},
 }
 const CHARACTER_ORDER: Array[String] = ["red", "green", "white"]
@@ -132,7 +132,7 @@ const ACTIONS: Array = [
 	["move_left", "Move left", 0.2], ["move_right", "Move right", 0.2],
 	["aim_up", "Aim up", 0.25], ["aim_down", "Aim down", 0.25],
 	["aim_left", "Aim left", 0.25], ["aim_right", "Aim right", 0.25],
-	["fire", "Attack", 0.3], ["focus", "Focus aim / Sprint", 0.3], ["reload", "Reload", 0.5],
+	["fire", "Attack", 0.3], ["reload", "Reload", 0.5],
 	["prev_weapon", "Previous tool", 0.5], ["next_weapon", "Next tool", 0.5],
 	["interact", "Interact", 0.5], ["locator", "Locator", 0.5], ["map", "Full map", 0.5],
 	["pause", "Pause", 0.5],
@@ -151,7 +151,6 @@ const DEFAULT_BINDINGS: Dictionary = {
 	"aim_left": [{}, {"t": "axis", "a": JOY_AXIS_RIGHT_X, "v": -1.0}],
 	"aim_right": [{}, {"t": "axis", "a": JOY_AXIS_RIGHT_X, "v": 1.0}],
 	"fire": [{"t": "mouse", "b": MOUSE_BUTTON_LEFT}, {"t": "axis", "a": JOY_AXIS_TRIGGER_RIGHT, "v": 1.0}],
-	"focus": [{"t": "mouse", "b": MOUSE_BUTTON_RIGHT}, {"t": "axis", "a": JOY_AXIS_TRIGGER_LEFT, "v": 1.0}],
 	"reload": [{"t": "key", "c": KEY_R}, {"t": "btn", "b": JOY_BUTTON_X}],
 	"prev_weapon": [{"t": "key", "c": KEY_Q}, {"t": "btn", "b": JOY_BUTTON_LEFT_SHOULDER}],
 	"next_weapon": [{"t": "key", "c": KEY_E}, {"t": "btn", "b": JOY_BUTTON_RIGHT_SHOULDER}],
@@ -180,7 +179,7 @@ var current_area := ""
 var lobby_mode := "host"  ## title -> lobby: "host" or "join"
 var areas: Dictionary = {}  ## area id -> World (kept alive; out of the tree while you're elsewhere)
 var terminals_online: Dictionary = {}  ## area id -> true
-var player_state: Dictionary = {}  ## carried between areas: hp, ammo, weapon, stamina
+var player_state: Dictionary = {}  ## carried between areas: hp, ammo, weapon
 var upgrades: Dictionary = {}  ## peer -> Array of upgraded tool indices (host-owned, synced)
 var picks: Dictionary = {}  ## peer -> upgrades still to choose
 var upgrades_version := 0  ## bumped on every change (players rebuild their tool stats)

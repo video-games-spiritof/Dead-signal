@@ -10,7 +10,6 @@ var stick := Vector2.ZERO  ## right stick (aim)
 var mouse_world := Vector2.ZERO  ## mouse position in the world (mouse aiming, grenade target)
 var using_mouse := false
 var fire := false
-var focus := false
 var interact := false  ## held
 var presses: Array[String] = []  ## one-shot buttons since last frame
 
@@ -22,7 +21,6 @@ func read_local(node: Node2D) -> void:
 	mouse_world = node.get_global_mouse_position()
 	using_mouse = Game.using_mouse
 	fire = Input.is_action_pressed("fire")
-	focus = Input.is_action_pressed("focus")
 	interact = Input.is_action_pressed("interact")
 	for a in PRESS_ACTIONS:
 		if Input.is_action_just_pressed(a):
@@ -37,7 +35,7 @@ func take_presses() -> Array[String]:
 
 func to_dict() -> Dictionary:
 	return {"m": move, "s": stick, "mw": mouse_world, "um": using_mouse,
-		"f": fire, "fo": focus, "i": interact}
+		"f": fire, "i": interact}
 
 
 func from_dict(d: Dictionary) -> void:
@@ -46,5 +44,4 @@ func from_dict(d: Dictionary) -> void:
 	mouse_world = d.get("mw", Vector2.ZERO)
 	using_mouse = bool(d.get("um", false))
 	fire = bool(d.get("f", false))
-	focus = bool(d.get("fo", false))
 	interact = bool(d.get("i", false))

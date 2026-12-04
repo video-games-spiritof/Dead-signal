@@ -264,11 +264,6 @@ func draw_widgets(c: Control) -> void:
 	if p.shield > 0.0:
 		var sk := clampf(p.shield / p.max_hp, 0.0, 1.0)
 		c.draw_rect(Rect2(9, 236 + 112 * (1.0 - sk), 3, 112 * sk), Color(0.45, 0.75, 1.0))
-	# stamina (sprint), right of the spine
-	if p.char_id == "green":
-		c.draw_rect(Rect2(31, 236, 4, 112), Color(0, 0, 0, 0.55))
-		var k := p.stamina / Player.STAMINA_MAX
-		c.draw_rect(Rect2(31, 236 + 112 * (1.0 - k), 4, 112 * k), Color(0.95, 0.9, 0.4))
 	# ammo pips (guns) or cooldown bar (melee / summons), bottom-right
 	var w := p.current()
 	if not p.uses_ammo():
