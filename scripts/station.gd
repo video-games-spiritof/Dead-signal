@@ -38,7 +38,7 @@ func arrival_point() -> Vector2:
 func _process(_delta: float) -> void:
 	# only the person at this machine uses this console (its menu is local UI)
 	var p := world.player
-	if p == null or not is_instance_valid(p) or p.dead or not p.is_local() or world.state != "play":
+	if not is_instance_valid(p) or p.dead or not p.is_local() or world.state != "play":
 		return
 	if p.global_position.distance_to(global_position) > RANGE:
 		return

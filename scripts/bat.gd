@@ -44,7 +44,7 @@ func _physics_process(delta: float) -> void:
 	_bite_t -= delta
 	frame = int(_t * 12.0) % 2
 	_retarget -= delta
-	if _target == null or not is_instance_valid(_target) or _target.dead or _retarget <= 0.0:
+	if not is_instance_valid(_target) or _target.dead or _retarget <= 0.0:
 		_retarget = 0.4  # keep switching to whichever monster is nearest
 		_target = _find_target()
 	var goal: Vector2
@@ -56,7 +56,7 @@ func _physics_process(delta: float) -> void:
 	_vel = _vel.lerp(want, minf(1.0, delta * 5.0))
 	global_position += _vel * delta + Vector2(0, sin(_t * 9.0) * 0.3)
 	flip_h = _vel.x < 0.0
-	if _target and _bite_t <= 0.0 and global_position.distance_to(_target.global_position) < 10.0:
+	if is_instance_valid(_target) and _bite_t <= 0.0 and global_position.distance_to(_target.global_position) < 10.0:
 		_bite_t = BITE_EVERY
 		_target.take_damage(dmg, _vel.normalized(), 10.0)
 		world.sfx_at("bat", global_position, -6.0, 0.3)

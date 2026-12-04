@@ -1480,21 +1480,21 @@ func build_snapshot() -> Dictionary:
 			tint.r, tint.g, tint.b])
 	var bs := PackedFloat32Array()
 	for id in bat_by_id.keys():
-		var b := bat_by_id[id] as Bat
-		if is_instance_valid(b):
+		var b := _live(bat_by_id, id) as Bat
+		if b:
 			bs.append_array([id, b.position.x, b.position.y])
 		else:
 			bat_by_id.erase(id)
 	var meds := PackedInt32Array()
 	for id in med_by_id.keys():
-		if is_instance_valid(med_by_id[id]):
+		if _live(med_by_id, id):
 			meds.append(id)
 		else:
 			med_by_id.erase(id)
 	var sts := PackedInt32Array()
 	for id in struct_by_id.keys():
-		var n: Node = struct_by_id[id]
-		if is_instance_valid(n) and not n.is_queued_for_deletion():
+		var n := _live(struct_by_id, id) as Node
+		if n and not n.is_queued_for_deletion():
 			sts.append(id)
 		else:
 			struct_by_id.erase(id)
@@ -1534,13 +1534,13 @@ func apply_snapshot(snap: Dictionary, view_peer: int) -> void:
 	for i in range(0, es.size(), 8):
 		var id := int(es[i])
 		alive[id] = true
-		var e := enemy_by_id.get(id) as Enemy
+		var e := _live(enemy_by_id, id) as Enemy
 		if e:
 			e.apply_net(Vector2(es[i + 1], es[i + 2]), int(es[i + 3]), es[i + 4] > 0.5,
 				Color(es[i + 5], es[i + 6], es[i + 7]))
 	for id in enemy_by_id.keys():
 		if not alive.has(id):
-			var e := enemy_by_id[id] as Enemy
+			var e := _live(enemy_by_id, id) as Enemy
 			enemy_by_id.erase(id)
 			enemies.erase(e)
 			if is_instance_valid(e):
@@ -1551,7 +1551,7 @@ func apply_snapshot(snap: Dictionary, view_peer: int) -> void:
 	for i in range(0, bs.size(), 3):
 		var id := int(bs[i])
 		bats_alive[id] = true
-		var b := bat_by_id.get(id) as Bat
+		var b := _live(bat_by_id, id) as Bat
 		if b == null:
 			b = _bat_local(id, Vector2(bs[i + 1], bs[i + 2]))
 		b.net_pos = Vector2(bs[i + 1], bs[i + 2])
@@ -1567,7 +1567,7 @@ func apply_snapshot(snap: Dictionary, view_peer: int) -> void:
 	_prune(struct_by_id, sts)
 	var crawlers: PackedFloat32Array = snap.get("tr", PackedFloat32Array())
 	for i in range(0, crawlers.size(), 3):
-		var tr := struct_by_id.get(int(crawlers[i])) as SpikeTrap
+		var tr := _live(struct_by_id, int(crawlers[i])) as SpikeTrap
 		if tr:
 			tr.net_pos = Vector2(crawlers[i + 1], crawlers[i + 2])
 	# computer, boss, cantina hall
@@ -1577,7 +1577,7 @@ func apply_snapshot(snap: Dictionary, view_peer: int) -> void:
 	if boss.is_empty():
 		active_boss = null
 	else:
-		var be := enemy_by_id.get(int(boss[0])) as Enemy
+		var be := _live(enemy_by_id, int(boss[0])) as Enemy
 		if be:
 			active_boss = be
 			boss_name = str(boss[1])
@@ -1585,12 +1585,19 @@ func apply_snapshot(snap: Dictionary, view_peer: int) -> void:
 	hall_room = int(snap["hall"])
 
 
+## The object stored under `id`, or null once it has been freed. Always read the id maps
+## through this: touching a freed object (even casting it) can crash an exported build.
+func _live(map: Dictionary, id: Variant) -> Object:
+	var v: Variant = map.get(id)
+	return v if is_instance_valid(v) else null
+
+
 func _prune(map: Dictionary, keep: Dictionary) -> void:
 	for id in map.keys():
 		if not keep.has(id):
-			var n: Node = map[id]
+			var n := _live(map, id) as Node
 			map.erase(id)
-			if is_instance_valid(n):
+			if n:
 				n.queue_free()
 
 
@@ -1602,17 +1609,17 @@ func build_dump() -> Dictionary:
 			es.append([e.net_id, e.kind, e.position])
 	var meds := []
 	for id in med_by_id:
-		var m := med_by_id[id] as Node2D
+		var m := _live(med_by_id, id) as Node2D
 		if is_instance_valid(m):
 			meds.append([id, m.position])
 	var sts := []
 	for id in struct_by_id:
-		var n := struct_by_id[id] as Node2D
+		var n := _live(struct_by_id, id) as Node2D
 		if is_instance_valid(n) and not n.is_queued_for_deletion():
 			sts.append([id, str(n.get_meta("what", "")), n.global_position, n.get_meta("params", {})])
 	var bats := []
 	for id in bat_by_id:
-		var b := bat_by_id[id] as Node2D
+		var b := _live(bat_by_id, id) as Node2D
 		if is_instance_valid(b):
 			bats.append([id, b.position])
 	return {"e": es, "md": meds, "st": sts, "b": bats}
@@ -1624,7 +1631,7 @@ func apply_dump(dump: Dictionary) -> void:
 	for row in dump["e"]:
 		var id := int(row[0])
 		keep[id] = true
-		var e := enemy_by_id.get(id) as Enemy
+		var e := _live(enemy_by_id, id) as Enemy
 		if e == null:
 			e = make_enemy(str(row[1]))
 			e.world = self
@@ -1634,7 +1641,7 @@ func apply_dump(dump: Dictionary) -> void:
 		e.net_pos = row[2]
 	for id in enemy_by_id.keys():
 		if not keep.has(id):
-			var e := enemy_by_id[id] as Enemy
+			var e := _live(enemy_by_id, id) as Enemy
 			enemy_by_id.erase(id)
 			enemies.erase(e)
 			if is_instance_valid(e):

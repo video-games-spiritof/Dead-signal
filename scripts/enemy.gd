@@ -162,7 +162,7 @@ func _update_seen(delta: float) -> void:
 		return
 	_seen_t = randf_range(0.2, 0.3)
 	var v := world.player
-	if v == null or not is_instance_valid(v) or not world.is_displayed():
+	if not is_instance_valid(v) or not world.is_displayed():
 		seen = false
 		return
 	var to_v := v.global_position - global_position
