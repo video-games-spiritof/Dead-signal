@@ -46,6 +46,7 @@ func is_host() -> bool:
 # ------------------------------------------------------------------ lobby
 func host_game(player_name: String) -> Error:
 	var peer := ENetMultiplayerPeer.new()
+	peer.set_bind_ip("0.0.0.0")  # plain IPv4: the default dual-stack socket fails where IPv6 is off
 	var err := peer.create_server(PORT, MAX_CLIENTS)
 	if err != OK:
 		return err
@@ -60,6 +61,7 @@ func host_game(player_name: String) -> Error:
 
 func join_game(ip: String, player_name: String) -> Error:
 	var peer := ENetMultiplayerPeer.new()
+	peer.set_bind_ip("0.0.0.0")
 	var err := peer.create_client(ip, PORT)
 	if err != OK:
 		return err

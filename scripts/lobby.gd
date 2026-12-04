@@ -110,7 +110,7 @@ func _send_me() -> void:
 func _host() -> void:
 	var err := Net.host_game(_name.text)
 	if err != OK:
-		_status.text = "Could not open port %d (error %d)." % [Net.PORT, err]
+		_status.text = "Could not open port %d (error %d).\nIs another copy of the game already hosting on this computer?" % [Net.PORT, err]
 		return
 	_hosting = true
 	var ips: Array[String] = []
