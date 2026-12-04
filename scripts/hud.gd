@@ -23,7 +23,6 @@ var _pause_buttons: Array[Button] = []
 var _options: OptionsMenu
 var _subway: SubwayMenu
 var _weapon_icons: Array[TextureRect] = []
-var _horde: Label  ## The Horde: phase / countdown under the launch bar
 var _team: Label  ## multiplayer: friends' health and area
 var _spect: Label
 var _upgrade: UpgradeMenu
@@ -76,10 +75,6 @@ func _ready() -> void:
 	_boss_name.size = Vector2(640, 14)
 	_boss_name.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_boss_name.text = "GUARDIAN"
-	_horde = _label(Vector2(170, 15), 9, Color(0.9, 0.85, 0.75))
-	_horde.size = Vector2(300, 28)
-	_horde.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_horde.visible = false
 	_team = _label(Vector2(220, 6), 9, Color(0.7, 0.8, 0.9))
 	_team.size = Vector2(200, 40)
 	_team.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
@@ -167,7 +162,6 @@ func _process(delta: float) -> void:
 	var p := world.player
 	_level.text = "LV %d" % Game.level + ("  MAX" if Game.level >= Game.MAX_LEVEL else "")
 	_terms.text = "%s   COMPUTERS %d / %d" % [str(world.data["name"]), Game.online_count(), Game.AREA_ORDER.size()]
-	_update_horde()
 	if p:
 		var w := p.current()
 		_weapon.text = str(w["name"]) + ("  RELOADING" if p.reloading > 0.0 else "")
@@ -217,29 +211,8 @@ func _tick_upgrade(delta: float) -> void:
 	add_child(_upgrade)
 
 
-## The Horde: launch sequence, day / night, Nexus and computers
-func _update_horde() -> void:
-	var h := Game.horde
-	_horde.visible = not h.is_empty()
-	if h.is_empty():
-		return
-	var line := ""
-	if str(h["phase"]) == "day":
-		var t := ceili(float(h["t"]))
-		line = "DAY  ·  NIGHT %d IN %d:%02d" % [int(h["wave"]) + 1, t / 60, t % 60]
-	else:
-		line = "NIGHT %d  ·  %d LEFT" % [int(h["wave"]), int(h["left"])]
-	var damaged: Array[String] = []
-	var terms: Dictionary = h.get("terms", {})
-	for a in Game.AREA_ORDER:
-		if Game.terminals_online.has(a) and float(terms.get(a, Terminal.MAX_HP)) < Terminal.MAX_HP - 0.5:
-			damaged.append("%s %d%%" % [str(Game.AREAS[a]["name"]), int(terms[a])])
-	_horde.text = line + ("\nDAMAGED: " + ", ".join(damaged) if not damaged.is_empty() else "")
-
-
 func _update_team() -> void:
 	_team.visible = Net.online
-	_team.position.y = 50.0 if _horde.visible else 6.0
 	if not Net.online:
 		_spect.visible = false
 		return
@@ -300,7 +273,6 @@ func draw_widgets(c: Control) -> void:
 	else:
 		_draw_ammo(c, p, w)
 	_draw_boss(c)
-	_draw_horde(c)
 
 
 func _draw_ammo(c: Control, p: Player, w: Dictionary) -> void:
@@ -314,26 +286,6 @@ func _draw_ammo(c: Control, p: Player, w: Dictionary) -> void:
 	if p.reloading > 0.0:
 		var k := 1.0 - p.reloading / p.reload_total
 		c.draw_rect(Rect2(x0, 308, (628.0 - x0) * k, 2), Color(0.5, 0.9, 1.0))
-
-
-## The Horde: launch bar (top centre) and the Nexus health under it
-func _draw_horde(c: Control) -> void:
-	var h := Game.horde
-	if h.is_empty():
-		return
-	var k := clampf(float(h["launch"]), 0.0, 1.0)
-	c.draw_rect(Rect2(220, 6, 200, 7), Color(0, 0, 0, 0.7))
-	c.draw_rect(Rect2(220, 6, 200 * k, 7), Color(0.4, 0.9, 1.0))
-	c.draw_rect(Rect2(220, 6, 200, 7), Color(0.6, 0.9, 1.0, 0.8), false, 1.0)
-	c.draw_string(ThemeDB.fallback_font, Vector2(150, 13), "LAUNCH", HORIZONTAL_ALIGNMENT_RIGHT, 66, 8,
-		Color(0.6, 0.9, 1.0))
-	c.draw_string(ThemeDB.fallback_font, Vector2(424, 13), "%d%%" % int(k * 100.0), HORIZONTAL_ALIGNMENT_LEFT,
-		40, 8, Color(0.6, 0.9, 1.0))
-	var nk := clampf(float(h["nexus"]) / maxf(float(h["nexus_max"]), 1.0), 0.0, 1.0)
-	c.draw_rect(Rect2(270, 42, 100, 3), Color(0, 0, 0, 0.7))
-	c.draw_rect(Rect2(270, 42, 100 * nk, 3), Color(0.35, 0.85, 1.0).lerp(Color(1.0, 0.3, 0.2), 1.0 - nk))
-	c.draw_string(ThemeDB.fallback_font, Vector2(200, 46), "NEXUS", HORIZONTAL_ALIGNMENT_RIGHT, 66, 8,
-		Color(0.6, 0.9, 1.0))
 
 
 func _draw_boss(c: Control) -> void:
@@ -358,12 +310,6 @@ func show_end(won: bool) -> void:
 		actions = "Waiting for the host to start a new ship…        %s  Leave" % Game.btn("B", "BACKSPACE")
 	_panel_body.text = "Time %d:%02d    Kills %d    Level %d    Computers %d/4\n\n%s" % [
 		t / 60, t % 60, Game.kills, Game.level, Game.online_count(), actions]
-	if not Game.horde.is_empty():
-		var h := Game.horde
-		_panel_title.text = "THE SHIP BREAKS FREE" if won else "THE HORDE WINS"
-		var nights := int(h["wave"]) - (0 if won or str(h["phase"]) == "day" else 1)
-		_panel_body.text = "Time %d:%02d    Kills %d    Nights survived %d    Launch %d%%\n\n%s" % [
-			t / 60, t % 60, Game.kills, nights, int(float(h["launch"]) * 100.0), actions]
 
 
 func _set_pause(on: bool) -> void:

@@ -180,10 +180,6 @@ var lobby_mode := "host"  ## title -> lobby: "host" or "join"
 var areas: Dictionary = {}  ## area id -> World (kept alive; out of the tree while you're elsewhere)
 var terminals_online: Dictionary = {}  ## area id -> true
 var player_state: Dictionary = {}  ## carried between areas: hp, ammo, weapon
-var mode := "normal"  ## "normal" or "horde" (The Horde: defend the Nexus until launch, host games only)
-var horde: Dictionary = {}  ## The Horde state, host-owned and synced (see HordeDirector)
-var terminals_ever: Dictionary = {}  ## areas whose computer has been online at least once (picks)
-var _director: Node
 var upgrades: Dictionary = {}  ## peer -> Array of upgraded tool indices (host-owned, synced)
 var picks: Dictionary = {}  ## peer -> upgrades still to choose
 var upgrades_version := 0  ## bumped on every change (players rebuild their tool stats)
@@ -228,14 +224,7 @@ func start_run(seed_value: int = 0) -> void:
 	if seed_value != 0:
 		run_seed = seed_value
 	terminals_online = {}
-	terminals_ever = {}
 	player_state = {}
-	if not Net.online:
-		mode = "normal"  # The Horde is for hosted games
-	horde = HordeDirector.initial_state() if mode == "horde" else {}
-	if is_instance_valid(_director):
-		_director.queue_free()
-	_director = null
 	_drop_areas()
 	Net.on_run_started()
 	show_area("dormitory")
@@ -245,9 +234,6 @@ func start_run(seed_value: int = 0) -> void:
 			w.add_player(peer, Net.char_of(peer), {})
 		w.view_player(Net.my_id)
 		refresh_hosting()
-		if mode == "horde":
-			_director = HordeDirector.new()
-			add_child(_director)
 	else:
 		Net.client_ready("dormitory")
 
@@ -257,10 +243,6 @@ func quit_to_title() -> void:
 	Sfx.ambient(false)
 	Sfx.set_loop("chainsaw", false)
 	Net.leave()
-	if is_instance_valid(_director):
-		_director.queue_free()
-	_director = null
-	horde = {}
 	_drop_areas()
 	_swap_scene(load("res://scenes/title.tscn").instantiate())
 
@@ -323,7 +305,7 @@ func refresh_hosting() -> void:
 		var w := areas[id] as World
 		if not is_instance_valid(w) or w == get_tree().current_scene:
 			continue
-		var need := Net.is_host() and (Net.area_needed(id) or (mode == "horde" and id == "dormitory"))
+		var need := Net.is_host() and Net.area_needed(id)
 		if need and not w.is_inside_tree():
 			_bg_port(id).add_child(w)
 		elif not need and w.is_inside_tree():
@@ -403,7 +385,7 @@ func picks_left(peer: int) -> int:
 	return int(picks.get(peer, 0))
 
 
-## host: a computer came online for the first time: everyone gets a pick (if anything is left)
+## host: a computer came online, everyone gets a pick (if anything is left to upgrade)
 func grant_picks() -> void:
 	for peer in Net.player_ids():
 		var taken := (upgrades.get(peer, []) as Array).size()

@@ -10,10 +10,8 @@ var _status: Label
 var _list: Label
 var _start: Button
 var _connect: Button
-var _mode: Button  ## host: Normal / The Horde
 var _char_buttons: Dictionary = {}
 var _hosting := false
-var mode := ""  ## "host" or "join", set by the title screen before showing this scene
 
 
 func _ready() -> void:
@@ -22,13 +20,13 @@ func _ready() -> void:
 	bg.color = Color(0.02, 0.02, 0.03)
 	bg.set_anchors_preset(Control.PRESET_FULL_RECT)
 	add_child(bg)
-	var host := (mode if mode != "" else Game.lobby_mode) == "host"
+	var host := Game.lobby_mode == "host"
 	_label("HOST A GAME" if host else "JOIN A GAME", Vector2(0, 14), 22, Color(0.85, 0.15, 0.12), 640)
 
-	_label("Name", Vector2(150, 48), 11, Color(0.7, 0.75, 0.8), 80)
+	_label("Name", Vector2(150, 60), 11, Color(0.7, 0.75, 0.8), 80)
 	_name = LineEdit.new()
 	_name.text = Net.my_name
-	_name.position = Vector2(230, 44)
+	_name.position = Vector2(230, 56)
 	_name.size = Vector2(180, 22)
 	_name.max_length = 16
 	_name.text_changed.connect(func(_t: String) -> void: _send_me())
@@ -38,9 +36,8 @@ func _ready() -> void:
 	for i in Game.CHARACTER_ORDER.size():
 		var id := Game.CHARACTER_ORDER[i]
 		var b := Button.new()
-		b.position = Vector2(222 + i * 68, 74)
-		b.custom_minimum_size = Vector2(60, 60)
-		b.size = Vector2(60, 60)
+		b.position = Vector2(200 + i * 84, 88)
+		b.size = Vector2(72, 72)
 		var at := AtlasTexture.new()
 		at.atlas = load(str(Game.CHARACTERS[id]["texture"]))
 		at.region = Rect2(0, 0, 32, 32)
@@ -53,47 +50,42 @@ func _ready() -> void:
 	if host:
 		_start = Button.new()
 		_start.text = "START"
-		_start.position = Vector2(250, 304)
-		_start.size = Vector2(140, 26)
+		_start.position = Vector2(250, 290)
+		_start.size = Vector2(140, 22)
 		_start.pressed.connect(func() -> void: Net.start_game())
 		add_child(_start)
-		_mode = Button.new()
-		_mode.position = Vector2(96, 304)
-		_mode.size = Vector2(148, 26)
-		_mode.pressed.connect(_toggle_mode)
-		add_child(_mode)
-		_label("Invite code", Vector2(120, 148), 11, Color(0.7, 0.75, 0.8), 110)
+		_label("Invite code", Vector2(120, 176), 11, Color(0.7, 0.75, 0.8), 110)
 		_code = LineEdit.new()
 		_code.editable = false
 		_code.placeholder_text = "preparing…"
-		_code.position = Vector2(230, 144)
-		_code.size = Vector2(180, 24)
+		_code.position = Vector2(230, 172)
+		_code.size = Vector2(180, 22)
 		add_child(_code)
-		_small_button("COPY", Vector2(416, 144), _copy_code)
+		_small_button("COPY", Vector2(416, 172), _copy_code)
 	else:
-		_label("Code or IP", Vector2(120, 148), 11, Color(0.7, 0.75, 0.8), 110)
+		_label("Code or IP", Vector2(120, 176), 11, Color(0.7, 0.75, 0.8), 110)
 		_ip = LineEdit.new()
 		_ip.placeholder_text = "paste the host's code"
-		_ip.position = Vector2(230, 144)
-		_ip.size = Vector2(180, 24)
+		_ip.position = Vector2(230, 172)
+		_ip.size = Vector2(180, 22)
 		_ip.text_submitted.connect(func(_t: String) -> void: _on_connect())
 		add_child(_ip)
-		_small_button("PASTE", Vector2(416, 144), _paste_code)
+		_small_button("PASTE", Vector2(416, 172), _paste_code)
 		_connect = Button.new()
 		_connect.text = "CONNECT"
-		_connect.position = Vector2(250, 304)
-		_connect.size = Vector2(140, 26)
+		_connect.position = Vector2(250, 290)
+		_connect.size = Vector2(140, 22)
 		_connect.pressed.connect(_on_connect)
 		add_child(_connect)
 	var back := Button.new()
 	back.text = "BACK"
-	back.position = Vector2(396, 304)  # same row as START / CONNECT: nothing can overlap
-	back.size = Vector2(100, 26)
+	back.position = Vector2(250, 318)
+	back.size = Vector2(140, 22)
 	back.pressed.connect(_back)
 	add_child(back)
 
-	_status = _label("", Vector2(0, 176), 9, Color(0.6, 0.85, 1.0), 640)
-	_list = _label("", Vector2(0, 214), 10, Color(0.85, 0.88, 0.9), 640)
+	_status = _label("", Vector2(0, 198), 10, Color(0.6, 0.85, 1.0), 640)
+	_list = _label("", Vector2(0, 232), 11, Color(0.85, 0.88, 0.9), 640)
 	Net.invite.status.connect(_on_invite_status)
 	Net.invite.code_changed.connect(_on_code)
 	Net.lobby_changed.connect(_refresh)
@@ -168,7 +160,7 @@ func _small_button(text: String, pos: Vector2, action: Callable) -> void:
 	var b := Button.new()
 	b.text = text
 	b.position = pos
-	b.size = Vector2(56, 24)
+	b.size = Vector2(56, 22)
 	b.pressed.connect(action)
 	add_child(b)
 
@@ -189,16 +181,6 @@ func _refresh() -> void:
 	_list.text = "\n".join(lines) + ("\n\nWaiting for the host to start…" if not Net.is_host() and Net.online else "")
 	if _start:
 		_start.disabled = not _hosting
-	if _mode:
-		_mode.text = "MODE: %s" % ("THE HORDE" if Net.game_mode == "horde" else "NORMAL")
-	if Net.online:
-		_list.text = "Mode: %s\n%s" % ["The Horde (defend the Nexus until launch)" if Net.game_mode == "horde"
-			else "Normal (reboot the 4 computers)", _list.text]
-
-
-func _toggle_mode() -> void:
-	Sfx.play("beep", -4.0, 0.0)
-	Net.set_mode("normal" if Net.game_mode == "horde" else "horde")
 
 
 func _back() -> void:

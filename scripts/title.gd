@@ -1,5 +1,5 @@
 extends Control
-## Title screen: Solo / Host / Join / Options / Quit.
+## Title screen: Start / Options / Quit.
 
 var _title: Label
 var _menu: VBoxContainer
@@ -21,12 +21,12 @@ func _ready() -> void:
 	_sprite("res://assets/sprites/dog.png", Rect2(0, 0, 32, 32), Vector2(450, 156), 80, true, Color(0.45, 0.45, 0.55))
 
 	_title = _label("DEAD SIGNAL", Vector2(0, 34), 44, Color(0.85, 0.15, 0.12))
-	_label("The ship is dead. Reboot its 4 computers. Survive.", Vector2(0, 92), 12, Color(0.7, 0.75, 0.8))
+	_label("The ship is dead. Reboot its 3 terminals. Survive.", Vector2(0, 92), 12, Color(0.7, 0.75, 0.8))
 
 	_menu = VBoxContainer.new()
-	_menu.position = Vector2(250, 178)
-	_menu.size = Vector2(140, 0)
-	_menu.add_theme_constant_override("separation", 4)
+	_menu.position = Vector2(250, 206)
+	_menu.size = Vector2(140, 120)
+	_menu.add_theme_constant_override("separation", 5)
 	add_child(_menu)
 	var start := _button("SOLO", _on_start)
 	_button("HOST GAME", _on_lobby.bind("host"))
@@ -35,7 +35,7 @@ func _ready() -> void:
 	_button("QUIT", func() -> void: get_tree().quit())
 	start.grab_focus()
 	_label("Controller recommended  ·  keyboard + mouse supported  ·  rebind in Options",
-		Vector2(0, 340), 9, Color(0.45, 0.5, 0.55))
+		Vector2(0, 336), 9, Color(0.45, 0.5, 0.55))
 
 
 func _sprite(path: String, region: Rect2, pos: Vector2, size_px: float, flip: bool, tint: Color) -> void:
@@ -55,8 +55,7 @@ func _sprite(path: String, region: Rect2, pos: Vector2, size_px: float, flip: bo
 func _button(text: String, cb: Callable) -> Button:
 	var b := Button.new()
 	b.text = text
-	b.add_theme_font_size_override("font_size", 12)
-	b.custom_minimum_size = Vector2(140, 26)
+	b.add_theme_font_size_override("font_size", 13)
 	b.pressed.connect(cb)
 	_menu.add_child(b)
 	return b
