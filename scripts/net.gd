@@ -354,7 +354,7 @@ func _host_tick(delta: float) -> void:
 				continue
 			if not cache.has(area):
 				cache[area] = w.build_snapshot()
-			var view := id if not bool(players[id]["dead"]) else int(players[id]["spectate"])
+			var view: int = id if not bool(players[id]["dead"]) else int(players[id]["spectate"])
 			_h_snap.rpc_id(id, area, cache[area], view)
 	# shared state (XP, computers, team health): on change, and twice a second anyway
 	_global_t -= delta
@@ -369,7 +369,7 @@ func _host_tick(delta: float) -> void:
 func _refresh_player_health() -> void:
 	for id in players:
 		var w := Game.areas.get(str(players[id]["area"])) as World
-		var p := w.player_by_peer(id) if w else null
+		var p: Player = w.player_by_peer(id) if w else null
 		if p:
 			players[id]["hp"] = p.hp
 			players[id]["mhp"] = float(p.max_hp)
@@ -541,7 +541,7 @@ func request_spectate(dir: int) -> void:
 func spectating_name() -> String:
 	if not online:
 		return ""
-	var target := int(players.get(my_id, {}).get("spectate", 0)) if is_host() else _view_peer
+	var target: int = int(players.get(my_id, {}).get("spectate", 0)) if is_host() else _view_peer
 	return name_of(target) if target != my_id else ""
 
 
