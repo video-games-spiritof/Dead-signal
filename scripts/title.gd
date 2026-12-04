@@ -34,8 +34,6 @@ func _ready() -> void:
 	_options_btn = _button("OPTIONS", _on_options)
 	_button("QUIT", func() -> void: get_tree().quit())
 	start.grab_focus()
-	_label("Controller recommended  ·  keyboard + mouse supported  ·  rebind in Options",
-		Vector2(0, 336), 9, Color(0.45, 0.5, 0.55))
 
 
 func _sprite(path: String, region: Rect2, pos: Vector2, size_px: float, flip: bool, tint: Color) -> void:
