@@ -14,6 +14,8 @@ const STAMINA_MAX := 2.5
 const SHOVE_CD := 1.2
 const REPEL_CD := 5.0
 const PULL_TIMEOUT := 0.9
+const GRENADE_TAP := 0.2  ## shorter press = quick throw; hold longer to aim the landing spot
+const GRENADE_MAX_RANGE := 220.0
 
 var world: World
 var char_id := "red"
@@ -53,7 +55,8 @@ var _build_tool := -1
 var _build_pos := Vector2.ZERO
 var _build_ring: Ring
 var _build_hum := 0.0
-var _saw_sfx := 0.0
+var _g_hold := 0.0
+var _g_reticle: Ring
 var _saw_t := 0.0  ## > 0 while the chainsaw is running
 var _saw_phase := 0.0
 var _saw_tick := 0
@@ -182,6 +185,7 @@ func readiness() -> float:
 
 func select_weapon(i: int) -> void:
 	_cancel_build()
+	_cancel_grenade()
 	weapon = clampi(i, 0, Game.level - 1)
 	reloading = 0.0
 	if not current().get("utility", false):
@@ -328,6 +332,8 @@ func _physics_process(delta: float) -> void:
 	var firing := playing and Input.is_action_pressed("fire")
 	if building:
 		_tick_build(delta, firing, move)
+	elif str(current()["kind"]) == "grenade":
+		_tick_grenade(delta, firing, stick)
 	elif firing:
 		_try_fire()
 
@@ -381,10 +387,6 @@ func _try_fire() -> void:
 				s.global_position = global_position + Vector2(0, -8)
 				s.rotation = aim.angle() + _saw_offset()
 				world.glow.add_child(s)
-			_saw_sfx -= interval
-			if _saw_sfx <= 0.0:
-				_saw_sfx = 0.25
-				Sfx.play("chainsaw", -6.0, 0.05)
 			world.add_shake(float(w["shake"]))
 			world.make_noise(global_position, float(w["noise"]))
 			return
@@ -469,6 +471,67 @@ func _fire_gun(w: Dictionary) -> bool:
 	if ammo[weapon] <= 0:
 		start_reload()  # auto-reload; Reload (R / X) also reloads early
 	return true
+
+
+# ------------------------------------------------------------------ grenade
+## Tap: throw at the default range. Hold: a reticle appears, aim it (mouse position, or
+## right-stick direction with the tilt setting the distance), release to throw there.
+func _tick_grenade(delta: float, firing: bool, stick: Vector2) -> void:
+	var w := current()
+	if tool_cd[weapon] > 0.0 or reloading > 0.0:
+		_cancel_grenade()
+		return
+	if ammo[weapon] <= 0:
+		start_reload()
+		return
+	if firing:
+		_g_hold += delta
+		if _g_hold >= GRENADE_TAP:
+			_show_reticle(_grenade_target(stick), float(w["radius"]))
+		return
+	if _g_hold <= 0.0:
+		return
+	var target := muzzle_ground() + aim * float(w["range"])
+	if _g_hold >= GRENADE_TAP:
+		target = _grenade_target(stick)
+	_cancel_grenade()
+	_set_cd(float(w["interval"]))
+	ammo[weapon] -= 1
+	var origin := muzzle_ground() if world.has_los(global_position, muzzle_ground()) else global_position
+	world.spawn_grenade_at(origin, target, w)
+	Sfx.play(str(w["sfx"]), -3.0)
+	world.make_noise(global_position, float(w["noise"]))
+	if ammo[weapon] <= 0:
+		start_reload()
+
+
+func _grenade_target(stick: Vector2) -> Vector2:
+	var v: Vector2
+	if Game.using_mouse:
+		v = (get_global_mouse_position() - global_position).limit_length(GRENADE_MAX_RANGE)
+	else:
+		var tilt := clampf((stick.length() - 0.3) / 0.7, 0.0, 1.0)
+		v = aim * lerpf(40.0, GRENADE_MAX_RANGE, tilt)
+	return world.ray_end(global_position, global_position + v)
+
+
+func _show_reticle(pos: Vector2, radius: float) -> void:
+	if not is_instance_valid(_g_reticle):
+		_g_reticle = Ring.new()
+		_g_reticle.manual = true
+		_g_reticle.color = Color(1.0, 0.6, 0.2)
+		world.glow.add_child(_g_reticle)
+	_g_reticle.radius = radius
+	_g_reticle.progress = 1.0
+	_g_reticle.global_position = pos
+	_g_reticle.queue_redraw()
+
+
+func _cancel_grenade() -> void:
+	_g_hold = 0.0
+	if is_instance_valid(_g_reticle):
+		_g_reticle.queue_free()
+	_g_reticle = null
 
 
 # ------------------------------------------------------------------ grapple
@@ -626,6 +689,8 @@ func heal(amount: int) -> void:
 
 func _die() -> void:
 	dead = true
+	_cancel_grenade()
+	Sfx.set_loop("chainsaw", false)
 	_cancel_build()
 	_end_pull()
 	velocity = Vector2.ZERO
@@ -664,7 +729,8 @@ func _animate(delta: float, move: Vector2) -> void:
 	_sprite.visible = iframes <= 0.0 or int(iframes * 20.0) % 2 == 0
 	_sprite.modulate = Color(0.8, 1.4, 0.8) if stim_t > 0.0 else Color.WHITE
 
-	# chainsaw: the blade sweeps left-right in front while it runs
+	# chainsaw: the blade sweeps left-right in front while it runs (engine loop while held)
+	Sfx.set_loop("chainsaw", _saw_t > 0.0 and not dead, -4.0)
 	if _saw_t > 0.0:
 		_saw_t -= delta
 		_saw_phase += delta * 9.0

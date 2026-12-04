@@ -1,6 +1,7 @@
 class_name HealFountain
 extends Node2D
 ## White's healing fountain (permanent, no limit): slowly heals the player standing nearby.
+## Slow green waves expand out to its healing radius.
 
 var world: World
 var radius := 32.0
@@ -24,6 +25,10 @@ func _ready() -> void:
 	l.position = Vector2(0, -6)
 	add_child(l)
 	_t = heal_every
+	var waves := HealWaves.new()  # shows the healing radius, unlit so it reads in the dark
+	waves.radius = radius
+	waves.source = self
+	world.glow.add_child(waves)
 
 
 func _process(delta: float) -> void:

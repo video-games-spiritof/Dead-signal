@@ -684,6 +684,19 @@ func spawn_grenade(ground_pos: Vector2, dir: Vector2, w: Dictionary) -> void:
 	glow.add_child(g)
 
 
+## throw a grenade at a chosen landing spot (stops short of walls)
+func spawn_grenade_at(ground_pos: Vector2, target: Vector2, w: Dictionary) -> void:
+	var g := Grenade.new()
+	g.world = self
+	var dir := (target - ground_pos).normalized()
+	g.from = ground_pos
+	g.to = ray_end(ground_pos, target) - dir * 6.0
+	g.fuse = w["fuse"]
+	g.radius = w["radius"]
+	g.dmg = w["dmg"]
+	glow.add_child(g)
+
+
 func explode(pos: Vector2, radius: float, dmg: float) -> void:
 	Sfx.play_at("explosion", pos, 2.0)
 	add_shake(7.0)

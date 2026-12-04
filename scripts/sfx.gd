@@ -17,6 +17,7 @@ var _streams: Dictionary = {}
 var _pool: Array[AudioStreamPlayer] = []
 var _next := 0
 var _ambient: AudioStreamPlayer
+var _loops: Dictionary = {}  ## sound -> AudioStreamPlayer for held sounds (chainsaw)
 
 
 func _ready() -> void:
@@ -34,6 +35,27 @@ func _ready() -> void:
 	_ambient.volume_db = -6.0
 	add_child(_ambient)
 	_ambient.finished.connect(_ambient.play)
+
+
+## Start/stop a continuously looping sound (e.g. the chainsaw while the trigger is held).
+func set_loop(sound: String, on: bool, volume_db: float = 0.0) -> void:
+	var p: AudioStreamPlayer = _loops.get(sound)
+	if p == null:
+		if not on:
+			return
+		p = AudioStreamPlayer.new()
+		p.stream = _streams.get(sound)
+		add_child(p)
+		p.finished.connect(func() -> void:
+			if p.get_meta("on", false):
+				p.play())
+		_loops[sound] = p
+	p.set_meta("on", on)
+	p.volume_db = volume_db
+	if on and not p.playing:
+		p.play()
+	elif not on and p.playing:
+		p.stop()
 
 
 func ambient(on: bool) -> void:

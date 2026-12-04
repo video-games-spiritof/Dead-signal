@@ -20,17 +20,17 @@ After Start you pick a survivor from three cards that show only the characters. 
 | Speed | normal | normal | normal |
 | LT | focus aim | **sprint** (stamina bar next to health) | focus aim |
 | X / R | reload early (reload is automatic when empty) | **shove**: cone push-back with a stun (1.2 s cooldown) | **repel**: pulse that pushes everything away (5 s cooldown) |
-| Lv 1 | Pistol | **Chainsaw**: continuous damage, swung left-right in front of you (no knockback, enemies stay in reach) | **Bat shrine** (3 s channel, max 5) |
+| Lv 1 | Pistol | **Chainsaw**: continuous damage, swung left-right in front of you with a continuous two-stroke engine sound (no knockback, enemies stay in reach) | **Bat shrine** (3 s channel, max 5) |
 | Lv 2 | Shotgun | **Stim pack**: ×2 speed and attack speed, +1 HP every 1.5 s, for 10 s (20 s cooldown) | **Snare trap** (3 s channel, no limit) |
 | Lv 3 | **Grapple** | **Shock burst**: damage all around, then a dash backwards (away from where you aim), 3 s cooldown | **Healing fountain** (3 s channel, no limit) |
-| Lv 4 | Grenade | **Aspiration**: pulls every monster within a medium radius next to you and stuns them, 10 s cooldown | **Mirror** (instant, max 2) |
+| Lv 4 | Grenade (tap: quick throw; hold: aim the landing spot, release to throw) | **Aspiration**: pulls every monster within a medium radius next to you and stuns them, 10 s cooldown | **Mirror** (instant, max 2) |
 
 - **Grapple:** fires a hook (230 px range). When it hits a wall, object or monster, you're reeled in fast. A hooked monster takes a little damage and is stunned.
 - **Bruiser utilities:** after using the stim or aspiration, you switch back to your last attack tool automatically.
 - **Channelling (Occultist):** hold RT and stand still. Moving, releasing RT or getting hit cancels the build.
   - **Bat shrine:** spawns a bat as soon as it's built, then one every 5 s (at most 5 alive per shrine). Each bat flies to the nearest monster. Bats have a small hidden health pool and wear out as they bite. Up to 5 shrines; building a 6th removes the oldest. Shrines are destructible: monsters next to one attack it instead of you.
   - **Snare trap:** slows monsters that step on it by 70% for 4 s and re-arms after 1.5 s. Monsters can destroy snares (3 hits). A monster caught by a snare, or one that destroys it, shows on the minimap for 5 s.
-  - **Healing fountain:** permanent; heals 1 HP every 2 s while you stand within 32 px.
+  - **Healing fountain:** permanent; heals 1 HP every 2 s while you stand within 32 px. Slow green waves show its healing radius.
   - **Mirror:** with two placed, anything that walks into one (you or a monster, not bosses) comes out of the other. A third mirror replaces the oldest.
 - Bosses shrug off most of a stun or slow and can't be pulled.
 - Med packs restore 40% of the survivor's max health.
@@ -84,7 +84,7 @@ Settings are saved to `user://settings.cfg`. On macOS that's `~/Library/Applicat
 | 1 | 0 | **Pistol**: precise (±1.5°), moderate fire rate, 12-round magazine |
 | 2 | 8 | **Shotgun**: 7 pellets, wide spread (±24°), 4 shells per reload |
 | 3 | 24 | **Grapple**: hook that reels you in to whatever it hits (wall, object or monster), 0.9 s cooldown |
-| 4 | 50 | **Grenade**: 1 at a time, thrown about 130 px, explodes 1 s after landing, area damage blocked by walls |
+| 4 | 50 | **Grenade**: 1 at a time, explodes 1 s after landing, area damage blocked by walls. **Tap** to throw about 130 px ahead. **Hold** to show a landing reticle and aim it (mouse position, or right-stick direction with the tilt setting the distance, up to 220 px), then release to throw there |
 
 ## Monsters
 
