@@ -62,7 +62,6 @@ var _teleport_cd: Dictionary = {}  ## instance id -> msec when it may use a mirr
 var _fx_budget := 6  ## blood bursts allowed per frame (chainsaw hits many times a second)
 var pings: Array[Dictionary] = []  ## minimap pings {pos, t, color}
 var _visited := false
-var _room_check := 0.0
 var _event_t := 50.0  ## seconds until the next random event attempt
 
 var tex := {
@@ -577,7 +576,7 @@ func _prison_dressing(i: int) -> void:
 
 
 ## Cantina: the great hall is packed with zombies around tables (and 3 med packs).
-## They don't leave the hall until you've stepped into it. Side rooms are quieter.
+## A hall zombie only leaves the hall once it has seen you or been hit (noise isn't enough).
 func _populate_cantina() -> void:
 	var hall := gen.terminal_rooms[0]
 	var home := room_rect_px(hall).grow(-6)
@@ -1391,20 +1390,9 @@ func _on_level_up(lv: int) -> void:
 		Game.btn_for("next_weapon")], Color(1.0, 0.85, 0.4))
 
 
-## cantina: once anyone steps into the hall, its zombies may follow you anywhere
-func _tick_rooms(delta: float) -> void:
-	_room_check -= delta
-	if _room_check > 0.0 or hall_room < 0:
-		return
-	_room_check = 0.3
-	for p in alive_players():
-		var c := Vector2i((p.global_position / TILE).floor())
-		if gen.room_at(c.x, c.y) == hall_room:
-			for e: Enemy in enemies:
-				if e.home_room == hall_room:
-					e.leashed = false
-			hall_room = -1
-			return
+## cantina: hall zombies leave the hall one by one, when they see you or get hit (see Enemy)
+func _tick_rooms(_delta: float) -> void:
+	pass
 
 
 ## Random scripted scares. For now: a vent bursts open in the corridor you're in

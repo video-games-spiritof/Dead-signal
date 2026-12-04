@@ -123,6 +123,8 @@ func _physics_process(delta: float) -> void:
 		_los = world.has_los(global_position, p.global_position)
 		if not aggro and world.state == "play" and (d < 60.0 or (d < sense_range and _los)):
 			alert()
+		if leashed and home_room >= 0 and _los and d < sense_range:
+			leashed = false  # cantina: it saw you, it follows you out
 	# a shrine or snare closer than the player becomes the target
 	if aggro:
 		_struct_t -= delta
@@ -287,6 +289,8 @@ func take_damage(amount: float, dir: Vector2, knockback: float) -> void:
 	if dead:
 		return
 	hp -= amount
+	if home_room >= 0:
+		leashed = false  # cantina: attacked, it comes after you
 	flash = 0.07
 	knock += dir * knockback
 	alert()

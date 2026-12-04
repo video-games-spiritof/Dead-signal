@@ -192,7 +192,7 @@ The ship has 4 areas. Each one is its own scene with its own procedural layout, 
   - You can travel anytime.
 - **Kept as you left it:** each area is generated the first time you visit and then stays in memory. Dead monsters stay dead, and your computer progress and the Occultist's builds stay too.
 - **Carried between areas:** your health, ammo, XP and level.
-- **Cantina hall:** its zombies never leave the hall until you've stepped inside it. The hall also holds 3 med packs.
+- **Cantina hall:** a hall zombie only leaves the hall once it has seen you or been hit; gunshots alone only make it stir. The hall also holds 3 med packs.
 - **Locator** (Y / Tab): shows the way to this area's computer, or to the subway once it's online.
 - **On the minimap:** the station is a cyan square and the computer is a diamond.
 
