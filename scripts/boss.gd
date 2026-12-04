@@ -1,13 +1,12 @@
 class_name Boss
 extends Enemy
-## Meat-bag guardian. Sleeps in its terminal room until you walk in.
+## Meat-bag guardian, boss of the Dormitory. Sleeps in its computer room until you walk in.
 ## Attacks: bile volley from its belly maw, and a belly slam when you're close.
-## Below 40% HP it enrages (faster, wider volleys). Killing it unlocks the terminal.
+## Below 40% HP it enrages (faster, wider volleys).
 
 const SLAM_RANGE := 58.0
 
 var arena := Rect2()
-var terminal: Terminal
 var awake := false
 var enraged := false
 var _state := "move"  # move | volley | slam
@@ -54,7 +53,7 @@ func _wake() -> void:
 	aggro = true
 	Sfx.play("roar", 2.0, 0.05)
 	world.add_shake(6.0)
-	world.on_boss_awake(self)
+	world.on_boss_awake(self, "MEAT-BAG GUARDIAN")
 	Game.say("A GUARDIAN BLOCKS THE TERMINAL", Color(1.0, 0.4, 0.3))
 
 
@@ -73,7 +72,7 @@ func _physics_process(delta: float) -> void:
 		return
 	seen = global_position.distance_to(p.global_position) < 230.0  # big enough to notice
 	if world.active_boss != self and arena.grow(40).has_point(p.global_position):
-		world.on_boss_awake(self)
+		world.on_boss_awake(self, "MEAT-BAG GUARDIAN")
 	desired = Vector2.ZERO
 	if world.state == "play" and not p.dead and stun <= 0.0:
 		_think(delta, p.global_position - global_position)
@@ -148,5 +147,3 @@ func on_death() -> void:
 		world.spawn_blood_decal(global_position + Vector2(randf_range(-28, 28), randf_range(-18, 18)), true)
 	world.spawn_medpack.call_deferred(global_position + Vector2(-14, 0))
 	world.spawn_medpack.call_deferred(global_position + Vector2(14, 0))
-	if terminal:
-		terminal.unlock()

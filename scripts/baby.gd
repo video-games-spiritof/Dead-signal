@@ -1,6 +1,6 @@
 class_name Baby
 extends Enemy
-## Undead baby spawned by a banshee: fast, fragile, nibbles for small damage. No XP.
+## Undead baby (laboratory): fast, fragile, nibbles for small damage. No XP.
 
 const BITE_EVERY := 1.0
 
@@ -28,7 +28,8 @@ func think(delta: float, to_p: Vector2, d: float) -> void:
 	anim_t += delta * 14.0
 	sprite.frame = int(anim_t) % 4
 	if not aggro:
-		alert()
+		wander(delta)
+		return
 	if d < 11.0:
 		if _bite <= 0.0:
 			_bite = BITE_EVERY

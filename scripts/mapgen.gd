@@ -2,6 +2,7 @@ class_name MapGen
 extends RefCounted
 ## Derelict-ship layout: rectangular rooms joined by 3-wide corridors
 ## (minimum spanning tree + a few extra loops). Pure data, no nodes.
+## Each area passes a profile (room counts and sizes), see Game.AREAS.
 
 const W := 96
 const H := 72
@@ -12,12 +13,18 @@ const CORR := 2
 var grid := PackedByteArray()
 var rooms: Array[Rect2i] = []
 var start_room := 0
-var terminal_rooms: Array[int] = []
+var terminal_rooms: Array[int] = []  ## one room: the computer (and boss) room
+var profile: Dictionary = {}
+
+const DEFAULT_PROFILE := {"rooms": 20, "big": 5, "big_w": [15, 19], "big_h": [11, 14],
+	"small_w": [7, 13], "small_h": [6, 10], "gap": 3}
 var dist := PackedInt32Array()  ## BFS steps from the start room centre, -1 = unreachable
 var rng := RandomNumberGenerator.new()
 
 
-func generate(seed_value: int) -> void:
+func generate(seed_value: int, area_profile: Dictionary = {}) -> void:
+	profile = DEFAULT_PROFILE.duplicate()
+	profile.merge(area_profile, true)
 	rng.seed = seed_value
 	grid.resize(W * H)
 	grid.fill(VOID)
@@ -69,15 +76,20 @@ func room_at(x: int, y: int) -> int:
 # ------------------------------------------------------------------ steps
 func _place_rooms() -> void:
 	var attempts := 0
-	while rooms.size() < 20 and attempts < 800:
+	var max_rooms := int(profile["rooms"])
+	var big_count := int(profile["big"])
+	var gap := int(profile["gap"])
+	while rooms.size() < max_rooms and attempts < 1200:
 		attempts += 1
-		var big := rooms.size() < 5  # the first rooms are arenas for the bosses
-		var rw := rng.randi_range(15, 19) if big else rng.randi_range(7, 13)
-		var rh := rng.randi_range(11, 14) if big else rng.randi_range(6, 10)
+		var big := rooms.size() < big_count  # the first rooms are the big halls / boss arenas
+		var bw: Array = profile["big_w"] if big else profile["small_w"]
+		var bh: Array = profile["big_h"] if big else profile["small_h"]
+		var rw := rng.randi_range(int(bw[0]), int(bw[1]))
+		var rh := rng.randi_range(int(bh[0]), int(bh[1]))
 		var r := Rect2i(rng.randi_range(2, W - rw - 3), rng.randi_range(2, H - rh - 3), rw, rh)
 		var ok := true
 		for o in rooms:
-			if r.grow(3).intersects(o):
+			if r.grow(gap).intersects(o):
 				ok = false
 				break
 		if ok:
@@ -181,31 +193,24 @@ func room_dist(i: int) -> int:
 	return dist[idx(c.x, c.y)]
 
 
+## start (= subway station) is a small room; the computer room is the big room
+## farthest from it
 func _pick_start_and_terminals() -> void:
-	# start: a small room (rooms after index 4 are the small ones)
+	var big_count := mini(int(profile["big"]), rooms.size())
 	var small: Array[int] = []
 	for i in rooms.size():
-		if i >= 5:
+		if i >= big_count:
 			small.append(i)
 	start_room = small[rng.randi() % small.size()] if small.size() > 0 else rooms.size() - 1
 	_bfs(rooms[start_room].get_center())
-	# candidates: the biggest rooms, excluding the start
-	var order: Array[int] = []
+	var best := -1
+	var best_d := -1
 	for i in rooms.size():
-		if i != start_room:
-			order.append(i)
-	order.sort_custom(func(a: int, b: int) -> bool: return rooms[a].get_area() > rooms[b].get_area())
-	var candidates := order.slice(0, maxi(5, 3))
-	# greedy spread: far from the start, far from each other
-	while terminal_rooms.size() < 3 and candidates.size() > 0:
-		var best := -1
-		var best_score := -INF
-		for c in candidates:
-			var score := float(room_dist(c))
-			for t in terminal_rooms:
-				score = minf(score, Vector2(rooms[c].get_center()).distance_to(Vector2(rooms[t].get_center())) * 1.4)
-			if score > best_score:
-				best_score = score
-				best = c
-		terminal_rooms.append(best)
-		candidates.erase(best)
+		if i == start_room:
+			continue
+		var is_big := i < big_count
+		var d := room_dist(i) + (100000 if is_big else 0)  # prefer big rooms, then distance
+		if d > best_d:
+			best_d = d
+			best = i
+	terminal_rooms = [best]

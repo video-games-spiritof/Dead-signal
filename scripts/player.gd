@@ -147,13 +147,23 @@ func _ready() -> void:
 	select_weapon(0)
 
 
-func _exit_tree() -> void:
-	if is_instance_valid(_laser):
-		_laser.queue_free()
-	if is_instance_valid(_muzzle):
-		_muzzle.queue_free()
-	if is_instance_valid(_build_ring):
-		_build_ring.queue_free()
+## carried between areas by the subway (each area has its own Player node)
+func export_state() -> Dictionary:
+	return {"hp": hp, "ammo": ammo.duplicate(), "weapon": weapon, "stamina": stamina}
+
+
+func import_state(s: Dictionary) -> void:
+	hp = float(s.get("hp", hp))
+	var a: Array = s.get("ammo", [])
+	for i in mini(a.size(), ammo.size()):
+		ammo[i] = int(a[i])
+	stamina = float(s.get("stamina", stamina))
+	reloading = 0.0
+	_end_pull()
+	_cancel_build()
+	_dash_t = 0.0
+	knock = Vector2.ZERO
+	select_weapon(int(s.get("weapon", 0)))
 
 
 # ------------------------------------------------------------------ tools

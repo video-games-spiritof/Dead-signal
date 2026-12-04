@@ -1,6 +1,6 @@
 class_name Terminal
 extends Node2D
-## A ship computer. LOCKED while its guardian lives, then hold Interact to reboot it.
+## An area computer. Never locked (the boss in its room is the obstacle): hold Interact to reboot it.
 
 const LOCKED := 0
 const READY := 1
@@ -53,11 +53,6 @@ func _ready() -> void:
 	_ring.visible = false
 	world.glow.add_child(_ring)
 	_refresh()
-
-
-func _exit_tree() -> void:
-	if is_instance_valid(_ring):
-		_ring.queue_free()
 
 
 func unlock() -> void:

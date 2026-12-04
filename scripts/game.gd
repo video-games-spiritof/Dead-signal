@@ -63,6 +63,31 @@ const CHARACTERS: Dictionary = {
 }
 const CHARACTER_ORDER: Array[String] = ["red", "green", "white"]
 
+## Areas, reached by subway. Each is its own scene (a World with `area` set), generated
+## on the first visit and kept in memory afterwards (dead monsters stay dead).
+## "gen" = MapGen profile, "floor" = room floor tiles, "tint" = darkness colour,
+## "fog" = fog colour, "lamps" = lamp colours, "boss" = boss kind ("" = none).
+const AREAS: Dictionary = {
+	"dormitory": {"name": "DORMITORY", "scene": "res://scenes/dormitory.tscn", "boss": "meatbag",
+		"gen": {"rooms": 16, "big": 2, "big_w": [15, 19], "big_h": [11, 14], "small_w": [7, 12], "small_h": [6, 9]},
+		"floor": [0, 0, 0, 0, 1, 1, 2, 3], "tint": Color(0.055, 0.06, 0.075), "fog": Color(0.32, 0.38, 0.36),
+		"lamps": [Color(1.0, 0.85, 0.6), Color(1.0, 0.25, 0.2)]},
+	"laboratory": {"name": "LABORATORY", "scene": "res://scenes/laboratory.tscn", "boss": "banshee",
+		"gen": {"rooms": 16, "big": 2, "big_w": [14, 18], "big_h": [11, 13], "small_w": [8, 12], "small_h": [7, 10]},
+		"floor": [13], "tint": Color(0.045, 0.075, 0.06), "fog": Color(0.28, 0.42, 0.32),
+		"lamps": [Color(0.5, 1.0, 0.6), Color(0.85, 0.95, 1.0)]},
+	"prison": {"name": "PRISON", "scene": "res://scenes/prison.tscn", "boss": "prisoner",
+		"gen": {"rooms": 24, "big": 2, "big_w": [14, 18], "big_h": [11, 14], "small_w": [5, 7], "small_h": [5, 6],
+			"gap": 2},
+		"floor": [12], "tint": Color(0.04, 0.05, 0.08), "fog": Color(0.3, 0.34, 0.42),
+		"lamps": [Color(0.7, 0.8, 1.0), Color(1.0, 0.25, 0.2)]},
+	"cantina": {"name": "CANTINA", "scene": "res://scenes/cantina.tscn", "boss": "",
+		"gen": {"rooms": 9, "big": 1, "big_w": [30, 36], "big_h": [20, 24], "small_w": [7, 11], "small_h": [6, 9]},
+		"floor": [11], "tint": Color(0.075, 0.06, 0.05), "fog": Color(0.42, 0.36, 0.3),
+		"lamps": [Color(1.0, 0.75, 0.45)]},
+}
+const AREA_ORDER: Array[String] = ["dormitory", "laboratory", "prison", "cantina"]
+
 const SETTINGS_PATH := "user://settings.cfg"
 
 ## Rebindable actions, in options-menu order: [action, label, deadzone]
@@ -113,6 +138,10 @@ var kills := 0
 var run_time := 0.0
 var run_seed := 0
 var character := "red"
+var current_area := ""
+var areas: Dictionary = {}  ## area id -> World (kept alive; out of the tree while you're elsewhere)
+var terminals_online: Dictionary = {}  ## area id -> true
+var player_state: Dictionary = {}  ## carried between areas: hp, ammo, weapon, stamina
 var using_mouse := false
 
 ## settings
@@ -131,6 +160,74 @@ func reset_run() -> void:
 	kills = 0
 	run_time = 0.0
 	run_seed = randi()
+
+
+# ------------------------------------------------------------------ runs and areas
+## New run from the character select (or "new ship" after dying / winning).
+func start_run() -> void:
+	reset_run()
+	terminals_online = {}
+	player_state = {}
+	_drop_areas()
+	goto_area("dormitory")
+
+
+func quit_to_title() -> void:
+	get_tree().paused = false
+	Sfx.ambient(false)
+	_drop_areas()
+	_swap_scene(load("res://scenes/title.tscn").instantiate())
+
+
+func online_count() -> int:
+	return terminals_online.size()
+
+
+## Ride the subway: remember the player, show the ride scene, which then calls goto_area().
+func travel(dest: String) -> void:
+	get_tree().paused = false
+	var w := areas.get(current_area) as World
+	if w and w.player:
+		player_state = w.player.export_state()
+	var ride: Node = load("res://scenes/subway.tscn").instantiate()
+	ride.set("from_area", current_area)
+	ride.set("to_area", dest)
+	_swap_scene(ride)
+
+
+## Show an area (building it the first time) and place the player at its station.
+func goto_area(id: String) -> void:
+	current_area = id
+	var w := areas.get(id) as World
+	if w == null:
+		w = (load(str(AREAS[id]["scene"])) as PackedScene).instantiate() as World
+		areas[id] = w
+	_swap_scene(w)
+	w.arrive()
+
+
+## Replace the running scene. Areas are detached (kept), anything else is freed.
+func _swap_scene(node: Node) -> void:
+	var tree := get_tree()
+	var old := tree.current_scene
+	if old == node:
+		return
+	if old:
+		tree.root.remove_child(old)
+		if not areas.values().has(old):
+			old.queue_free()
+	tree.root.add_child(node)
+	tree.current_scene = node
+
+
+func _drop_areas() -> void:
+	var tree := get_tree()
+	for w in areas.values():
+		if is_instance_valid(w):
+			if w == tree.current_scene:
+				continue  # freed by the next _swap_scene
+			w.queue_free()
+	areas.clear()
 
 
 func char_data() -> Dictionary:

@@ -76,9 +76,8 @@ func _process(delta: float) -> void:
 
 func _pick(id: String) -> void:
 	Game.character = id
-	Game.reset_run()
 	Sfx.play("online", -4.0, 0.0)
-	get_tree().change_scene_to_file("res://scenes/world.tscn")
+	Game.start_run()
 
 
 func _unhandled_input(event: InputEvent) -> void:

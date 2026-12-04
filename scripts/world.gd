@@ -1,6 +1,9 @@
 class_name World
 extends Node2D
-## Builds a run: procedural map, lighting, entities, HUD. Owns game flow.
+## One area of the ship (Dormitory, Laboratory, Prison or Cantina), set by `area`.
+## Builds its procedural map, lighting, monsters, its boss, its computer and its subway
+## station. Areas are kept alive by Game while you're elsewhere, so `arrive()` is called
+## every time you get off the subway here.
 
 const TILE := 16
 const ZOOM := 1.5
@@ -8,17 +11,17 @@ const MAX_ENEMIES := 75
 const MAX_DECALS := 250
 
 # atlas columns in tiles.png
-const T_PLATE: Array[int] = [0, 0, 0, 0, 0, 0, 0, 1, 1, 2, 3]
 const T_GRATE := 4
 const T_HAZARD := 5
 const T_WALL_TOP := 6
 const T_WALL_FACE: Array[int] = [7, 7, 7, 7, 7, 8, 8, 9, 10]
-const T_ROOM_FLOOR := {"cantina": 11, "prison": 12, "laboratory": 13}
-const ROOM_NAMES := {"cantina": "CANTINA", "prison": "PRISON BLOCK", "laboratory": "LABORATORY"}
-## how many rooms of each special type per ship (when there are enough rooms)
-const ROOM_TYPE_COUNTS := {"cantina": 2, "prison": 2, "laboratory": 2}
-const DOG_PACKS := 3
+const T_PLATFORM := 14
+const TILE_COUNT := 15
+const DOG_PACKS := 2
 
+@export var area := "dormitory"
+
+var data: Dictionary  ## Game.AREAS[area]
 var gen := MapGen.new()
 var rng := RandomNumberGenerator.new()
 var tilemap: TileMapLayer
@@ -31,21 +34,23 @@ var fog_mat: ShaderMaterial
 var hud: Hud
 var camera: Camera2D
 var player: Player
+var station: Station
 var enemies: Array[Enemy] = []
 var terminals: Array[Terminal] = []
-var active_boss: Boss = null
+var active_boss: Enemy = null
+var boss_name := ""
 var state := "play"  # play | dead | won
 var shake := 0.0
+var hall_room := -1  ## cantina: the big hall whose zombies stay inside until you've entered it
 var _decal_list: Array[Node2D] = []
 var _cam_look := Vector2.ZERO
 var _structures: Dictionary = {}  ## occultist builds by type -> Array[Node]
 var _teleport_cd: Dictionary = {}  ## instance id -> msec when it may use a mirror again
 var _fx_budget := 6  ## blood bursts allowed per frame (chainsaw hits many times a second)
-var pings: Array[Dictionary] = []
-var room_types: Dictionary = {}  ## room index -> "cantina" | "prison" | "laboratory" (others are plain)
-var _room_seen: Dictionary = {}
+var pings: Array[Dictionary] = []  ## minimap pings {pos, t, color}
+var _visited := false
 var _room_check := 0.0
-var _event_t := 50.0  ## seconds until the next random event attempt  ## minimap pings {pos, t, color}
+var _event_t := 50.0  ## seconds until the next random event attempt
 
 var tex := {
 	"tiles": preload("res://assets/sprites/tiles.png"),
@@ -64,28 +69,32 @@ var tex := {
 	"glass": preload("res://assets/sprites/glass.png"),
 	"bars": preload("res://assets/sprites/bars.png"),
 	"shackles": preload("res://assets/sprites/shackles.png"),
+	"train": preload("res://assets/sprites/train.png"),
+	"bunk": preload("res://assets/sprites/bunk.png"),
+	"locker": preload("res://assets/sprites/locker.png"),
 }
 
 
 func _ready() -> void:
+	data = Game.AREAS[area]
 	if Game.run_seed == 0:
 		Game.reset_run()
-	rng.seed = Game.run_seed
-	gen.generate(Game.run_seed)
-	_assign_room_types()
+	var seed_value := hash(str(Game.run_seed) + area)
+	rng.seed = seed_value
+	gen.generate(seed_value, data["gen"])
 	_build_layers()
 	_build_tiles()
 	_build_astar()
 	_spawn_player()
-	_spawn_terminals_and_bosses()
+	_spawn_station()
+	_spawn_terminal_and_boss()
 	_spawn_population()
 	_spawn_props()
-	Game.leveled_up.connect(_on_level_up)
-	Sfx.ambient(true)
-	Game.say("RESTORE POWER: REBOOT 3 TERMINALS", Color(0.6, 1.0, 1.0))
-	await get_tree().create_timer(3.0).timeout
-	if is_instance_valid(self) and state == "play":
-		Game.say("Press %s for the LOCATOR" % Game.btn_for("locator"), Color(0.6, 0.85, 1.0))
+
+
+func _enter_tree() -> void:
+	if not Game.leveled_up.is_connected(_on_level_up):
+		Game.leveled_up.connect(_on_level_up)
 
 
 func _exit_tree() -> void:
@@ -93,10 +102,31 @@ func _exit_tree() -> void:
 		Game.leveled_up.disconnect(_on_level_up)
 
 
+## Called by Game every time the player gets off the subway here.
+func arrive() -> void:
+	state = "play"
+	if not Game.player_state.is_empty():
+		player.import_state(Game.player_state)
+	player.global_position = station.arrival_point()
+	player.velocity = Vector2.ZERO
+	camera.position = player.position
+	camera.make_current()
+	camera.reset_smoothing()
+	Sfx.ambient(true)
+	Game.say(str(data["name"]), Color(0.75, 0.8, 0.85))
+	if not _visited:
+		_visited = true
+		var left := Game.AREA_ORDER.size() - Game.online_count()
+		await get_tree().create_timer(2.5).timeout
+		if is_inside_tree() and state == "play":
+			Game.say("REBOOT THIS AREA'S COMPUTER  ·  %d LEFT  ·  %s LOCATOR" % [left, Game.btn_for("locator")],
+				Color(0.6, 0.9, 1.0))
+
+
 # ------------------------------------------------------------------ build
 func _build_layers() -> void:
 	var cm := CanvasModulate.new()
-	cm.color = Color(0.055, 0.06, 0.075)
+	cm.color = data["tint"]
 	add_child(cm)
 
 	tilemap = TileMapLayer.new()
@@ -119,6 +149,8 @@ func _build_layers() -> void:
 	fog.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	fog_mat = ShaderMaterial.new()
 	fog_mat.shader = preload("res://shaders/fog.gdshader")
+	var fc: Color = data["fog"]
+	fog_mat.set_shader_parameter("fog_color", Vector3(fc.r, fc.g, fc.b))
 	fog.material = fog_mat
 	fog_layer.add_child(fog)
 
@@ -134,7 +166,6 @@ func _build_layers() -> void:
 	camera.limit_right = MapGen.W * TILE
 	camera.limit_bottom = MapGen.H * TILE
 	add_child(camera)
-	camera.make_current()
 
 	hud = Hud.new()
 	hud.world = self
@@ -156,7 +187,7 @@ func _build_tileset() -> TileSet:
 	var full := PackedVector2Array([Vector2(-h, -h), Vector2(h, -h), Vector2(h, h), Vector2(-h, h)])
 	# face tiles only block light in their top strip so the lit face stays visible
 	var top := PackedVector2Array([Vector2(-h, -h), Vector2(h, -h), Vector2(h, -h + 5), Vector2(-h, -h + 5)])
-	for i in 14:
+	for i in TILE_COUNT:
 		var coords := Vector2i(i, 0)
 		src.create_tile(coords)
 		if i < T_WALL_TOP or i > 10:
@@ -173,17 +204,13 @@ func _build_tileset() -> TileSet:
 
 func _build_tiles() -> void:
 	tilemap.tile_set = _build_tileset()
-	_build_base_tiles()
-	_paint_room_floors()
-
-
-func _build_base_tiles() -> void:
+	var floors: Array = data["floor"]
 	for y in MapGen.H:
 		for x in MapGen.W:
 			var c := Vector2i(x, y)
 			var v := gen.cell(x, y)
 			if v == MapGen.ROOM:
-				tilemap.set_cell(c, 0, Vector2i(T_PLATE[rng.randi() % T_PLATE.size()], 0))
+				tilemap.set_cell(c, 0, Vector2i(int(floors[rng.randi() % floors.size()]), 0))
 			elif v == MapGen.CORR:
 				tilemap.set_cell(c, 0, Vector2i(T_GRATE, 0))
 			elif gen.is_wall(x, y):
@@ -191,39 +218,16 @@ func _build_base_tiles() -> void:
 					tilemap.set_cell(c, 0, Vector2i(T_WALL_FACE[rng.randi() % T_WALL_FACE.size()], 0))
 				else:
 					tilemap.set_cell(c, 0, Vector2i(T_WALL_TOP, 0))
-
-
-## themed rooms get their own floor
-func _paint_room_floors() -> void:
-	for ri in room_types:
-		var r := gen.rooms[ri]
-		var tile: int = T_ROOM_FLOOR[room_types[ri]]
-		for y in range(r.position.y, r.end.y):
-			for x in range(r.position.x, r.end.x):
-				if gen.cell(x, y) == MapGen.ROOM:
-					tilemap.set_cell(Vector2i(x, y), 0, Vector2i(tile, 0))
-
-
-## pick which rooms become cantinas (the biggest free ones), prisons and laboratories
-func _assign_room_types() -> void:
-	var pool: Array[int] = []
-	for i in gen.rooms.size():
-		if i != gen.start_room and not (i in gen.terminal_rooms):
-			pool.append(i)
-	pool.sort_custom(func(a: int, b: int) -> bool: return gen.rooms[a].get_area() > gen.rooms[b].get_area())
-	for k in ROOM_TYPE_COUNTS["cantina"]:
-		if pool.size() > 0:
-			room_types[pool.pop_front()] = "cantina"
-	# shuffle the rest with the run's rng (deterministic per seed)
-	for i in range(pool.size() - 1, 0, -1):
-		var j := rng.randi_range(0, i)
-		var tmp := pool[i]
-		pool[i] = pool[j]
-		pool[j] = tmp
-	for kind in ["prison", "laboratory"]:
-		for k in ROOM_TYPE_COUNTS[kind]:
-			if pool.size() > 0:
-				room_types[pool.pop_front()] = kind
+	# the cantina's side rooms (kitchens, storage) keep metal plates; only the hall is checkered
+	if area == "cantina":
+		for i in gen.rooms.size():
+			if i == gen.terminal_rooms[0]:
+				continue
+			var r := gen.rooms[i]
+			for y in range(r.position.y, r.end.y):
+				for x in range(r.position.x, r.end.x):
+					if gen.cell(x, y) == MapGen.ROOM:
+						tilemap.set_cell(Vector2i(x, y), 0, Vector2i(rng.randi() % 3, 0))
 
 
 ## random spot in a random room: where dog packs wander to
@@ -265,58 +269,237 @@ func _spawn_player() -> void:
 	player.world = self
 	player.position = cell_center(gen.rooms[gen.start_room].get_center())
 	entities.add_child(player)
-	camera.position = player.position
-	camera.reset_smoothing()
 
 
-func _spawn_terminals_and_bosses() -> void:
-	for ri: int in gen.terminal_rooms:
-		var r := gen.rooms[ri]
-		var c := Vector2i(r.get_center().x, r.position.y)
-		for dx in range(-1, 2):  # hazard floor around the console
-			for dy in range(0, 2):
-				tilemap.set_cell(c + Vector2i(dx, dy), 0, Vector2i(T_HAZARD, 0))
-		var t := Terminal.new()
-		t.world = self
-		t.locked = true
-		t.position = cell_center(c) + Vector2(0, 6)
-		entities.add_child(t)
-		terminals.append(t)
-		var b := Boss.new()
-		b.world = self
-		b.arena = room_rect_px(ri).grow(-20)
-		b.terminal = t
-		b.position = cell_center(r.get_center() + Vector2i(0, 2))
-		add_enemy(b)
+## The start room is the subway station: platform floor, a parked car and the route console.
+func _spawn_station() -> void:
+	var r := gen.rooms[gen.start_room]
+	for x in range(r.position.x, r.end.x):  # platform edge along the north wall
+		tilemap.set_cell(Vector2i(x, r.position.y), 0, Vector2i(T_PLATFORM, 0))
+		tilemap.set_cell(Vector2i(x, r.position.y + 1), 0, Vector2i(T_PLATFORM, 0))
+	var car := Sprite2D.new()
+	car.texture = tex["train"]
+	car.position = cell_center(Vector2i(r.get_center().x, r.position.y)) + Vector2(0, -6)
+	decals.add_child(car)
+	station = Station.new()
+	station.world = self
+	station.position = cell_center(Vector2i(r.position.x + 1, r.position.y + 1)) + Vector2(0, 6)
+	entities.add_child(station)
+	var l := PointLight2D.new()
+	l.texture = tex["radial"]
+	l.texture_scale = 0.8
+	l.color = Color(0.6, 0.8, 1.0)
+	l.energy = 0.8
+	l.position = car.position
+	add_child(l)
 
 
+## The area's computer sits against the north wall of the computer room, guarded by
+## the boss (never locked: the boss itself is the obstacle). The cantina has no boss.
+func _spawn_terminal_and_boss() -> void:
+	var ri: int = gen.terminal_rooms[0]
+	var r := gen.rooms[ri]
+	var c := Vector2i(r.get_center().x, r.position.y)
+	for dx in range(-1, 2):  # hazard floor around the console
+		for dy in range(0, 2):
+			tilemap.set_cell(c + Vector2i(dx, dy), 0, Vector2i(T_HAZARD, 0))
+	var t := Terminal.new()
+	t.world = self
+	t.position = cell_center(c) + Vector2(0, 6)
+	entities.add_child(t)
+	terminals.append(t)
+	var arena := room_rect_px(ri).grow(-20)
+	var at := cell_center(r.get_center() + Vector2i(0, 2))
+	match str(data["boss"]):
+		"meatbag":
+			var b := Boss.new()
+			b.world = self
+			b.arena = arena
+			b.position = at
+			add_enemy(b)
+		"banshee":
+			var b := Banshee.new()
+			b.make_boss()
+			b.world = self
+			b.position = at
+			b.leashed = true
+			b.home = arena
+			add_enemy(b)
+		"prisoner":
+			var b := Prisoner.new()
+			b.make_boss()
+			b.world = self
+			b.position = at
+			b.leashed = true
+			b.home = arena
+			add_enemy(b)
+		_:
+			hall_room = ri
+
+
+# ------------------------------------------------------------------ population (themed per area)
 func _spawn_population() -> void:
-	var start := gen.rooms[gen.start_room]
-	var plain: Array[int] = []
+	match area:
+		"dormitory":
+			_populate_dormitory()
+		"laboratory":
+			_populate_laboratory()
+		"prison":
+			_populate_prison()
+		"cantina":
+			_populate_cantina()
+	_spawn_stragglers(5 if area != "cantina" else 2)
+
+
+## rooms other than the station and the computer room
+func _free_rooms() -> Array[int]:
+	var out: Array[int] = []
 	for i in gen.rooms.size():
-		if i == gen.start_room or i in gen.terminal_rooms:
+		if i != gen.start_room and not (i in gen.terminal_rooms):
+			out.append(i)
+	return out
+
+
+## Dormitory: bunk rooms with lockers, lone shamblers, dog packs.
+func _populate_dormitory() -> void:
+	for i in _free_rooms():
+		for k in rng.randi_range(2, 4):
+			_prop(tex["bunk"], cell_center(random_cell_in_room(i, 1)), Vector2(0, -4), true)
+		for k in rng.randi_range(0, 2):
+			_prop(tex["locker"], cell_center(random_cell_in_room(i, 1)), Vector2(0, -8), true)
+		for k in rng.randi_range(1, 3):
+			_spawn_enemy_at_cell(random_cell_in_room(i), "zombie")
+	_spawn_packs(DOG_PACKS)
+
+
+## Laboratory: tanks, operating tables, green glow. Escaped experiments: undead babies
+## in groups, a couple of mutated hounds, a few zombies.
+func _populate_laboratory() -> void:
+	var rooms := _free_rooms()
+	for i in rooms:
+		_lab_dressing(i)
+		var roll := rng.randf()
+		if roll < 0.45:
+			for k in rng.randi_range(3, 5):
+				var b := _spawn_enemy_at_cell(random_cell_in_room(i), "baby")
+				if b:
+					b.aggro = false  # they wait in the dark until they notice you
+		elif roll < 0.7:
+			_spawn_enemy_at_cell(random_cell_in_room(i), "zombie")
+	for k in 2:
+		if rooms.size() > 0:
+			_spawn_enemy_at_cell(random_cell_in_room(rooms[rng.randi() % rooms.size()]), "mutant")
+	_lab_dressing(gen.terminal_rooms[0])
+
+
+func _lab_dressing(i: int) -> void:
+	var r := gen.rooms[i]
+	var used: Array[int] = []
+	for k in rng.randi_range(2, 4):  # tanks against the north wall
+		var x := rng.randi_range(r.position.x + 1, r.end.x - 2)
+		if x in used:
 			continue
-		match str(room_types.get(i, "plain")):
-			"cantina":
-				_populate_cantina(i)
-			"prison":
-				_populate_prison(i)
-			"laboratory":
-				_populate_laboratory(i)
-			_:
-				plain.append(i)
-				for k in rng.randi_range(0, 2):  # a few lone shamblers
-					_spawn_enemy_at_cell(random_cell_in_room(i), "zombie")
-	# dog packs start in plain rooms far from the start
-	var far := plain.filter(func(i: int) -> bool: return gen.room_dist(i) > 30)
-	if far.is_empty():
-		far = plain
-	for k in mini(DOG_PACKS, far.size()):
-		_spawn_dog_pack(far[rng.randi() % far.size()])
-	# a few stragglers in corridors, never right next to the start
+		used.append(x)
+		var tank := _prop(tex["tank"], cell_center(Vector2i(x, r.position.y)) + Vector2(0, 4), Vector2(0, -12), true)
+		tank.hframes = 2
+		tank.frame = 1 if rng.randf() < 0.4 else 0
+		if tank.frame == 1:  # shattered: glass and fluid on the floor
+			var g := Sprite2D.new()
+			g.texture = tex["glass"]
+			g.position = tank.position + Vector2(rng.randf_range(-6, 6), rng.randf_range(8, 14))
+			add_decal(g)
+			spawn_blood_decal(g.position, true)
+		if k == 0:  # eerie green glow
+			var l := PointLight2D.new()
+			l.texture = tex["radial"]
+			l.texture_scale = 0.35
+			l.color = Color(0.4, 1.0, 0.55)
+			l.energy = 0.8
+			l.position = tank.position + Vector2(0, -10)
+			add_child(l)
+	for k in rng.randi_range(0, 2):
+		var t := _prop(tex["optable"], cell_center(random_cell_in_room(i, 2)), Vector2(0, -6), true)
+		var tray := Sprite2D.new()
+		tray.texture = tex["tray"]
+		tray.position = t.position + Vector2(rng.randf_range(16, 20) * (1.0 if rng.randf() < 0.5 else -1.0), 4)
+		add_decal(tray)
+		for n in 2:
+			spawn_blood_decal(t.position + Vector2(rng.randf_range(-12, 12), rng.randf_range(2, 10)), false)
+
+
+## Prison: cells (small rooms) with bars and shackles, inmates (zombies), dog packs.
+func _populate_prison() -> void:
+	for i in gen.rooms.size():
+		_prison_dressing(i)
+	for i in _free_rooms():
+		for k in rng.randi_range(1, 2):
+			_spawn_enemy_at_cell(random_cell_in_room(i), "zombie")
+	_spawn_packs(DOG_PACKS)
+
+
+func _prison_dressing(i: int) -> void:
+	var r := gen.rooms[i]
+	for x in range(r.position.x, r.end.x):
+		if gen.is_wall(x, r.position.y - 1) and gen.is_floor(x, r.position.y):
+			var bars := Sprite2D.new()
+			bars.texture = tex["bars"]
+			bars.position = cell_center(Vector2i(x, r.position.y - 1))
+			decals.add_child(bars)
+	for k in rng.randi_range(0, 2):
+		var s := Sprite2D.new()
+		s.texture = tex["shackles"]
+		s.position = cell_center(random_cell_in_room(i))
+		add_decal(s)
+
+
+## Cantina: the great hall is packed with zombies around tables (and 3 med packs).
+## They don't leave the hall until you've stepped into it. Side rooms are quieter.
+func _populate_cantina() -> void:
+	var hall := gen.terminal_rooms[0]
+	var home := room_rect_px(hall).grow(-6)
+	for k in rng.randi_range(9, 12):
+		var t := _prop(tex["table"], cell_center(random_cell_in_room(hall, 3)), Vector2(0, -6), true)
+		for z in rng.randi_range(2, 3):
+			var e := spawn_enemy(t.position + Vector2(rng.randf_range(-16, 16),
+				(1.0 if rng.randf() < 0.5 else -1.0) * rng.randf_range(10, 16)), "zombie")
+			if e:
+				e.leashed = true
+				e.home = home
+				e.home_room = hall
+	for k in 3:
+		spawn_medpack(cell_center(random_cell_in_room(hall, 2)))
+	for i in _free_rooms():
+		for k in rng.randi_range(0, 2):
+			_spawn_enemy_at_cell(random_cell_in_room(i), "zombie")
+	_spawn_packs(1)
+
+
+func _prop(texture: Texture2D, pos: Vector2, offset: Vector2, solid_look: bool) -> Sprite2D:
+	var s := Sprite2D.new()
+	s.texture = texture
+	s.offset = offset
+	s.position = pos
+	if solid_look:
+		entities.add_child(s)  # y-sorted with the characters
+	else:
+		add_decal(s)
+	return s
+
+
+func _spawn_packs(count: int) -> void:
+	var rooms := _free_rooms().filter(func(i: int) -> bool: return gen.room_dist(i) > 25)
+	if rooms.is_empty():
+		rooms = _free_rooms()
+	for k in mini(count, rooms.size()):
+		_spawn_dog_pack(rooms[rng.randi() % rooms.size()])
+
+
+## a few stragglers in corridors, never right next to the station
+func _spawn_stragglers(count: int) -> void:
+	var start := gen.rooms[gen.start_room]
 	var placed := 0
 	var tries := 0
-	while placed < 6 and tries < 2000:
+	while placed < count and tries < 2000:
 		tries += 1
 		var x := rng.randi_range(1, MapGen.W - 2)
 		var y := rng.randi_range(1, MapGen.H - 2)
@@ -326,92 +509,6 @@ func _spawn_population() -> void:
 			continue
 		_spawn_enemy_at_cell(Vector2i(x, y), "zombie")
 		placed += 1
-
-
-## Cantina: lots of zombies around tables and 3 med packs. The zombies stay inside
-## until the player has stepped into the cantina; after that they follow anywhere.
-func _populate_cantina(i: int) -> void:
-	var home := room_rect_px(i).grow(-6)
-	for k in rng.randi_range(3, 5):
-		var t := Sprite2D.new()
-		t.texture = tex["table"]
-		t.offset = Vector2(0, -6)
-		t.position = cell_center(random_cell_in_room(i, 2))
-		entities.add_child(t)
-		for z in rng.randi_range(1, 3):
-			var e := spawn_enemy(t.position + Vector2(rng.randf_range(-16, 16), (1.0 if rng.randf() < 0.5 else -1.0) * rng.randf_range(10, 16)), "zombie")
-			if e:
-				e.leashed = true
-				e.home = home
-				e.home_room = i
-	for k in 3:  # supplies worth the risk
-		spawn_medpack(cell_center(random_cell_in_room(i, 1)))
-
-
-## Prison: cell bars on the walls, shackles, and the Prisoner.
-func _populate_prison(i: int) -> void:
-	var r := gen.rooms[i]
-	for x in range(r.position.x, r.end.x):
-		if gen.is_wall(x, r.position.y - 1) and gen.is_floor(x, r.position.y):
-			var bars := Sprite2D.new()
-			bars.texture = tex["bars"]
-			bars.position = cell_center(Vector2i(x, r.position.y - 1))
-			decals.add_child(bars)
-	for k in rng.randi_range(2, 4):
-		var s := Sprite2D.new()
-		s.texture = tex["shackles"]
-		s.position = cell_center(random_cell_in_room(i))
-		add_decal(s)
-	_spawn_enemy_at_cell(r.get_center(), "prisoner")
-
-
-## Laboratory: specimen tanks along the wall (some shattered), operating tables with
-## restraints, surgical trays, glass and blood. Something escaped: the banshee lives here.
-func _populate_laboratory(i: int) -> void:
-	var r := gen.rooms[i]
-	var used: Array[int] = []
-	for k in rng.randi_range(3, 5):  # tanks against the north wall
-		var x := rng.randi_range(r.position.x + 1, r.end.x - 2)
-		if x in used:
-			continue
-		used.append(x)
-		var tank := Sprite2D.new()
-		tank.texture = tex["tank"]
-		tank.hframes = 2
-		tank.frame = 1 if rng.randf() < 0.4 else 0
-		tank.offset = Vector2(0, -12)
-		tank.position = cell_center(Vector2i(x, r.position.y)) + Vector2(0, 4)
-		entities.add_child(tank)
-		if tank.frame == 1:  # shattered: glass and fluid on the floor
-			var g := Sprite2D.new()
-			g.texture = tex["glass"]
-			g.position = tank.position + Vector2(rng.randf_range(-6, 6), rng.randf_range(8, 14))
-			add_decal(g)
-			spawn_blood_decal(g.position, true)
-		if k < 2:  # eerie green glow from the tanks
-			var l := PointLight2D.new()
-			l.texture = tex["radial"]
-			l.texture_scale = 0.35
-			l.color = Color(0.4, 1.0, 0.55)
-			l.energy = 0.8
-			l.position = tank.position + Vector2(0, -10)
-			add_child(l)
-	for k in rng.randi_range(1, 3):
-		var t := Sprite2D.new()
-		t.texture = tex["optable"]
-		t.offset = Vector2(0, -6)
-		t.position = cell_center(random_cell_in_room(i, 2))
-		entities.add_child(t)
-		var tray := Sprite2D.new()
-		tray.texture = tex["tray"]
-		tray.position = t.position + Vector2(rng.randf_range(16, 20) * (1.0 if rng.randf() < 0.5 else -1.0), 4)
-		add_decal(tray)
-		for n in 2:
-			spawn_blood_decal(t.position + Vector2(rng.randf_range(-12, 12), rng.randf_range(2, 10)), false)
-	var b := _spawn_enemy_at_cell(gen.rooms[i].get_center(), "banshee")
-	if b:
-		b.leashed = true  # she never leaves (no home_room: her leash never breaks)
-		b.home = room_rect_px(i).grow(-10)
 
 
 func _spawn_dog_pack(room_i: int) -> void:
@@ -463,16 +560,14 @@ func add_enemy(e: Enemy) -> void:
 
 func _spawn_props() -> void:
 	# med packs
-	var rooms_left: Array[int] = []
-	for i in gen.rooms.size():
-		if i != gen.start_room:
-			rooms_left.append(i)
+	var rooms_left := _free_rooms()
 	rooms_left.shuffle()
-	for k in mini(9, rooms_left.size()):
+	for k in mini(6, rooms_left.size()):
 		spawn_medpack(cell_center(random_cell_in_room(rooms_left[k])))
-	# corpses & lamps for atmosphere
+	# dead crew & lamps
+	var lamps: Array = data["lamps"]
 	for i in gen.rooms.size():
-		if rng.randf() < 0.45:
+		if i != gen.start_room and rng.randf() < 0.35:
 			var s := Sprite2D.new()
 			s.texture = tex["corpse"]
 			s.position = cell_center(random_cell_in_room(i))
@@ -481,16 +576,15 @@ func _spawn_props() -> void:
 			for b in 3:
 				spawn_blood_decal(s.position + Vector2(rng.randf_range(-10, 10), rng.randf_range(-6, 6)), false)
 		if rng.randf() < 0.6:
-			_spawn_lamp(i)
+			_spawn_lamp(i, lamps[rng.randi() % lamps.size()])
 
 
-func _spawn_lamp(room_i: int) -> void:
+func _spawn_lamp(room_i: int, color: Color) -> void:
 	var r := gen.rooms[room_i]
 	var l := Flicker.new()
 	l.texture = tex["radial"]
 	l.texture_scale = rng.randf_range(0.45, 0.7)
-	var red := rng.randf() < 0.35
-	l.color = Color(1.0, 0.25, 0.2) if red else Color(1.0, 0.85, 0.6)
+	l.color = color
 	l.energy = 0.9
 	l.shadow_enabled = false  # perf
 	l.position = cell_center(Vector2i(rng.randi_range(r.position.x + 1, r.end.x - 2), r.position.y)) + Vector2(0, 4)
@@ -859,48 +953,26 @@ func on_enemy_died(e: Enemy) -> void:
 		active_boss = null
 
 
-func on_boss_awake(b: Boss) -> void:
+func on_boss_awake(b: Enemy, display_name: String) -> void:
 	active_boss = b
+	boss_name = display_name
 
 
 func on_terminal_online() -> void:
-	var online := 0
-	for t: Terminal in terminals:
-		if t.state == Terminal.ONLINE:
-			online += 1
-	if online >= terminals.size():
+	Game.terminals_online[area] = true
+	var n := Game.online_count()
+	if n >= Game.AREA_ORDER.size():
 		_win()
 	else:
-		Game.say("TERMINAL ONLINE  %d / %d" % [online, terminals.size()], Color(0.5, 1.0, 0.8))
+		Game.say("COMPUTER ONLINE  %d / %d  —  TAKE THE SUBWAY" % [n, Game.AREA_ORDER.size()], Color(0.5, 1.0, 0.8))
 
 
-func online_count() -> int:
-	var n := 0
-	for t: Terminal in terminals:
-		if t.state == Terminal.ONLINE:
-			n += 1
-	return n
-
-
-func nearest_offline_terminal(from: Vector2) -> Terminal:
-	var best: Terminal = null
-	var best_d := INF
-	for t: Terminal in terminals:
-		if t.state == Terminal.ONLINE:
-			continue
-		var p := find_path(from, t.global_position)
-		var d := float(p.size()) if p.size() > 0 else from.distance_to(t.global_position)
-		if d < best_d:
-			best_d = d
-			best = t
-	return best
-
-
+## Locator: path to this area's computer, or to the subway once it's online.
 func show_locator() -> void:
-	var t := nearest_offline_terminal(player.global_position)
-	if t == null:
-		return
-	var path := find_path(player.global_position, t.global_position + Vector2(0, 10))
+	var target := station.global_position + Vector2(0, 10)
+	if terminals.size() > 0 and terminals[0].state != Terminal.ONLINE:
+		target = terminals[0].global_position + Vector2(0, 10)
+	var path := find_path(player.global_position, target)
 	if path.is_empty():
 		return
 	Sfx.play("beep", -4.0, 0.0)
@@ -919,7 +991,7 @@ func on_player_dead() -> void:
 func _win() -> void:
 	state = "won"
 	Sfx.play("online", 2.0, 0.0)
-	Game.say("ALL TERMINALS ONLINE — EVAC SIGNAL SENT", Color(0.6, 1.0, 0.8))
+	Game.say("ALL COMPUTERS ONLINE — EVAC SIGNAL SENT", Color(0.6, 1.0, 0.8))
 	for e: Enemy in enemies.duplicate():
 		if not e.dead:
 			e.take_damage(9999.0, Vector2.ZERO, 0.0)
@@ -928,26 +1000,26 @@ func _win() -> void:
 
 
 func _on_level_up(lv: int) -> void:
+	if not is_inside_tree():
+		return
 	var w: Dictionary = Game.tools()[lv - 1]
 	Sfx.play("levelup", 0.0, 0.0)
 	Game.say("LEVEL %d — %s UNLOCKED  (%s / %s)" % [lv, w["name"], Game.btn_for("prev_weapon"),
 		Game.btn_for("next_weapon")], Color(1.0, 0.85, 0.4))
 
 
-## announce a themed room the first time you walk in (and break its monsters' leash)
-func _tick_room_label(delta: float) -> void:
+## cantina: once you step into the hall, its zombies may follow you anywhere
+func _tick_rooms(delta: float) -> void:
 	_room_check -= delta
-	if _room_check > 0.0:
+	if _room_check > 0.0 or hall_room < 0:
 		return
 	_room_check = 0.3
 	var c := Vector2i((player.global_position / TILE).floor())
-	var ri := gen.room_at(c.x, c.y)
-	if ri >= 0 and room_types.has(ri) and not _room_seen.has(ri):
-		_room_seen[ri] = true
-		Game.say(ROOM_NAMES[room_types[ri]], Color(0.75, 0.7, 0.65))
-		for e: Enemy in enemies:  # you walked in: the room's leashed monsters may follow you out
-			if e.home_room == ri:
+	if gen.room_at(c.x, c.y) == hall_room:
+		for e: Enemy in enemies:
+			if e.home_room == hall_room:
 				e.leashed = false
+		hall_room = -1
 
 
 ## Random scripted scares. For now: a vent bursts open in the corridor you're in
@@ -1009,7 +1081,7 @@ func _process(delta: float) -> void:
 			pings.remove_at(i)
 	_fx_budget = 6
 	if state == "play" and player and not player.dead:
-		_tick_room_label(delta)
+		_tick_rooms(delta)
 		_tick_events(delta)
 	shake = maxf(0.0, shake - delta * 18.0)
 	camera.offset = Vector2(randf_range(-shake, shake), randf_range(-shake, shake))

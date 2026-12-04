@@ -28,12 +28,32 @@ func _init() -> void:
 	sprite_offset = Vector2(0, -22)
 
 
+var is_boss := false
+
+
+## Prison boss version: even more health, a bit bigger.
+func make_boss() -> void:
+	is_boss = true
+	max_hp = 220.0
+	xp_value = 12
+	hurt_radius = 16.0
+	medpack_chance = 1.0
+
+
+func _ready() -> void:
+	super._ready()
+	if is_boss:
+		sprite.scale = Vector2(1.25, 1.25)
+
+
 func _texture() -> Texture2D:
 	return preload("res://assets/sprites/prisoner.png")
 
 
 func on_alert() -> void:
 	Sfx.play_at("groan1", global_position, 2.0, 0.0)
+	if is_boss:
+		world.on_boss_awake(self, "THE PRISONER")
 
 
 func think(delta: float, to_p: Vector2, d: float) -> void:

@@ -1,6 +1,6 @@
 # Dead Signal
 
-A top-down pixel-art survival horror game made in Godot 4. Pick one of 3 survivors and board a derelict ship. Reboot its 3 terminals while zombies, hell dogs and meat-bag guardians try to stop you.
+A top-down pixel-art survival horror game made in Godot 4. Pick one of 3 survivors on a derelict ship split into 4 areas linked by a subway. Reboot the computer of each area while zombies, hell dogs and worse try to stop you.
 
 ## Run it
 
@@ -40,7 +40,7 @@ After Start you pick a survivor from three cards that show only the characters. 
 A round minimap sits in the top-left corner:
 
 - It reveals the ship as you explore.
-- The 3 terminals are always shown (red, amber or cyan) and stay pinned to the rim when they're far away.
+- The area's computer (diamond) and the subway station (cyan square) are always shown, pinned to the rim when they're far away.
 - You're the blue arrow. Snare traps are small green boxes, and shrines, fountains and mirrors have their own colours.
 - Monsters are red dots, shown only while you can see them (your light plus line of sight) or for 5 s after a snare catches them or they destroy one.
 - Pings flash when a snare catches something (green) or gets destroyed (red).
@@ -55,8 +55,8 @@ A round minimap sits in the top-left corner:
 | Focus aim (slower walk, tighter spread) / sprint for the Bruiser | LT | Right click |
 | Previous / next tool | LB / RB | Q / E, mouse wheel |
 | Reload early / shove / repel (depends on character) | X | R |
-| Interact (hold on a terminal) | A | F |
-| Locator: trail to the nearest offline terminal | Y | Tab |
+| Interact (hold on a computer, use the subway console) | A | F |
+| Locator: trail to this area's computer (or the subway once it's online) | Y | Tab |
 | Pause | Start | P / Esc |
 
 On AZERTY and other layouts, keys are bound by **position**: WASD is ZQSD on an AZERTY keyboard, and menus show the key printed on your keyboard.
@@ -74,7 +74,7 @@ Settings are saved to `user://settings.cfg`. On macOS that's `~/Library/Applicat
 
 ## Rules
 
-- **Goal:** bring all 3 terminals online. Each terminal is in a large room guarded by a **boss**. The terminal stays locked (red) until its boss is dead, turns amber when it's ready, and turns cyan when it's online. Hold Interact for 2.5 s to reboot it.
+- **Goal:** bring the 4 area computers online (Dormitory, Laboratory, Prison, Cantina), in any order. A computer is never locked, but it sits in its area's boss room, so you usually have to deal with the boss first. Hold Interact for 2.5 s to reboot it. It turns cyan when it's online.
 - **Health:** depends on the character, shown as the 5-segment bar at the bottom left and by the RIG light on the suit (green → yellow → red). Med packs heal 40% of max health. Dogs sometimes drop one, and every boss drops two.
 - **Ammo:** unlimited. Guns reload automatically when the magazine is empty, and Reload (R / X) reloads early.
 - **XP and levels:** kills give XP (zombie 1, dog 2, boss 12). Each level unlocks the next tool. Switch to it yourself with LB/RB. The Engineer's weapons:
@@ -91,20 +91,33 @@ Settings are saved to `user://settings.cfg`. On macOS that's `~/Library/Applicat
 - **Shambler (zombie):** slow, with a bone blade. It telegraphs each swing (0.45 s wind-up), lurches faster when close, and groans when it notices you.
 - **Hell dogs:** roam the ship in **packs of 3**. A leader wanders between rooms and the others follow. When one notices you, the whole pack comes. Each dog sprints, crouches, then lunges in a straight line.
 - **Mutated hound:** bigger, red, faster, tougher, and bites for 2. It only appears in the vent event (see Random events).
-- **Banshee** (laboratory, a failed experiment): floats around her room and keeps her distance. When she sees you she screams and births 2 **undead babies** every 4 s, with up to 6 alive at once. Babies are fast and fragile, bite for half a point, and give no XP. The banshee never leaves her room.
-- **The Prisoner** (prison): huge executioner with an iron cage over his head and a giant cleaver. He has 70 HP, walks very slowly, and swings very slowly (1.2 s wind-up), but hits for 4 at arm's length. He shrugs off stuns and can't be pulled or teleported.
-- **Meat-bag guardian (boss):** 150 HP. It sleeps until you enter its room. It fires bile volleys from its belly maw, and when you're close it does a belly slam (watch for the red ring). Below 40% HP it enrages and gets faster with wider volleys. It never leaves its room.
+- **Undead babies** (laboratory): fast and fragile, bite for half a point, give no XP. They wait in the dark until they notice you.
+- **The Banshee** (Laboratory boss, a failed experiment): floats around her room and keeps her distance. When she sees you she screams and births 3 babies every 3.5 s, with up to 8 alive at once. She never leaves her room.
+- **The Prisoner** (Prison boss): huge executioner with an iron cage over his head and a giant cleaver. He has 220 HP, walks very slowly, and swings very slowly (1.2 s wind-up), but hits for 4 at arm's length. He shrugs off stuns, can't be pulled or teleported, and never leaves his room.
+- **Meat-bag guardian** (Dormitory boss): 150 HP. It sleeps until you enter its room. It fires bile volleys from its belly maw, and when you're close it does a belly slam (watch for the red ring). Below 40% HP it enrages and gets faster with wider volleys. It never leaves its room.
 
 Noise matters: gunshots and explosions wake every monster within earshot. Melee and the grapple are quieter.
 
-## Rooms
+## Areas and the subway
 
-Besides the start room and the 3 terminal rooms, each ship gets themed rooms, each with its own floor and props. A name appears the first time you enter one:
+The ship has 4 areas. Each one is its own scene with its own procedural layout, look and monsters:
 
-- **Cantina** (the 2 biggest free rooms): tables surrounded by lots of zombies, plus **3 med packs**. The zombies never leave the cantina until you have stepped inside it. Once you have, they follow you anywhere.
-- **Prison block** (2): cell bars on the walls, shackles on the floor, and the Prisoner.
-- **Laboratory** (2): clinical white tiles, specimen tanks glowing green along the wall (some shattered, with glass and fluid on the floor), operating tables with leather restraints, surgical trays and blood. It's the banshee's lair.
-- **Plain rooms:** at most 2 lone shamblers each. Dog packs start in plain rooms far from the start, and a few stragglers stand in corridors.
+| Area | Look | Monsters | Boss (in the computer room) |
+|---|---|---|---|
+| **Dormitory** (start) | metal plates, bunk beds, lockers, warm and red lamps | zombies, 2 dog packs | **Meat-bag guardian** |
+| **Laboratory** | clinical white tiles, green-glowing specimen tanks (some shattered), operating tables, green tint | groups of undead babies, 2 mutated hounds, a few zombies | **The Banshee** (120 HP, 3 babies every 3.5 s) |
+| **Prison** | stone floors, many small cells with bars, shackles, cold blue tint | inmates (zombies), 2 dog packs | **The Prisoner** (220 HP) |
+| **Cantina** | one huge checkered hall full of tables, small side rooms, warm tint | about 25 zombies in the hall, a few in the side rooms, 1 dog pack | none: the zombie mass is enough |
+
+- **Subway:**
+  - Every area starts at its subway station, a platform with a parked car and a route console.
+  - Interact with the console to pick another destination (the current area isn't listed), then ride the subway. The short ride also covers the loading time.
+  - You can travel anytime.
+- **Kept as you left it:** each area is generated the first time you visit and then stays in memory. Dead monsters stay dead, and your computer progress and the Occultist's builds stay too.
+- **Carried between areas:** your health, ammo, XP and level.
+- **Cantina hall:** its zombies never leave the hall until you've stepped inside it. The hall also holds 3 med packs.
+- **Locator** (Y / Tab): shows the way to this area's computer, or to the subway once it's online.
+- **On the minimap:** the station is a cyan square and the computer is a diamond.
 
 ## Random events
 
@@ -130,25 +143,27 @@ The game targets old integrated GPUs (Intel Macs):
 
 ## Procedural map
 
-`scripts/mapgen.gd` builds a 96×72-tile ship each run:
+`scripts/mapgen.gd` builds each area as a 96×72-tile map, using that area's profile in `Game.AREAS`:
 
-1. Place up to 20 non-overlapping rooms. The first 5 are big arenas.
+1. Place non-overlapping rooms. The first rooms are the big ones: boss arenas, or the Cantina's great hall.
 2. Connect the rooms with a minimum spanning tree of 3-wide corridors, plus a few extra loops.
-3. Start in a random small room. The 3 terminal rooms are chosen among the biggest rooms, as far from the start and from each other as possible (BFS distance).
-4. Theme some rooms (cantina, prison, laboratory) and fill them. Spawn dog packs, med packs, corpses and lamps.
+3. A random small room becomes the subway station. The big room farthest from it (BFS distance) becomes the computer and boss room.
+4. Dress the rooms and fill them with that area's fauna, then add med packs, corpses and lamps.
 
-Every retry generates a new ship. The seed is `Game.run_seed`; set it to a fixed number to replay the same layout.
+Every new run generates new maps. Each area's seed is the run seed (`Game.run_seed`) combined with the area name.
 
 ## Project layout
 
 ```
 project.godot          config, Compatibility renderer, 640×360 base resolution
-scenes/                title.tscn, charselect.tscn, world.tscn (the rest is built in code)
+scenes/                title, charselect, subway (the ride), and one scene per area:
+                       dormitory.tscn laboratory.tscn prison.tscn cantina.tscn (World + `area`)
 scripts/
-  game.gd   (autoload) run state, characters + their tool tables, XP, settings, input map, UI theme
+  game.gd   (autoload) run state, areas + subway travel (scene swapping, kept areas),
+                       characters + tool tables, XP, settings, input map, UI theme
   sfx.gd    (autoload) sound pool, distance attenuation, ambient loop
   mapgen.gd            procedural ship (pure data)
-  world.gd             builds tilemap, lights, A* grid, spawns, effects, game flow
+  world.gd             one area: tilemap, lights, A* grid, station, computer, boss, fauna, effects
   player.gd            twin-stick movement, aim, guns / melee / summons, abilities, flashlight
   enemy.gd             base monster AI: senses, line of sight, A* chase, damage, death
   zombie.gd dog.gd boss.gd baby.gd banshee.gd prisoner.gd
@@ -159,6 +174,7 @@ scripts/
   trap.gd shrine.gd bat.gd fountain.gd mirror.gd   Occultist builds
   minimap.gd           round minimap (explored area, terminals, pings)
   charselect.gd        character select screen
+  station.gd subway_menu.gd subway.gd   subway console, destination menu, ride scene
   title.gd locator.gd ring.gd slash.gd fx.gd flicker.gd
 shaders/fog.gdshader   fog, vignette, grain, hurt pulse
 shaders/circle_mask.gdshader   round clip for the minimap
@@ -170,8 +186,8 @@ tools/                 Python scripts that generate every sprite and sound
 ## Tweaking
 
 - Character stats: `Game.CHARACTERS`. Tool stats: `Game.WEAPONS` (red), `GREEN_TOOLS`, `WHITE_TOOLS`. XP thresholds: `Game.XP_LEVELS`. Default bindings: `Game.DEFAULT_BINDINGS`.
-- Enemy stats: the `_init()` of each enemy script. Population and enemy cap: `world.gd` (`_spawn_population`, `MAX_ENEMIES`).
-- Darkness: the `CanvasModulate` colour in `world.gd` `_build_layers`. Flashlight: `_cone` in `player.gd`.
+- Enemy stats: the `_init()` of each enemy script (`make_boss()` for the Banshee and Prisoner bosses). Population per area: the `_populate_*` functions in `world.gd`.
+- Area layout, floors, darkness tint, fog and lamp colours: `Game.AREAS`. Flashlight: `_cone` in `player.gd`.
 - Camera zoom: `World.ZOOM`.
 
 ## Regenerating the art and sounds

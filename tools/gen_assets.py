@@ -541,6 +541,54 @@ def make_room_props():
     save(im, "shackles.png")
 
 
+def make_station_and_dorm():
+    """Subway car + ticket console for every station; bunk bed + locker for the dormitory."""
+    metal, metal_d, metal_l = (90, 96, 104), (54, 58, 64), (140, 146, 156)
+    # subway car side (56x26): rounded body, windows with dim light, door
+    im = new(56, 26)
+    d = ImageDraw.Draw(im)
+    d.rounded_rectangle([0, 2, 55, 23], 5, fill=rgba((70, 78, 92)))
+    d.rectangle([0, 15, 55, 17], fill=rgba((180, 140, 40)))       # yellow stripe
+    for x in range(5, 50, 11):
+        d.rectangle([x, 5, x + 7, 11], fill=rgba((30, 50, 60)))
+        d.line([(x + 1, 6), (x + 3, 6)], fill=rgba((120, 170, 190)))
+    d.rectangle([25, 5, 31, 22], fill=rgba((50, 56, 66)))          # door
+    d.line([(28, 5), (28, 22)], fill=rgba((30, 34, 40)))
+    d.rectangle([2, 23, 53, 25], fill=rgba((30, 30, 34)))          # undercarriage
+    save(outline(im), "train.png")
+    # ticket / route console (16x24) with a train glyph
+    im = new(16, 24)
+    d = ImageDraw.Draw(im)
+    d.rectangle([4, 12, 11, 23], fill=rgba(metal_d))
+    d.rectangle([1, 1, 14, 12], fill=rgba(metal))
+    d.rectangle([3, 3, 12, 10], fill=rgba((20, 50, 80)))
+    d.rectangle([5, 5, 10, 8], fill=rgba((90, 200, 255)))
+    d.point((6, 9), fill=rgba((90, 200, 255)))
+    d.point((9, 9), fill=rgba((90, 200, 255)))
+    d.line([(1, 1), (14, 1)], fill=rgba(metal_l))
+    save(outline(im), "subway_console.png")
+    # bunk bed (16x28), seen from above
+    im = new(16, 28)
+    d = ImageDraw.Draw(im)
+    d.rectangle([1, 1, 14, 26], fill=rgba(metal_d))
+    d.rectangle([2, 2, 13, 25], fill=rgba((96, 104, 90)))         # blanket
+    d.rectangle([3, 2, 12, 6], fill=rgba((190, 190, 180)))        # pillow
+    d.line([(2, 14), (13, 13)], fill=rgba((76, 84, 70)))
+    d.point((8, 18), fill=rgba((110, 20, 20)))
+    save(outline(im), "bunk.png")
+    # locker (12x20)
+    im = new(12, 20)
+    d = ImageDraw.Draw(im)
+    d.rectangle([0, 0, 11, 19], fill=rgba((70, 86, 100)))
+    d.line([(6, 1), (6, 18)], fill=rgba((40, 50, 60)))
+    for y in (3, 5, 7):
+        d.line([(2, y), (4, y)], fill=rgba((40, 50, 60)))
+        d.line([(8, y), (10, y)], fill=rgba((40, 50, 60)))
+    d.point((5, 11), fill=rgba(metal_l))
+    d.point((7, 11), fill=rgba(metal_l))
+    save(outline(im), "locker.png")
+
+
 def room_floor(kind):
     im = Image.new("RGBA", (T, T), rgba(METAL))
     d = ImageDraw.Draw(im)
@@ -556,6 +604,11 @@ def room_floor(kind):
         d.line([(7, 0), (7, 7)], fill=rgba((24, 24, 26)))
         d.line([(11, 8), (11, 15)], fill=rgba((24, 24, 26)))
         d.point((3, 12), fill=rgba((58, 58, 60)))
+    elif kind == "platform":  # subway platform: concrete with a yellow safety line
+        im.paste(rgba((70, 70, 72)), (0, 0, 16, 16))
+        d.rectangle([0, 12, 15, 13], fill=rgba((200, 160, 40)))
+        for x in range(1, 16, 4):
+            d.point((x, 6), fill=rgba((84, 84, 86)))
     elif kind == "laboratory":  # clinical white tiles, a smear of blood and a hazard mark
         im.paste(rgba((150, 158, 164)), (0, 0, 16, 16))
         for v in (0, 8):
@@ -570,7 +623,8 @@ def room_floor(kind):
 def make_tiles():
     tiles = [plate(0), plate(1), plate(2), plate(3), grating(), hazard(),
              wall_top(), wall_face(0), wall_face(1), wall_face(2), wall_face(3),
-             room_floor("cantina"), room_floor("prison"), room_floor("laboratory")]
+             room_floor("cantina"), room_floor("prison"), room_floor("laboratory"),
+             room_floor("platform")]
     atlas = new(T * len(tiles), T)
     for i, t in enumerate(tiles):
         atlas.paste(t, (i * T, 0))
@@ -961,6 +1015,7 @@ make_baby()
 make_banshee()
 make_prisoner()
 make_room_props()
+make_station_and_dorm()
 make_tiles()
 make_props()
 make_weapons()

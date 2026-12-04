@@ -1,7 +1,7 @@
 class_name Minimap
 extends Control
 ## Round minimap (top-left). Reveals the ship around the player as it's explored.
-## Shows terminals (clamped to the rim when far away), the occultist's builds
+## Shows the computer and the subway station (both clamped to the rim when far away), the occultist's builds
 ## (snares = small green boxes), pings, the player (blue arrow) and monsters (red dots)
 ## only while you can see them or after a snare caught them / they destroyed one.
 
@@ -121,6 +121,12 @@ func _draw() -> void:
 		var col: Color = ping["color"]
 		draw_arc(m, 2.0 + 8.0 * k, 0.0, TAU, 16, Color(col, 1.0 - k), 1.5)
 		draw_circle(m, 1.5, Color(col, 1.0 - k))
+
+	# subway station: always shown (cyan square), pinned to the rim
+	if world.station:
+		var sm := _to_map(world.station.global_position, origin, true)
+		draw_rect(Rect2(sm - Vector2(3, 3), Vector2(6, 6)), Color(0.3, 0.8, 1.0))
+		draw_rect(Rect2(sm - Vector2(3, 3), Vector2(6, 6)), Color.WHITE, false, 1.0)
 
 	# terminals: always shown, pinned to the rim when out of range
 	var blink := int(Time.get_ticks_msec() / 400.0) % 2 == 0

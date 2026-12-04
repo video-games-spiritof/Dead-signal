@@ -10,6 +10,9 @@ var _spawn := 1.5
 var _scream_t := 0.0
 var _babies: Array[Baby] = []
 var _float := 0.0
+var is_boss := false
+var spawn_every := SPAWN_EVERY
+var max_babies := MAX_BABIES
 
 
 func _init() -> void:
@@ -24,12 +27,32 @@ func _init() -> void:
 	sprite_offset = Vector2(0, -20)
 
 
+## Laboratory boss version: much tougher, bigger, more babies, faster screams.
+func make_boss() -> void:
+	is_boss = true
+	max_hp = 120.0
+	hurt_radius = 14.0
+	xp_value = 12
+	heavy = true
+	medpack_chance = 1.0
+	spawn_every = 3.5
+	max_babies = 8
+
+
+func _ready() -> void:
+	super._ready()
+	if is_boss:
+		sprite.scale = Vector2(1.5, 1.5)
+
+
 func _texture() -> Texture2D:
 	return preload("res://assets/sprites/banshee.png")
 
 
 func on_alert() -> void:
 	_scream()
+	if is_boss:
+		world.on_boss_awake(self, "THE BANSHEE")
 
 
 func think(delta: float, to_p: Vector2, d: float) -> void:
@@ -47,9 +70,9 @@ func think(delta: float, to_p: Vector2, d: float) -> void:
 		desired = chase_dir(target_pos(), delta) * speed
 	_spawn -= delta
 	if _spawn <= 0.0 and d < 240.0 and _los:
-		_spawn = SPAWN_EVERY
+		_spawn = spawn_every
 		_scream()
-		for i in 2:
+		for i in (3 if is_boss else 2):
 			_spawn_baby()
 
 
@@ -63,8 +86,9 @@ func _spawn_baby() -> void:
 	for i in range(_babies.size() - 1, -1, -1):
 		if not is_instance_valid(_babies[i]) or _babies[i].dead:
 			_babies.remove_at(i)
-	if _babies.size() >= MAX_BABIES:
+	if _babies.size() >= max_babies:
 		return
 	var b := world.spawn_enemy(global_position + Vector2(randf_range(-8, 8), randf_range(4, 10)), "baby") as Baby
 	if b:
+		b.alert()
 		_babies.append(b)

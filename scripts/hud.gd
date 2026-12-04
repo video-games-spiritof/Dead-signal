@@ -21,6 +21,7 @@ var _panel_kind := ""  # "" | pause | dead | won
 var _pause_menu: VBoxContainer
 var _pause_buttons: Array[Button] = []
 var _options: OptionsMenu
+var _subway: SubwayMenu
 var _weapon_icons: Array[TextureRect] = []
 var _ability: Label
 
@@ -47,8 +48,8 @@ func _ready() -> void:
 	add_child(mm)
 
 	_level = _label(Vector2(100, 8), 12, Color(1.0, 0.85, 0.45))
-	_terms = _label(Vector2(470, 8), 11, Color(0.55, 0.95, 1.0))
-	_terms.size = Vector2(158, 16)
+	_terms = _label(Vector2(400, 8), 11, Color(0.55, 0.95, 1.0))
+	_terms.size = Vector2(228, 16)
 	_terms.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	_weapon = _label(Vector2(470, 296), 12, Color(0.9, 0.92, 0.95))
 	_weapon.size = Vector2(158, 16)
@@ -108,7 +109,11 @@ func _ready() -> void:
 		_pause_menu.add_child(b)
 		_pause_buttons.append(b)
 
-	Game.message.connect(_on_message)
+
+
+func _enter_tree() -> void:
+	if not Game.message.is_connected(_on_message):
+		Game.message.connect(_on_message)
 
 
 func _exit_tree() -> void:
@@ -139,7 +144,7 @@ func _process(delta: float) -> void:
 	_msg.modulate.a = clampf(_msg_t, 0.0, 1.0)
 	var p := world.player
 	_level.text = "LV %d" % Game.level + ("  MAX" if Game.level >= Game.MAX_LEVEL else "")
-	_terms.text = "TERMINALS %d / %d" % [world.online_count(), world.terminals.size()]
+	_terms.text = "%s   COMPUTERS %d / %d" % [str(world.data["name"]), Game.online_count(), Game.AREA_ORDER.size()]
 	if p:
 		var w := p.current()
 		_weapon.text = str(w["name"]) + ("  RELOADING" if p.reloading > 0.0 else "")
@@ -158,6 +163,7 @@ func _process(delta: float) -> void:
 	_prompt.text = prompt
 	prompt = ""
 	_boss_name.visible = world.active_boss != null and not world.active_boss.dead
+	_boss_name.text = world.boss_name
 	_draw_node.queue_redraw()
 
 
@@ -168,10 +174,11 @@ func draw_widgets(c: Control) -> void:
 	# XP bar
 	c.draw_rect(Rect2(100, 26, 110, 4), Color(0, 0, 0, 0.6))
 	c.draw_rect(Rect2(100, 26, 110 * Game.xp_progress(), 4), Color(1.0, 0.8, 0.3))
-	# terminals
-	for i in world.terminals.size():
-		var on := world.terminals[i].state == Terminal.ONLINE
-		var r := Rect2(628 - (world.terminals.size() - i) * 14, 26, 10, 10)
+	# one box per area computer, in subway order
+	var n := Game.AREA_ORDER.size()
+	for i in n:
+		var on := Game.terminals_online.has(Game.AREA_ORDER[i])
+		var r := Rect2(628 - (n - i) * 14, 26, 10, 10)
 		c.draw_rect(r, Color(0.35, 0.9, 1.0) if on else Color(0.1, 0.12, 0.14))
 		c.draw_rect(r, Color(0.35, 0.9, 1.0, 0.8), false, 1.0)
 	# RIG spine (5 segments of max_hp / 5 each), bottom-left
@@ -240,8 +247,8 @@ func show_end(won: bool) -> void:
 	_panel_title.text = "EVAC SIGNAL SENT" if won else "SIGNAL LOST"
 	_panel_title.add_theme_color_override("font_color", Color(0.4, 1.0, 0.85) if won else Color(1.0, 0.3, 0.25))
 	var t := int(Game.run_time)
-	_panel_body.text = Game.char_data()["name"] + "    Time %d:%02d    Kills %d    Level %d    Terminals %d/3\n\n%s  New ship        %s  Title" % [
-		t / 60, t % 60, Game.kills, Game.level, world.online_count(),
+	_panel_body.text = Game.char_data()["name"] + "    Time %d:%02d    Kills %d    Level %d    Computers %d/4\n\n%s  New ship        %s  Title" % [
+		t / 60, t % 60, Game.kills, Game.level, Game.online_count(),
 		Game.btn("A", "ENTER"), Game.btn("B", "BACKSPACE")]
 
 
@@ -264,7 +271,7 @@ func _open_options() -> void:
 
 
 func _unhandled_input(event: InputEvent) -> void:
-	if is_instance_valid(_options):
+	if is_instance_valid(_options) or is_instance_valid(_subway):
 		return
 	if _panel_kind == "" and event.is_action_pressed("pause") and world.state == "play":
 		_set_pause(true)
@@ -275,13 +282,20 @@ func _unhandled_input(event: InputEvent) -> void:
 			get_viewport().set_input_as_handled()
 	elif _panel_kind == "dead" or _panel_kind == "won":
 		if event.is_action_pressed("confirm"):
-			Game.reset_run()
-			get_tree().reload_current_scene()
+			get_tree().paused = false
+			Game.start_run()
 		elif event.is_action_pressed("back"):
 			_to_title()
 
 
 func _to_title() -> void:
-	get_tree().paused = false
-	Sfx.ambient(false)
-	get_tree().change_scene_to_file("res://scenes/title.tscn")
+	Game.quit_to_title()
+
+
+## Subway console: pick another area (the current one isn't listed). Pauses the game.
+func open_subway_menu() -> void:
+	if _panel_kind != "" or is_instance_valid(_subway):
+		return
+	_subway = SubwayMenu.new()
+	_subway.current_area = world.area
+	add_child(_subway)
