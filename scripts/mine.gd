@@ -17,7 +17,7 @@ var blast := 30.0
 var slow_time := 4.0
 var seek := false
 var emerged := false  ## seek: out of the ground, running
-var hidden := false  ## seek: underground, invisible to monsters
+var buried := false  ## seek: underground, invisible to monsters
 var net_pos := Vector2.ZERO
 var hp := 3.0
 var dead := false
@@ -34,7 +34,7 @@ func _ready() -> void:
 	_sprite.hframes = 2
 	_sprite.offset = Vector2(0, -4)
 	add_child(_sprite)
-	hidden = seek
+	buried = seek
 	net_pos = position
 	_check = randf() * CHECK_EVERY
 
@@ -42,9 +42,9 @@ func _ready() -> void:
 func _physics_process(delta: float) -> void:
 	_t += delta
 	_flash -= delta
-	hidden = seek and not emerged
+	buried = seek and not emerged
 	_sprite.frame = int(_t * (8.0 if emerged else 1.5)) % 2
-	_sprite.modulate = Color(4, 4, 4) if _flash > 0.0 else Color(1, 1, 1, 0.22 if hidden else 1.0)
+	_sprite.modulate = Color(4, 4, 4) if _flash > 0.0 else Color(1, 1, 1, 0.22 if buried else 1.0)
 	if emerged:
 		_sprite.position.y = -absf(sin(_t * 18.0)) * 1.5  # scuttling
 	if puppet:
@@ -103,7 +103,7 @@ func _detonate() -> void:
 
 ## monsters can destroy it (not while it hides underground)
 func take_damage(amount: float, attacker: Node = null) -> void:
-	if dead or puppet or hidden:
+	if dead or puppet or buried:
 		return
 	hp -= amount
 	_flash = 0.1

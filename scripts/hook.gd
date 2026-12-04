@@ -1,6 +1,6 @@
 class_name GrappleHook
 extends Node2D
-## Red's grapple. Flies out fast; when it bites a wall, object (terminal) or monster,
+## Red's grapple. Flies out fast; when it bites a wall, object (terminal, med pack) or monster,
 ## the player is reeled in to it. A monster that gets hooked takes damage and is stunned.
 ## Lives in the glow layer; draws the rope from the gun to the hook head.
 
@@ -40,7 +40,10 @@ func _physics_process(delta: float) -> void:
 			var hit := world.space().intersect_ray(q)
 			var end: Vector2 = to if hit.is_empty() else hit["position"]
 			var e := world.enemy_on_segment(from, end)
-			if e:
+			var med := world.medpack_on_segment(from, end)
+			if med and (e == null or from.distance_to(med.global_position) < from.distance_to(e.global_position)):
+				_attach(med.global_position)  # reel in to the med pack (picked up on arrival if hurt)
+			elif e:
 				target_enemy = e
 				e.stun_for(stun)
 				e.take_damage(dmg, dir, 0.0)

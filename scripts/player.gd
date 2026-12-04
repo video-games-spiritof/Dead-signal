@@ -416,6 +416,9 @@ func _try_fire() -> void:
 			_set_cd(interval)
 			world.melee(global_position, aim, float(w["range"]), float(w["arc"]), float(w["dmg"]),
 				float(w["knock"]), float(w["stun"]))
+			if world.melee_kills > 0 and w.has("heal_on_kill") and hp < max_hp:  # upgraded chainsaw
+				heal(int(w["heal_on_kill"]) * world.melee_kills)
+				world.spawn_spark(global_position + Vector2(0, -16))
 			_saw_t = 0.15
 			_saw_tick += 1
 			if _saw_tick % 2 == 0:  # sparks follow the sweeping blade

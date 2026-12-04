@@ -30,6 +30,7 @@ var enemy_by_id: Dictionary = {}
 var med_by_id: Dictionary = {}
 var struct_by_id: Dictionary = {}
 var bat_by_id: Dictionary = {}
+var melee_kills := 0  ## set by melee()
 var _next_id := 0
 var _built := false
 
@@ -976,9 +977,26 @@ func fx_ring(pos: Vector2, radius: float, duration: float, color: Color, inward:
 
 ## Melee hit on every monster within reach and inside the arc (360 = all around).
 ## Returns how many were hit.
+## grapple: first med pack lying across this segment, if any
+func medpack_on_segment(a: Vector2, b: Vector2) -> Node2D:
+	var best: Node2D = null
+	var best_d := INF
+	for id in med_by_id:
+		var m := _live(med_by_id, id) as Node2D
+		if m == null or m.is_queued_for_deletion():
+			continue
+		var p := Geometry2D.get_closest_point_to_segment(m.global_position, a, b)
+		if p.distance_to(m.global_position) < 9.0 and a.distance_to(p) < best_d:
+			best_d = a.distance_to(p)
+			best = m
+	return best
+
+
+## Returns how many monsters were hit; `melee_kills` says how many of them died.
 func melee(origin: Vector2, dir: Vector2, reach: float, arc_deg: float, dmg: float,
 		knockback: float, stun: float) -> int:
 	var hits := 0
+	melee_kills = 0
 	var half := deg_to_rad(arc_deg) / 2.0
 	for e: Enemy in enemies.duplicate():
 		if e.dead:
@@ -995,6 +1013,8 @@ func melee(origin: Vector2, dir: Vector2, reach: float, arc_deg: float, dmg: flo
 			e.stun_for(stun)
 		e.take_damage(dmg, to.normalized() if d > 0.1 else dir, knockback)
 		hits += 1
+		if e.dead:
+			melee_kills += 1
 	return hits
 
 
@@ -1021,7 +1041,7 @@ func can_place(w: Dictionary) -> bool:
 	return false
 
 
-## Occultist: build a shrine / trap / fountain / mirror at pos.
+## Occultist: build a mine / turret / mirror at pos.
 func place_structure(w: Dictionary, pos: Vector2) -> void:
 	var what := str(w["what"])
 	var list := structure_list(what)
@@ -1029,10 +1049,8 @@ func place_structure(w: Dictionary, pos: Vector2) -> void:
 	while cap > 0 and list.size() >= cap:  # the oldest one goes
 		var old: Node = list.pop_front()
 		old.queue_free()
-	var params := {"hp": w.get("hp", 0.0), "bats": w.get("bats", 0), "dmg": w.get("dmg", 0.0),
-		"bat_hp": w.get("bat_hp", 0.0), "slow_time": w.get("slow_time", 0.0),
-		"radius": w.get("radius", 0.0), "heal_every": w.get("heal_every", 0.0),
-		"poison": w.get("poison", false), "crawl": w.get("crawl", false), "shield": w.get("shield", 0.0),
+	var params := {"hp": w.get("hp", 0.0), "dmg": w.get("dmg", 0.0),
+		"slow_time": w.get("slow_time", 0.0),
 		"haste": w.get("haste", false), "blast": w.get("blast", 0.0), "seek": w.get("seek", false),
 		"rounds": w.get("rounds", 0), "reload_time": w.get("reload_time", 0.0),
 		"heal_radius": w.get("heal_radius", 0.0)}
@@ -1046,31 +1064,6 @@ func _structure_local(id: int, what: String, pos: Vector2, w: Dictionary) -> voi
 	var list := structure_list(what)
 	var n: Node2D
 	match what:
-		"shrine":
-			var sh := BatShrine.new()
-			sh.world = self
-			sh.hp = float(w["hp"])
-			sh.max_bats = int(w["bats"])
-			sh.bat_dmg = float(w["dmg"])
-			sh.bat_hp = float(w["bat_hp"])
-			sh.poison = bool(w.get("poison", false))
-			n = sh
-			entities.add_child(sh)
-		"trap":
-			var t := SpikeTrap.new()
-			t.world = self
-			t.slow_time = float(w["slow_time"])
-			t.crawl = bool(w.get("crawl", false))
-			n = t
-			decals.add_child(t)
-		"fountain":
-			var f := HealFountain.new()
-			f.world = self
-			f.radius = float(w["radius"])
-			f.heal_every = float(w["heal_every"])
-			f.shield = float(w.get("shield", 0.0))
-			n = f
-			entities.add_child(f)
 		"mine":
 			var mn := Mine.new()
 			mn.world = self
@@ -1107,18 +1100,9 @@ func _structure_local(id: int, what: String, pos: Vector2, w: Dictionary) -> voi
 	_structures[what] = list
 
 
-## shrines register the bats they summon (clients mirror them)
-func register_bat(b: Bat) -> void:
-	b.net_id = new_id()
-	bat_by_id[b.net_id] = b
-	emit(["bat_add", b.net_id, b.position, 0])
-
-
-## Minions mirrored to clients share the bat channel: kind 0 bat, 1 wolf, 2 small wolf.
+## Minions mirrored to clients (the "bat" channel): kind 1 wolf, 2 small wolf.
 static func minion_kind(n: Node) -> int:
-	if n is Wolf:
-		return 2 if (n as Wolf).pup else 1
-	return 0
+	return 2 if n is Wolf and (n as Wolf).pup else 1
 
 
 ## White's cyber wolf (only one at a time: casting again replaces the pack)
@@ -1157,9 +1141,9 @@ func _make_wolf(p: Player, pos: Vector2, hp_frac: float, dmg: float, pup: bool, 
 func structure_target(pos: Vector2, radius: float) -> Node2D:
 	var best: Node2D = null
 	var best_d := radius
-	for what in ["shrine", "trap", "fountain", "mirror", "wolf", "mine", "turret"]:
+	for what in ["mirror", "wolf", "mine", "turret"]:
 		for node in structure_list(what):
-			if node.get("hidden"):
+			if node.get("buried"):
 				continue  # seeker mine underground
 			var n := node as Node2D
 			if n == null or bool(n.get("dead")):
@@ -1561,10 +1545,6 @@ func build_snapshot() -> Dictionary:
 		else:
 			struct_by_id.erase(id)
 	var crawlers := PackedFloat32Array()  # builds that move: id, x, y, out of the ground
-	for node in structure_list("trap"):
-		var tr := node as SpikeTrap
-		if tr.crawl:
-			crawlers.append_array([int(tr.get_meta("net_id", 0)), tr.position.x, tr.position.y, 1.0])
 	for node in structure_list("mine"):
 		var mn := node as Mine
 		if mn.seek:
@@ -1731,13 +1711,9 @@ func apply_dump(dump: Dictionary) -> void:
 
 ## client: a summoned bat mirrored from the host
 func _bat_local(id: int, pos: Vector2, kind: int) -> Node2D:
-	var b: Node2D
-	if kind == 0:
-		b = Bat.new()
-	else:
-		var wf := Wolf.new()
-		wf.pup = kind == 2
-		b = wf
+	var wf := Wolf.new()
+	wf.pup = kind == 2
+	var b: Node2D = wf
 	b.set("world", self)
 	b.set("puppet", true)
 	b.set("net_id", id)

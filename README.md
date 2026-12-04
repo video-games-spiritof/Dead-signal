@@ -75,10 +75,10 @@ After Start you pick a survivor from three cards that show only the characters. 
 | Lv 3 | **Grapple** | **Shock burst**: damage all around, then a dash backwards (away from where you aim), 3 s cooldown | **Turret** (3 s channel, max 3) |
 | Lv 4 | Grenade (tap: quick throw; hold: aim the landing spot, release to throw) | **Aspiration**: pulls every monster within a medium radius next to you and stuns them, 10 s cooldown | **Mirror** (instant, max 2) |
 
-- **Grapple:** fires a hook (230 px range). When it hits a wall, object or monster, you're reeled in fast. A hooked monster takes a little damage and is stunned.
+- **Grapple:** fires a hook (230 px range). When it hits a wall, object, med pack or monster, you're reeled in fast (grappling a med pack picks it up if you're hurt). A hooked monster takes a little damage and is stunned.
 - **Bruiser utilities:** after using the stim or aspiration, you switch back to your last attack tool automatically.
 - **Every Occultist creation is destructible:** a monster that comes near one attacks it instead of you, and creations destroyed this way flash red on the minimap.
-- **Cyber wolf:** appears right away and runs at the nearest monster (bites for 1.5 every 0.6 s). It has half your health and twice your speed, and stays near you when there's nothing to hunt. Casting it again replaces it (6 s cooldown).
+- **Cyber wolf:** appears right away and runs at the nearest monster (bites for 0.75 every 0.6 s). It has half your health and twice your speed, and stays near you when there's nothing to hunt. Casting it again replaces it (6 s cooldown).
 - **Channelling (Occultist):** for the mine and the turret, hold RT and stand still for 3 s. Moving, releasing RT or getting hit cancels the build.
   - **Mine:** explodes when a monster steps on it: small damage (2), slows everything in the blast by 70% for 4 s and shows them on the minimap for 5 s. Up to 5; a 6th replaces the oldest. 3 HP.
   - **Turret:** shoots the closest monster it can see (210 px range): 12 rounds, then 2 s to reload. Up to 3; a 4th replaces the oldest. 8 HP.
@@ -98,11 +98,11 @@ The picker never opens in the middle of a fight. While an upgrade is waiting, th
 | | Shotgun | A trail of fire down the middle of the blast, 3 s, damage over time |
 | | Grapple | A successful grapple gives 3 s of x2 speed and x2 fire rate |
 | | Grenade | **Cluster:** 3 smaller blasts go off around the first one |
-| Green | Chainsaw | x2 reach and damage |
+| Green | Chainsaw | x2 reach and damage, and each kill heals 1 HP |
 | | Stim pack | Also 1 s of invincibility, then a shield of 25% of max health |
 | | Shock burst | 3 electric bolts circle you for 5 s, hurting and slowing monsters |
 | | Aspiration | Leaves a circle of flames as wide as the pull, 4 s |
-| White | Cyber wolf | **Wolf pack:** the wolf gets your full health and bites for 2.5, and 2 small wolves (base stats) follow it |
+| White | Cyber wolf | **Wolf pack:** the wolf gets your full health and bites for 1.25, and 2 small wolves (base stats) follow it |
 | | Mine | **Seeker mine:** hidden underground (monsters can't see or attack it); when a monster comes within ~80 px, it pops out and runs at it to explode |
 | | Turret | **Medic turret:** 24 rounds, and heals allies within 96 px (1 HP every 2 s) |
 | | Mirror | Allies going through get +50% speed and attack speed for 5 s; monsters get -50% |
@@ -255,7 +255,6 @@ scripts/
   options.gd           options menu: rebinding (keyboard + controller)
   hook.gd              Engineer grapple
   wolf.gd mine.gd turret.gd mirror.gd   Occultist creations
-  trap.gd shrine.gd bat.gd fountain.gd    previous Occultist kit (unused, kept for comparison)
   upgrade_menu.gd      skill upgrade picker (opens once out of danger)
   hazard.gd bolts.gd   upgrade effects: fire / poison patches, electric bolts
   minimap.gd           round minimap (explored area, terminals, pings)

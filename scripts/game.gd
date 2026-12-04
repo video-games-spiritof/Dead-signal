@@ -40,7 +40,7 @@ const GREEN_TOOLS: Array[Dictionary] = [
 ## kind "place" = instant. Mirrors replace the oldest one when over the limit.
 const WHITE_TOOLS: Array[Dictionary] = [
 	{"name": "CYBER WOLF", "icon": 12, "kind": "summon", "what": "wolf", "interval": 6.0,
-		"hp_frac": 0.5, "dmg": 1.5, "pups": 0, "sfx": "summon", "noise": 0.0},
+		"hp_frac": 0.5, "dmg": 0.75, "pups": 0, "sfx": "summon", "noise": 0.0},
 	{"name": "MINE", "icon": 13, "kind": "build", "what": "mine", "build_time": 3.0, "max": 5, "replace": true,
 		"interval": 0.5, "dmg": 2.0, "blast": 30.0, "slow_time": 4.0, "sfx": "place", "noise": 0.0},
 	{"name": "TURRET", "icon": 14, "kind": "build", "what": "turret", "build_time": 3.0, "max": 3, "replace": true,
@@ -64,8 +64,8 @@ const UPGRADES: Dictionary = {
 			"set": {"name": "CLUSTER GRENADE", "cluster": true}},
 	],
 	"green": [
-		{"desc": "Twice the reach and damage.",
-			"set": {"name": "CHAINSAW+", "range": 44.0, "dmg": 2.2}},
+		{"desc": "Twice the reach and damage, and each kill heals you a little.",
+			"set": {"name": "CHAINSAW+", "range": 44.0, "dmg": 2.2, "heal_on_kill": 1}},
 		{"desc": "Also 1 s of invincibility, then a shield of 25% of your health.",
 			"set": {"name": "STIM PACK+", "invuln": 1.0, "shield": 0.25}},
 		{"desc": "3 electric bolts circle you for 5 s, hurting and slowing monsters.",
@@ -75,7 +75,7 @@ const UPGRADES: Dictionary = {
 	],
 	"white": [
 		{"desc": "The wolf gets your full health and bites harder; 2 small wolves follow it.",
-			"set": {"name": "WOLF PACK", "hp_frac": 1.0, "dmg": 2.5, "pups": 2}},
+			"set": {"name": "WOLF PACK", "hp_frac": 1.0, "dmg": 1.25, "pups": 2}},
 		{"desc": "Hidden underground; pops out and runs at monsters nearby to explode.",
 			"set": {"name": "SEEKER MINE", "seek": true}},
 		{"desc": "24 rounds, and it heals allies in a wide radius around it.",
