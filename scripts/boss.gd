@@ -25,6 +25,7 @@ func _init() -> void:
 	xp_value = 12
 	medpack_chance = 0.0
 	green_blood = true
+	heavy = true
 	frames = 6
 	sprite_offset = Vector2(0, -29)
 
@@ -46,11 +47,6 @@ func take_damage(amount: float, dir: Vector2, knockback: float) -> void:
 		speed = 34.0
 		Sfx.play_at("roar", global_position, 0.0, 0.05)
 		Game.say("THE GUARDIAN IS ENRAGED", Color(1.0, 0.5, 0.3))
-
-
-## bosses shrug off most crowd control
-func stun_for(t: float) -> void:
-	stun = maxf(stun, t * 0.3)
 
 
 func _wake() -> void:

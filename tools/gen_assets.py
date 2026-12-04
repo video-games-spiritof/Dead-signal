@@ -347,9 +347,201 @@ def wall_face(var):
     return im
 
 
+# ---------------------------------------------------------------- room monsters
+def baby_frame(step):
+    """Undead baby crawling, side view facing right (16x16)."""
+    im = new(16, 16)
+    d = ImageDraw.Draw(im)
+    skin, skin_d = (176, 170, 184), (120, 112, 130)
+    bob = step % 2
+    # limbs
+    lx = [(-1, 1), (1, -1), (-1, 1), (1, -1)][step]
+    for i, o in enumerate(lx):
+        x = 5 + i * 4
+        d.line([(x, 11), (x + o, 14)], fill=rgba(skin_d), width=1)
+    d.ellipse([3, 8 + bob, 11, 13 + bob], fill=rgba(skin))          # body
+    d.ellipse([8, 3 + bob, 15, 10 + bob], fill=rgba(skin))          # big head
+    d.ellipse([8, 3 + bob, 12, 6 + bob], fill=rgba((200, 196, 206)))
+    d.rectangle([12, 5 + bob, 13, 6 + bob], fill=rgba((0, 0, 0)))  # eye
+    d.line([(13, 8 + bob), (14, 8 + bob)], fill=rgba((60, 0, 0)))  # mouth
+    d.point((5, 10 + bob), fill=rgba((110, 20, 20)))
+    return outline(im)
+
+
+def make_baby():
+    save(strip([baby_frame(i) for i in range(4)]), "baby.png")
+
+
+def banshee_frame(f, scream=False):
+    """Floating banshee, front view (32x32)."""
+    im = new(32, 32)
+    d = ImageDraw.Draw(im)
+    dress, dress_d = (214, 214, 224), (150, 150, 166)
+    hair, skin = (14, 12, 16), (196, 192, 200)
+    sway = [0, 1, 0, -1][f]
+    # tattered dress fading into points (no feet)
+    d.polygon([(10, 12), (22, 12), (26 + sway, 28), (22, 25), (19, 30), (16, 26), (13, 30),
+               (10, 25), (6 + sway, 28)], fill=rgba(dress))
+    d.line([(13, 14), (11, 24)], fill=rgba(dress_d))
+    d.line([(19, 14), (21, 24)], fill=rgba(dress_d))
+    # arms reaching out
+    arm_y = 10 if scream else 15
+    d.line([(10, 14), (3, arm_y + sway)], fill=rgba(skin), width=2)
+    d.line([(22, 14), (29, arm_y - sway)], fill=rgba(skin), width=2)
+    # head with long black hair hanging over the face
+    d.ellipse([11, 2, 21, 13], fill=rgba(skin))
+    d.polygon([(10, 4), (22, 4), (23, 20 + sway), (20, 15), (17, 21), (14, 15), (11, 20 - sway)], fill=rgba(hair))
+    d.ellipse([11, 1, 21, 6], fill=rgba(hair))
+    if scream:  # parted hair, black open mouth
+        d.rectangle([14, 6, 18, 13], fill=rgba(skin))
+        d.ellipse([15, 9, 17, 13], fill=rgba((0, 0, 0)))
+        d.point((15, 7), fill=rgba((0, 0, 0)))
+        d.point((17, 7), fill=rgba((0, 0, 0)))
+    else:
+        d.point((16, 9), fill=rgba(skin))  # a glimpse of pale skin
+    return outline(im)
+
+
+def make_banshee():
+    save(strip([banshee_frame(i) for i in range(4)] + [banshee_frame(0, True)]), "banshee.png")
+
+
+def prisoner_frame(step, pose="walk"):
+    """The Prisoner: hulking executioner, iron box cage over the head, huge cleaver (48x48, facing right)."""
+    im = new(48, 48)
+    d = ImageDraw.Draw(im)
+    skin, skin_d = (150, 150, 132), (100, 100, 86)
+    apron, apron_d = (92, 58, 34), (60, 36, 22)
+    iron, iron_l = (60, 60, 66), (110, 110, 118)
+    blade, blade_d, rust = (130, 134, 140), (84, 88, 94), (120, 60, 30)
+    bob = 1 if step % 2 else 0
+    # legs (heavy, slow stride)
+    off = [(-2, 2), (0, 0), (2, -2), (0, 0)][step % 4]
+    for i, o in enumerate(off):
+        x = 18 + i * 7
+        d.rectangle([x + o, 33, x + o + 4, 44], fill=rgba((40, 36, 34)))
+        d.rectangle([x + o - 1, 44, x + o + 5, 46], fill=rgba((24, 20, 20)))
+    # torso + apron
+    d.ellipse([12, 14 + bob, 36, 36 + bob], fill=rgba(skin))
+    d.ellipse([14, 15 + bob, 30, 26 + bob], fill=rgba((176, 176, 156)))
+    d.polygon([(16, 24 + bob), (33, 24 + bob), (35, 40), (14, 40)], fill=rgba(apron))
+    d.line([(18, 28 + bob), (31, 28 + bob)], fill=rgba(apron_d))
+    for (x, y) in [(22, 31), (27, 35), (19, 37)]:
+        d.point((x, y), fill=rgba((120, 20, 20)))
+    # iron cage helmet (box with rivets and a grille slit)
+    hx, hy = 16, 1 + bob
+    d.rectangle([hx, hy, hx + 16, hy + 15], fill=rgba(iron))
+    d.rectangle([hx, hy, hx + 16, hy + 1], fill=rgba(iron_l))
+    for x in range(hx + 2, hx + 16, 3):
+        d.line([(x, hy + 6), (x, hy + 9)], fill=rgba((10, 10, 12)))
+    for (x, y) in [(hx + 1, hy + 3), (hx + 15, hy + 3), (hx + 1, hy + 13), (hx + 15, hy + 13)]:
+        d.point((x, y), fill=rgba((170, 170, 176)))
+    d.line([(hx + 4, hy + 10), (hx + 5, hy + 15)], fill=rgba(rust))
+    d.line([(hx + 12, hy + 11), (hx + 12, hy + 15)], fill=rgba(rust))
+    # arm + giant cleaver
+    if pose == "windup":
+        sh, grip = (32, 18 + bob), (36, 6)
+        poly = [(34, 6), (46, 0), (47, 6), (36, 10)]
+    elif pose == "strike":
+        sh, grip = (32, 18 + bob), (40, 30)
+        poly = [(38, 28), (47, 30), (47, 46), (40, 44)]
+    else:  # dragging the blade along the floor
+        sh, grip = (32, 18 + bob), (36, 30 + bob)
+        poly = [(34, 30 + bob), (46, 38), (46, 46), (36, 40)]
+    d.line([sh, grip], fill=rgba(skin_d), width=4)
+    d.polygon(poly, fill=rgba(blade))
+    d.line([poly[1], poly[2]], fill=rgba(blade_d))
+    d.point(poly[2], fill=rgba(rust))
+    return outline(im)
+
+
+def make_prisoner():
+    frames = [prisoner_frame(i) for i in range(4)] + [prisoner_frame(0, "windup"), prisoner_frame(0, "strike")]
+    save(strip(frames), "prisoner.png")
+
+
+def make_room_props():
+    """Cantina table, nursery crib + toy, prison cell bars + shackles."""
+    metal, metal_d, metal_l = (90, 96, 104), (54, 58, 64), (140, 146, 156)
+    # cantina table with trays (24x16)
+    im = new(24, 16)
+    d = ImageDraw.Draw(im)
+    d.rectangle([2, 10, 3, 15], fill=rgba(metal_d))
+    d.rectangle([20, 10, 21, 15], fill=rgba(metal_d))
+    d.rectangle([0, 4, 23, 10], fill=rgba(metal))
+    d.line([(0, 4), (23, 4)], fill=rgba(metal_l))
+    d.rectangle([3, 5, 9, 8], fill=rgba((120, 124, 110)))
+    d.rectangle([14, 6, 20, 9], fill=rgba((120, 124, 110)))
+    d.point((6, 6), fill=rgba((110, 30, 20)))
+    d.point((17, 7), fill=rgba((90, 120, 40)))
+    save(outline(im), "table.png")
+    # crib (20x16)
+    im = new(20, 16)
+    d = ImageDraw.Draw(im)
+    d.rectangle([1, 4, 18, 13], fill=rgba((200, 196, 204)))
+    d.rectangle([3, 6, 16, 11], fill=rgba((150, 146, 160)))
+    for x in range(1, 19, 3):
+        d.line([(x, 2), (x, 14)], fill=rgba((226, 222, 230)))
+    d.line([(1, 2), (18, 2)], fill=rgba((226, 222, 230)))
+    d.point((9, 8), fill=rgba((110, 20, 20)))
+    save(outline(im), "crib.png")
+    # toy (8x8): a little stitched doll
+    im = new(8, 8)
+    d = ImageDraw.Draw(im)
+    d.ellipse([2, 0, 5, 3], fill=rgba((196, 160, 120)))
+    d.rectangle([2, 3, 5, 6], fill=rgba((150, 60, 60)))
+    d.line([(1, 4), (2, 4)], fill=rgba((196, 160, 120)))
+    d.line([(5, 4), (6, 4)], fill=rgba((196, 160, 120)))
+    d.point((3, 1), fill=rgba((0, 0, 0)))
+    save(outline(im), "toy.png")
+    # cell bars over a wall face (16x16)
+    im = new(16, 16)
+    d = ImageDraw.Draw(im)
+    d.rectangle([0, 1, 15, 2], fill=rgba(metal_d))
+    for x in range(1, 16, 3):
+        d.line([(x, 1), (x, 14)], fill=rgba(metal_l))
+        d.line([(x + 1, 1), (x + 1, 14)], fill=rgba(metal_d))
+    save(im, "bars.png")
+    # shackles on the floor (12x8)
+    im = new(12, 8)
+    d = ImageDraw.Draw(im)
+    d.ellipse([0, 2, 4, 6], outline=rgba(metal_l))
+    d.ellipse([7, 2, 11, 6], outline=rgba(metal_l))
+    for x in range(4, 8):
+        d.point((x, 4 + (x % 2)), fill=rgba(metal))
+    save(im, "shackles.png")
+
+
+def room_floor(kind):
+    im = Image.new("RGBA", (T, T), rgba(METAL))
+    d = ImageDraw.Draw(im)
+    if kind == "cantina":  # worn checkerboard
+        for y in range(0, 16, 4):
+            for x in range(0, 16, 4):
+                c = (62, 34, 34) if ((x + y) // 4) % 2 == 0 else (46, 48, 52)
+                d.rectangle([x, y, x + 3, y + 3], fill=rgba(c))
+        d.point((5, 9), fill=rgba((90, 80, 60)))
+    elif kind == "prison":  # cold stone slabs
+        im.paste(rgba((40, 40, 42)), (0, 0, 16, 16))
+        d.line([(0, 7), (15, 7)], fill=rgba((24, 24, 26)))
+        d.line([(7, 0), (7, 7)], fill=rgba((24, 24, 26)))
+        d.line([(11, 8), (11, 15)], fill=rgba((24, 24, 26)))
+        d.point((3, 12), fill=rgba((58, 58, 60)))
+    elif kind == "nursery":  # pale stained tiles
+        im.paste(rgba((92, 96, 104)), (0, 0, 16, 16))
+        d.line([(0, 0), (15, 0)], fill=rgba((70, 74, 82)))
+        d.line([(0, 0), (0, 15)], fill=rgba((70, 74, 82)))
+        d.line([(8, 0), (8, 15)], fill=rgba((70, 74, 82)))
+        d.line([(0, 8), (15, 8)], fill=rgba((70, 74, 82)))
+        d.point((11, 4), fill=rgba((110, 60, 60)))
+        d.point((4, 12), fill=rgba((80, 90, 60)))
+    return im
+
+
 def make_tiles():
     tiles = [plate(0), plate(1), plate(2), plate(3), grating(), hazard(),
-             wall_top(), wall_face(0), wall_face(1), wall_face(2), wall_face(3)]
+             wall_top(), wall_face(0), wall_face(1), wall_face(2), wall_face(3),
+             room_floor("cantina"), room_floor("prison"), room_floor("nursery")]
     atlas = new(T * len(tiles), T)
     for i, t in enumerate(tiles):
         atlas.paste(t, (i * T, 0))
@@ -736,6 +928,10 @@ make_occult()
 make_zombie()
 make_dog()
 make_boss()
+make_baby()
+make_banshee()
+make_prisoner()
+make_room_props()
 make_tiles()
 make_props()
 make_weapons()

@@ -17,6 +17,10 @@ var medpack_chance := 0.06
 var green_blood := false
 var sprite_offset := Vector2(0, -14)
 var frames := 4
+var heavy := false  ## bosses / prisoner: resist stuns, can't be pulled or teleported
+var base_tint := Color.WHITE
+var home := Rect2()  ## when leashed, the monster never leaves this rect (e.g. cantina zombies)
+var leashed := false
 
 var dead := false
 var aggro := false
@@ -119,6 +123,8 @@ func _physics_process(delta: float) -> void:
 		think(delta, to_p, d)
 	elif not aggro or p.dead:
 		wander(delta)
+	if leashed and home.has_area() and not home.has_point(global_position + desired * 0.2):
+		desired = Vector2.ZERO  # stays in its room until a gunshot frees it
 	if slow > 0.0:
 		desired *= 0.3  # 70% slow
 	velocity = desired + knock
@@ -178,15 +184,35 @@ func can_see_target() -> bool:
 
 
 ## land an attack on the current target
-func hit_target(amount: int, dir: Vector2) -> void:
+func hit_target(amount: float, dir: Vector2) -> void:
 	if _struct_alive():
-		_struct.call("take_damage", float(amount), self)
+		_struct.call("take_damage", amount, self)
 	else:
 		world.player.hurt(amount, dir)
 
 
+## gunfire nearby: wake up and leave the room if leashed
+func hear_gunshot() -> void:
+	leashed = false
+	alert()
+
+
+## path-only movement (no line-of-sight raycasts): used for roaming
+func path_dir(target: Vector2, delta: float) -> Vector2:
+	_repath -= delta
+	if _repath <= 0.0 or _path_i >= _path.size():
+		_repath = randf_range(0.8, 1.2)
+		_path = world.find_path(global_position, target)
+		_path_i = 1
+	while _path_i < _path.size() and global_position.distance_to(_path[_path_i]) < 6.0:
+		_path_i += 1
+	if _path_i < _path.size():
+		return (_path[_path_i] - global_position).normalized()
+	return Vector2.ZERO
+
+
 func stun_for(t: float) -> void:
-	stun = maxf(stun, t)
+	stun = maxf(stun, t * (0.3 if heavy else 1.0))
 
 
 func slow_for(t: float) -> void:
@@ -200,7 +226,7 @@ func status_tint() -> Color:
 		return Color(0.7, 0.8, 1.6)
 	if slow > 0.0:
 		return Color(0.85, 0.85, 1.1)
-	return Color.WHITE
+	return base_tint
 
 
 func take_damage(amount: float, dir: Vector2, knockback: float) -> void:

@@ -112,7 +112,7 @@ func _draw() -> void:
 			continue
 		var m := _to_map(e.global_position, origin, false)
 		if m.distance_to(center) < SIZE / 2.0 - 1.0:
-			draw_circle(m, 2.5 if e is Boss else 1.5, Color(1.0, 0.2, 0.15))
+			draw_circle(m, 2.5 if e.heavy else 1.5, Color(1.0, 0.2, 0.15))
 
 	# snare pings: expanding rings
 	for ping in world.pings:

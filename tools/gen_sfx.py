@@ -205,6 +205,22 @@ write("ping", np.sin(2 * np.pi * 1320 * tt) * env(len(tt), 0.002, 0.25, 5), 0.3)
 tt = t(0.5)
 write("channel", (np.sin(2 * np.pi * 220 * tt) + 0.5 * np.sin(2 * np.pi * 331 * tt)) * np.sin(np.linspace(0, np.pi, len(tt))), 0.25)
 
+# banshee scream: wailing, falling, detuned voices + breath
+d = 1.1
+tt = t(d)
+f = 900 * np.exp(-tt * 0.9) + 250
+ph = np.cumsum(2 * np.pi * f / SR)
+x = np.sin(ph + 2 * np.sin(2 * np.pi * 7 * tt)) + 0.7 * np.sin(ph * 1.013) + 0.5 * np.sin(ph * 2.02)
+x = np.tanh(1.8 * x) + 0.4 * (noise(d) - lowpass(noise(d), 0.3))
+write("scream", x * np.sin(np.linspace(0, np.pi, len(tt))) ** 0.4, 0.6)
+# heavy blade dragging on metal floor
+d = 0.9
+tt = t(d)
+n = noise(d)
+x = (n - lowpass(n, 0.2)) * (0.5 + 0.5 * np.sin(2 * np.pi * 17 * tt) ** 2)
+x += 0.3 * np.sin(2 * np.pi * 180 * tt + 3 * np.sin(2 * np.pi * 3 * tt))
+write("drag", x * np.sin(np.linspace(0, np.pi, len(tt))) ** 0.7, 0.45)
+
 # ambient drone loop (8s, seamless: integer cycles)
 d = 8.0
 tt = t(d)

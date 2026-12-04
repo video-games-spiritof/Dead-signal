@@ -37,7 +37,7 @@ func _physics_process(_delta: float) -> void:
 		return
 	var bodies: Array[CharacterBody2D] = [world.player]
 	for e: Enemy in world.enemies:
-		if not e.dead and not (e is Boss):
+		if not e.dead and not e.heavy:
 			bodies.append(e)
 	for b in bodies:
 		if b.global_position.distance_to(global_position) < ENTER_RADIUS and world.can_teleport(b):

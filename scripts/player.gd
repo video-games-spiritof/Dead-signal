@@ -18,7 +18,7 @@ const PULL_TIMEOUT := 0.9
 var world: World
 var char_id := "red"
 var max_hp := 10
-var hp := 10
+var hp := 10.0
 var speed := 82.0
 var dead := false
 var aim := Vector2.DOWN
@@ -74,7 +74,7 @@ func _ready() -> void:
 	char_id = Game.character
 	_data = Game.char_data()
 	max_hp = int(_data["hp"])
-	hp = max_hp
+	hp = float(max_hp)
 	speed = float(_data["speed"])
 
 	motion_mode = CharacterBody2D.MOTION_MODE_FLOATING
@@ -414,7 +414,7 @@ func _try_fire() -> void:
 			return
 	Sfx.play(str(w["sfx"]), -3.0)
 	world.add_shake(float(w.get("shake", 0.0)))
-	world.make_noise(global_position, float(w.get("noise", 0.0)))
+	world.make_noise(global_position, float(w.get("noise", 0.0)), kind == "gun")  # gunshots are loud
 
 
 func _tick_stim(delta: float) -> void:
@@ -425,7 +425,7 @@ func _tick_stim(delta: float) -> void:
 	if _regen_t <= 0.0:
 		_regen_t = float(Game.GREEN_TOOLS[1]["regen_every"])
 		if hp < max_hp:
-			hp += 1
+			hp = minf(max_hp, hp + 1.0)
 	if stim_t <= 0.0:
 		Game.say("STIM WORE OFF", Color(0.6, 0.7, 0.6))
 
@@ -584,7 +584,7 @@ func _ring_fx(radius: float, duration: float, color: Color) -> void:
 
 
 # ------------------------------------------------------------------ health
-func hurt(amount: int, from_dir: Vector2) -> void:
+func hurt(amount: float, from_dir: Vector2) -> void:
 	if dead or iframes > 0.0 or world.state != "play":
 		return
 	_cancel_build()
@@ -595,8 +595,8 @@ func hurt(amount: int, from_dir: Vector2) -> void:
 	Sfx.play("hurt", 0.0)
 	world.add_shake(5.0)
 	world.spawn_blood(global_position, from_dir, 6)
-	if hp <= 0:
-		hp = 0
+	if hp <= 0.0:
+		hp = 0.0
 		_die()
 
 
@@ -606,7 +606,7 @@ func heal_amount() -> int:
 
 
 func heal(amount: int) -> void:
-	hp = mini(max_hp, hp + amount)
+	hp = minf(max_hp, hp + amount)
 
 
 func _die() -> void:
@@ -663,7 +663,7 @@ func _animate(delta: float, move: Vector2) -> void:
 		move_child(_gun_pivot, gun_index)
 
 	_cone.rotation = a
-	var hpf := float(hp) / max_hp
+	var hpf := hp / max_hp
 	_rig.color = Color(1.0, 0.2, 0.15).lerp(Color(1.0, 0.85, 0.2), clampf(hpf * 2.0, 0, 1)) if hpf < 0.5 \
 		else Color(1.0, 0.85, 0.2).lerp(Color(0.3, 1.0, 0.7), (hpf - 0.5) * 2.0)
 

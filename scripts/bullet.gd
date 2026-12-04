@@ -31,7 +31,7 @@ func _physics_process(delta: float) -> void:
 			queue_free()
 			return
 	elif world.player_on_segment(from, end, 7.0):
-		world.player.hurt(int(dmg), vel.normalized())
+		world.player.hurt(dmg, vel.normalized())
 		world.spawn_blood(end, vel.normalized(), 4, true)
 		queue_free()
 		return

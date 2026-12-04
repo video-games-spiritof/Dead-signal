@@ -177,7 +177,7 @@ func draw_widgets(c: Control) -> void:
 	# RIG spine (5 segments of max_hp / 5 each), bottom-left
 	var segs := 5
 	var seg_hp := float(p.max_hp) / segs
-	var hpf := float(p.hp) / p.max_hp
+	var hpf := p.hp / p.max_hp
 	var col := Color(0.3, 1.0, 0.7) if hpf > 0.5 else (Color(1.0, 0.85, 0.2) if hpf > 0.25 else Color(1.0, 0.2, 0.15))
 	var blink := hpf <= 0.3 and int(Time.get_ticks_msec() / 200.0) % 2 == 0
 	c.draw_rect(Rect2(14, 236, 14, 112), Color(0, 0, 0, 0.55))

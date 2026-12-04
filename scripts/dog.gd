@@ -1,21 +1,29 @@
 class_name Dog
 extends Enemy
-## Fast hell hound: sprints at you, crouches, then lunges in a straight line.
+## Hell hound. Roams the ship in packs of 3 (a leader picks rooms, the others follow).
+## When one of them notices you, the whole pack comes: sprint, crouch, straight lunge.
+## `mutated` = the bigger, faster, nastier one that bursts out of corridor vents.
 
-const RUN := 105.0
-const DASH := 250.0
 const DASH_TIME := 0.32
 const CROUCH := 0.32
 
+var run_speed := 105.0
+var dash_speed := 250.0
+var bite_dmg := 1.0
+var mutated := false
+var pack: Array[Dog] = []  ## every member, including this one
+var leader: Dog
+var pack_offset := Vector2.ZERO
 var _state := "run"  # run | crouch | dash | recover
 var _t := 0.0
 var _dash_dir := Vector2.ZERO
 var _hit_done := false
+var _roam_target := Vector2.ZERO
 
 
 func _init() -> void:
 	max_hp = 4.0
-	speed = RUN
+	speed = run_speed
 	hurt_radius = 9.0
 	body_radius = 6.0
 	xp_value = 2
@@ -25,23 +33,43 @@ func _init() -> void:
 	sprite_offset = Vector2(0, -12)
 
 
+## turn this dog into the vent mutant (call before adding it to the tree)
+func make_mutant() -> void:
+	mutated = true
+	max_hp = 9.0
+	run_speed = 135.0
+	dash_speed = 300.0
+	bite_dmg = 2.0
+	xp_value = 4
+	hurt_radius = 11.0
+	base_tint = Color(1.3, 0.7, 0.7)
+
+
+func _ready() -> void:
+	super._ready()
+	if mutated:
+		sprite.scale = Vector2(1.3, 1.3)
+
+
 func _texture() -> Texture2D:
 	return preload("res://assets/sprites/dog.png")
 
 
 func on_alert() -> void:
 	Sfx.play_at("bark", global_position, 0.0, 0.2)
+	for m in pack:  # the whole pack joins in
+		if is_instance_valid(m) and m != self and not m.dead:
+			m.alert()
 
 
 func think(delta: float, to_p: Vector2, d: float) -> void:
 	if not aggro:
-		wander(delta)
-		_anim(delta, 0.5)
+		_roam(delta)
 		return
 	_t -= delta
 	match _state:
 		"run":
-			desired = chase_dir(target_pos(), delta) * RUN
+			desired = chase_dir(target_pos(), delta) * run_speed
 			_anim(delta, 1.6)
 			if d < 85.0 and d > 20.0 and can_see_target():
 				_state = "crouch"
@@ -58,11 +86,11 @@ func think(delta: float, to_p: Vector2, d: float) -> void:
 				_t = DASH_TIME
 				_hit_done = false
 		"dash":
-			desired = _dash_dir * DASH
+			desired = _dash_dir * dash_speed
 			_anim(delta, 3.0)
 			if not _hit_done and d < 15.0:
 				_hit_done = true
-				hit_target(1, _dash_dir)
+				hit_target(bite_dmg, _dash_dir)
 			if _t <= 0.0:
 				_state = "recover"
 				_t = 0.55
@@ -71,6 +99,20 @@ func think(delta: float, to_p: Vector2, d: float) -> void:
 			sprite.frame = 1
 			if _t <= 0.0:
 				_state = "run"
+
+
+## pack roaming: the leader wanders between rooms, followers keep formation
+func _roam(delta: float) -> void:
+	var lead_alive := is_instance_valid(leader) and not leader.dead
+	if leader == self or not lead_alive:
+		if _roam_target == Vector2.ZERO or global_position.distance_to(_roam_target) < 24.0:
+			_roam_target = world.random_room_point()
+		desired = path_dir(_roam_target, delta) * run_speed * 0.35
+	else:
+		var goal := leader.global_position + pack_offset
+		if global_position.distance_to(goal) > 10.0:
+			desired = path_dir(goal, delta) * run_speed * 0.45
+	_anim(delta, 0.6 if desired.length() > 1.0 else 0.0)
 
 
 func _anim(delta: float, rate: float) -> void:

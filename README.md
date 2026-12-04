@@ -20,7 +20,7 @@ After Start you pick a survivor from three cards that show only the characters. 
 | Speed | normal | normal | normal |
 | LT | focus aim | **sprint** (stamina bar next to health) | focus aim |
 | X / R | reload early (reload is automatic when empty) | **shove**: cone push-back with a stun (1.2 s cooldown) | **repel**: pulse that pushes everything away (5 s cooldown) |
-| Lv 1 | Pistol | **Chainsaw**: continuous damage, the blade sweeps left-right in front of you | **Bat shrine** (3 s channel, max 5) |
+| Lv 1 | Pistol | **Chainsaw**: continuous damage, swung left-right in front of you (no knockback, enemies stay in reach) | **Bat shrine** (3 s channel, max 5) |
 | Lv 2 | Shotgun | **Stim pack**: ×2 speed and attack speed, +1 HP every 1.5 s, for 10 s (20 s cooldown) | **Snare trap** (3 s channel, no limit) |
 | Lv 3 | **Grapple** | **Shock burst**: damage all around, then a dash backwards (away from where you aim), 3 s cooldown | **Healing fountain** (3 s channel, no limit) |
 | Lv 4 | Grenade | **Aspiration**: pulls every monster within a medium radius next to you and stuns them, 10 s cooldown | **Mirror** (instant, max 2) |
@@ -89,11 +89,30 @@ Settings are saved to `user://settings.cfg`. On macOS that's `~/Library/Applicat
 ## Monsters
 
 - **Shambler (zombie):** slow, with a bone blade. It telegraphs each swing (0.45 s wind-up), lurches faster when close, and groans when it notices you.
-- **Hell dog:** fast. It sprints toward you, crouches, then lunges in a straight line. Sidestep the lunge.
+- **Hell dogs:** roam the ship in **packs of 3**. A leader wanders between rooms and the others follow. When one notices you, the whole pack comes. Each dog sprints, crouches, then lunges in a straight line.
+- **Mutated hound:** bigger, red, faster, tougher, and bites for 2. It only appears in the vent event (see Random events).
+- **Banshee** (nursery): floats around her room and keeps her distance. When she sees you she screams and births 2 **undead babies** every 4 s, with up to 6 alive at once. Babies are fast and fragile, bite for half a point, and give no XP. The banshee never leaves her room.
+- **The Prisoner** (prison): huge executioner with an iron cage over his head and a giant cleaver. He has 70 HP, walks very slowly, and swings very slowly (1.2 s wind-up), but hits for 4 at arm's length. He shrugs off stuns and can't be pulled or teleported.
 - **Meat-bag guardian (boss):** 150 HP. It sleeps until you enter its room. It fires bile volleys from its belly maw, and when you're close it does a belly slam (watch for the red ring). Below 40% HP it enrages and gets faster with wider volleys. It never leaves its room.
-- **Vents:** monsters crawl out of wall vents now and then while you're nearby.
 
-Gunfire is noise: shots wake every monster within earshot.
+Noise matters:
+- **Gunshots and explosions** wake every monster within earshot, and also free the cantina zombies from their room.
+- **Melee and the grapple** are quieter: they wake nearby monsters, but don't free the cantina zombies.
+
+## Rooms
+
+Besides the start room and the 3 terminal rooms, each ship gets themed rooms, each with its own floor and props. A name appears the first time you enter one:
+
+- **Cantina** (the 2 biggest free rooms): tables surrounded by lots of zombies. They don't leave the room, so you can walk away, unless a gunshot goes off nearby.
+- **Prison block** (2): cell bars on the walls, shackles on the floor, and the Prisoner.
+- **Nursery** (2): cribs, toys, and a banshee.
+- **Plain rooms:** at most 2 lone shamblers each. Dog packs start in plain rooms far from the start, and a few stragglers stand in corridors.
+
+## Random events
+
+Scripted scares on a timer. The first comes after about 50 s, then one every 70–120 s:
+
+- **Vent burst:** while you walk through a corridor, a wall vent 5–11 tiles away (in view) bursts open and a mutated hound charges at you.
 
 ## Performance
 
@@ -118,7 +137,7 @@ The game targets old integrated GPUs (Intel Macs):
 1. Place up to 20 non-overlapping rooms. The first 5 are big arenas.
 2. Connect the rooms with a minimum spanning tree of 3-wide corridors, plus a few extra loops.
 3. Start in a random small room. The 3 terminal rooms are chosen among the biggest rooms, as far from the start and from each other as possible (BFS distance).
-4. Fill the rooms with monsters (dogs only further from the start), vents, med packs, corpses and lamps.
+4. Theme some rooms (cantina, prison, nursery) and fill them. Spawn dog packs, med packs, corpses and lamps.
 
 Every retry generates a new ship. The seed is `Game.run_seed`; set it to a fixed number to replay the same layout.
 
@@ -134,8 +153,8 @@ scripts/
   world.gd             builds tilemap, lights, A* grid, spawns, effects, game flow
   player.gd            twin-stick movement, aim, guns / melee / summons, abilities, flashlight
   enemy.gd             base monster AI: senses, line of sight, A* chase, damage, death
-  zombie.gd dog.gd boss.gd
-  terminal.gd medpack.gd vent.gd bullet.gd grenade.gd
+  zombie.gd dog.gd boss.gd baby.gd banshee.gd prisoner.gd
+  terminal.gd medpack.gd bullet.gd grenade.gd
   hud.gd               health, ammo, XP, terminals, boss bar, pause menu, end screens
   options.gd           options menu: rebinding (keyboard + controller)
   hook.gd              Engineer grapple
