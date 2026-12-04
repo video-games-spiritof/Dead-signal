@@ -202,6 +202,70 @@ def make_dog():
     save(strip([dog_frame(i) for i in range(4)]), "dog.png")
 
 
+# ---------------------------------------------------------------- occultist rework: cyber wolf, mine, turret
+W_PAL = {"m": (64, 72, 86), "M": (110, 120, 136), "hi": (170, 182, 198), "plate": (40, 44, 54),
+         "glow": (90, 230, 255), "dark": (24, 26, 32)}
+
+
+def wolf_frame(step):
+    """Cybernetic wolf: lean steel body, armour plates, cyan eye and spine lights."""
+    im = new(32, 32)
+    d = ImageDraw.Draw(im)
+    P = W_PAL
+    legs = {
+        0: [((9, 21), (4, 27)), ((12, 21), (8, 28)), ((21, 21), (26, 27)), ((23, 21), (29, 26))],
+        1: [((9, 21), (7, 28)), ((12, 21), (11, 28)), ((21, 21), (22, 28)), ((23, 21), (25, 28))],
+        2: [((9, 21), (12, 28)), ((12, 21), (15, 28)), ((21, 21), (18, 28)), ((23, 21), (20, 28))],
+        3: [((9, 21), (8, 28)), ((12, 21), (11, 27)), ((21, 21), (24, 28)), ((23, 21), (26, 28))],
+    }[step]
+    by = [0, 1, 0, -1][step]
+    for i, (a, b) in enumerate(legs):
+        d.line([(a[0], a[1] + by), b], fill=rgba(P["dark"] if i in (0, 2) else P["m"]), width=2)
+        d.point(b, fill=rgba(P["hi"]))
+    d.line([(7, 17 + by), (1, 15 + by - (step % 2))], fill=rgba(P["m"]), width=2)  # tail
+    d.ellipse([6, 14 + by, 25, 22 + by], fill=rgba(P["m"]))
+    d.ellipse([8, 15 + by, 23, 18 + by], fill=rgba(P["M"]))
+    for x in (10, 15, 20):  # armour plates
+        d.rectangle([x, 15 + by, x + 3, 17 + by], fill=rgba(P["plate"]))
+    for x in (9, 14, 19):  # spine lights
+        d.point((x, 14 + by), fill=rgba(P["glow"]))
+    hy = 11 + by
+    d.polygon([(21, 16 + by), (25, hy + 1), (27, hy + 6), (23, 21 + by)], fill=rgba(P["m"]))
+    d.ellipse([22, hy, 29, hy + 6], fill=rgba(P["M"]))
+    d.polygon([(27, hy + 2), (31, hy + 4), (27, hy + 6)], fill=rgba(P["M"]))  # snout
+    d.line([(27, hy + 5), (30, hy + 5)], fill=rgba(P["plate"]))
+    d.line([(24, hy + 1), (28, hy + 2)], fill=rgba(P["hi"]))
+    d.polygon([(22, hy + 1), (23, hy - 4), (25, hy + 1)], fill=rgba(P["M"]))  # ears
+    d.rectangle([25, hy + 2, 26, hy + 3], fill=rgba(P["glow"]))  # eye
+    return outline(im)
+
+
+def make_rework():
+    save(strip([wolf_frame(i) for i in range(4)]), "wolf.png")
+    # mine: squat disc with little legs, red light (frame 1 = light on)
+    frames = []
+    for on in (0, 1):
+        im = new(16, 16)
+        d = ImageDraw.Draw(im)
+        for x0, x1 in ((3, 1), (12, 14), (5, 3), (10, 12)):
+            d.line([(x0, 10), (x1, 13)], fill=rgba((40, 42, 50)))
+        d.ellipse([2, 6, 13, 12], fill=rgba((58, 62, 72)))
+        d.ellipse([3, 6, 12, 10], fill=rgba((92, 98, 110)))
+        d.rectangle([6, 7, 9, 8], fill=rgba((40, 42, 50)))
+        d.rectangle([7, 7, 8, 8], fill=rgba((255, 60, 40) if on else (110, 30, 24)))
+        frames.append(outline(im))
+    save(strip(frames), "mine.png")
+    # turret base (the gun on top is drawn by the game so it can aim)
+    im = new(24, 24)
+    d = ImageDraw.Draw(im)
+    for a, b in (((12, 15), (4, 22)), ((12, 15), (20, 22)), ((12, 15), (12, 23))):
+        d.line([a, b], fill=rgba((50, 54, 62)), width=2)
+    d.rectangle([7, 9, 16, 16], fill=rgba((80, 86, 98)))
+    d.rectangle([8, 10, 15, 12], fill=rgba((120, 128, 142)))
+    d.point((14, 14), fill=rgba((90, 230, 255)))
+    save(outline(im), "turret.png")
+
+
 # ---------------------------------------------------------------- boss
 B = {"f": (176, 120, 110), "fl": (214, 160, 146), "fd": (122, 70, 66), "vein": (92, 40, 70),
      "meat": (120, 20, 24), "bile": (150, 200, 60), "bone": (232, 220, 196), "eye": (250, 230, 120),
@@ -687,7 +751,7 @@ def make_props():
 def make_weapons():
     G1, G2, G3 = (70, 74, 82), (110, 116, 126), (36, 38, 44)
     acc = (230, 160, 50)
-    sheet = new(20 * 12, 10)
+    sheet = new(20 * 15, 10)
     # pistol
     im = new(20, 10)
     d = ImageDraw.Draw(im)
@@ -792,6 +856,28 @@ def make_weapons():
     d.ellipse([6, 0, 13, 9], fill=rgba((80, 70, 40)))
     d.ellipse([7, 1, 12, 8], fill=rgba((150, 200, 255)))
     d.line([(8, 2), (9, 4)], fill=rgba((240, 250, 255)))
+    icons.append(im)
+    # 12 cyber wolf head
+    im = new(20, 10)
+    d = ImageDraw.Draw(im)
+    d.ellipse([5, 2, 12, 8], fill=rgba(W_PAL["M"]))
+    d.polygon([(11, 3), (16, 5), (11, 7)], fill=rgba(W_PAL["M"]))
+    d.polygon([(5, 3), (6, 0), (8, 3)], fill=rgba(W_PAL["m"]))
+    d.point((10, 4), fill=rgba(W_PAL["glow"]))
+    icons.append(im)
+    # 13 mine
+    im = new(20, 10)
+    d = ImageDraw.Draw(im)
+    d.ellipse([4, 3, 15, 8], fill=rgba((70, 74, 86)))
+    d.rectangle([9, 4, 10, 5], fill=rgba((255, 60, 40)))
+    icons.append(im)
+    # 14 turret
+    im = new(20, 10)
+    d = ImageDraw.Draw(im)
+    d.rectangle([5, 3, 11, 7], fill=rgba((90, 96, 108)))
+    d.rectangle([11, 4, 17, 5], fill=rgba(G1))
+    d.line([(6, 7), (4, 9)], fill=rgba(G3))
+    d.line([(10, 7), (12, 9)], fill=rgba(G3))
     icons.append(im)
     for i, im in enumerate(icons):
         sheet.paste(outline(im), (80 + i * 20, 0))
@@ -1010,6 +1096,7 @@ make_player()
 make_occult()
 make_zombie()
 make_dog()
+make_rework()
 make_boss()
 make_baby()
 make_banshee()

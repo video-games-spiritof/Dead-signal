@@ -452,6 +452,9 @@ func _try_fire() -> void:
 			if pulled == 0:
 				world.say_to(self, "NOTHING TO PULL", Color(0.6, 0.7, 0.8))
 			select_weapon(_last_attack)
+		"summon":
+			_set_cd(interval)
+			world.summon_wolves(self, w)
 		"place":
 			if not world.can_place(w):
 				_set_cd(0.6)

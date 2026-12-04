@@ -70,18 +70,18 @@ After Start you pick a survivor from three cards that show only the characters. 
 | Health | 10 | 20 (×2) | 5 (×½) |
 | Speed | normal | normal | normal |
 | X / R | reload early (reload is automatic when empty) | — | — |
-| Lv 1 | Pistol | **Chainsaw**: continuous damage, swung left-right in front of you with a continuous two-stroke engine sound (no knockback, enemies stay in reach) | **Bat shrine** (3 s channel, max 5) |
-| Lv 2 | Shotgun | **Stim pack**: ×2 speed and attack speed, +1 HP every 1.5 s, for 10 s (20 s cooldown) | **Snare trap** (3 s channel, no limit) |
-| Lv 3 | **Grapple** | **Shock burst**: damage all around, then a dash backwards (away from where you aim), 3 s cooldown | **Healing fountain** (3 s channel, no limit) |
+| Lv 1 | Pistol | **Chainsaw**: continuous damage, swung left-right in front of you with a continuous two-stroke engine sound (no knockback, enemies stay in reach) | **Cyber wolf** (instant, 1 at a time) |
+| Lv 2 | Shotgun | **Stim pack**: ×2 speed and attack speed, +1 HP every 1.5 s, for 10 s (20 s cooldown) | **Mine** (3 s channel, max 5) |
+| Lv 3 | **Grapple** | **Shock burst**: damage all around, then a dash backwards (away from where you aim), 3 s cooldown | **Turret** (3 s channel, max 3) |
 | Lv 4 | Grenade (tap: quick throw; hold: aim the landing spot, release to throw) | **Aspiration**: pulls every monster within a medium radius next to you and stuns them, 10 s cooldown | **Mirror** (instant, max 2) |
 
 - **Grapple:** fires a hook (230 px range). When it hits a wall, object or monster, you're reeled in fast. A hooked monster takes a little damage and is stunned.
 - **Bruiser utilities:** after using the stim or aspiration, you switch back to your last attack tool automatically.
-- **Every Occultist build is destructible:** a monster that comes near one attacks it instead of you, and builds destroyed this way flash red on the minimap.
-- **Channelling (Occultist):** hold RT and stand still. Moving, releasing RT or getting hit cancels the build.
-  - **Bat shrine:** spawns a bat as soon as it's built, then one every 5 s (at most 5 alive per shrine). Each bat flies to the nearest monster. Bats have a small hidden health pool and wear out as they bite. Up to 5 shrines; building a 6th removes the oldest. Shrines have 8 HP.
-  - **Snare trap:** slows monsters that step on it by 70% for 4 s and re-arms after 1.5 s. Monsters can destroy snares (3 hits). A monster caught by a snare, or one that destroys it, shows on the minimap for 5 s.
-  - **Healing fountain:** heals 1 HP every 2 s to everyone within 32 px. It has 6 HP. Slow green waves show its healing radius.
+- **Every Occultist creation is destructible:** a monster that comes near one attacks it instead of you, and creations destroyed this way flash red on the minimap.
+- **Cyber wolf:** appears right away and runs at the nearest monster (bites for 1.5 every 0.6 s). It has half your health and twice your speed, and stays near you when there's nothing to hunt. Casting it again replaces it (6 s cooldown).
+- **Channelling (Occultist):** for the mine and the turret, hold RT and stand still for 3 s. Moving, releasing RT or getting hit cancels the build.
+  - **Mine:** explodes when a monster steps on it: small damage (2), slows everything in the blast by 70% for 4 s and shows them on the minimap for 5 s. Up to 5; a 6th replaces the oldest. 3 HP.
+  - **Turret:** shoots the closest monster it can see (210 px range): 12 rounds, then 2 s to reload. Up to 3; a 4th replaces the oldest. 8 HP.
   - **Mirror:** it has 4 HP. With two placed, anything that walks into one (you or a monster, not bosses) comes out of the other. A third mirror replaces the oldest.
 - Bosses shrug off most of a stun or slow and can't be pulled.
 - Med packs restore 40% of the survivor's max health.
@@ -102,13 +102,13 @@ The picker never opens in the middle of a fight. While an upgrade is waiting, th
 | | Stim pack | Also 1 s of invincibility, then a shield of 25% of max health |
 | | Shock burst | 3 electric bolts circle you for 5 s, hurting and slowing monsters |
 | | Aspiration | Leaves a circle of flames as wide as the pull, 4 s |
-| White | Bat shrine | Bats get x2 health and damage, and leave a poison cloud (damage + slow) for 5 s when they die |
-| | Snare trap | Snares crawl like spiders toward monsters within ~90 px (still destructible) |
-| | Healing fountain | Much wider radius (32 → 96 px), and healing also gives a shield of 25% of max health |
+| White | Cyber wolf | **Wolf pack:** the wolf gets your full health and bites for 2.5, and 2 small wolves (base stats) follow it |
+| | Mine | **Seeker mine:** hidden underground (monsters can't see or attack it); when a monster comes within ~80 px, it pops out and runs at it to explode |
+| | Turret | **Medic turret:** 24 rounds, and heals allies within 96 px (1 HP every 2 s) |
 | | Mirror | Allies going through get +50% speed and attack speed for 5 s; monsters get -50% |
 
 - **Shield:** shown as a blue bar left of the health spine. It absorbs damage before health and stays until broken. A new shield refills it to 25% of max health; it never stacks above that.
-- **White's builds** take the upgrade when they're built: rebuild older shrines, snares, fountains and mirrors to get it.
+- **White's builds** take the upgrade when they're built: rebuild older mines, turrets and mirrors (or cast the wolf again) to get it.
 - Upgrade stats live in `Game.UPGRADES`.
 
 ## Minimap
@@ -117,9 +117,9 @@ A round minimap sits in the top-left corner:
 
 - It reveals the ship as you explore.
 - The area's computer (diamond) and the subway station (cyan square) are always shown, pinned to the rim when they're far away.
-- You're the blue arrow. Snare traps are small green boxes, and shrines, fountains and mirrors have their own colours.
-- Monsters are red dots, shown only while you can see them (your light plus line of sight) or for 5 s after a snare catches them or they destroy one.
-- Pings flash when a snare catches something (green) or a build gets destroyed (red).
+- You're the blue arrow. Mines are small green boxes, wolves small cyan boxes, and turrets and mirrors have their own colours.
+- Monsters are red dots, shown only while you can see them (your light plus line of sight) or for 5 s after a mine hits them or they destroy one of White's creations.
+- Pings flash when a mine goes off (green) or one of White's creations gets destroyed (red).
 - **Full-screen map:** press **M** (controller: **Back**) to show the whole explored area with the same markers; press again to close. The game keeps running.
 
 ## Controls (defaults, all rebindable)
@@ -208,7 +208,7 @@ The game targets old integrated GPUs (Intel Macs):
 
 - **Lighting:** only the flashlight casts shadows, without filtering. Lamps, terminals and the player's aura are unshadowed.
 - **Fog:** the fog shader uses 3 noise octaves plus one detail layer.
-- **Monsters:** monsters more than 650 px away are paused, even when hunting. Line of sight is cached and refreshed about 5 times a second, and snares scan for monsters every 0.1 s.
+- **Monsters:** monsters more than 650 px away are paused, even when hunting. Line of sight is cached and refreshed about 5 times a second, and mines scan for monsters every 0.1 s.
 - **Effects:** rapid hits such as the chainsaw share one blood splash and sound per monster every 0.12 s, blood bursts are capped per frame, and floor decals are capped at 250.
 
 ## Atmosphere
@@ -254,7 +254,8 @@ scripts/
   hud.gd               health, ammo, XP, terminals, boss bar, pause menu, end screens
   options.gd           options menu: rebinding (keyboard + controller)
   hook.gd              Engineer grapple
-  trap.gd shrine.gd bat.gd fountain.gd mirror.gd   Occultist builds
+  wolf.gd mine.gd turret.gd mirror.gd   Occultist creations
+  trap.gd shrine.gd bat.gd fountain.gd    previous Occultist kit (unused, kept for comparison)
   upgrade_menu.gd      skill upgrade picker (opens once out of danger)
   hazard.gd bolts.gd   upgrade effects: fire / poison patches, electric bolts
   minimap.gd           round minimap (explored area, terminals, pings)

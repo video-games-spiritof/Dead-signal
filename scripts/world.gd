@@ -1033,7 +1033,9 @@ func place_structure(w: Dictionary, pos: Vector2) -> void:
 		"bat_hp": w.get("bat_hp", 0.0), "slow_time": w.get("slow_time", 0.0),
 		"radius": w.get("radius", 0.0), "heal_every": w.get("heal_every", 0.0),
 		"poison": w.get("poison", false), "crawl": w.get("crawl", false), "shield": w.get("shield", 0.0),
-		"haste": w.get("haste", false)}
+		"haste": w.get("haste", false), "blast": w.get("blast", 0.0), "seek": w.get("seek", false),
+		"rounds": w.get("rounds", 0), "reload_time": w.get("reload_time", 0.0),
+		"heal_radius": w.get("heal_radius", 0.0)}
 	var id := new_id()
 	emit(["st_add", id, what, pos, params])
 	_structure_local(id, what, pos, params)
@@ -1069,6 +1071,25 @@ func _structure_local(id: int, what: String, pos: Vector2, w: Dictionary) -> voi
 			f.shield = float(w.get("shield", 0.0))
 			n = f
 			entities.add_child(f)
+		"mine":
+			var mn := Mine.new()
+			mn.world = self
+			mn.dmg = float(w["dmg"])
+			mn.blast = float(w["blast"])
+			mn.slow_time = float(w["slow_time"])
+			mn.seek = bool(w["seek"])
+			n = mn
+			decals.add_child(mn)
+		"turret":
+			var tu := Turret.new()
+			tu.world = self
+			tu.hp = float(w["hp"])
+			tu.dmg = float(w["dmg"])
+			tu.rounds = int(w["rounds"])
+			tu.reload_time = float(w["reload_time"])
+			tu.heal_radius = float(w["heal_radius"])
+			n = tu
+			entities.add_child(tu)
 		"mirror":
 			var m := Mirror.new()
 			m.world = self
@@ -1090,15 +1111,56 @@ func _structure_local(id: int, what: String, pos: Vector2, w: Dictionary) -> voi
 func register_bat(b: Bat) -> void:
 	b.net_id = new_id()
 	bat_by_id[b.net_id] = b
-	emit(["bat_add", b.net_id, b.position])
+	emit(["bat_add", b.net_id, b.position, 0])
+
+
+## Minions mirrored to clients share the bat channel: kind 0 bat, 1 wolf, 2 small wolf.
+static func minion_kind(n: Node) -> int:
+	if n is Wolf:
+		return 2 if (n as Wolf).pup else 1
+	return 0
+
+
+## White's cyber wolf (only one at a time: casting again replaces the pack)
+func summon_wolves(p: Player, w: Dictionary) -> void:
+	for old in structure_list("wolf"):
+		(old as Node).queue_free()
+	var list: Array = []
+	var lead := _make_wolf(p, p.global_position + p.aim * 10.0, float(w["hp_frac"]), float(w["dmg"]), false, null)
+	list.append(lead)
+	var base: Dictionary = Game.WHITE_TOOLS[0]
+	for i in int(w["pups"]):  # upgrade: small wolves with the base stats follow the leader
+		var at := p.global_position + p.aim.rotated(0.8 * (1 - 2 * i)) * 10.0
+		list.append(_make_wolf(p, at, float(base["hp_frac"]), float(base["dmg"]), true, lead))
+	_structures["wolf"] = list
+	spawn_spark(p.global_position + p.aim * 10.0)
+
+
+func _make_wolf(p: Player, pos: Vector2, hp_frac: float, dmg: float, pup: bool, lead: Wolf) -> Wolf:
+	var wf := Wolf.new()
+	wf.world = self
+	wf.owner_player = p
+	wf.hp = p.max_hp * hp_frac
+	wf.dmg = dmg
+	wf.run_speed = p.speed * 2.0
+	wf.pup = pup
+	wf.leader = lead
+	wf.position = ray_end(p.global_position, pos)
+	entities.add_child(wf)
+	wf.net_id = new_id()
+	bat_by_id[wf.net_id] = wf
+	emit(["bat_add", wf.net_id, wf.position, minion_kind(wf)])
+	return wf
 
 
 ## closest Occultist build near a monster, for monsters to attack instead of the player
 func structure_target(pos: Vector2, radius: float) -> Node2D:
 	var best: Node2D = null
 	var best_d := radius
-	for what in ["shrine", "trap", "fountain", "mirror"]:
+	for what in ["shrine", "trap", "fountain", "mirror", "wolf", "mine", "turret"]:
 		for node in structure_list(what):
+			if node.get("hidden"):
+				continue  # seeker mine underground
 			var n := node as Node2D
 			if n == null or bool(n.get("dead")):
 				continue
@@ -1480,9 +1542,9 @@ func build_snapshot() -> Dictionary:
 			tint.r, tint.g, tint.b])
 	var bs := PackedFloat32Array()
 	for id in bat_by_id.keys():
-		var b := _live(bat_by_id, id) as Bat
-		if b:
-			bs.append_array([id, b.position.x, b.position.y])
+		var b := _live(bat_by_id, id) as Node2D
+		if b and not b.is_queued_for_deletion():
+			bs.append_array([id, b.position.x, b.position.y, minion_kind(b)])
 		else:
 			bat_by_id.erase(id)
 	var meds := PackedInt32Array()
@@ -1498,11 +1560,16 @@ func build_snapshot() -> Dictionary:
 			sts.append(id)
 		else:
 			struct_by_id.erase(id)
-	var crawlers := PackedFloat32Array()  # upgraded snares move: send their positions
+	var crawlers := PackedFloat32Array()  # builds that move: id, x, y, out of the ground
 	for node in structure_list("trap"):
 		var tr := node as SpikeTrap
 		if tr.crawl:
-			crawlers.append_array([int(tr.get_meta("net_id", 0)), tr.position.x, tr.position.y])
+			crawlers.append_array([int(tr.get_meta("net_id", 0)), tr.position.x, tr.position.y, 1.0])
+	for node in structure_list("mine"):
+		var mn := node as Mine
+		if mn.seek:
+			crawlers.append_array([int(mn.get_meta("net_id", 0)), mn.position.x, mn.position.y,
+				1.0 if mn.emerged else 0.0])
 	var t: Terminal = terminals[0]
 	var boss := []
 	if is_instance_valid(active_boss) and not active_boss.dead:
@@ -1548,13 +1615,13 @@ func apply_snapshot(snap: Dictionary, view_peer: int) -> void:
 	# bats
 	var bs: PackedFloat32Array = snap["b"]
 	var bats_alive := {}
-	for i in range(0, bs.size(), 3):
+	for i in range(0, bs.size(), 4):
 		var id := int(bs[i])
 		bats_alive[id] = true
-		var b := _live(bat_by_id, id) as Bat
+		var b := _live(bat_by_id, id) as Node2D
 		if b == null:
-			b = _bat_local(id, Vector2(bs[i + 1], bs[i + 2]))
-		b.net_pos = Vector2(bs[i + 1], bs[i + 2])
+			b = _bat_local(id, Vector2(bs[i + 1], bs[i + 2]), int(bs[i + 3]))
+		b.set("net_pos", Vector2(bs[i + 1], bs[i + 2]))
 	_prune(bat_by_id, bats_alive)
 	# med packs and builds that are gone
 	var meds := {}
@@ -1566,10 +1633,12 @@ func apply_snapshot(snap: Dictionary, view_peer: int) -> void:
 		sts[int(id)] = true
 	_prune(struct_by_id, sts)
 	var crawlers: PackedFloat32Array = snap.get("tr", PackedFloat32Array())
-	for i in range(0, crawlers.size(), 3):
-		var tr := _live(struct_by_id, int(crawlers[i])) as SpikeTrap
-		if tr:
-			tr.net_pos = Vector2(crawlers[i + 1], crawlers[i + 2])
+	for i in range(0, crawlers.size(), 4):
+		var mover := _live(struct_by_id, int(crawlers[i])) as Node2D
+		if mover:
+			mover.set("net_pos", Vector2(crawlers[i + 1], crawlers[i + 2]))
+			if mover is Mine:
+				(mover as Mine).emerged = crawlers[i + 3] > 0.5
 	# computer, boss, cantina hall
 	var t: Terminal = terminals[0]
 	t.net_set(int(snap["t"][0]), float(snap["t"][1]))
@@ -1621,7 +1690,7 @@ func build_dump() -> Dictionary:
 	for id in bat_by_id:
 		var b := _live(bat_by_id, id) as Node2D
 		if is_instance_valid(b):
-			bats.append([id, b.position])
+			bats.append([id, b.position, minion_kind(b)])
 	return {"e": es, "md": meds, "st": sts, "b": bats}
 
 
@@ -1657,17 +1726,23 @@ func apply_dump(dump: Dictionary) -> void:
 			_structure_local(int(row[0]), str(row[1]), row[2], row[3])
 	for row in dump["b"]:
 		if not bat_by_id.has(int(row[0])):
-			_bat_local(int(row[0]), row[1])
+			_bat_local(int(row[0]), row[1], int(row[2]))
 
 
 ## client: a summoned bat mirrored from the host
-func _bat_local(id: int, pos: Vector2) -> Bat:
-	var b := Bat.new()
-	b.world = self
-	b.puppet = true
-	b.net_id = id
+func _bat_local(id: int, pos: Vector2, kind: int) -> Node2D:
+	var b: Node2D
+	if kind == 0:
+		b = Bat.new()
+	else:
+		var wf := Wolf.new()
+		wf.pup = kind == 2
+		b = wf
+	b.set("world", self)
+	b.set("puppet", true)
+	b.set("net_id", id)
 	b.position = pos
-	b.net_pos = pos
+	b.set("net_pos", pos)
 	bat_by_id[id] = b
 	entities.add_child(b)
 	return b
@@ -1748,7 +1823,7 @@ func apply_event(ev: Array) -> void:
 				_structure_local(int(ev[1]), str(ev[2]), ev[3], ev[4])
 		"bat_add":
 			if not bat_by_id.has(int(ev[1])):
-				_bat_local(int(ev[1]), ev[2])
+				_bat_local(int(ev[1]), ev[2], int(ev[3]))
 		"hazard":
 			_hazard_local(ev[1], float(ev[2]), float(ev[3]), 0.0, false, str(ev[4]), true)
 		"bolts":
