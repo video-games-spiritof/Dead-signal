@@ -70,7 +70,7 @@ After Start you pick a survivor from three cards that show only the characters. 
 | Health | 10 | 20 (×2) | 5 (×½) |
 | Speed | normal | normal | normal |
 | LT | focus aim | **sprint** (stamina bar next to health) | focus aim |
-| X / R | reload early (reload is automatic when empty) | **shove**: cone push-back with a stun (1.2 s cooldown) | **repel**: pulse that pushes everything away (5 s cooldown) |
+| X / R | reload early (reload is automatic when empty) | — | — |
 | Lv 1 | Pistol | **Chainsaw**: continuous damage, swung left-right in front of you with a continuous two-stroke engine sound (no knockback, enemies stay in reach) | **Bat shrine** (3 s channel, max 5) |
 | Lv 2 | Shotgun | **Stim pack**: ×2 speed and attack speed, +1 HP every 1.5 s, for 10 s (20 s cooldown) | **Snare trap** (3 s channel, no limit) |
 | Lv 3 | **Grapple** | **Shock burst**: damage all around, then a dash backwards (away from where you aim), 3 s cooldown | **Healing fountain** (3 s channel, no limit) |
@@ -78,11 +78,12 @@ After Start you pick a survivor from three cards that show only the characters. 
 
 - **Grapple:** fires a hook (230 px range). When it hits a wall, object or monster, you're reeled in fast. A hooked monster takes a little damage and is stunned.
 - **Bruiser utilities:** after using the stim or aspiration, you switch back to your last attack tool automatically.
+- **Every Occultist build is destructible:** a monster that comes near one attacks it instead of you, and builds destroyed this way flash red on the minimap.
 - **Channelling (Occultist):** hold RT and stand still. Moving, releasing RT or getting hit cancels the build.
-  - **Bat shrine:** spawns a bat as soon as it's built, then one every 5 s (at most 5 alive per shrine). Each bat flies to the nearest monster. Bats have a small hidden health pool and wear out as they bite. Up to 5 shrines; building a 6th removes the oldest. Shrines are destructible: monsters next to one attack it instead of you.
+  - **Bat shrine:** spawns a bat as soon as it's built, then one every 5 s (at most 5 alive per shrine). Each bat flies to the nearest monster. Bats have a small hidden health pool and wear out as they bite. Up to 5 shrines; building a 6th removes the oldest. Shrines have 8 HP.
   - **Snare trap:** slows monsters that step on it by 70% for 4 s and re-arms after 1.5 s. Monsters can destroy snares (3 hits). A monster caught by a snare, or one that destroys it, shows on the minimap for 5 s.
-  - **Healing fountain:** permanent; heals 1 HP every 2 s while you stand within 32 px. Slow green waves show its healing radius.
-  - **Mirror:** with two placed, anything that walks into one (you or a monster, not bosses) comes out of the other. A third mirror replaces the oldest.
+  - **Healing fountain:** heals 1 HP every 2 s to everyone within 32 px. It has 6 HP. Slow green waves show its healing radius.
+  - **Mirror:** it has 4 HP. With two placed, anything that walks into one (you or a monster, not bosses) comes out of the other. A third mirror replaces the oldest.
 - Bosses shrug off most of a stun or slow and can't be pulled.
 - Med packs restore 40% of the survivor's max health.
 
@@ -119,7 +120,8 @@ A round minimap sits in the top-left corner:
 - The area's computer (diamond) and the subway station (cyan square) are always shown, pinned to the rim when they're far away.
 - You're the blue arrow. Snare traps are small green boxes, and shrines, fountains and mirrors have their own colours.
 - Monsters are red dots, shown only while you can see them (your light plus line of sight) or for 5 s after a snare catches them or they destroy one.
-- Pings flash when a snare catches something (green) or gets destroyed (red).
+- Pings flash when a snare catches something (green) or a build gets destroyed (red).
+- **Full-screen map:** press **M** (controller: **Back**) to show the whole explored area with the same markers; press again to close. The game keeps running.
 
 ## Controls (defaults, all rebindable)
 
@@ -130,7 +132,8 @@ A round minimap sits in the top-left corner:
 | Attack / use tool | RT | Left click |
 | Focus aim (slower walk, tighter spread) / sprint for the Bruiser | LT | Right click |
 | Previous / next tool | LB / RB | Q / E, mouse wheel |
-| Reload early / shove / repel (depends on character) | X | R |
+| Reload early (Engineer only) | X | R |
+| Full-screen map (press again to close) | Back | M |
 | Interact (hold on a computer, use the subway console) | A | F |
 | Locator: trail to this area's computer (or the subway once it's online) | Y | Tab |
 | Pause | Start | P / Esc |

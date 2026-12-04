@@ -45,7 +45,7 @@ var _wander := Vector2.ZERO
 var _wander_t := 0.0
 var _sense_t := 0.0
 var anim_t := 0.0
-var _struct: Node2D  ## a nearby bat shrine / snare this monster attacks instead of the player
+var _struct: Node2D  ## a nearby Occultist build this monster attacks instead of the player
 var _struct_t := 0.0
 var _next_hit_fx := 0
 var _los := false  ## cached line of sight to the player (refreshed ~5 times a second)

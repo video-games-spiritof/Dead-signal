@@ -1,12 +1,15 @@
 class_name HealFountain
 extends Node2D
-## White's healing fountain (permanent, no limit): slowly heals the player standing nearby.
+## White's healing fountain (no limit, destructible): slowly heals the players standing nearby.
 ## Slow green waves expand out to its healing radius.
 
 var world: World
 var puppet := false  ## client copy: drawn only
 var radius := 32.0
 var heal_every := 2.0
+var hp := 6.0
+var dead := false
+var _flash := 0.0
 var shield := 0.0  ## upgrade: healing also gives a shield (fraction of max health)
 var _t := 0.0
 var _sprite: Sprite2D
@@ -36,6 +39,8 @@ func _ready() -> void:
 func _process(delta: float) -> void:
 	_anim += delta * 4.0
 	_sprite.frame = int(_anim) % 2
+	_flash -= delta
+	_sprite.modulate = Color(4, 4, 4) if _flash > 0.0 else Color.WHITE
 	if puppet:
 		return
 	var anyone := false
@@ -63,3 +68,20 @@ func _wants(p: Player) -> bool:
 	if p.global_position.distance_to(global_position) > radius:
 		return false
 	return p.hp < p.max_hp or (shield > 0.0 and p.shield < p.max_hp * shield - 0.01)
+
+
+## monsters next to it attack it (like shrines and snares)
+func take_damage(amount: float, attacker: Node = null) -> void:
+	if dead:
+		return
+	hp -= amount
+	_flash = 0.1
+	world.spawn_spark(global_position + Vector2(0, -10))
+	world.sfx_at("hit", global_position, -4.0)
+	if attacker is Enemy:
+		(attacker as Enemy).reveal(5.0)
+	if hp <= 0.0:
+		dead = true
+		world.minimap_ping(global_position, Color(1.0, 0.3, 0.25))
+		world.sfx_at("snap", global_position, 0.0)
+		queue_free()

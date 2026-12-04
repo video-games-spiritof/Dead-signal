@@ -85,16 +85,16 @@ const UPGRADES: Dictionary = {
 	],
 }
 
-## Playable characters. "ability" is what the Reload / Ability button does.
+## Playable characters. "ability" is what the Reload button does ("reload" for the gunner, nothing otherwise).
 const CHARACTERS: Dictionary = {
 	"red": {"name": "ENGINEER", "color": Color(0.85, 0.35, 0.2), "hp": 10, "speed": 82.0,
 		"ability": "reload", "lt": "focus", "texture": "res://assets/sprites/player_red.png",
 		"blurb": "Gunner. Pistol, shotgun, grappling hook and grenades."},
 	"green": {"name": "BRUISER", "color": Color(0.4, 0.85, 0.3), "hp": 20, "speed": 82.0,
-		"ability": "shove", "lt": "sprint", "texture": "res://assets/sprites/player_green.png",
+		"ability": "", "lt": "sprint", "texture": "res://assets/sprites/player_green.png",
 		"blurb": "Close combat: chainsaw, stims, shock burst, aspiration. Twice the health."},
 	"white": {"name": "OCCULTIST", "color": Color(0.85, 0.8, 1.0), "hp": 5, "speed": 82.0,
-		"ability": "repel", "lt": "focus", "texture": "res://assets/sprites/player_white.png",
+		"ability": "", "lt": "focus", "texture": "res://assets/sprites/player_white.png",
 		"blurb": "Builder: bat shrines, snare traps, healing fountains, mirror portals. Half the health."},
 }
 const CHARACTER_ORDER: Array[String] = ["red", "green", "white"]
@@ -132,9 +132,10 @@ const ACTIONS: Array = [
 	["move_left", "Move left", 0.2], ["move_right", "Move right", 0.2],
 	["aim_up", "Aim up", 0.25], ["aim_down", "Aim down", 0.25],
 	["aim_left", "Aim left", 0.25], ["aim_right", "Aim right", 0.25],
-	["fire", "Attack", 0.3], ["focus", "Focus aim / Sprint", 0.3], ["reload", "Reload / Ability", 0.5],
+	["fire", "Attack", 0.3], ["focus", "Focus aim / Sprint", 0.3], ["reload", "Reload", 0.5],
 	["prev_weapon", "Previous tool", 0.5], ["next_weapon", "Next tool", 0.5],
-	["interact", "Interact", 0.5], ["locator", "Locator", 0.5], ["pause", "Pause", 0.5],
+	["interact", "Interact", 0.5], ["locator", "Locator", 0.5], ["map", "Full map", 0.5],
+	["pause", "Pause", 0.5],
 ]
 
 ## Default bindings: one keyboard/mouse input and one controller input per action.
@@ -156,6 +157,7 @@ const DEFAULT_BINDINGS: Dictionary = {
 	"next_weapon": [{"t": "key", "c": KEY_E}, {"t": "btn", "b": JOY_BUTTON_RIGHT_SHOULDER}],
 	"interact": [{"t": "key", "c": KEY_F}, {"t": "btn", "b": JOY_BUTTON_A}],
 	"locator": [{"t": "key", "c": KEY_TAB}, {"t": "btn", "b": JOY_BUTTON_Y}],
+	"map": [{"t": "key", "c": KEY_M}, {"t": "btn", "b": JOY_BUTTON_BACK}],
 	"pause": [{"t": "key", "c": KEY_P}, {"t": "btn", "b": JOY_BUTTON_START}],
 }
 

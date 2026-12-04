@@ -1093,11 +1093,11 @@ func register_bat(b: Bat) -> void:
 	emit(["bat_add", b.net_id, b.position])
 
 
-## closest bat shrine or snare trap near a monster, for monsters to attack instead of the player
+## closest Occultist build near a monster, for monsters to attack instead of the player
 func structure_target(pos: Vector2, radius: float) -> Node2D:
 	var best: Node2D = null
 	var best_d := radius
-	for what in ["shrine", "trap"]:
+	for what in ["shrine", "trap", "fountain", "mirror"]:
 		for node in structure_list(what):
 			var n := node as Node2D
 			if n == null or bool(n.get("dead")):
@@ -1453,6 +1453,8 @@ func _process(delta: float) -> void:
 func _local_buttons() -> void:
 	if Input.is_action_just_pressed("locator"):
 		show_locator()
+	if Input.is_action_just_pressed("map"):
+		hud.toggle_map()
 	if Net.online and state == "play":
 		var me := player_by_peer(Net.my_id)
 		if me == null or me.dead:

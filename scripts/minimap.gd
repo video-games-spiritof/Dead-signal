@@ -94,61 +94,85 @@ func _draw() -> void:
 	var half := SIZE / 2.0 / SCALE
 	draw_texture_rect_region(_tex, Rect2(Vector2.ZERO, Vector2(SIZE, SIZE)),
 		Rect2(origin - Vector2(half, half), Vector2(half, half) * 2.0))
+	# world position -> minimap position, or null when outside the circle (pinned: clamped to the rim)
+	var xf := func(pos: Vector2, pinned: bool) -> Variant:
+		var m := _to_map(pos, origin, pinned)
+		return m if pinned or m.distance_to(center) < SIZE / 2.0 - 1.0 else null
+	_markers(self, xf, 1.0)
+	draw_arc(center, SIZE / 2.0 - 1.0, 0.0, TAU, 48, Color(0.4, 0.85, 1.0, 0.7), 2.0)
 
+
+## Full-screen map (M / Back): the whole explored area, fitted inside `rect` of canvas `c`.
+func draw_full(c: CanvasItem, rect: Rect2) -> void:
+	if world.player == null:
+		return
+	var k := minf(rect.size.x / MapGen.W, rect.size.y / MapGen.H)
+	var map_size := Vector2(MapGen.W, MapGen.H) * k
+	var top := rect.position + (rect.size - map_size) / 2.0
+	c.draw_rect(Rect2(top - Vector2(4, 4), map_size + Vector2(8, 8)), Color(0.02, 0.035, 0.05, 0.92))
+	c.draw_texture_rect(_tex, Rect2(top, map_size), false)
+	c.draw_rect(Rect2(top - Vector2(4, 4), map_size + Vector2(8, 8)), Color(0.4, 0.85, 1.0, 0.7), false, 2.0)
+	var xf := func(pos: Vector2, _pinned: bool) -> Variant:
+		return top + pos / World.TILE * k
+	_markers(c, xf, 1.6)
+
+
+## Everything drawn on top of the map, through `xf` (position -> screen point or null).
+func _markers(c: CanvasItem, xf: Callable, s: float) -> void:
+	var p := world.player
 	# occultist builds
 	var marks := {"mirror": Color(0.75, 0.8, 1.0), "fountain": Color(0.4, 1.0, 0.85),
 		"shrine": Color(0.8, 0.5, 1.0), "trap": Color(0.3, 1.0, 0.35)}
 	for what in marks:
-		var box := 2.0 if what == "trap" else 3.0
+		var box := (2.0 if what == "trap" else 3.0) * s
 		for node in world.structure_list(what):
-			var n := node as Node2D
-			var m := _to_map(n.global_position, origin, false)
-			if m.distance_to(center) < SIZE / 2.0:
-				draw_rect(Rect2(m - Vector2(box, box) / 2.0, Vector2(box, box)), marks[what])
+			var m: Variant = xf.call((node as Node2D).global_position, false)
+			if m != null:
+				c.draw_rect(Rect2(m - Vector2(box, box) / 2.0, Vector2(box, box)), marks[what])
 
 	# monsters: only when seen, or revealed by a snare
 	for e in world.enemies:
 		if e.dead or not e.on_minimap():
 			continue
-		var m := _to_map(e.global_position, origin, false)
-		if m.distance_to(center) < SIZE / 2.0 - 1.0:
-			draw_circle(m, 2.5 if e.heavy else 1.5, Color(1.0, 0.2, 0.15))
+		var m: Variant = xf.call(e.global_position, false)
+		if m != null:
+			c.draw_circle(m, (2.5 if e.heavy else 1.5) * s, Color(1.0, 0.2, 0.15))
 
 	# snare pings: expanding rings
 	for ping in world.pings:
 		var k := float(ping["t"]) / 2.0
-		var m := _to_map(ping["pos"], origin, true)
+		var m: Variant = xf.call(ping["pos"], true)
 		var col: Color = ping["color"]
-		draw_arc(m, 2.0 + 8.0 * k, 0.0, TAU, 16, Color(col, 1.0 - k), 1.5)
-		draw_circle(m, 1.5, Color(col, 1.0 - k))
+		c.draw_arc(m, (2.0 + 8.0 * k) * s, 0.0, TAU, 16, Color(col, 1.0 - k), 1.5)
+		c.draw_circle(m, 1.5 * s, Color(col, 1.0 - k))
 
-	# subway station: always shown (cyan square), pinned to the rim
+	# subway station: always shown (cyan square)
 	if world.station:
-		var sm := _to_map(world.station.global_position, origin, true)
-		draw_rect(Rect2(sm - Vector2(3, 3), Vector2(6, 6)), Color(0.3, 0.8, 1.0))
-		draw_rect(Rect2(sm - Vector2(3, 3), Vector2(6, 6)), Color.WHITE, false, 1.0)
+		var sm: Vector2 = xf.call(world.station.global_position, true)
+		var h := 3.0 * s
+		c.draw_rect(Rect2(sm - Vector2(h, h), Vector2(h, h) * 2.0), Color(0.3, 0.8, 1.0))
+		c.draw_rect(Rect2(sm - Vector2(h, h), Vector2(h, h) * 2.0), Color.WHITE, false, 1.0)
 
-	# terminals: always shown, pinned to the rim when out of range
+	# terminals: always shown
 	var blink := int(Time.get_ticks_msec() / 400.0) % 2 == 0
 	for t in world.terminals:
-		var m := _to_map(t.global_position, origin, true)
+		var m: Vector2 = xf.call(t.global_position, true)
 		var col: Color = TERMINAL_COLORS[t.state]
 		if t.state != Terminal.ONLINE and blink:
 			col = col.lightened(0.3)
-		draw_colored_polygon(PackedVector2Array([m + Vector2(0, -4), m + Vector2(4, 0),
-			m + Vector2(0, 4), m + Vector2(-4, 0)]), col)
+		var r := 4.0 * s
+		c.draw_colored_polygon(PackedVector2Array([m + Vector2(0, -r), m + Vector2(r, 0),
+			m + Vector2(0, r), m + Vector2(-r, 0)]), col)
 
 	# teammates: light blue dots
 	for q in world.players:
 		if q == p or not is_instance_valid(q) or q.dead:
 			continue
-		var qm := _to_map(q.global_position, origin, true)
-		draw_circle(qm, 2.0, Color(0.6, 0.85, 1.0))
+		c.draw_circle(xf.call(q.global_position, true), 2.0 * s, Color(0.6, 0.85, 1.0))
 
 	# player arrow
+	var pc: Vector2 = xf.call(p.global_position, true)
 	var a := p.aim
 	var side := Vector2(-a.y, a.x)
-	draw_colored_polygon(PackedVector2Array([center + a * 5.0, center - a * 3.0 + side * 3.0,
-		center - a * 3.0 - side * 3.0]), Color(0.35, 0.65, 1.0))
-
-	draw_arc(center, SIZE / 2.0 - 1.0, 0.0, TAU, 48, Color(0.4, 0.85, 1.0, 0.7), 2.0)
+	c.draw_colored_polygon(PackedVector2Array([pc + a * 5.0 * s, pc + (-a * 3.0 + side * 3.0) * s,
+		pc + (-a * 3.0 - side * 3.0) * s]), Color(0.35, 0.65, 1.0))

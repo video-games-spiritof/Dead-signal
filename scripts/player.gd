@@ -3,8 +3,8 @@ extends CharacterBody2D
 ## Twin-stick hero. Left stick moves, right stick (or mouse) aims, RT uses the current tool.
 ## Stats and tools come from the chosen character (Game.CHARACTERS):
 ##   red   ENGINEER  pistol, shotgun, grapple, grenade · LT focus aim · X reload
-##   green BRUISER   chainsaw, stim, shock burst, aspiration · LT sprint · X shove
-##   white OCCULTIST bat shrine, snare trap, fountain, mirror · LT focus · X repel
+##   green BRUISER   chainsaw, stim, shock burst, aspiration · LT sprint
+##   white OCCULTIST bat shrine, snare trap, fountain, mirror · LT focus
 ## Every tool has its own cooldown.
 ## Multiplayer: the host simulates every player from their PlayerInput (`inp`); on a client
 ## every player is a `puppet` driven by net_state() snapshots.
@@ -13,8 +13,6 @@ const GUN_HEIGHT := 11.0
 const FOCUS_MULT := 0.58
 const SPRINT_MULT := 1.45
 const STAMINA_MAX := 2.5
-const SHOVE_CD := 1.2
-const REPEL_CD := 5.0
 const PULL_TIMEOUT := 0.9
 const GRENADE_TAP := 0.2  ## shorter press = quick throw; hold longer to aim the landing spot
 const GRENADE_MAX_RANGE := 220.0
@@ -40,8 +38,6 @@ var hurt_flash := 0.0
 var focus := false
 var sprinting := false
 var stamina := STAMINA_MAX
-var ability_cd := 0.0
-var ability_cd_total := 1.0
 var stim_t := 0.0  ## bruiser stim: x2 speed, x2 attack speed, regen
 var shield := 0.0  ## absorbs damage before health (upgraded stim / fountain), never above 25% max hp
 var boost_t := 0.0  ## upgraded grapple / mirror: speed and attack speed x boost_mult
@@ -310,29 +306,10 @@ func _handle_presses() -> void:
 				_use_ability()
 
 
-## Reload / Ability button: reload (red), shove (green), repel pulse (white)
+## Reload button: only the gunner reloads early (everything else is the 4 tools)
 func _use_ability() -> void:
-	match str(_data["ability"]):
-		"reload":
-			start_reload()
-		"shove":
-			if ability_cd > 0.0:
-				return
-			ability_cd = SHOVE_CD
-			ability_cd_total = SHOVE_CD
-			world.melee(global_position, aim, 38.0, 80.0, 1.0, 320.0, 0.8)
-			_slash_fx(38.0, 80.0, Color(0.6, 1.0, 0.5))
-			knock += aim * 60.0
-			_sfx("thud", -2.0)
-			_shake(2.5)
-		"repel":
-			if ability_cd > 0.0:
-				return
-			ability_cd = REPEL_CD
-			ability_cd_total = REPEL_CD
-			world.melee(global_position, aim, 46.0, 360.0, 0.5, 280.0, 0.6)
-			_ring_fx(46.0, 0.25, Color(0.8, 0.55, 1.0))
-			_sfx("summon", 0.0, 0.0)
+	if str(_data["ability"]) == "reload":
+		start_reload()
 
 
 # ------------------------------------------------------------------ frame
@@ -348,7 +325,6 @@ func _physics_process(delta: float) -> void:
 	_handle_presses()
 	iframes = maxf(0.0, iframes - delta)
 	hurt_flash = maxf(0.0, hurt_flash - delta)
-	ability_cd = maxf(0.0, ability_cd - delta)
 	for i in tool_cd.size():
 		tool_cd[i] = maxf(0.0, tool_cd[i] - delta)
 	_tick_stim(delta)
@@ -844,7 +820,7 @@ func net_state() -> Dictionary:
 		"w": weapon, "hp": hp, "dd": dead, "fo": focus, "sp": sprinting, "st": stim_t, "if": iframes,
 		"sw": _saw_t, "bd": building, "bp": build_progress, "bx": _build_pos, "am": ammo,
 		"rl": reloading, "rlt": reload_total, "cd": tool_cd, "cdt": tool_cd_total,
-		"ac": ability_cd, "act": ability_cd_total, "sa": stamina, "hk": hook_pos, "hf": hurt_flash,
+		"sa": stamina, "hk": hook_pos, "hf": hurt_flash,
 		"sh": shield, "bt": boost_t}
 
 
@@ -877,8 +853,6 @@ func apply_net_state(d: Dictionary) -> void:
 	for i in mini(cd.size(), tool_cd.size()):
 		tool_cd[i] = float(cd[i])
 		tool_cd_total[i] = float(cdt[i])
-	ability_cd = float(d["ac"])
-	ability_cd_total = float(d["act"])
 	stamina = float(d["sa"])
 	hurt_flash = float(d["hf"])
 	shield = float(d["sh"])

@@ -23,10 +23,11 @@ var _pause_buttons: Array[Button] = []
 var _options: OptionsMenu
 var _subway: SubwayMenu
 var _weapon_icons: Array[TextureRect] = []
-var _ability: Label
 var _team: Label  ## multiplayer: friends' health and area
 var _spect: Label
 var _upgrade: UpgradeMenu
+var _minimap: Minimap
+var _full_map: Control
 var _calm_t := 0.0  ## seconds without a monster close by (the upgrade menu waits for calm)
 
 
@@ -46,10 +47,16 @@ func _ready() -> void:
 	_draw_node.set_anchors_preset(Control.PRESET_FULL_RECT)
 	_draw_node.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(_draw_node)
-	var mm := Minimap.new()
-	mm.world = world
-	mm.position = Vector2(8, 8)
-	add_child(mm)
+	_minimap = Minimap.new()
+	_minimap.world = world
+	_minimap.position = Vector2(8, 8)
+	add_child(_minimap)
+	_full_map = Control.new()  # full-screen map (M / Back), drawn by the minimap
+	_full_map.set_anchors_preset(Control.PRESET_FULL_RECT)
+	_full_map.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_full_map.visible = false
+	_full_map.draw.connect(func() -> void: _minimap.draw_full(_full_map, Rect2(40, 24, 560, 312)))
+	add_child(_full_map)
 
 	_level = _label(Vector2(100, 8), 12, Color(1.0, 0.85, 0.45))
 	_terms = _label(Vector2(400, 8), 11, Color(0.55, 0.95, 1.0))
@@ -68,7 +75,6 @@ func _ready() -> void:
 	_boss_name.size = Vector2(640, 14)
 	_boss_name.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_boss_name.text = "GUARDIAN"
-	_ability = _label(Vector2(14, 214), 9, Color(0.75, 0.85, 0.9))
 	_team = _label(Vector2(220, 6), 9, Color(0.7, 0.8, 0.9))
 	_team.size = Vector2(200, 40)
 	_team.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
@@ -164,9 +170,6 @@ func _process(delta: float) -> void:
 			_weapon.text += ("  %d/%d" % [n, int(w["max"])]) if int(w["max"]) > 0 else ("  x%d" % n)
 		if p.stim_t > 0.0:
 			_weapon.text += "  STIM %ds" % ceili(p.stim_t)
-		var ability := str(Game.char_data()["ability"])
-		_ability.visible = ability != "reload"
-		_ability.text = "%s %s" % [ability.to_upper(), Game.btn_for("reload")]
 	for i in _weapon_icons.size():
 		var unlocked := i < Game.level
 		_weapon_icons[i].visible = unlocked
@@ -178,6 +181,8 @@ func _process(delta: float) -> void:
 	_boss_name.visible = world.active_boss != null and not world.active_boss.dead
 	_boss_name.text = world.boss_name
 	_draw_node.queue_redraw()
+	if _full_map.visible:
+		_full_map.queue_redraw()
 
 
 ## Pending skill upgrade: open the picker once nothing has been close for a moment,
@@ -264,11 +269,6 @@ func draw_widgets(c: Control) -> void:
 		c.draw_rect(Rect2(31, 236, 4, 112), Color(0, 0, 0, 0.55))
 		var k := p.stamina / Player.STAMINA_MAX
 		c.draw_rect(Rect2(31, 236 + 112 * (1.0 - k), 4, 112 * k), Color(0.95, 0.9, 0.4))
-	# ability cooldown, above the spine
-	if _ability.visible:
-		var ready_k := 1.0 - p.ability_cd / maxf(p.ability_cd_total, 0.01)
-		c.draw_rect(Rect2(14, 229, 50, 3), Color(0, 0, 0, 0.6))
-		c.draw_rect(Rect2(14, 229, 50 * ready_k, 3), Color(0.5, 0.9, 1.0) if ready_k >= 1.0 else Color(0.4, 0.45, 0.5))
 	# ammo pips (guns) or cooldown bar (melee / summons), bottom-right
 	var w := p.current()
 	if not p.uses_ammo():
@@ -361,6 +361,11 @@ func _to_title() -> void:
 
 
 ## Subway console: pick another area (the current one isn't listed). Pauses the game.
+func toggle_map() -> void:
+	_full_map.visible = not _full_map.visible
+	_minimap.visible = not _full_map.visible
+
+
 func open_subway_menu() -> void:
 	if _panel_kind != "" or is_instance_valid(_subway):
 		return
