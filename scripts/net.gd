@@ -1,0 +1,564 @@
+extends Node
+## Multiplayer (autoload "Net"): host + up to 2 friends over direct IP (ENet).
+##
+## Model: the host is authoritative. It simulates every area that has a player in it
+## (see Game.refresh_hosting) and runs every player from their inputs. Clients build the
+## same maps from the shared seed, send their inputs, and display "puppets" driven by:
+##   - snapshots (20 Hz, unreliable): players, monsters, bats, computer, boss
+##   - events (reliable, per area): spawns / deaths / pickups / effects / sounds / messages
+##   - a full dump when they start viewing an area (dead monsters stay dead, etc.)
+## Players can roam freely: each has an `area` and a `view` (what they look at; a dead
+## player spectates a friend and comes back with half health when that friend rides
+## the subway). Every RPC goes through this node (same path on every machine).
+## Offline (solo), everything here is a no-op and Net.is_host() is true.
+
+signal lobby_changed
+signal connection_failed(reason: String)
+
+const PORT := 24680
+const MAX_CLIENTS := 2
+const SNAP_RATE := 0.05
+
+var online := false
+var my_id := 1
+## peer -> {"name", "char", "area", "view", "dead", "spectate", "hp", "mhp"}
+var players: Dictionary = {}
+var my_name := "Player"
+var _snap_t := 0.0
+var _global_dirty := false
+var _global_t := 0.0
+var _client_area_ready := ""  ## client: area whose dump has been applied
+
+
+func _ready() -> void:
+	process_mode = Node.PROCESS_MODE_ALWAYS
+	multiplayer.peer_connected.connect(_on_peer_connected)
+	multiplayer.peer_disconnected.connect(_on_peer_disconnected)
+	multiplayer.connected_to_server.connect(_on_connected)
+	multiplayer.connection_failed.connect(_on_connect_failed)
+	multiplayer.server_disconnected.connect(_on_server_lost)
+
+
+func is_host() -> bool:
+	return not online or multiplayer.is_server()
+
+
+# ------------------------------------------------------------------ lobby
+func host_game(player_name: String) -> Error:
+	var peer := ENetMultiplayerPeer.new()
+	var err := peer.create_server(PORT, MAX_CLIENTS)
+	if err != OK:
+		return err
+	multiplayer.multiplayer_peer = peer
+	online = true
+	my_id = 1
+	my_name = player_name
+	players = {1: _new_player(player_name, Game.character)}
+	lobby_changed.emit()
+	return OK
+
+
+func join_game(ip: String, player_name: String) -> Error:
+	var peer := ENetMultiplayerPeer.new()
+	var err := peer.create_client(ip, PORT)
+	if err != OK:
+		return err
+	multiplayer.multiplayer_peer = peer
+	online = true
+	my_name = player_name
+	return OK
+
+
+func leave() -> void:
+	if online:
+		multiplayer.multiplayer_peer.close()
+		multiplayer.multiplayer_peer = null
+	online = false
+	my_id = 1
+	players = {}
+	_client_area_ready = ""
+
+
+## lobby: my character / name changed
+func update_me(player_name: String, char_id: String) -> void:
+	my_name = player_name
+	if not online:
+		return
+	if is_host():
+		players[1]["name"] = player_name
+		players[1]["char"] = char_id
+		_h_lobby.rpc(players)
+		lobby_changed.emit()
+	else:
+		_c_hello.rpc_id(1, player_name, char_id)
+
+
+func _new_player(player_name: String, char_id: String) -> Dictionary:
+	return {"name": player_name, "char": char_id, "area": "dormitory", "view": "dormitory",
+		"dead": false, "spectate": 0, "hp": 0.0, "mhp": 0.0}
+
+
+func _on_connected() -> void:
+	my_id = multiplayer.get_unique_id()
+	_c_hello.rpc_id(1, my_name, Game.character)
+
+
+func _on_connect_failed() -> void:
+	leave()
+	connection_failed.emit("Could not reach the host.")
+
+
+func _on_peer_connected(_id: int) -> void:
+	pass  # the client introduces itself with _c_hello
+
+
+func _on_peer_disconnected(id: int) -> void:
+	if not is_host() or not players.has(id):
+		return
+	var area := str(players[id]["area"])
+	players.erase(id)
+	var w := Game.areas.get(area) as World
+	if w:
+		w.remove_player(id)
+	for peer in players:  # spectators of the leaver pick someone else
+		if int(players[peer]["spectate"]) == id:
+			_retarget_spectator(peer)
+	Game.refresh_hosting()
+	_h_lobby.rpc(players)
+	lobby_changed.emit()
+	Game.say("A PLAYER LEFT", Color(1.0, 0.6, 0.4))
+
+
+func _on_server_lost() -> void:
+	Game.quit_to_title()
+	Game.say("CONNECTION TO THE HOST LOST", Color(1.0, 0.4, 0.3))
+
+
+@rpc("any_peer", "reliable")
+func _c_hello(player_name: String, char_id: String) -> void:
+	if not is_host():
+		return
+	var id := multiplayer.get_remote_sender_id()
+	if players.has(id):
+		players[id]["name"] = player_name
+		players[id]["char"] = char_id
+	else:
+		players[id] = _new_player(player_name, char_id)
+	_h_lobby.rpc(players)
+	lobby_changed.emit()
+
+
+@rpc("authority", "reliable")
+func _h_lobby(all: Dictionary) -> void:
+	players = all
+	lobby_changed.emit()
+
+
+## host: everybody into the dormitory with a fresh ship
+func start_game() -> void:
+	if is_host():
+		_h_start.rpc(randi() | 1)
+
+
+@rpc("authority", "reliable", "call_local")
+func _h_start(seed_value: int) -> void:
+	Game.start_run(seed_value)
+
+
+func player_ids() -> Array:
+	return players.keys() if online else [1]
+
+
+func char_of(peer: int) -> String:
+	if not online:
+		return Game.character
+	return str(players.get(peer, {}).get("char", "red"))
+
+
+func name_of(peer: int) -> String:
+	if not online:
+		return ""
+	return str(players.get(peer, {}).get("name", "?"))
+
+
+func on_run_started() -> void:
+	_client_area_ready = ""
+	for id in players:
+		players[id]["area"] = "dormitory"
+		players[id]["view"] = "dormitory"
+		players[id]["dead"] = false
+		players[id]["spectate"] = 0
+
+
+## host: does any player still stand in (or look at) this area?
+func area_needed(area: String) -> bool:
+	if not online:
+		return false
+	for id in players:
+		var p: Dictionary = players[id]
+		if (str(p["area"]) == area and not bool(p["dead"])) or str(p["view"]) == area:
+			return true
+	return false
+
+
+# ------------------------------------------------------------------ travel
+## client: ask the host to ride the subway
+func send_travel(dest: String) -> void:
+	_c_travel.rpc_id(1, dest)
+
+
+@rpc("any_peer", "reliable")
+func _c_travel(dest: String) -> void:
+	if is_host():
+		host_travel(multiplayer.get_remote_sender_id(), dest)
+
+
+## host: move `peer` (and the dead friends spectating them) to `dest`
+func host_travel(peer: int, dest: String) -> void:
+	var src_area := str(players.get(peer, {}).get("area", Game.current_area))
+	var src := Game.areas.get(src_area) as World
+	var state := {}
+	if src:
+		var p := src.player_by_peer(peer)
+		if p:
+			state = p.export_state()
+		src.remove_player(peer)
+	if online:
+		players[peer]["area"] = dest
+		players[peer]["view"] = dest
+	if peer == my_id:
+		Game.player_state = state
+		Game.ride(src_area, dest)  # host_arrived() is called after the ride
+	else:
+		var w := Game.host_area(dest)
+		w.add_player(peer, char_of(peer), state)
+		_h_goto.rpc_id(peer, dest, true, peer)
+		_bring_spectators(peer, dest)
+		Game.refresh_hosting()
+		mark_global_dirty()
+
+
+## host: our own subway ride ended
+func host_arrived(dest: String) -> void:
+	Game.show_area(dest)
+	var w := Game.areas[dest] as World
+	w.add_player(my_id, char_of(my_id), Game.player_state)
+	w.view_player(my_id)
+	_bring_spectators(my_id, dest)
+	Game.refresh_hosting()
+	mark_global_dirty()
+
+
+## dead friends watching `leader` come back to life with them in `dest`
+func _bring_spectators(leader: int, dest: String) -> void:
+	if not online:
+		return
+	for id in players:
+		var p: Dictionary = players[id]
+		if not bool(p["dead"]) or int(p["spectate"]) != leader:
+			continue
+		var old := Game.areas.get(str(p["area"])) as World
+		var state := {}
+		if old:
+			var body := old.player_by_peer(id)
+			if body:
+				state = body.export_state()
+			old.remove_player(id)
+		state["hp"] = float(Game.char_data_for(char_of(id))["hp"]) * 0.5
+		p["dead"] = false
+		p["spectate"] = 0
+		p["area"] = dest
+		p["view"] = dest
+		var w := Game.host_area(dest)
+		w.add_player(id, char_of(id), state)
+		if id == my_id:
+			Game.show_area(dest)
+			w.view_player(my_id)
+		else:
+			_h_goto.rpc_id(id, dest, true, id)
+		_area_say(dest, "%s IS BACK" % name_of(id), Color(0.5, 1.0, 0.6))
+
+
+## client: switch the displayed area (after a ride, or to spectate someone)
+@rpc("authority", "reliable")
+func _h_goto(area: String, with_ride: bool, view_peer: int) -> void:
+	_client_area_ready = ""
+	_view_peer = view_peer
+	if with_ride and area != Game.current_area:
+		Game.ride(Game.current_area, area)
+	else:
+		Game.show_area(area)
+		client_ready(area)
+
+
+var _view_peer := 0  ## client: whose puppet the camera follows
+
+
+## client: the area is built, ask for its full state
+func client_ready(area: String) -> void:
+	if _view_peer == 0:
+		_view_peer = my_id
+	_c_ready.rpc_id(1, area)
+
+
+@rpc("any_peer", "reliable")
+func _c_ready(area: String) -> void:
+	if not is_host():
+		return
+	var w := Game.host_area(area)
+	Game.refresh_hosting()
+	_h_dump.rpc_id(multiplayer.get_remote_sender_id(), area, w.build_dump())
+
+
+@rpc("authority", "reliable")
+func _h_dump(area: String, dump: Dictionary) -> void:
+	var w := Game.areas.get(area) as World
+	if w == null or Game.current_area != area:
+		return
+	w.apply_dump(dump)
+	_client_area_ready = area
+
+
+# ------------------------------------------------------------------ per-frame sync
+func _physics_process(delta: float) -> void:
+	if not online or Game.areas.is_empty():
+		return
+	if is_host():
+		_host_tick(delta)
+	else:
+		_client_tick()
+
+
+func _host_tick(delta: float) -> void:
+	# events: reliable, every frame, to everyone looking at that area
+	for area in Game.areas:
+		var w := Game.areas[area] as World
+		if not is_instance_valid(w) or w.events.is_empty():
+			continue
+		var evs := w.events
+		w.events = []
+		for id in players:
+			if id != my_id and str(players[id]["view"]) == area:
+				_h_events.rpc_id(id, area, evs)
+	# snapshots
+	_snap_t -= delta
+	if _snap_t <= 0.0:
+		_snap_t = SNAP_RATE
+		var cache := {}
+		for id in players:
+			if id == my_id:
+				continue
+			var area := str(players[id]["view"])
+			var w := Game.areas.get(area) as World
+			if w == null or not w.is_inside_tree():
+				continue
+			if not cache.has(area):
+				cache[area] = w.build_snapshot()
+			var view: int = id if not bool(players[id]["dead"]) else int(players[id]["spectate"])
+			_h_snap.rpc_id(id, area, cache[area], view)
+	# shared state (XP, computers, team health): on change, and twice a second anyway
+	_global_t -= delta
+	if _global_dirty or _global_t <= 0.0:
+		_global_dirty = false
+		_global_t = 0.5
+		_refresh_player_health()
+		_h_global.rpc({"xp": Game.xp, "kills": Game.kills, "time": Game.run_time,
+			"online": Game.terminals_online, "players": players})
+
+
+func _refresh_player_health() -> void:
+	for id in players:
+		var w := Game.areas.get(str(players[id]["area"])) as World
+		var p: Player = w.player_by_peer(id) if w else null
+		if p:
+			players[id]["hp"] = p.hp
+			players[id]["mhp"] = float(p.max_hp)
+
+
+func mark_global_dirty() -> void:
+	_global_dirty = true
+
+
+func _client_tick() -> void:
+	var w := Game.areas.get(Game.current_area) as World
+	if w == null or not w.is_inside_tree() or not w.is_node_ready():
+		return
+	var me := w.player_by_peer(my_id)
+	if me == null or me.dead:
+		return
+	me.inp.read_local(w)  # the local puppet keeps its input too (grenade reticle)
+	_c_input.rpc_id(1, me.inp.to_dict())
+	var presses := me.inp.take_presses()
+	if not presses.is_empty():
+		_c_press.rpc_id(1, presses)
+
+
+@rpc("any_peer", "unreliable_ordered")
+func _c_input(d: Dictionary) -> void:
+	var p := _remote_player(multiplayer.get_remote_sender_id())
+	if p:
+		p.inp.from_dict(d)
+
+
+@rpc("any_peer", "reliable")
+func _c_press(list: Array) -> void:
+	var id := multiplayer.get_remote_sender_id()
+	if players.has(id) and bool(players[id]["dead"]):
+		for a in list:  # dead: LB / RB switch who you spectate
+			if a == "next_weapon" or a == "prev_weapon":
+				cycle_spectate(id, 1 if a == "next_weapon" else -1)
+		return
+	var p := _remote_player(id)
+	if p:
+		for a in list:
+			p.inp.presses.append(str(a))
+
+
+func _remote_player(id: int) -> Player:
+	if not is_host() or not players.has(id):
+		return null
+	var w := Game.areas.get(str(players[id]["area"])) as World
+	return w.player_by_peer(id) if w else null
+
+
+@rpc("authority", "unreliable_ordered")
+func _h_snap(area: String, snap: Dictionary, view_peer: int) -> void:
+	if area != Game.current_area or _client_area_ready != area:
+		return
+	var w := Game.areas.get(area) as World
+	if w:
+		_view_peer = view_peer
+		w.apply_snapshot(snap, view_peer)
+
+
+@rpc("authority", "reliable")
+func _h_events(area: String, evs: Array) -> void:
+	if area != Game.current_area or _client_area_ready != area:
+		return
+	var w := Game.areas.get(area) as World
+	if w:
+		for ev in evs:
+			w.apply_event(ev)
+
+
+@rpc("authority", "reliable")
+func _h_global(d: Dictionary) -> void:
+	if int(d["xp"]) != Game.xp:
+		Game.set_xp(int(d["xp"]))
+	Game.kills = int(d["kills"])
+	Game.run_time = float(d["time"])
+	var before := Game.terminals_online.size()
+	Game.terminals_online = d["online"]
+	if Game.terminals_online.size() > before:
+		Sfx.play("online", 0.0, 0.0)
+	players = d["players"]
+
+
+# ------------------------------------------------------------------ messages
+func global_say(text: String, color: Color) -> void:
+	Game.say(text, color)
+	if online and is_host():
+		_h_say.rpc(text, color)
+
+
+@rpc("authority", "reliable")
+func _h_say(text: String, color: Color) -> void:
+	Game.say(text, color)
+
+
+func _area_say(area: String, text: String, color: Color) -> void:
+	var w := Game.areas.get(area) as World
+	if w:
+		w.say(text, color)
+
+
+# ------------------------------------------------------------------ death, spectating, end
+## host: a player died. Solo: game over. Multiplayer: spectate a living friend.
+func on_player_died(peer: int) -> void:
+	if not online:
+		return
+	players[peer]["dead"] = true
+	mark_global_dirty()
+	if _alive_ids().is_empty():
+		end_game(false)
+		return
+	_retarget_spectator(peer)
+	for id in players:  # whoever was watching the dead player switches too
+		if int(players[id]["spectate"]) == peer and id != peer:
+			_retarget_spectator(id)
+
+
+func _alive_ids() -> Array:
+	var out := []
+	for id in players:
+		if not bool(players[id]["dead"]):
+			out.append(id)
+	return out
+
+
+func _retarget_spectator(peer: int) -> void:
+	var alive := _alive_ids()
+	if alive.is_empty() or not players.has(peer):
+		return
+	var cur := int(players[peer]["spectate"])
+	var target: int = alive[0]
+	if alive.has(cur):
+		target = cur
+	_set_spectate(peer, target)
+
+
+## host: dead player `peer` cycles through the living players
+func cycle_spectate(peer: int, dir: int) -> void:
+	var alive := _alive_ids()
+	if alive.is_empty():
+		return
+	var i := alive.find(int(players[peer]["spectate"]))
+	_set_spectate(peer, alive[wrapi(i + dir, 0, alive.size())])
+
+
+func _set_spectate(peer: int, target: int) -> void:
+	var area := str(players[target]["area"])
+	players[peer]["spectate"] = target
+	players[peer]["view"] = area
+	if peer == my_id:
+		if Game.current_area != area:
+			Game.show_area(area)
+		(Game.areas[area] as World).view_player(target)
+	else:
+		_h_goto.rpc_id(peer, area, false, target)
+	Game.refresh_hosting()
+	mark_global_dirty()
+
+
+## local dead player pressed LB / RB
+func request_spectate(dir: int) -> void:
+	if is_host():
+		cycle_spectate(my_id, dir)
+	else:
+		_c_press.rpc_id(1, ["next_weapon" if dir > 0 else "prev_weapon"])
+
+
+func spectating_name() -> String:
+	if not online:
+		return ""
+	var target: int = int(players.get(my_id, {}).get("spectate", 0)) if is_host() else _view_peer
+	return name_of(target) if target != my_id else ""
+
+
+func end_game(won: bool) -> void:
+	if online:
+		_h_end.rpc(won)
+	_h_end(won)
+
+
+@rpc("authority", "reliable")
+func _h_end(won: bool) -> void:
+	var w := Game.areas.get(Game.current_area) as World
+	if w:
+		w.end_screen(won)
+
+
+## host: new ship for the same group
+func restart() -> void:
+	if is_host():
+		start_game()

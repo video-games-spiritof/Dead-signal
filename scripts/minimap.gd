@@ -138,6 +138,13 @@ func _draw() -> void:
 		draw_colored_polygon(PackedVector2Array([m + Vector2(0, -4), m + Vector2(4, 0),
 			m + Vector2(0, 4), m + Vector2(-4, 0)]), col)
 
+	# teammates: light blue dots
+	for q in world.players:
+		if q == p or not is_instance_valid(q) or q.dead:
+			continue
+		var qm := _to_map(q.global_position, origin, true)
+		draw_circle(qm, 2.0, Color(0.6, 0.85, 1.0))
+
 	# player arrow
 	var a := p.aim
 	var side := Vector2(-a.y, a.x)

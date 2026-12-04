@@ -6,6 +6,8 @@ extends CharacterBody2D
 ##   green BRUISER   chainsaw, stim, shock burst, aspiration · LT sprint · X shove
 ##   white OCCULTIST bat shrine, snare trap, fountain, mirror · LT focus · X repel
 ## Every tool has its own cooldown.
+## Multiplayer: the host simulates every player from their PlayerInput (`inp`); on a client
+## every player is a `puppet` driven by net_state() snapshots.
 
 const GUN_HEIGHT := 11.0
 const FOCUS_MULT := 0.58
@@ -18,6 +20,9 @@ const GRENADE_TAP := 0.2  ## shorter press = quick throw; hold longer to aim the
 const GRENADE_MAX_RANGE := 220.0
 
 var world: World
+var peer_id := 1  ## network id of the person controlling this player (1 = host / solo)
+var inp := PlayerInput.new()
+var puppet := false
 var char_id := "red"
 var max_hp := 10
 var hp := 10.0
@@ -69,20 +74,27 @@ var _rig: PointLight2D
 var _laser: Line2D
 var _muzzle: Sprite2D
 var _muzzle_t := 0.0
+var _last_move := Vector2.ZERO
+var _net_pos := Vector2.ZERO
+var _net_move := Vector2.ZERO
+var _net_hook = null  ## puppet: grapple head position (or null)
+var _net_build_pos := Vector2.ZERO
+var _has_net := false
+var _rope: Line2D
 var _anim_t := 0.0
 var _step_t := 0.0
 
 
 func _ready() -> void:
-	char_id = Game.character
-	_data = Game.char_data()
+	puppet = world.puppet
+	_data = Game.char_data_for(char_id)
 	max_hp = int(_data["hp"])
 	hp = float(max_hp)
 	speed = float(_data["speed"])
 
 	motion_mode = CharacterBody2D.MOTION_MODE_FLOATING
-	collision_layer = 2
-	collision_mask = 1 | 4
+	collision_layer = 0 if puppet else 2
+	collision_mask = 0 if puppet else 1 | 4
 	var shape := CollisionShape2D.new()
 	var circle := CircleShape2D.new()
 	circle.radius = 5.0
@@ -143,7 +155,13 @@ func _ready() -> void:
 	_muzzle.visible = false
 	world.glow.add_child(_muzzle)
 
-	for w in Game.tools():
+	_rope = Line2D.new()
+	_rope.width = 1.0
+	_rope.default_color = Color(0.75, 0.7, 0.55)
+	_rope.visible = false
+	world.glow.add_child(_rope)
+	_name_tag()
+	for w in Game.tools_for(char_id):
 		ammo.append(int(w.get("mag", 0)))
 		tool_cd.append(0.0)
 		tool_cd_total.append(1.0)
@@ -171,7 +189,12 @@ func import_state(s: Dictionary) -> void:
 
 # ------------------------------------------------------------------ tools
 func current() -> Dictionary:
-	return Game.tools()[weapon]
+	return Game.tools_for(char_id)[weapon]
+
+
+## the person at this machine controls this player
+func is_local() -> bool:
+	return peer_id == Net.my_id
 
 
 func uses_ammo() -> bool:
@@ -198,7 +221,7 @@ func _cycle(dir: int) -> void:
 	if Game.level <= 1:
 		return
 	select_weapon(wrapi(weapon + dir, 0, Game.level))
-	Sfx.play("empty", -6.0, 0.0)
+	_sfx("empty", -6.0, 0.0)
 
 
 func start_reload() -> void:
@@ -207,7 +230,7 @@ func start_reload() -> void:
 		return
 	reload_total = float(w["reload"])
 	reloading = reload_total
-	Sfx.play("reload", -2.0, 0.0)
+	_sfx("reload", -2.0, 0.0)
 
 
 ## where the weapon is held, in world space (visual height included)
@@ -224,17 +247,18 @@ func _set_cd(seconds: float) -> void:
 	tool_cd_total[weapon] = seconds
 
 
-func _unhandled_input(event: InputEvent) -> void:
-	if dead or world.state != "play":
-		return
-	if event.is_action_pressed("next_weapon"):
-		_cycle(1)
-	elif event.is_action_pressed("prev_weapon"):
-		_cycle(-1)
-	elif event.is_action_pressed("reload"):
-		_use_ability()
-	elif event.is_action_pressed("locator"):
-		world.show_locator()
+## one-shot buttons (local presses, or received from a remote player)
+func _handle_presses() -> void:
+	for a in inp.take_presses():
+		if dead or world.state != "play":
+			continue
+		match a:
+			"next_weapon":
+				_cycle(1)
+			"prev_weapon":
+				_cycle(-1)
+			"reload":
+				_use_ability()
 
 
 ## Reload / Ability button: reload (red), shove (green), repel pulse (white)
@@ -250,8 +274,8 @@ func _use_ability() -> void:
 			world.melee(global_position, aim, 38.0, 80.0, 1.0, 320.0, 0.8)
 			_slash_fx(38.0, 80.0, Color(0.6, 1.0, 0.5))
 			knock += aim * 60.0
-			Sfx.play("thud", -2.0)
-			world.add_shake(2.5)
+			_sfx("thud", -2.0)
+			_shake(2.5)
 		"repel":
 			if ability_cd > 0.0:
 				return
@@ -259,14 +283,20 @@ func _use_ability() -> void:
 			ability_cd_total = REPEL_CD
 			world.melee(global_position, aim, 46.0, 360.0, 0.5, 280.0, 0.6)
 			_ring_fx(46.0, 0.25, Color(0.8, 0.55, 1.0))
-			Sfx.play("summon", 0.0, 0.0)
+			_sfx("summon", 0.0, 0.0)
 
 
 # ------------------------------------------------------------------ frame
 func _physics_process(delta: float) -> void:
+	if puppet:
+		_puppet_tick(delta)
+		return
 	if dead:
 		_laser.visible = false
 		return
+	if is_local():
+		inp.read_local(self)
+	_handle_presses()
 	iframes = maxf(0.0, iframes - delta)
 	hurt_flash = maxf(0.0, hurt_flash - delta)
 	ability_cd = maxf(0.0, ability_cd - delta)
@@ -280,16 +310,15 @@ func _physics_process(delta: float) -> void:
 
 	var playing := world.state == "play"
 	# --- aim
-	var stick := Input.get_vector("aim_left", "aim_right", "aim_up", "aim_down")
+	var stick := inp.stick
 	if stick.length() > 0.3:
 		aim = _assist(stick.normalized())
-		Game.using_mouse = false
-	elif Game.using_mouse:
-		var to_mouse := get_global_mouse_position() - (global_position + Vector2(0, -GUN_HEIGHT))
+	elif inp.using_mouse:
+		var to_mouse := inp.mouse_world - (global_position + Vector2(0, -GUN_HEIGHT))
 		if to_mouse.length() > 4.0:
 			aim = to_mouse.normalized()
 
-	var move := Input.get_vector("move_left", "move_right", "move_up", "move_down") if playing else Vector2.ZERO
+	var move := inp.move if playing else Vector2.ZERO
 
 	# --- grapple pull overrides everything
 	if pulling:
@@ -306,7 +335,7 @@ func _physics_process(delta: float) -> void:
 		return
 
 	# --- move (LT = focus aim, or sprint for the bruiser)
-	var lt := playing and Input.is_action_pressed("focus")
+	var lt := playing and inp.focus
 	var can_sprint := str(_data["lt"]) == "sprint"
 	focus = lt and not can_sprint
 	sprinting = lt and can_sprint and stamina > 0.0 and move.length() > 0.1
@@ -317,19 +346,20 @@ func _physics_process(delta: float) -> void:
 		_stamina_delay -= delta
 		if _stamina_delay <= 0.0:
 			stamina = minf(STAMINA_MAX, stamina + delta)
-	if stick.length() <= 0.3 and not Game.using_mouse and move.length() > 0.2:
+	if stick.length() <= 0.3 and not inp.using_mouse and move.length() > 0.2:
 		aim = aim.slerp(move.normalized(), minf(1.0, delta * 10.0)).normalized()
 	var mult := SPRINT_MULT if sprinting else (FOCUS_MULT if focus else 1.0)
 	if stim_t > 0.0:
 		mult *= 2.0
 	if building:
 		mult = 0.0
+	_last_move = move
 	velocity = move * speed * mult + knock
 	knock = knock.move_toward(Vector2.ZERO, 500.0 * delta)
 	move_and_slide()
 
 	# --- use tool
-	var firing := playing and Input.is_action_pressed("fire")
+	var firing := playing and inp.fire
 	if building:
 		_tick_build(delta, firing, move)
 	elif str(current()["kind"]) == "grenade":
@@ -380,21 +410,16 @@ func _try_fire() -> void:
 			_saw_t = 0.15
 			_saw_tick += 1
 			if _saw_tick % 2 == 0:  # sparks follow the sweeping blade
-				var s := Slash.new()
-				s.reach = float(w["range"])
-				s.arc = deg_to_rad(28.0)
-				s.color = Color(1.0, 0.6, 0.3)
-				s.global_position = global_position + Vector2(0, -8)
-				s.rotation = aim.angle() + _saw_offset()
-				world.glow.add_child(s)
-			world.add_shake(float(w["shake"]))
+				world.fx_slash(global_position + Vector2(0, -8), aim.angle() + _saw_offset(),
+					float(w["range"]), deg_to_rad(28.0), Color(1.0, 0.6, 0.3))
+			_shake(float(w["shake"]))
 			world.make_noise(global_position, float(w["noise"]))
 			return
 		"stim":
 			_set_cd(interval)
 			stim_t = float(w["duration"])
 			_regen_t = float(w["regen_every"])
-			Game.say("STIM — SPEED AND ATTACKS x2", Color(0.5, 1.0, 0.5))
+			world.say_to(self, "STIM — SPEED AND ATTACKS x2", Color(0.5, 1.0, 0.5))
 			select_weapon(_last_attack)
 		"burst":
 			_set_cd(interval)
@@ -407,15 +432,9 @@ func _try_fire() -> void:
 		"vacuum":
 			_set_cd(interval)
 			var pulled := world.vacuum(global_position, float(w["radius"]), float(w["stun"]))
-			var r := Ring.new()  # shrinking ring = things get sucked in
-			r.radius = float(w["radius"])
-			r.duration = 0.35
-			r.color = Color(0.6, 0.85, 1.0)
-			r.target = self
-			r.inward = true
-			world.glow.add_child(r)
+			world.fx_ring(global_position, float(w["radius"]), 0.35, Color(0.6, 0.85, 1.0), true, self)
 			if pulled == 0:
-				Game.say("NOTHING TO PULL", Color(0.6, 0.7, 0.8))
+				world.say_to(self, "NOTHING TO PULL", Color(0.6, 0.7, 0.8))
 			select_weapon(_last_attack)
 		"place":
 			if not world.can_place(w):
@@ -429,8 +448,8 @@ func _try_fire() -> void:
 				return
 			_start_build()
 			return
-	Sfx.play(str(w["sfx"]), -3.0)
-	world.add_shake(float(w.get("shake", 0.0)))
+	_sfx(str(w["sfx"]), -3.0)
+	_shake(float(w.get("shake", 0.0)))
 	world.make_noise(global_position, float(w.get("noise", 0.0)))
 
 
@@ -444,7 +463,7 @@ func _tick_stim(delta: float) -> void:
 		if hp < max_hp:
 			hp = minf(max_hp, hp + 1.0)
 	if stim_t <= 0.0:
-		Game.say("STIM WORE OFF", Color(0.6, 0.7, 0.6))
+		world.say_to(self, "STIM WORE OFF", Color(0.6, 0.7, 0.6))
 
 
 # ------------------------------------------------------------------ guns
@@ -467,6 +486,7 @@ func _fire_gun(w: Dictionary) -> bool:
 			world.spawn_bullet(origin, Vector2.from_angle(ang), spd, float(w["dmg"]), float(w["life"]),
 				0, float(w["knock"]))
 		_muzzle_t = 0.07
+		world.emit(["muzzle", peer_id])
 		knock -= aim * float(w["shake"]) * 8.0
 	if ammo[weapon] <= 0:
 		start_reload()  # auto-reload; Reload (R / X) also reloads early
@@ -486,7 +506,7 @@ func _tick_grenade(delta: float, firing: bool, stick: Vector2) -> void:
 		return
 	if firing:
 		_g_hold += delta
-		if _g_hold >= GRENADE_TAP:
+		if _g_hold >= GRENADE_TAP and is_local():
 			_show_reticle(_grenade_target(stick), float(w["radius"]))
 		return
 	if _g_hold <= 0.0:
@@ -499,7 +519,7 @@ func _tick_grenade(delta: float, firing: bool, stick: Vector2) -> void:
 	ammo[weapon] -= 1
 	var origin := muzzle_ground() if world.has_los(global_position, muzzle_ground()) else global_position
 	world.spawn_grenade_at(origin, target, w)
-	Sfx.play(str(w["sfx"]), -3.0)
+	_sfx(str(w["sfx"]), -3.0)
 	world.make_noise(global_position, float(w["noise"]))
 	if ammo[weapon] <= 0:
 		start_reload()
@@ -507,8 +527,8 @@ func _tick_grenade(delta: float, firing: bool, stick: Vector2) -> void:
 
 func _grenade_target(stick: Vector2) -> Vector2:
 	var v: Vector2
-	if Game.using_mouse:
-		v = (get_global_mouse_position() - global_position).limit_length(GRENADE_MAX_RANGE)
+	if inp.using_mouse:
+		v = (inp.mouse_world - global_position).limit_length(GRENADE_MAX_RANGE)
 	else:
 		var tilt := clampf((stick.length() - 0.3) / 0.7, 0.0, 1.0)
 		v = aim * lerpf(40.0, GRENADE_MAX_RANGE, tilt)
@@ -615,17 +635,18 @@ func _tick_build(delta: float, firing: bool, move: Vector2) -> void:
 	_build_hum -= delta
 	if _build_hum <= 0.0:
 		_build_hum = 0.5
-		Sfx.play("channel", -6.0, 0.0)
+		_sfx("channel", -6.0, 0.0)
 	_build_ring.visible = true
 	_build_ring.progress = build_progress
 	_build_ring.queue_redraw()
-	world.hud.prompt = "CHANNELLING %s…" % str(w["name"])
+	if self == world.player:
+		world.hud.prompt = "CHANNELLING %s…" % str(w["name"])
 	if build_progress >= 1.0:
 		var pos := _build_pos
 		_cancel_build()
 		_set_cd(float(w["interval"]))
 		world.place_structure(w, pos)
-		Sfx.play(str(w["sfx"]), -2.0)
+		_sfx(str(w["sfx"]), -2.0)
 
 
 func _cancel_build() -> void:
@@ -643,22 +664,11 @@ func _saw_offset() -> float:
 
 
 func _slash_fx(reach: float, arc_deg: float, color: Color) -> void:
-	var s := Slash.new()
-	s.reach = reach
-	s.arc = deg_to_rad(arc_deg)
-	s.color = color
-	s.global_position = global_position + Vector2(0, -8)
-	s.rotation = aim.angle()
-	world.glow.add_child(s)
+	world.fx_slash(global_position + Vector2(0, -8), aim.angle(), reach, deg_to_rad(arc_deg), color)
 
 
 func _ring_fx(radius: float, duration: float, color: Color) -> void:
-	var r := Ring.new()
-	r.radius = radius
-	r.duration = duration
-	r.color = color
-	r.target = self
-	world.glow.add_child(r)
+	world.fx_ring(global_position, radius, duration, color, false, self)
 
 
 # ------------------------------------------------------------------ health
@@ -670,8 +680,8 @@ func hurt(amount: float, from_dir: Vector2) -> void:
 	iframes = 0.8
 	hurt_flash = 0.35
 	knock += from_dir * 140.0
-	Sfx.play("hurt", 0.0)
-	world.add_shake(5.0)
+	_sfx("hurt", 0.0)
+	_shake(5.0)
 	world.spawn_blood(global_position, from_dir, 6)
 	if hp <= 0.0:
 		hp = 0.0
@@ -689,8 +699,16 @@ func heal(amount: int) -> void:
 
 func _die() -> void:
 	dead = true
+	_die_visual()
+	world.spawn_gibs(global_position, 6)
+	world.on_player_dead(self)
+
+
+func _die_visual() -> void:
+	dead = true
 	_cancel_grenade()
-	Sfx.set_loop("chainsaw", false)
+	if self == world.player:
+		Sfx.set_loop("chainsaw", false)
 	_cancel_build()
 	_end_pull()
 	velocity = Vector2.ZERO
@@ -698,8 +716,131 @@ func _die() -> void:
 	_sprite.offset = Vector2(0, -6)
 	_gun_pivot.visible = false
 	_cone.energy = 0.3
-	world.spawn_gibs(global_position, 6)
-	world.on_player_dead()
+
+
+## visuals living in the shared glow layer go with the player
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_PREDELETE:
+		for n in [_laser, _muzzle, _rope, _build_ring, _g_reticle]:
+			if is_instance_valid(n):
+				n.queue_free()
+
+
+# ------------------------------------------------------------------ network
+## a player's own sound (full volume for that player, positional for the others)
+func _sfx(sound: String, vol: float = 0.0, pitch: float = 0.08) -> void:
+	world.sfx_from(self, sound, vol, pitch)
+
+
+## screen shake for whoever is this player
+func _shake(amount: float) -> void:
+	if self == world.player:
+		world.add_shake(amount)
+	world.emit(["shake_p", peer_id, amount])
+
+
+func flash_muzzle() -> void:
+	_muzzle_t = 0.07
+
+
+## names above teammates' heads (multiplayer only)
+func _name_tag() -> void:
+	if not Net.online or is_local():
+		return
+	var tag := Label.new()
+	tag.text = Net.name_of(peer_id)
+	tag.add_theme_font_size_override("font_size", 8)
+	tag.add_theme_color_override("font_color", Color(0.7, 0.85, 1.0))
+	tag.add_theme_color_override("font_outline_color", Color.BLACK)
+	tag.add_theme_constant_override("outline_size", 3)
+	tag.position = Vector2(-30, -42)
+	tag.size = Vector2(60, 10)
+	tag.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	add_child(tag)
+
+
+## host -> clients: everything needed to draw this player and fill its owner's HUD
+func net_state() -> Dictionary:
+	var hook_pos = null
+	if pulling and is_instance_valid(_hook):
+		hook_pos = _hook.ground
+	return {"id": peer_id, "c": char_id, "x": position.x, "y": position.y, "a": aim, "mv": _last_move,
+		"w": weapon, "hp": hp, "dd": dead, "fo": focus, "sp": sprinting, "st": stim_t, "if": iframes,
+		"sw": _saw_t, "bd": building, "bp": build_progress, "bx": _build_pos, "am": ammo,
+		"rl": reloading, "rlt": reload_total, "cd": tool_cd, "cdt": tool_cd_total,
+		"ac": ability_cd, "act": ability_cd_total, "sa": stamina, "hk": hook_pos, "hf": hurt_flash}
+
+
+func apply_net_state(d: Dictionary) -> void:
+	_net_pos = Vector2(float(d["x"]), float(d["y"]))
+	if not _has_net or position.distance_to(_net_pos) > 64.0:
+		position = _net_pos  # first snapshot, or a teleport (mirror, subway)
+	_has_net = true
+	aim = d["a"]
+	_net_move = d["mv"]
+	if int(d["w"]) != weapon and int(d["w"]) < Game.level:
+		weapon = int(d["w"])
+		_gun.region_rect = Rect2(int(current()["icon"]) * 20, 0, 20, 10)
+	hp = float(d["hp"])
+	focus = bool(d["fo"])
+	sprinting = bool(d["sp"])
+	stim_t = float(d["st"])
+	iframes = float(d["if"])
+	_saw_t = float(d["sw"])
+	building = bool(d["bd"])
+	build_progress = float(d["bp"])
+	_net_build_pos = d["bx"]
+	var am: Array = d["am"]
+	for i in mini(am.size(), ammo.size()):
+		ammo[i] = int(am[i])
+	reloading = float(d["rl"])
+	reload_total = float(d["rlt"])
+	var cd: Array = d["cd"]
+	var cdt: Array = d["cdt"]
+	for i in mini(cd.size(), tool_cd.size()):
+		tool_cd[i] = float(cd[i])
+		tool_cd_total[i] = float(cdt[i])
+	ability_cd = float(d["ac"])
+	ability_cd_total = float(d["act"])
+	stamina = float(d["sa"])
+	hurt_flash = float(d["hf"])
+	_net_hook = d["hk"]
+	if bool(d["dd"]) and not dead:
+		_die_visual()
+
+
+## client: follow the host's copy smoothly and redraw from the synced state
+func _puppet_tick(delta: float) -> void:
+	position = position.lerp(_net_pos, minf(1.0, delta * 15.0))
+	if dead:
+		_laser.visible = false
+		_rope.visible = false
+		return
+	_rope.visible = _net_hook != null
+	if _rope.visible:
+		_rope.points = PackedVector2Array([hand_global() + aim * 10.0, (_net_hook as Vector2) + Vector2(0, -11)])
+	# channelling ring for the occultist
+	if building:
+		if not is_instance_valid(_build_ring):
+			_build_ring = Ring.new()
+			_build_ring.radius = 10.0
+			_build_ring.color = Color(0.8, 0.55, 1.0)
+			_build_ring.manual = true
+			world.glow.add_child(_build_ring)
+		_build_ring.global_position = _net_build_pos + Vector2(0, -6)
+		_build_ring.progress = build_progress
+		_build_ring.queue_redraw()
+	elif is_instance_valid(_build_ring):
+		_build_ring.queue_free()
+	# my own grenade reticle is drawn locally (my input never leaves this machine for that)
+	if is_local() and str(current()["kind"]) == "grenade":
+		if inp.fire and tool_cd[weapon] <= 0.0 and reloading <= 0.0:
+			_g_hold += delta
+			if _g_hold >= GRENADE_TAP:
+				_show_reticle(_grenade_target(inp.stick), float(current()["radius"]))
+		else:
+			_cancel_grenade()
+	_animate(delta, _net_move)
 
 
 # ------------------------------------------------------------------ visuals
@@ -720,7 +861,11 @@ func _animate(delta: float, move: Vector2) -> void:
 		_step_t -= delta
 		if _step_t <= 0.0:
 			_step_t = 3.0 / rate
-			Sfx.play("step", -10.0, 0.2)
+			if world.is_displayed():  # footsteps are made locally on every machine
+				if self == world.player:
+					Sfx.play("step", -10.0, 0.2)
+				else:
+					Sfx.play_at("step", global_position, -10.0, 0.2)
 	else:
 		_anim_t = 0.0
 	_sprite.frame = row * 4 + (int(_anim_t) % 4 if moving else 0)
@@ -730,7 +875,8 @@ func _animate(delta: float, move: Vector2) -> void:
 	_sprite.modulate = Color(0.8, 1.4, 0.8) if stim_t > 0.0 else Color.WHITE
 
 	# chainsaw: the blade sweeps left-right in front while it runs (engine loop while held)
-	Sfx.set_loop("chainsaw", _saw_t > 0.0 and not dead, -4.0)
+	if self == world.player and world.is_displayed():
+		Sfx.set_loop("chainsaw", _saw_t > 0.0 and not dead, -4.0)
 	if _saw_t > 0.0:
 		_saw_t -= delta
 		_saw_phase += delta * 9.0

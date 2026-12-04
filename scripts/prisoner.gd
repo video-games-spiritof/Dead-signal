@@ -51,7 +51,7 @@ func _texture() -> Texture2D:
 
 
 func on_alert() -> void:
-	Sfx.play_at("groan1", global_position, 2.0, 0.0)
+	world.sfx_at("groan1", global_position, 2.0, 0.0)
 	if is_boss:
 		world.on_boss_awake(self, "THE PRISONER")
 
@@ -66,8 +66,8 @@ func think(delta: float, to_p: Vector2, d: float) -> void:
 		sprite.flip_h = to_p.x < 0.0
 		if _windup <= 0.0:
 			_strike = STRIKE
-			Sfx.play_at("thud", global_position, 4.0, 0.0)
-			world.add_shake(6.0)
+			world.sfx_at("thud", global_position, 4.0, 0.0)
+			world.shake_area(6.0)
 			if d < REACH + 6.0:
 				hit_target(DAMAGE, to_p.normalized())
 		return
@@ -83,7 +83,7 @@ func think(delta: float, to_p: Vector2, d: float) -> void:
 		return
 	if d < REACH:
 		_windup = WINDUP
-		Sfx.play_at("drag", global_position, 0.0, 0.0)
+		world.sfx_at("drag", global_position, 0.0, 0.0)
 		return
 	desired = chase_dir(target_pos(), delta) * speed
 	anim_t += delta * 2.5
@@ -91,4 +91,4 @@ func think(delta: float, to_p: Vector2, d: float) -> void:
 	_drag -= delta
 	if _drag <= 0.0:  # the blade scraping the floor
 		_drag = 1.6
-		Sfx.play_at("drag", global_position, -6.0, 0.15)
+		world.sfx_at("drag", global_position, -6.0, 0.15)

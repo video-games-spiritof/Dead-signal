@@ -6,6 +6,7 @@ extends Node2D
 const SPAWN_EVERY := 5.0
 
 var world: World
+var puppet := false  ## client copy: drawn only (bats are mirrored separately)
 var hp := 8.0
 var max_bats := 5
 var bat_dmg := 1.5
@@ -39,14 +40,14 @@ func take_damage(amount: float, _attacker: Node = null) -> void:
 	hp -= amount
 	_flash = 0.1
 	world.spawn_spark(global_position + Vector2(0, -10))
-	Sfx.play_at("hit", global_position, -4.0)
+	world.sfx_at("hit", global_position, -4.0)
 	if hp <= 0.0:
 		dead = true
 		for b in _bats:
 			if is_instance_valid(b):
 				b.queue_free()
 		world.spawn_gibs(global_position, 3, true)
-		Sfx.play_at("snap", global_position, 0.0)
+		world.sfx_at("snap", global_position, 0.0)
 		queue_free()
 
 
@@ -58,6 +59,8 @@ func _process(delta: float) -> void:
 	for i in range(_bats.size() - 1, -1, -1):
 		if not is_instance_valid(_bats[i]):
 			_bats.remove_at(i)
+	if puppet:
+		return
 	_spawn_t -= delta
 	if _spawn_t <= 0.0 and _bats.size() < max_bats:
 		_spawn_t = SPAWN_EVERY
@@ -68,5 +71,6 @@ func _process(delta: float) -> void:
 		b.hp = bat_hp
 		b.position = global_position + Vector2(0, -10)
 		world.entities.add_child(b)
+		world.register_bat(b)
 		_bats.append(b)
-		Sfx.play_at("bat", global_position, -4.0)
+		world.sfx_at("bat", global_position, -4.0)

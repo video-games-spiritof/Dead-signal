@@ -56,7 +56,7 @@ func _texture() -> Texture2D:
 
 
 func on_alert() -> void:
-	Sfx.play_at("bark", global_position, 0.0, 0.2)
+	world.sfx_at("bark", global_position, 0.0, 0.2)
 	for m in pack:  # the whole pack joins in
 		if is_instance_valid(m) and m != self and not m.dead:
 			m.alert()
@@ -75,7 +75,7 @@ func think(delta: float, to_p: Vector2, d: float) -> void:
 				_state = "crouch"
 				_t = CROUCH
 				_dash_dir = to_p.normalized()
-				Sfx.play_at("bark", global_position, -3.0, 0.3)
+				world.sfx_at("bark", global_position, -3.0, 0.3)
 		"crouch":
 			desired = Vector2.ZERO
 			_dash_dir = _dash_dir.slerp(to_p.normalized(), minf(1.0, delta * 6.0))

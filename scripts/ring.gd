@@ -9,7 +9,8 @@ var duration := 0.8
 var manual := false
 var inward := false  ## shrinking ring (things being pulled in)
 var progress := 0.0
-var target: Node2D
+var target: Node2D  ## follow this node (the ring dies with it)
+var anchor = null  ## or stay at this position
 var _t := 0.0
 
 
@@ -18,9 +19,11 @@ func _process(delta: float) -> void:
 		return
 	_t += delta
 	progress = clampf(_t / duration, 0.0, 1.0)
-	if is_instance_valid(target):
+	if anchor != null:
+		global_position = anchor
+	elif is_instance_valid(target):
 		global_position = target.global_position
-	if _t >= duration + 0.05 or not is_instance_valid(target):
+	if _t >= duration + 0.05 or (anchor == null and not is_instance_valid(target)):
 		queue_free()
 	queue_redraw()
 

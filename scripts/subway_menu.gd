@@ -11,7 +11,7 @@ func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	theme = Game.ui_theme()
 	set_anchors_preset(Control.PRESET_FULL_RECT)
-	get_tree().paused = true
+	get_tree().paused = not Net.online
 	var bg := ColorRect.new()
 	bg.color = Color(0.01, 0.02, 0.04, 0.88)
 	bg.set_anchors_preset(Control.PRESET_FULL_RECT)
@@ -49,7 +49,7 @@ func _go(id: String) -> void:
 	Sfx.play("online", -6.0, 0.0)
 	get_tree().paused = false
 	queue_free()  # the area is kept in memory: don't leave the menu open in it
-	Game.travel(id)
+	Game.request_travel(id)
 
 
 func _close() -> void:

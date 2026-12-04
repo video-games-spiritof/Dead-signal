@@ -24,11 +24,13 @@ func _ready() -> void:
 	_label("The ship is dead. Reboot its 3 terminals. Survive.", Vector2(0, 92), 12, Color(0.7, 0.75, 0.8))
 
 	_menu = VBoxContainer.new()
-	_menu.position = Vector2(250, 236)
-	_menu.size = Vector2(140, 90)
+	_menu.position = Vector2(250, 206)
+	_menu.size = Vector2(140, 120)
 	_menu.add_theme_constant_override("separation", 5)
 	add_child(_menu)
-	var start := _button("START", _on_start)
+	var start := _button("SOLO", _on_start)
+	_button("HOST GAME", _on_lobby.bind("host"))
+	_button("JOIN GAME", _on_lobby.bind("join"))
 	_options_btn = _button("OPTIONS", _on_options)
 	_button("QUIT", func() -> void: get_tree().quit())
 	start.grab_focus()
@@ -74,6 +76,12 @@ func _label(text: String, pos: Vector2, font_size: int, color: Color) -> Label:
 func _on_start() -> void:
 	Sfx.play("beep", -4.0, 0.0)
 	get_tree().change_scene_to_file("res://scenes/charselect.tscn")
+
+
+func _on_lobby(mode: String) -> void:
+	Sfx.play("beep", -4.0, 0.0)
+	Game.lobby_mode = mode
+	get_tree().change_scene_to_file("res://scenes/lobby.tscn")
 
 
 func _on_options() -> void:

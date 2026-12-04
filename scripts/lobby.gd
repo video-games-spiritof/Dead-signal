@@ -1,0 +1,149 @@
+extends Control
+## Multiplayer lobby. Host: opens the game on port 24680 and starts when ready.
+## Join: type the host's IP. Everyone picks a name and a survivor (sprites only).
+
+var _name: LineEdit
+var _ip: LineEdit
+var _status: Label
+var _list: Label
+var _start: Button
+var _connect: Button
+var _char_buttons: Dictionary = {}
+var _hosting := false
+
+
+func _ready() -> void:
+	theme = Game.ui_theme()
+	var bg := ColorRect.new()
+	bg.color = Color(0.02, 0.02, 0.03)
+	bg.set_anchors_preset(Control.PRESET_FULL_RECT)
+	add_child(bg)
+	var host := Game.lobby_mode == "host"
+	_label("HOST A GAME" if host else "JOIN A GAME", Vector2(0, 14), 22, Color(0.85, 0.15, 0.12), 640)
+
+	_label("Name", Vector2(150, 60), 11, Color(0.7, 0.75, 0.8), 80)
+	_name = LineEdit.new()
+	_name.text = Net.my_name
+	_name.position = Vector2(230, 56)
+	_name.size = Vector2(180, 22)
+	_name.max_length = 16
+	_name.text_changed.connect(func(_t: String) -> void: _send_me())
+	add_child(_name)
+
+	# survivor choice: sprites only
+	for i in Game.CHARACTER_ORDER.size():
+		var id := Game.CHARACTER_ORDER[i]
+		var b := Button.new()
+		b.position = Vector2(200 + i * 84, 88)
+		b.size = Vector2(72, 72)
+		var at := AtlasTexture.new()
+		at.atlas = load(str(Game.CHARACTERS[id]["texture"]))
+		at.region = Rect2(0, 0, 32, 32)
+		b.icon = at
+		b.expand_icon = true
+		b.pressed.connect(_pick.bind(id))
+		add_child(b)
+		_char_buttons[id] = b
+
+	if host:
+		_start = Button.new()
+		_start.text = "START"
+		_start.position = Vector2(250, 290)
+		_start.size = Vector2(140, 22)
+		_start.pressed.connect(func() -> void: Net.start_game())
+		add_child(_start)
+	else:
+		_label("Host IP", Vector2(150, 176), 11, Color(0.7, 0.75, 0.8), 80)
+		_ip = LineEdit.new()
+		_ip.text = "127.0.0.1"
+		_ip.position = Vector2(230, 172)
+		_ip.size = Vector2(180, 22)
+		add_child(_ip)
+		_connect = Button.new()
+		_connect.text = "CONNECT"
+		_connect.position = Vector2(250, 290)
+		_connect.size = Vector2(140, 22)
+		_connect.pressed.connect(_on_connect)
+		add_child(_connect)
+	var back := Button.new()
+	back.text = "BACK"
+	back.position = Vector2(250, 318)
+	back.size = Vector2(140, 22)
+	back.pressed.connect(_back)
+	add_child(back)
+
+	_status = _label("", Vector2(0, 204), 10, Color(0.6, 0.85, 1.0), 640)
+	_list = _label("", Vector2(0, 224), 11, Color(0.85, 0.88, 0.9), 640)
+	Net.lobby_changed.connect(_refresh)
+	Net.connection_failed.connect(func(r: String) -> void: _status.text = r)
+	_pick(Game.character)
+	if host:
+		_host()
+		_start.grab_focus()
+	else:
+		_connect.grab_focus()
+
+
+func _label(text: String, pos: Vector2, font_size: int, color: Color, width: float) -> Label:
+	var l := Label.new()
+	l.text = text
+	l.position = pos
+	l.size = Vector2(width, font_size + 10)
+	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	l.add_theme_font_size_override("font_size", font_size)
+	l.add_theme_color_override("font_color", color)
+	add_child(l)
+	return l
+
+
+func _pick(id: String) -> void:
+	Game.character = id
+	for k in _char_buttons:
+		(_char_buttons[k] as Button).modulate = Color.WHITE if k == id else Color(0.4, 0.4, 0.45)
+	_send_me()
+
+
+func _send_me() -> void:
+	Net.update_me(_name.text.strip_edges() if _name.text.strip_edges() != "" else "Player", Game.character)
+
+
+func _host() -> void:
+	var err := Net.host_game(_name.text)
+	if err != OK:
+		_status.text = "Could not open port %d (error %d)." % [Net.PORT, err]
+		return
+	_hosting = true
+	var ips: Array[String] = []
+	for a in IP.get_local_addresses():
+		if a.count(".") == 3 and not a.begins_with("127.") and not a.begins_with("169.254"):
+			ips.append(a)
+	_status.text = "Hosting on port %d  ·  friends join with: %s\\n(over the internet: forward the port, or use Tailscale / ZeroTier)" % [
+		Net.PORT, ", ".join(ips) if ips.size() > 0 else "your IP"]
+	_refresh()
+
+
+func _on_connect() -> void:
+	var err := Net.join_game(_ip.text.strip_edges(), _name.text)
+	_status.text = "Connecting…" if err == OK else "Could not connect (error %d)." % err
+
+
+func _refresh() -> void:
+	var lines: Array[String] = []
+	for id in Net.players:
+		var d: Dictionary = Net.players[id]
+		lines.append("%s%s  ·  %s" % [str(d["name"]), "  (host)" if int(id) == 1 else "",
+			str(Game.CHARACTERS[str(d["char"])]["name"])])
+	_list.text = "\\n".join(lines) + ("\\n\\nWaiting for the host to start…" if not Net.is_host() and Net.online else "")
+	if _start:
+		_start.disabled = not _hosting
+
+
+func _back() -> void:
+	Net.leave()
+	get_tree().change_scene_to_file("res://scenes/title.tscn")
+
+
+func _unhandled_input(event: InputEvent) -> void:
+	if event.is_action_pressed("back") and not (_name.has_focus() or (_ip and _ip.has_focus())):
+		get_viewport().set_input_as_handled()
+		_back()

@@ -3,6 +3,7 @@ extends Sprite2D
 ## Health pickup (40% of max health). Walk over it while hurt.
 
 var world: World
+var net_id := 0
 var _t := 0.0
 var _light: PointLight2D
 
@@ -22,12 +23,14 @@ func _ready() -> void:
 func _process(delta: float) -> void:
 	_t += delta * 3.0
 	offset.y = -6.0 + sin(_t) * 1.5
-	var p := world.player
-	if p.dead or p.hp >= p.max_hp:
-		return
-	if p.global_position.distance_to(global_position) < 13.0:
+	if world.puppet:
+		return  # the host decides who picks it up
+	for p in world.alive_players():
+		if p.hp >= p.max_hp or p.global_position.distance_to(global_position) >= 13.0:
+			continue
 		var amount := p.heal_amount()
 		p.heal(amount)
-		Sfx.play("heal", 0.0, 0.0)
-		Game.say("+%d HP" % amount, Color(0.5, 1.0, 0.6))
+		world.sfx_from(p, "heal", 0.0, 0.0)
+		world.say_to(p, "+%d HP" % amount, Color(0.5, 1.0, 0.6))
 		queue_free()
+		return

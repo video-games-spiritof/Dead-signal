@@ -24,6 +24,8 @@ var _options: OptionsMenu
 var _subway: SubwayMenu
 var _weapon_icons: Array[TextureRect] = []
 var _ability: Label
+var _team: Label  ## multiplayer: friends' health and area
+var _spect: Label
 
 
 class HudDraw:
@@ -65,6 +67,13 @@ func _ready() -> void:
 	_boss_name.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_boss_name.text = "GUARDIAN"
 	_ability = _label(Vector2(14, 214), 9, Color(0.75, 0.85, 0.9))
+	_team = _label(Vector2(220, 6), 9, Color(0.7, 0.8, 0.9))
+	_team.size = Vector2(200, 40)
+	_team.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_spect = _label(Vector2(0, 280), 12, Color(1.0, 0.8, 0.5))
+	_spect.size = Vector2(640, 16)
+	_spect.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_spect.visible = false
 
 	var weapons_tex: Texture2D = preload("res://assets/sprites/weapons.png")
 	var tools := Game.tools()
@@ -160,11 +169,32 @@ func _process(delta: float) -> void:
 		var unlocked := i < Game.level
 		_weapon_icons[i].visible = unlocked
 		_weapon_icons[i].modulate = Color.WHITE if p and i == p.weapon else Color(1, 1, 1, 0.35)
+	_update_team()
 	_prompt.text = prompt
 	prompt = ""
 	_boss_name.visible = world.active_boss != null and not world.active_boss.dead
 	_boss_name.text = world.boss_name
 	_draw_node.queue_redraw()
+
+
+func _update_team() -> void:
+	_team.visible = Net.online
+	if not Net.online:
+		_spect.visible = false
+		return
+	var lines: Array[String] = []
+	for id in Net.players:
+		if id == Net.my_id:
+			continue
+		var d: Dictionary = Net.players[id]
+		var status := "DOWN" if bool(d["dead"]) else "%d/%d" % [ceili(float(d["hp"])), int(d["mhp"])]
+		lines.append("%s   %s   %s" % [str(d["name"]), status, str(Game.AREAS[str(d["area"])]["name"])])
+	_team.text = "\n".join(lines)
+	var me_dead := bool(Net.players.get(Net.my_id, {}).get("dead", false))
+	_spect.visible = me_dead and world.state == "play"
+	if _spect.visible:
+		_spect.text = "SPECTATING %s   ·   %s / %s to switch   ·   back when they ride the subway" % [
+			Net.spectating_name(), Game.btn_for("prev_weapon"), Game.btn_for("next_weapon")]
 
 
 func draw_widgets(c: Control) -> void:
@@ -247,13 +277,15 @@ func show_end(won: bool) -> void:
 	_panel_title.text = "EVAC SIGNAL SENT" if won else "SIGNAL LOST"
 	_panel_title.add_theme_color_override("font_color", Color(0.4, 1.0, 0.85) if won else Color(1.0, 0.3, 0.25))
 	var t := int(Game.run_time)
-	_panel_body.text = Game.char_data()["name"] + "    Time %d:%02d    Kills %d    Level %d    Computers %d/4\n\n%s  New ship        %s  Title" % [
-		t / 60, t % 60, Game.kills, Game.level, Game.online_count(),
-		Game.btn("A", "ENTER"), Game.btn("B", "BACKSPACE")]
+	var actions := "%s  New ship        %s  Title" % [Game.btn("A", "ENTER"), Game.btn("B", "BACKSPACE")]
+	if Net.online and not Net.is_host():
+		actions = "Waiting for the host to start a new ship…        %s  Leave" % Game.btn("B", "BACKSPACE")
+	_panel_body.text = "Time %d:%02d    Kills %d    Level %d    Computers %d/4\n\n%s" % [
+		t / 60, t % 60, Game.kills, Game.level, Game.online_count(), actions]
 
 
 func _set_pause(on: bool) -> void:
-	get_tree().paused = on
+	get_tree().paused = on and not Net.online  # the game keeps running for your friends
 	_panel.visible = on
 	_panel_kind = "pause" if on else ""
 	_pause_menu.visible = on
@@ -281,9 +313,12 @@ func _unhandled_input(event: InputEvent) -> void:
 			_set_pause(false)
 			get_viewport().set_input_as_handled()
 	elif _panel_kind == "dead" or _panel_kind == "won":
-		if event.is_action_pressed("confirm"):
+		if event.is_action_pressed("confirm") and Net.is_host():
 			get_tree().paused = false
-			Game.start_run()
+			if Net.online:
+				Net.restart()
+			else:
+				Game.start_run()
 		elif event.is_action_pressed("back"):
 			_to_title()
 
