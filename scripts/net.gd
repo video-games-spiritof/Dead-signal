@@ -28,10 +28,14 @@ var _snap_t := 0.0
 var _global_dirty := false
 var _global_t := 0.0
 var _client_area_ready := ""  ## client: area whose dump has been applied
+var invite: Invite  ## invite codes: UPnP + relay server
+var _joining := false  ## client: trying addresses, failures are handled by `invite`
 
 
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
+	invite = Invite.new()
+	add_child(invite)
 	multiplayer.peer_connected.connect(_on_peer_connected)
 	multiplayer.peer_disconnected.connect(_on_peer_disconnected)
 	multiplayer.connected_to_server.connect(_on_connected)
@@ -56,22 +60,40 @@ func host_game(player_name: String) -> Error:
 	my_name = player_name
 	players = {1: _new_player(player_name, Game.character)}
 	lobby_changed.emit()
+	invite.start_host()
 	return OK
 
 
-func join_game(ip: String, player_name: String) -> Error:
-	var peer := ENetMultiplayerPeer.new()
-	peer.set_bind_ip("0.0.0.0")
-	var err := peer.create_client(ip, PORT)
-	if err != OK:
-		return err
+## `address` is an invite code, an IP or a host name.
+func join_game(address: String, player_name: String) -> Error:
+	my_name = player_name
+	invite.join(address)
+	return OK
+
+
+## invite: try this client connection (replaces any previous attempt)
+func use_peer(peer: ENetMultiplayerPeer) -> void:
+	drop_peer()
 	multiplayer.multiplayer_peer = peer
 	online = true
-	my_name = player_name
-	return OK
+	_joining = true
+
+
+func drop_peer() -> void:
+	if multiplayer.multiplayer_peer is ENetMultiplayerPeer:
+		multiplayer.multiplayer_peer.close()
+	multiplayer.multiplayer_peer = null
+	online = false
+
+
+func join_failed(reason: String) -> void:
+	leave()
+	connection_failed.emit(reason)
 
 
 func leave() -> void:
+	invite.stop()
+	_joining = false
 	if online:
 		multiplayer.multiplayer_peer.close()
 		multiplayer.multiplayer_peer = null
@@ -101,11 +123,14 @@ func _new_player(player_name: String, char_id: String) -> Dictionary:
 
 
 func _on_connected() -> void:
+	_joining = false
 	my_id = multiplayer.get_unique_id()
 	_c_hello.rpc_id(1, my_name, Game.character)
 
 
 func _on_connect_failed() -> void:
+	if _joining:
+		return  # invite tries the next way in
 	leave()
 	connection_failed.emit("Could not reach the host.")
 

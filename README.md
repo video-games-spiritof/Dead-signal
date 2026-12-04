@@ -33,7 +33,27 @@ Export presets live in `export_presets.cfg`. To build locally, use **Project →
 
 From the title screen, pick **HOST GAME** or **JOIN GAME**. Everyone chooses a name and a survivor; the host presses **START**.
 
-- **Connection:** direct IP over ENet, UDP port **24680**. On the same network, friends type the host's local IP (shown in the host's lobby). Over the internet, the host forwards UDP 24680 on the router, or everyone joins the same Tailscale / ZeroTier network and uses that IP.
+### Inviting friends
+
+1. The host clicks **HOST GAME**. After a few seconds the lobby shows an **invite code**; click **COPY** and send it to your friends (Discord, text…).
+2. A friend clicks **JOIN GAME**, clicks **PASTE** (or types the code) and presses **CONNECT**.
+
+The game tries three ways in, in this order:
+
+1. **Direct:** the host's game asks the router to open UDP port **24680** (UPnP). If the router agrees, the code contains the host's public IP and friends connect straight to it.
+2. **Punch-through:** a small relay server ([noray](https://github.com/foxssake/noray)) introduces the two computers so they can talk directly, even without UPnP.
+3. **Relayed:** if that fails too, the traffic goes through the relay server. This works on almost any network, with a bit more lag.
+
+The **Code or IP** field also accepts a plain address: the host's local IP on the same network (shown in the host's lobby), a Tailscale / ZeroTier IP, or a public IP with UDP 24680 forwarded by hand.
+
+**Relay server:** the game uses `tomfol.io:8890`, a free noray server run by the netfox project for testing. It has traffic limits and no uptime guarantee. To use your own:
+
+1. On any small Linux server with Docker, open TCP 8890 and UDP 8809 plus UDP 49152–51200, then run:
+   `docker run -d --restart unless-stopped --network host -e NORAY_UDP_RELAY_MAX_INDIVIDUAL_TRAFFIC=1Mb ghcr.io/foxssake/noray:main`
+2. Set `RELAY_HOST` (and `RELAY_PORT` if needed) at the top of `scripts/invite.gd`, then push so the builds update. Everyone must use builds pointing to the same server.
+
+### How it plays
+
 - **Host-authoritative:** the host runs the game; friends send their inputs and receive the world. Expect a little delay on clients with a slow connection.
 - **Free roaming:** each player can ride the subway alone, so the team can be in different areas at once. The top of the HUD lists friends with their health and area; teammates show as light-blue dots on the minimap.
 - **Shared progress:** XP, level, kills and computers are shared by the team.
@@ -197,7 +217,8 @@ scripts/
   sfx.gd    (autoload) sound pool, distance attenuation, ambient loop
   net.gd    (autoload) multiplayer: lobby, ENet host/join, inputs, snapshots, events, spectating
   player_input.gd      one player's inputs (read locally or received from the network)
-  lobby.gd             host / join screen
+  lobby.gd             host / join screen (invite code, copy / paste)
+  invite.gd            invite codes: UPnP port opening + noray relay (punch-through, relay)
   mapgen.gd            procedural ship (pure data)
   world.gd             one area: tilemap, lights, A* grid, station, computer, boss, fauna, effects
   player.gd            twin-stick movement, aim, guns / melee / summons, abilities, flashlight
