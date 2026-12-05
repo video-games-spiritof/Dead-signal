@@ -12,8 +12,8 @@ const ONLINE := Color(0.4, 0.95, 1.0)
 const R := 8.0  ## station dot radius
 ## which side of the dot each name goes on (keeps names off the lines)
 const LABEL_SIDE: Dictionary = {
-	"laboratory": "up", "garage": "up", "prison": "right", "bridge": "right",
-	"dormitory": "right", "asylum": "down", "cantina": "down", "crypt": "down",
+	"dormitory": "down", "cantina": "upleft", "prison": "up", "bridge": "up", "garage": "up",
+	"laboratory": "down", "asylum": "down", "crypt": "down",
 }
 
 var current_area := ""
@@ -47,6 +47,9 @@ func _ready() -> void:
 				name_l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 			"right":
 				name_l.position = pos + Vector2(R + 5, -8)
+			"upleft":  # above, ending at the dot (the fork leaves up-right and down-right)
+				name_l.position = pos + Vector2(-86, -R - 17)
+				name_l.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 			_:
 				name_l.position = pos + Vector2(-45, R + 3)
 				name_l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
@@ -118,14 +121,6 @@ func _draw() -> void:
 		var b: Button = _buttons.get(id)
 		if b and b.has_focus():  # the selected destination
 			draw_arc(pos, R + 5.0 + pulse * 1.5, 0.0, TAU, 28, Color(1.0, 0.95, 0.5), 2.0, true)
-	# legend
-	var y := 308.0
-	var x := 150.0
-	for item in [[HERE, "YOU ARE HERE"], [NEXT, "ONE RIDE AWAY"], [FAR, "FURTHER"], [ONLINE, "COMPUTER ONLINE"]]:
-		draw_circle(Vector2(x, y), 4.0, item[0])
-		draw_string(get_theme_default_font(), Vector2(x + 8, y + 4), item[1], HORIZONTAL_ALIGNMENT_LEFT, -1, 9,
-			Color(0.75, 0.8, 0.85))
-		x += 92.0
 
 
 func _go(id: String) -> void:

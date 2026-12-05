@@ -141,18 +141,19 @@ const AREAS: Dictionary = {
 const AREA_ORDER: Array[String] = ["dormitory", "laboratory", "prison", "cantina", "garage", "bridge",
 	"asylum", "crypt"]
 
-## Subway network: two lines crossing at the Dormitory, plus the Asylum branch off the Prison.
+## Subway network: from the Dormitory to the Cantina, where it forks in two:
+## Prison - Bridge - Garage, and Laboratory - Asylum - Crypt.
 ## You can only ride to a station directly linked to the one you're at.
 const SUBWAY_LINES: Array[Dictionary] = [
-	{"name": "LINE A", "color": Color(0.95, 0.55, 0.15), "stops": ["laboratory", "prison", "dormitory", "cantina"]},
-	{"name": "LINE B", "color": Color(0.7, 0.4, 0.95), "stops": ["garage", "bridge", "dormitory", "crypt"]},
-	{"name": "BRANCH", "color": Color(0.6, 0.62, 0.66), "stops": ["prison", "asylum"]},
+	{"name": "LINE A", "color": Color(0.95, 0.55, 0.15),
+		"stops": ["dormitory", "cantina", "prison", "bridge", "garage"]},
+	{"name": "LINE B", "color": Color(0.7, 0.4, 0.95), "stops": ["cantina", "laboratory", "asylum", "crypt"]},
 ]
 ## where each station sits on the subway map (screen pixels, 640x360)
 const STATION_POS: Dictionary = {
-	"laboratory": Vector2(215, 92), "prison": Vector2(262, 150), "asylum": Vector2(150, 150),
-	"dormitory": Vector2(320, 205), "cantina": Vector2(250, 266),
-	"garage": Vector2(425, 92), "bridge": Vector2(378, 150), "crypt": Vector2(390, 266),
+	"dormitory": Vector2(110, 190), "cantina": Vector2(220, 190),
+	"prison": Vector2(310, 110), "bridge": Vector2(420, 110), "garage": Vector2(530, 110),
+	"laboratory": Vector2(310, 270), "asylum": Vector2(420, 270), "crypt": Vector2(530, 270),
 }
 
 

@@ -225,21 +225,18 @@ The ship has 8 areas. Each one is its own scene with its own procedural layout, 
   - Every area starts at its subway station, a platform with a parked car and a route console.
   - Interact with the console to open the **subway map**. Your station glows red, the stations one ride away are green, and the ones further down the lines are blue. A cyan dot marks an area whose computer is online.
   - You can only ride to a green station. Pick one with the mouse, or with the stick / arrow keys and Interact (A / Enter), then ride the subway. The short ride also covers the loading time.
-  - The network has two lines crossing at the Dormitory, plus a branch:
+  - The line starts at the Dormitory, goes to the Cantina, then forks in two:
 
     ```
-            Laboratory        Garage
-                  \            /
-      Asylum —— Prison      Bridge
-                     \      /
-                    DORMITORY
-                     /      \
-                Cantina    Crypt
+                          Prison —— Bridge —— Garage
+                         /
+    Dormitory —— Cantina
+                         \
+                          Laboratory —— Asylum —— Crypt
     ```
 
-    - **Line A:** Laboratory – Prison – Dormitory – Cantina
-    - **Line B:** Garage – Bridge – Dormitory – Crypt
-    - **Branch:** Prison – Asylum
+    - **Line A:** Dormitory – Cantina – Prison – Bridge – Garage
+    - **Line B:** Cantina – Laboratory – Asylum – Crypt
   - You can travel anytime. The network lives in `Game.SUBWAY_LINES`, and the map layout in `Game.STATION_POS`.
 - **Kept as you left it:** each area is generated the first time you visit and then stays in memory. Dead monsters stay dead, and your computer progress and the Occultist's builds stay too.
 - **Carried between areas:** your health, ammo, XP and level.
