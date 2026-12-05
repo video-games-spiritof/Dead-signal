@@ -178,6 +178,9 @@ var character := "red"
 var current_area := ""
 var lobby_mode := "host"  ## title -> lobby: "host" or "join"
 var mode := "normal"  ## game mode of the run: "normal" or "horde" (hosted games only)
+var horde: Dictionary = {}  ## The Horde state (host-owned, synced): launch, nexus, nexus_max
+var _director: Node  ## host: The Horde's HordeDirector
+const NEXUS_HP := 200.0
 var areas: Dictionary = {}  ## area id -> World (kept alive; out of the tree while you're elsewhere)
 var terminals_online: Dictionary = {}  ## area id -> true
 var player_state: Dictionary = {}  ## carried between areas: hp, ammo, weapon
@@ -228,6 +231,8 @@ func start_run(seed_value: int = 0) -> void:
 	player_state = {}
 	if not Net.online:
 		mode = "normal"  # The Horde is only for hosted games
+	horde = {"launch": 0.0, "nexus": NEXUS_HP, "nexus_max": NEXUS_HP} if mode == "horde" else {}
+	_stop_director()
 	_drop_areas()
 	Net.on_run_started()
 	show_area("dormitory")
@@ -237,8 +242,17 @@ func start_run(seed_value: int = 0) -> void:
 			w.add_player(peer, Net.char_of(peer), {})
 		w.view_player(Net.my_id)
 		refresh_hosting()
+		if mode == "horde":
+			_director = HordeDirector.new()
+			add_child(_director)
 	else:
 		Net.client_ready("dormitory")
+
+
+func _stop_director() -> void:
+	if is_instance_valid(_director):
+		_director.queue_free()
+	_director = null
 
 
 func quit_to_title() -> void:
@@ -246,6 +260,8 @@ func quit_to_title() -> void:
 	Sfx.ambient(false)
 	Sfx.set_loop("chainsaw", false)
 	Net.leave()
+	_stop_director()
+	horde = {}
 	_drop_areas()
 	_swap_scene(load("res://scenes/title.tscn").instantiate())
 

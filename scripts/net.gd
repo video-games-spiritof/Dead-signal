@@ -404,7 +404,7 @@ func _host_tick(delta: float) -> void:
 		_global_t = 0.5
 		_refresh_player_health()
 		_h_global.rpc({"xp": Game.xp, "kills": Game.kills, "time": Game.run_time,
-			"online": Game.terminals_online, "players": players, "ups": Game.upgrades, "picks": Game.picks})
+			"online": Game.terminals_online, "players": players, "ups": Game.upgrades, "picks": Game.picks, "horde": Game.horde})
 
 
 func _refresh_player_health() -> void:
@@ -493,6 +493,7 @@ func _h_global(d: Dictionary) -> void:
 	if Game.terminals_online.size() > before:
 		Sfx.play("online", 0.0, 0.0)
 	players = d["players"]
+	Game.horde = d["horde"]
 	Game.upgrades = d["ups"]
 	Game.picks = d["picks"]
 	Game.upgrades_version += 1

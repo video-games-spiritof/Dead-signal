@@ -213,6 +213,7 @@ func _tick_upgrade(delta: float) -> void:
 
 func _update_team() -> void:
 	_team.visible = Net.online
+	_team.position.y = 28.0 if not Game.horde.is_empty() else 6.0  # under The Horde's bars
 	if not Net.online:
 		_spect.visible = false
 		return
@@ -273,6 +274,7 @@ func draw_widgets(c: Control) -> void:
 	else:
 		_draw_ammo(c, p, w)
 	_draw_boss(c)
+	_draw_horde(c)
 
 
 func _draw_ammo(c: Control, p: Player, w: Dictionary) -> void:
@@ -286,6 +288,25 @@ func _draw_ammo(c: Control, p: Player, w: Dictionary) -> void:
 	if p.reloading > 0.0:
 		var k := 1.0 - p.reloading / p.reload_total
 		c.draw_rect(Rect2(x0, 308, (628.0 - x0) * k, 2), Color(0.5, 0.9, 1.0))
+
+
+## The Horde: launch bar (top centre) and the Nexus health under it
+func _draw_horde(c: Control) -> void:
+	var h := Game.horde
+	if h.is_empty():
+		return
+	var font := ThemeDB.fallback_font
+	var k := clampf(float(h["launch"]), 0.0, 1.0)
+	c.draw_rect(Rect2(220, 6, 200, 7), Color(0, 0, 0, 0.7))
+	c.draw_rect(Rect2(220, 6, 200 * k, 7), Color(0.4, 0.9, 1.0))
+	c.draw_rect(Rect2(220, 6, 200, 7), Color(0.6, 0.9, 1.0, 0.8), false, 1.0)
+	c.draw_string(font, Vector2(150, 13), "LAUNCH", HORIZONTAL_ALIGNMENT_RIGHT, 66, 8, Color(0.6, 0.9, 1.0))
+	c.draw_string(font, Vector2(424, 13), "%d%%" % int(k * 100.0), HORIZONTAL_ALIGNMENT_LEFT, 40, 8,
+		Color(0.6, 0.9, 1.0))
+	var nk := clampf(float(h["nexus"]) / maxf(float(h["nexus_max"]), 1.0), 0.0, 1.0)
+	c.draw_rect(Rect2(270, 18, 100, 3), Color(0, 0, 0, 0.7))
+	c.draw_rect(Rect2(270, 18, 100 * nk, 3), Color(0.35, 0.85, 1.0).lerp(Color(1.0, 0.3, 0.2), 1.0 - nk))
+	c.draw_string(font, Vector2(200, 22), "NEXUS", HORIZONTAL_ALIGNMENT_RIGHT, 66, 8, Color(0.6, 0.9, 1.0))
 
 
 func _draw_boss(c: Control) -> void:

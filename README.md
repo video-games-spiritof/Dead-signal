@@ -35,7 +35,7 @@ From the title screen, pick **HOST GAME** or **JOIN GAME**. Everyone chooses a n
 
 ### Inviting friends
 
-1. The host clicks **HOST GAME** and picks the mode: **NORMAL** (the game as described here) or **THE HORDE** (work in progress: for now it plays like Normal). Friends see the chosen mode in their lobby.
+1. The host clicks **HOST GAME** and picks the mode: **NORMAL** (the game as described here) or **THE HORDE** (work in progress, see below). Friends see the chosen mode in their lobby.
    After a few seconds the lobby shows an **invite code**; click **COPY** and send it to your friends (Discord, text…).
 2. A friend clicks **JOIN GAME**, clicks **PASTE** (or types the code) and presses **CONNECT**.
 
@@ -86,6 +86,14 @@ After Start you pick a survivor from three cards that show only the characters. 
   - **Mirror:** it has 4 HP. With two placed, anything that walks into one (you or a monster, not bosses) comes out of the other. A third mirror replaces the oldest.
 - Bosses shrug off most of a stun or slow and can't be pulled.
 - Med packs restore 40% of the survivor's max health.
+
+## Game mode: The Horde (hosted games, work in progress)
+
+Picked by the host in the lobby. Solo always plays Normal. Built step by step; so far:
+
+- **The Nexus** stands in the Dormitory station room, next to where everyone spawns. If it's destroyed, the run is lost. Nothing attacks it yet; the night waves come in the next step.
+- **Launch sequence:** the bar at the top centre fills on its own (about 15 min) and fills **35% faster for each computer online**. When it's full, the ship escapes and the run is won. Reaching 4 computers doesn't end the run in this mode.
+- **HUD:** the launch bar, with the Nexus health under it.
 
 ## Skill upgrades
 
@@ -245,6 +253,8 @@ scripts/
   net.gd    (autoload) multiplayer: lobby, ENet host/join, inputs, snapshots, events, spectating
   player_input.gd      one player's inputs (read locally or received from the network)
   lobby.gd             host / join screen (invite code, copy / paste)
+  horde.gd             The Horde: launch sequence (host)
+  nexus.gd             The Horde's Nexus
   invite.gd            invite codes: UPnP port opening + noray relay (punch-through, relay)
   mapgen.gd            procedural ship (pure data)
   world.gd             one area: tilemap, lights, A* grid, station, computer, boss, fauna, effects
