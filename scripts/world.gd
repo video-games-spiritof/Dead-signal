@@ -31,7 +31,6 @@ var med_by_id: Dictionary = {}
 var struct_by_id: Dictionary = {}
 var bat_by_id: Dictionary = {}
 var melee_kills := 0  ## set by melee()
-var nexus: Nexus  ## The Horde (dormitory only)
 var _next_id := 0
 var _built := false
 
@@ -100,8 +99,6 @@ func _ready() -> void:
 	_build_astar()
 	_spawn_station()
 	_spawn_terminal_and_boss()
-	if Game.mode == "horde" and area == "dormitory":
-		_spawn_nexus()
 	_spawn_population()
 	_spawn_props()
 	_built = true
@@ -461,61 +458,6 @@ func _spawn_terminal_and_boss() -> void:
 			add_enemy(b)
 		_:
 			hall_room = ri
-
-
-# ------------------------------------------------------------------ The Horde
-## the Nexus stands in the station room, next to where everyone spawns
-func _spawn_nexus() -> void:
-	nexus = Nexus.new()
-	nexus.world = self
-	nexus.puppet = puppet
-	var r := gen.rooms[gen.start_room]  # south part of the room, clear of the platform and arrivals
-	nexus.position = cell_center(Vector2i(r.get_center().x, r.end.y - 2))
-	entities.add_child(nexus)
-
-
-## host: the Nexus fell, the run is lost
-func on_nexus_destroyed() -> void:
-	Net.global_say("THE NEXUS HAS FALLEN", Color(1.0, 0.3, 0.25))
-	sfx("roar", 0.0)
-	shake_area(10.0)
-	if Game._director:
-		Game._director.set("ended", true)
-	await get_tree().create_timer(2.0).timeout
-	Net.end_game(false)
-
-
-## host: a night wave monster marching on `objective`
-func spawn_wave_enemy(kind: String, pos: Vector2, objective: Node2D, hp_mult: float) -> Enemy:
-	var e := make_enemy(kind)
-	e.world = self
-	e.position = pos
-	e.wave = true
-	e.objective = objective
-	e.aggro = true
-	e.max_hp *= hp_mult
-	add_enemy(e)
-	return e
-
-
-## somewhere to bring monsters in: a room far from `from`, out of every player's sight
-func far_spawn_point(from: Vector2) -> Vector2:
-	var best := random_room_point()
-	var best_d := 0.0
-	for k in 24:
-		var i := rng.randi() % gen.rooms.size()
-		if i == gen.start_room:
-			continue
-		var at := cell_center(random_cell_in_room(i))
-		var d := at.distance_to(from)
-		for p in alive_players():
-			d = minf(d, at.distance_to(p.global_position) + 60.0)
-		if d > best_d:
-			best_d = d
-			best = at
-		if d > 520.0:
-			break
-	return best
 
 
 # ------------------------------------------------------------------ population (themed per area)
@@ -1384,9 +1326,7 @@ func on_terminal_online() -> void:
 	Game.grant_picks()
 	Net.mark_global_dirty()
 	var n := Game.online_count()
-	if Game.mode == "horde":
-		Net.global_say("%s COMPUTER ONLINE — THE LAUNCH SPEEDS UP" % str(data["name"]), Color(0.5, 1.0, 0.8))
-	elif n >= Game.AREA_ORDER.size():
+	if n >= Game.AREA_ORDER.size():
 		_win()
 	else:
 		Net.global_say("%s COMPUTER ONLINE  %d / %d" % [str(data["name"]), n, Game.AREA_ORDER.size()],
@@ -1421,9 +1361,9 @@ func on_player_dead(p: Player) -> void:
 		hud.show_end(false)
 
 
-func _win(message: String = "ALL COMPUTERS ONLINE — EVAC SIGNAL SENT") -> void:
+func _win() -> void:
 	Sfx.play("online", 2.0, 0.0)
-	Net.global_say(message, Color(0.6, 1.0, 0.8))
+	Net.global_say("ALL COMPUTERS ONLINE — EVAC SIGNAL SENT", Color(0.6, 1.0, 0.8))
 	for w in Game.areas.values():
 		var aw := w as World
 		if aw and aw.is_inside_tree():

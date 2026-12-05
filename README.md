@@ -35,8 +35,7 @@ From the title screen, pick **HOST GAME** or **JOIN GAME**. Everyone chooses a n
 
 ### Inviting friends
 
-1. The host clicks **HOST GAME** and picks the mode: **NORMAL** (the game as described here) or **THE HORDE** (work in progress, see below). Friends see the chosen mode in their lobby.
-   After a few seconds the lobby shows an **invite code**; click **COPY** and send it to your friends (Discord, text…).
+1. The host clicks **HOST GAME**. After a few seconds the lobby shows an **invite code**; click **COPY** and send it to your friends (Discord, text…).
 2. A friend clicks **JOIN GAME**, clicks **PASTE** (or types the code) and presses **CONNECT**.
 
 The game tries three ways in, in this order:
@@ -86,19 +85,6 @@ After Start you pick a survivor from three cards that show only the characters. 
   - **Mirror:** it has 4 HP. With two placed, anything that walks into one (you or a monster, not bosses) comes out of the other. A third mirror replaces the oldest.
 - Bosses shrug off most of a stun or slow and can't be pulled.
 - Med packs restore 40% of the survivor's max health.
-
-## Game mode: The Horde (hosted games, work in progress)
-
-Picked by the host in the lobby. Solo always plays Normal. Built step by step; so far:
-
-- **The Nexus** stands in the Dormitory station room, next to where everyone spawns. If the horde destroys it, the run is lost (so is the run if everyone is dead at once).
-- **Launch sequence:** the bar at the top centre fills on its own (about 15 min) and fills **35% faster for each computer online**. When it's full, the ship escapes and the run is won. Reaching 4 computers doesn't end the run in this mode.
-- **Day and night:**
-  - **Day** (90 s the first time, then 75 s): explore, reboot computers.
-  - **Night:** a wave comes out of the far rooms of the Dormitory and marches on the Nexus. Each night has more zombies (4 + 2 per night) that are a bit tougher (+8% health per night). **Every 3rd night** also brings hell hounds and a boss, in turn the meat-bag, the Banshee and the Prisoner. Wave monsters turn on players who come close and in sight, and break White's creations in their way. The Dormitory keeps running even when nobody is in it.
-  - The night ends when the whole wave is dead, and a new day starts.
-- **HUD:** the launch bar, the Nexus health, and the day countdown or the monsters left tonight. The end screen shows the nights survived and the launch progress.
-- Coming next: computers become targets at night (repair / reboot), then dawn revives the dead and respawns the areas' monsters.
 
 ## Skill upgrades
 
@@ -258,8 +244,6 @@ scripts/
   net.gd    (autoload) multiplayer: lobby, ENet host/join, inputs, snapshots, events, spectating
   player_input.gd      one player's inputs (read locally or received from the network)
   lobby.gd             host / join screen (invite code, copy / paste)
-  horde.gd             The Horde: launch sequence, day / night waves (host)
-  nexus.gd             The Horde's Nexus
   invite.gd            invite codes: UPnP port opening + noray relay (punch-through, relay)
   mapgen.gd            procedural ship (pure data)
   world.gd             one area: tilemap, lights, A* grid, station, computer, boss, fauna, effects
