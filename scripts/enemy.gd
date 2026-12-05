@@ -25,6 +25,7 @@ var sprite_offset := Vector2(0, -14)
 var frames := 4
 var heavy := false  ## bosses / prisoner: resist stuns, can't be pulled or teleported
 var mech := false  ## robots and drones: sparks instead of blood, blow up when they die
+var bloodless := false  ## skeletons, wraiths, the Lich: sparks instead of blood, no gibs
 var disguised := false  ## disguised (mimic): ignored by aim assist, builds, pulls and the minimap
 var base_tint := Color.WHITE
 var home := Rect2()  ## when leashed, the monster never leaves this rect (e.g. cantina zombies)
@@ -305,6 +306,9 @@ func take_damage(amount: float, dir: Vector2, knockback: float) -> void:
 		if mech:
 			world.spawn_spark(global_position + sprite_offset * 0.6)
 			world.sfx_at("clank", global_position, -6.0)
+		elif bloodless:
+			world.spawn_spark(global_position + sprite_offset * 0.6)
+			world.sfx_at("hit", global_position, -8.0, 0.3)
 		else:
 			world.spawn_blood(global_position, dir, 5, green_blood)
 			world.sfx_at("hit", global_position, -4.0)
@@ -319,6 +323,9 @@ func die(dir: Vector2) -> void:
 	world.on_enemy_died(self)
 	if mech:
 		world.spawn_wreck(global_position)
+	elif bloodless:
+		world.spawn_spark(global_position + sprite_offset * 0.5)
+		world.sfx_at("rattle", global_position, -4.0, 0.2)
 	else:
 		world.spawn_gibs(global_position, 5, green_blood)
 		world.spawn_blood(global_position, dir, 10, green_blood)

@@ -21,7 +21,7 @@ func _ready() -> void:
 	_info = Game.RELICS[world.area]
 	_sprite = Sprite2D.new()
 	_sprite.texture = preload("res://assets/sprites/relics.png")
-	_sprite.hframes = 10
+	_sprite.hframes = 14
 	_sprite.offset = Vector2(0, -12)
 	add_child(_sprite)
 	_light = PointLight2D.new()

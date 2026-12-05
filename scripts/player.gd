@@ -45,6 +45,8 @@ var _data: Dictionary
 var _tools: Array[Dictionary] = []  ## this player's tools with their upgrades applied
 var _tools_ver := -1
 var _relics_ver := -1
+var daze_t := 0.0  ## screamer: can't move or use tools
+var slowed_t := 0.0  ## sedative darts: half speed
 var _calm_t := 0.0  ## seconds since last hurt (Bridge relic: the shield comes back after a while)
 var _last_attack := 0
 var _regen_t := 0.0
@@ -228,6 +230,26 @@ func _sync_relics() -> void:
 		hp += max_hp - old_max  # the extra health comes filled
 
 
+## screamer's shriek: frozen in place for `t` seconds
+func daze(t: float) -> void:
+	if dead:
+		return
+	daze_t = maxf(daze_t, t)
+	_cancel_build()
+
+
+## sedative dart: half speed for `t` seconds
+func slow_down(t: float) -> void:
+	slowed_t = maxf(slowed_t, t)
+
+
+## Asylum relic: health slowly comes back (bonus = HP per second)
+func _tick_regen(delta: float) -> void:
+	var rate := Game.relic_mult("regen") - 1.0
+	if rate > 0.0 and hp < max_hp:
+		hp = minf(float(max_hp), hp + rate * delta)
+
+
 ## Bridge relic: a shield of `bonus` x max health that refills after SHIELD_REGEN s without getting hurt
 const SHIELD_REGEN := 8.0
 
@@ -350,6 +372,9 @@ func _physics_process(delta: float) -> void:
 		tool_cd[i] = maxf(0.0, tool_cd[i] - delta)
 	_tick_stim(delta)
 	_tick_deflector(delta)
+	_tick_regen(delta)
+	daze_t = maxf(0.0, daze_t - delta)
+	slowed_t = maxf(0.0, slowed_t - delta)
 	boost_t = maxf(0.0, boost_t - delta)
 	if reloading > 0.0:
 		reloading -= delta
@@ -366,7 +391,7 @@ func _physics_process(delta: float) -> void:
 		if to_mouse.length() > 4.0:
 			aim = to_mouse.normalized()
 
-	var move := inp.move if playing else Vector2.ZERO
+	var move := inp.move if playing and daze_t <= 0.0 else Vector2.ZERO
 
 	# --- grapple pull overrides everything
 	if pulling:
@@ -390,6 +415,8 @@ func _physics_process(delta: float) -> void:
 		mult *= 2.0
 	if boost_t > 0.0:
 		mult *= boost_mult
+	if slowed_t > 0.0:
+		mult *= 0.5
 	if building:
 		mult = 0.0
 	_last_move = move
@@ -398,7 +425,7 @@ func _physics_process(delta: float) -> void:
 	move_and_slide()
 
 	# --- use tool
-	var firing := playing and inp.fire
+	var firing := playing and inp.fire and daze_t <= 0.0
 	if building:
 		_tick_build(delta, firing, move)
 	elif str(current()["kind"]) == "grenade":
@@ -737,6 +764,7 @@ func hurt(amount: float, from_dir: Vector2) -> void:
 		return
 	_cancel_build()
 	_calm_t = 0.0
+	amount *= maxf(0.2, 2.0 - Game.relic_mult("armor"))  # Crypt relic: less damage taken
 	if shield > 0.0:
 		var absorbed := minf(shield, amount)
 		shield -= absorbed

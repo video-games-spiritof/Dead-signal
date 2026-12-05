@@ -688,6 +688,21 @@ def room_floor(kind):
         d.ellipse([8, 7, 14, 12], fill=rgba((70, 40, 80)))
         d.line([(10, 12), (13, 15)], fill=rgba((70, 40, 80)))
         d.point((10, 9), fill=rgba((150, 220, 90)))
+    elif kind == "asylum":  # cracked, grimy white tiles
+        im.paste(rgba((168, 172, 160)), (0, 0, 16, 16))
+        d.line([(0, 7), (15, 7)], fill=rgba((130, 134, 122)))
+        d.line([(7, 0), (7, 15)], fill=rgba((130, 134, 122)))
+        d.line([(9, 9), (12, 12), (11, 15)], fill=rgba((96, 100, 90)))   # crack
+        d.rectangle([1, 10, 4, 13], fill=rgba((140, 150, 110)))          # grime
+        d.point((13, 3), fill=rgba((120, 40, 40)))
+    elif kind == "crypt":  # old brown flagstones, moss and bone chips
+        im.paste(rgba((62, 54, 46)), (0, 0, 16, 16))
+        d.rectangle([0, 0, 9, 7], outline=rgba((40, 34, 30)))
+        d.rectangle([9, 7, 15, 15], outline=rgba((40, 34, 30)))
+        d.rectangle([0, 7, 9, 15], outline=rgba((40, 34, 30)))
+        d.point((3, 3), fill=rgba((70, 96, 52)))
+        d.point((4, 4), fill=rgba((70, 96, 52)))
+        d.line([(11, 11), (13, 10)], fill=rgba((200, 190, 166)))         # bone chip
     elif kind == "laboratory":  # clinical white tiles, a smear of blood and a hazard mark
         im.paste(rgba((150, 158, 164)), (0, 0, 16, 16))
         for v in (0, 8):
@@ -703,7 +718,8 @@ def make_tiles():
     tiles = [plate(0), plate(1), plate(2), plate(3), grating(), hazard(),
              wall_top(), wall_face(0), wall_face(1), wall_face(2), wall_face(3),
              room_floor("cantina"), room_floor("prison"), room_floor("laboratory"),
-             room_floor("platform"), room_floor("garage"), room_floor("bridge")]
+             room_floor("platform"), room_floor("garage"), room_floor("bridge"),
+             room_floor("asylum"), room_floor("crypt")]
     atlas = new(T * len(tiles), T)
     for i, t in enumerate(tiles):
         atlas.paste(t, (i * T, 0))
@@ -1233,9 +1249,56 @@ def deflector_pylon(spent):
     return outline(im)
 
 
+def morphine_drip(spent):
+    """Asylum: an IV stand holding a glowing morphine bag (spent: an empty, limp bag)."""
+    metal, metal_d = (170, 176, 184), (100, 106, 114)
+    im = new(24, 28)
+    d = ImageDraw.Draw(im)
+    d.line([(12, 2), (12, 25)], fill=rgba(metal), width=2)              # pole
+    d.line([(7, 2), (17, 2)], fill=rgba(metal))                          # hook bar
+    d.line([(6, 26), (18, 26)], fill=rgba(metal_d), width=2)             # feet
+    for x in (6, 18):
+        d.ellipse([x - 1, 25, x + 1, 27], fill=rgba((30, 30, 30)))
+    if not spent:
+        d.rounded_rectangle([4, 3, 10, 12], 2, fill=rgba((150, 230, 255, 220)))
+        d.rectangle([5, 7, 9, 11], fill=rgba((90, 200, 255)))
+        d.point((6, 5), fill=rgba((240, 252, 255)))
+        d.line([(7, 12), (7, 15), (11, 18)], fill=rgba((200, 230, 240)))  # tube
+    else:
+        d.polygon([(5, 3), (9, 3), (8, 10), (6, 10)], fill=rgba((180, 190, 196, 160)))
+        d.line([(7, 10), (7, 16)], fill=rgba((140, 150, 156)))
+    d.rectangle([14, 13, 20, 18], fill=rgba((220, 220, 210)))           # chart
+    d.line([(15, 15), (19, 15)], fill=rgba((40, 40, 40)))
+    return outline(im)
+
+
+def bone_reliquary(spent):
+    """Crypt: a golden reliquary on a plinth, a saint's skull glowing inside (spent: dull, open, empty)."""
+    gold, gold_d, gold_l = (200, 160, 60), (130, 96, 36), (250, 220, 120)
+    stone = (96, 88, 80)
+    im = new(24, 28)
+    d = ImageDraw.Draw(im)
+    d.rectangle([3, 18, 20, 27], fill=rgba(stone))                       # plinth
+    d.line([(3, 18), (20, 18)], fill=rgba((130, 122, 112)))
+    d.rectangle([5, 7, 18, 17], fill=rgba(gold if not spent else gold_d))  # box
+    d.polygon([(4, 7), (19, 7), (11, 1)], fill=rgba(gold_l if not spent else gold_d))  # roof
+    d.line([(11, 0), (11, 3)], fill=rgba(gold_l))
+    d.line([(10, 1), (12, 1)], fill=rgba(gold_l))                         # cross
+    d.rectangle([8, 9, 15, 15], fill=rgba((40, 26, 20)))                  # window
+    if not spent:
+        d.ellipse([9, 9, 14, 14], fill=rgba((240, 230, 200)))             # skull
+        d.point((10, 11), fill=rgba((255, 120, 60)))
+        d.point((13, 11), fill=rgba((255, 120, 60)))
+        d.line([(10, 14), (13, 14)], fill=rgba((150, 140, 120)))
+    else:
+        d.line([(15, 9), (19, 6)], fill=rgba(gold_d))                     # door hanging open
+    return outline(im)
+
+
 def make_relics():
     frames = []
-    for draw in (serum_cabinet, warden_armory, espresso_machine, diagnostics_rack, deflector_pylon):
+    for draw in (serum_cabinet, warden_armory, espresso_machine, diagnostics_rack, deflector_pylon,
+                 morphine_drip, bone_reliquary):
         frames += [draw(False), draw(True)]
     save(strip(frames), "relics.png")
 
@@ -1534,6 +1597,291 @@ def make_bridge_props():
     d.line([(3, 15), (10, 15)], fill=rgba((50, 54, 60)))
     save(outline(im), "chair.png")
 
+# ---------------------------------------------------------------- asylum: patients, screamers, the Head Doctor
+S = {"cloth": (214, 206, 182), "cloth_d": (160, 152, 130), "strap": (90, 70, 50), "skin": (190, 170, 150),
+     "skin_d": (130, 110, 96), "hair": (60, 50, 40), "gown": (150, 176, 170), "gown_d": (100, 124, 118)}
+
+
+def patient_frame(step, pose="walk"):
+    """Straitjacket patient: arms bound across the chest, head down when charging (24x28, facing right)."""
+    im = new(24, 28)
+    d = ImageDraw.Draw(im)
+    bob = [0, 1, 0, 1][step]
+    lean = {"walk": 0, "windup": -1, "charge": 3, "dazed": 0}[pose]
+    off = [(-2, 2), (0, 0), (2, -2), (0, 0)][step] if pose != "dazed" else (0, 0)
+    for i, o in enumerate(off):
+        x = 9 + i * 5
+        d.line([(x, 19), (x + o, 26)], fill=rgba(S["skin_d"]), width=2)
+    d.rounded_rectangle([6 + lean, 9 + bob, 17 + lean, 20 + bob], 3, fill=rgba(S["cloth"]))
+    d.line([(7 + lean, 13 + bob), (16 + lean, 13 + bob)], fill=rgba(S["strap"]))
+    d.line([(7 + lean, 16 + bob), (16 + lean, 16 + bob)], fill=rgba(S["strap"]))
+    d.line([(8 + lean, 11 + bob), (15 + lean, 18 + bob)], fill=rgba(S["cloth_d"]))  # bound sleeve
+    hx, hy = (12 + lean * 2, 3 + bob + (3 if pose == "charge" else 0))
+    d.ellipse([hx - 3, hy, hx + 4, hy + 7], fill=rgba(S["skin"]))
+    d.rectangle([hx - 3, hy, hx + 4, hy + 2], fill=rgba(S["hair"]))
+    d.point((hx + 2, hy + 4), fill=rgba((20, 20, 20)))
+    if pose == "windup":
+        d.point((hx - 4, hy + 2), fill=rgba((255, 255, 255)))  # shaking marks
+        d.point((hx + 6, hy + 2), fill=rgba((255, 255, 255)))
+    if pose == "dazed":
+        for (x, y) in [(hx - 4, hy - 2), (hx + 1, hy - 3), (hx + 5, hy - 1)]:
+            d.point((x, y), fill=rgba((255, 230, 90)))
+    return outline(im)
+
+
+def make_patient():
+    frames = [patient_frame(i) for i in range(4)] + [patient_frame(0, "windup"), patient_frame(1, "charge"),
+                                                     patient_frame(0, "dazed")]
+    save(strip(frames), "patient.png")
+
+
+def screamer_frame(step, scream=False):
+    """Screamer: an emaciated patient in a hospital gown, mouth stretched open (24x28, facing right)."""
+    im = new(24, 28)
+    d = ImageDraw.Draw(im)
+    bob = [0, 1, 0, 1][step]
+    off = [(-2, 2), (0, 0), (2, -2), (0, 0)][step]
+    for i, o in enumerate(off):
+        x = 9 + i * 5
+        d.line([(x, 19), (x + o, 26)], fill=rgba(S["skin_d"]))
+    d.polygon([(7, 9 + bob), (16, 9 + bob), (18, 21 + bob), (5, 21 + bob)], fill=rgba(S["gown"]))
+    d.line([(8, 12 + bob), (15, 12 + bob)], fill=rgba(S["gown_d"]))
+    arm_y = 2 if scream else 11
+    d.line([(7, 10 + bob), (3, arm_y + bob)], fill=rgba(S["skin_d"]))   # arms to the head when screaming
+    d.line([(16, 10 + bob), (20, arm_y + bob)], fill=rgba(S["skin_d"]))
+    d.ellipse([8, 1 + bob, 16, 10 + bob], fill=rgba(S["skin"]))
+    d.line([(8, 2 + bob), (7, 7 + bob)], fill=rgba(S["hair"]))
+    d.point((11, 4 + bob), fill=rgba((20, 20, 20)))
+    d.point((14, 4 + bob), fill=rgba((20, 20, 20)))
+    if scream:
+        d.ellipse([11, 5 + bob, 14, 10 + bob], fill=rgba((40, 10, 10)))
+    else:
+        d.line([(11, 7 + bob), (14, 7 + bob)], fill=rgba((60, 30, 30)))
+    return outline(im)
+
+
+def make_screamer():
+    save(strip([screamer_frame(i) for i in range(4)] + [screamer_frame(0, True)]), "screamer.png")
+
+
+def doctor_frame(step, pose="walk"):
+    """The Head Doctor: tall, bloodied lab coat, head mirror, an orbitoclast in one hand (40x44)."""
+    im = new(40, 44)
+    d = ImageDraw.Draw(im)
+    coat, coat_d = (226, 228, 222), (160, 164, 158)
+    bob = [0, 1, 0, 1][step]
+    lunge = 4 if pose == "lunge" else 0
+    off = [(-3, 3), (0, 0), (3, -3), (0, 0)][step]
+    for i, o in enumerate(off):
+        x = 15 + i * 7
+        d.line([(x, 32 + bob), (x + o, 42)], fill=rgba((40, 40, 46)), width=3)
+    d.polygon([(11 + lunge, 12 + bob), (27 + lunge, 12 + bob), (31, 36 + bob), (8, 36 + bob)], fill=rgba(coat))
+    d.line([(19 + lunge, 12 + bob), (19, 36 + bob)], fill=rgba(coat_d))
+    for (x, y) in [(13, 30), (24, 22), (16, 20), (27, 33)]:
+        d.point((x, y + bob), fill=rgba((150, 20, 24)))                # blood
+    d.rectangle([12, 26 + bob, 15, 29 + bob], fill=rgba((150, 20, 24)))
+    hx = 14 + lunge
+    d.ellipse([hx, 1 + bob, hx + 10, 12 + bob], fill=rgba((200, 180, 160)))   # head
+    d.rectangle([hx, 1 + bob, hx + 10, 3 + bob], fill=rgba((150, 150, 150)))   # grey hair
+    d.ellipse([hx + 2, 0 + bob, hx + 7, 4 + bob], fill=rgba((230, 230, 240)))  # head mirror
+    d.point((hx + 4, 1 + bob), fill=rgba((255, 255, 255)))
+    d.rectangle([hx + 3, 8 + bob, hx + 10, 11 + bob], fill=rgba((200, 210, 206)))  # mask
+    d.point((hx + 8, 5 + bob), fill=rgba((30, 30, 30)))
+    if pose == "dart":
+        d.line([(26, 16 + bob), (37, 15 + bob)], fill=rgba(coat_d), width=2)
+        d.rectangle([33, 13 + bob, 39, 16 + bob], fill=rgba((80, 90, 100)))  # dart gun
+        d.point((39, 14 + bob), fill=rgba((120, 255, 180)))
+    else:
+        d.line([(26 + lunge, 16 + bob), (33 + lunge, 22 + bob)], fill=rgba(coat_d), width=2)
+        d.line([(32 + lunge, 22 + bob), (39, 14 + bob + (0 if pose == "lunge" else 6))], fill=rgba((200, 206, 214)))  # orbitoclast
+    return outline(im)
+
+
+def make_doctor():
+    frames = [doctor_frame(i) for i in range(4)] + [doctor_frame(0, "dart"), doctor_frame(0, "lunge")]
+    save(strip(frames), "doctor.png")
+
+
+def make_asylum_props():
+    # hospital bed with restraints (28x16)
+    im = new(28, 16)
+    d = ImageDraw.Draw(im)
+    d.rectangle([1, 6, 26, 10], fill=rgba((200, 200, 192)))
+    d.rectangle([1, 4, 6, 9], fill=rgba((230, 230, 222)))              # pillow
+    d.line([(1, 2), (1, 15)], fill=rgba((120, 126, 132)), width=2)
+    d.line([(26, 5), (26, 15)], fill=rgba((120, 126, 132)), width=2)
+    for x in (10, 18):
+        d.line([(x, 6), (x, 10)], fill=rgba((90, 70, 50)), width=2)    # straps
+    d.line([(3, 11), (25, 11)], fill=rgba((120, 126, 132)))
+    d.point((14, 8), fill=rgba((150, 20, 24)))
+    save(outline(im), "hbed.png")
+    # wheelchair (16x16)
+    im = new(16, 16)
+    d = ImageDraw.Draw(im)
+    d.ellipse([1, 6, 11, 15], outline=rgba((60, 64, 70)))
+    d.ellipse([4, 9, 8, 12], fill=rgba((90, 94, 100)))
+    d.rectangle([5, 1, 7, 9], fill=rgba((70, 50, 50)))                 # back
+    d.rectangle([5, 8, 13, 10], fill=rgba((70, 50, 50)))               # seat
+    d.line([(13, 10), (14, 14)], fill=rgba((120, 126, 132)))
+    d.point((14, 15), fill=rgba((40, 40, 40)))
+    save(outline(im), "wheelchair.png")
+
+
+# ---------------------------------------------------------------- crypt: skeletons, wraiths, the Lich
+K = {"bone": (226, 216, 190), "bone_d": (160, 150, 124), "dark": (30, 26, 24), "eye": (120, 220, 255),
+     "wood": (110, 76, 44), "wraith": (150, 200, 210), "wraith_d": (80, 120, 140), "robe": (60, 30, 80),
+     "robe_d": (36, 18, 50), "magic": (180, 110, 255)}
+
+
+def skeleton_frame(step, pose="walk"):
+    """Skeleton archer: bones, a battered bow (24x28, facing right). pose: walk | draw | shoot | pile."""
+    im = new(24, 28)
+    d = ImageDraw.Draw(im)
+    if pose == "pile":  # collapsed heap of bones, skull on top
+        for (a, b) in [((4, 25), (14, 22)), ((8, 26), (19, 24)), ((6, 22), (16, 26)), ((12, 23), (20, 21))]:
+            d.line([a, b], fill=rgba(K["bone"]))
+        d.ellipse([9, 17, 15, 23], fill=rgba(K["bone"]))
+        d.point((11, 20), fill=rgba(K["dark"]))
+        d.point((13, 20), fill=rgba(K["dark"]))
+        return outline(im)
+    bob = [0, 1, 0, 1][step]
+    off = [(-2, 2), (0, 0), (2, -2), (0, 0)][step]
+    for i, o in enumerate(off):
+        x = 10 + i * 4
+        d.line([(x, 18 + bob), (x + o, 26)], fill=rgba(K["bone"]))
+    d.line([(12, 9 + bob), (12, 18 + bob)], fill=rgba(K["bone"]), width=2)  # spine
+    for y in (11, 13, 15):
+        d.line([(9, y + bob), (15, y + bob)], fill=rgba(K["bone_d"]))       # ribs
+    d.line([(9, 18 + bob), (15, 18 + bob)], fill=rgba(K["bone"]))          # pelvis
+    d.ellipse([9, 1 + bob, 16, 9 + bob], fill=rgba(K["bone"]))             # skull
+    d.point((13, 4 + bob), fill=rgba(K["eye"]))
+    d.point((15, 4 + bob), fill=rgba(K["eye"]))
+    d.line([(12, 7 + bob), (15, 7 + bob)], fill=rgba(K["dark"]))
+    if pose in ("draw", "shoot"):
+        d.arc([15, 6 + bob, 23, 20 + bob], 270, 90, fill=rgba(K["wood"]))  # bow held out
+        string_x = 15 if pose == "draw" else 19
+        d.line([(19, 6 + bob), (string_x, 13 + bob), (19, 20 + bob)], fill=rgba((200, 200, 200)))
+        d.line([(13, 11 + bob), (string_x, 13 + bob)], fill=rgba(K["bone"]))
+        if pose == "draw":
+            d.line([(string_x, 13 + bob), (23, 13 + bob)], fill=rgba(K["bone"]))
+    else:
+        d.arc([5, 8 + bob, 13, 22 + bob], 90, 270, fill=rgba(K["wood"]))   # bow on its back
+    return outline(im)
+
+
+def make_skeleton():
+    frames = [skeleton_frame(i) for i in range(4)] + [skeleton_frame(0, "draw"), skeleton_frame(0, "shoot"),
+                                                      skeleton_frame(0, "pile")]
+    save(strip(frames), "skeleton.png")
+
+
+def wraith_frame(step, drain=False):
+    """Wraith: a hooded, tattered ghost with no legs, translucent (24x28)."""
+    im = new(24, 28)
+    d = ImageDraw.Draw(im)
+    bob = [0, 1, 2, 1][step]
+    body = K["wraith"] + (150,)
+    d.polygon([(7, 8 + bob), (17, 8 + bob), (20, 22 + bob), (4, 22 + bob)], fill=body)
+    for i, x in enumerate(range(4, 21, 4)):  # tattered hem
+        d.polygon([(x, 22 + bob), (x + 4, 22 + bob), (x + 2, 25 + bob + (i + step) % 3)], fill=body)
+    d.ellipse([7, 1 + bob, 17, 12 + bob], fill=K["wraith_d"] + (200,))     # hood
+    d.ellipse([9, 4 + bob, 15, 11 + bob], fill=rgba((10, 14, 20)))
+    eye = (255, 80, 80) if drain else (200, 240, 255)
+    d.point((11, 7 + bob), fill=rgba(eye))
+    d.point((14, 7 + bob), fill=rgba(eye))
+    reach = 6 if drain else 0
+    d.line([(16, 12 + bob), (20 + reach // 2, 15 + bob)], fill=body)       # clawed arm
+    d.line([(20 + reach // 2, 15 + bob), (22 + reach // 2, 14 + bob)], fill=K["wraith"] + (220,))
+    return im  # no outline: it's a ghost
+
+
+def make_wraith():
+    save(strip([wraith_frame(i) for i in range(4)] + [wraith_frame(0, True)]), "wraith.png")
+
+
+def lich_frame(step, pose="float"):
+    """The Lich: a crowned skeleton king in purple robes, a staff with a glowing gem (44x48)."""
+    im = new(44, 48)
+    d = ImageDraw.Draw(im)
+    bob = [0, 1, 2, 1][step]
+    if pose == "teleport":
+        for r in range(4):
+            d.ellipse([10 - r * 2, 8 - r * 2, 34 + r * 2, 44 + r * 2], outline=K["magic"] + (200 - r * 45,))
+        d.ellipse([16, 18, 28, 32], fill=K["magic"] + (160,))
+        return im
+    d.polygon([(12, 14 + bob), (30, 14 + bob), (36, 44 + bob), (6, 44 + bob)], fill=rgba(K["robe"]))
+    d.line([(21, 14 + bob), (21, 44 + bob)], fill=rgba(K["robe_d"]))
+    for x in range(7, 36, 5):
+        d.line([(x, 41 + bob), (x + 2, 44 + bob)], fill=rgba(K["robe_d"]))
+    d.polygon([(12, 14 + bob), (30, 14 + bob), (21, 24 + bob)], fill=rgba((200, 170, 70)))  # gold collar
+    d.ellipse([15, 3 + bob, 27, 15 + bob], fill=rgba(K["bone"]))                 # skull
+    d.point((18, 8 + bob), fill=rgba(K["magic"]))
+    d.point((23, 8 + bob), fill=rgba(K["magic"]))
+    d.line([(18, 12 + bob), (24, 12 + bob)], fill=rgba(K["dark"]))
+    for x in (16, 19, 22, 25):                                                   # crown
+        d.polygon([(x, 4 + bob), (x + 2, 4 + bob), (x + 1, 0 + bob)], fill=rgba((230, 190, 60)))
+    d.line([(37, 6 + bob), (37, 46 + bob)], fill=rgba(K["wood"]), width=2)       # staff
+    gem = 5 if pose == "cast" else 3
+    d.ellipse([37 - gem, 3 + bob - gem // 2, 37 + gem, 3 + bob + gem], fill=rgba(K["magic"]))
+    d.line([(29, 20 + bob), (36, 18 + bob)], fill=rgba(K["bone"]))               # bony arm
+    if pose == "cast":
+        d.line([(13, 20 + bob), (3, 12 + bob)], fill=rgba(K["bone"]))
+        d.ellipse([0, 8 + bob, 6, 14 + bob], fill=K["magic"] + (200,))
+    return outline(im)
+
+
+def make_lich():
+    frames = [lich_frame(i) for i in range(4)] + [lich_frame(0, "cast"), lich_frame(0, "teleport")]
+    save(strip(frames), "lich.png")
+
+
+def make_crypt_props():
+    # stone sarcophagus (24x16)
+    im = new(24, 16)
+    d = ImageDraw.Draw(im)
+    d.rectangle([1, 4, 22, 15], fill=rgba((110, 104, 96)))
+    d.rectangle([0, 2, 23, 6], fill=rgba((140, 132, 122)))
+    d.line([(4, 4), (19, 4)], fill=rgba((96, 90, 84)))
+    d.line([(11, 2), (11, 6)], fill=rgba((96, 90, 84)))                   # carved cross
+    d.line([(9, 4), (13, 4)], fill=rgba((96, 90, 84)))
+    d.line([(16, 9), (19, 13)], fill=rgba((80, 74, 68)))                  # crack
+    save(outline(im), "sarcophagus.png")
+    # candle cluster (12x12)
+    im = new(12, 12)
+    d = ImageDraw.Draw(im)
+    for (x, h) in [(2, 6), (6, 8), (9, 5)]:
+        d.rectangle([x, 11 - h, x + 1, 11], fill=rgba((230, 222, 200)))
+        d.point((x, 10 - h), fill=rgba((255, 200, 80)))
+        d.point((x + 1, 9 - h), fill=rgba((255, 240, 160)))
+    d.line([(0, 11), (11, 11)], fill=rgba((200, 190, 166)))               # wax pool
+    save(outline(im), "candles.png")
+    # bone pile decoration (16x10)
+    im = new(16, 10)
+    d = ImageDraw.Draw(im)
+    for (a, b) in [((1, 8), (10, 6)), ((4, 9), (14, 8)), ((3, 6), (11, 9))]:
+        d.line([a, b], fill=rgba(K["bone"]))
+    d.ellipse([10, 3, 15, 8], fill=rgba(K["bone"]))
+    d.point((12, 5), fill=rgba(K["dark"]))
+    save(outline(im), "bones.png")
+
+
+def make_crypt_fx():
+    # bone arrow (10x3) and sedative dart (8x3), pointing right
+    im = new(10, 3)
+    d = ImageDraw.Draw(im)
+    d.line([(0, 1), (8, 1)], fill=rgba(K["bone"]))
+    d.point((9, 1), fill=rgba((255, 255, 255)))
+    d.point((0, 0), fill=rgba(K["bone_d"]))
+    d.point((0, 2), fill=rgba(K["bone_d"]))
+    save(im, "bone_arrow.png")
+    im = new(8, 3)
+    d = ImageDraw.Draw(im)
+    d.line([(0, 1), (4, 1)], fill=rgba((120, 255, 180)))
+    d.line([(5, 1), (7, 1)], fill=rgba((220, 226, 232)))
+    d.point((0, 0), fill=rgba((255, 80, 120)))
+    d.point((0, 2), fill=rgba((255, 80, 120)))
+    save(im, "dart.png")
+
 
 make_player()
 make_occult()
@@ -1561,4 +1909,13 @@ make_spitter()
 make_mimic()
 make_queen()
 make_bridge_props()
+make_patient()
+make_screamer()
+make_doctor()
+make_asylum_props()
+make_skeleton()
+make_wraith()
+make_lich()
+make_crypt_props()
+make_crypt_fx()
 print("sprites ok ->", OUT)

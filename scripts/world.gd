@@ -1,6 +1,7 @@
 class_name World
 extends Node2D
-## One area of the ship (Dormitory, Laboratory, Prison, Cantina, Garage or Bridge), set by `area`.
+## One area of the ship (Dormitory, Laboratory, Prison, Cantina, Garage, Bridge, Asylum or Crypt),
+## set by `area`.
 ## Builds its procedural map, lighting, monsters, its boss, its computer and its subway
 ## station. Areas are kept alive by Game while nobody is there.
 ## Multiplayer: on the host this is the real simulation (any number of players);
@@ -17,7 +18,7 @@ const T_HAZARD := 5
 const T_WALL_TOP := 6
 const T_WALL_FACE: Array[int] = [7, 7, 7, 7, 7, 8, 8, 9, 10]
 const T_PLATFORM := 14
-const TILE_COUNT := 17
+const TILE_COUNT := 19
 const DOG_PACKS := 2
 
 @export var area := "dormitory"
@@ -92,6 +93,11 @@ var tex := {
 	"console": preload("res://assets/sprites/console.png"),
 	"chair": preload("res://assets/sprites/chair.png"),
 	"crate": preload("res://assets/sprites/crate.png"),
+	"hbed": preload("res://assets/sprites/hbed.png"),
+	"wheelchair": preload("res://assets/sprites/wheelchair.png"),
+	"sarcophagus": preload("res://assets/sprites/sarcophagus.png"),
+	"candles": preload("res://assets/sprites/candles.png"),
+	"bones": preload("res://assets/sprites/bones.png"),
 }
 
 
@@ -466,7 +472,7 @@ func _spawn_terminal_and_boss() -> void:
 			b.leashed = true
 			b.home = arena
 			add_enemy(b)
-		"foreman", "queen":
+		"foreman", "queen", "doctor", "lich":
 			var b := make_enemy(str(data["boss"]))
 			b.world = self
 			b.position = at
@@ -531,6 +537,10 @@ func _spawn_population() -> void:
 			_populate_garage()
 		"bridge":
 			_populate_bridge()
+		"asylum":
+			_populate_asylum()
+		"crypt":
+			_populate_crypt()
 	_spawn_stragglers(5 if area != "cantina" else 2)
 
 
@@ -722,6 +732,52 @@ func _bridge_dressing(i: int) -> void:
 		spawn_blood_decal(cell_center(random_cell_in_room(i, 1)), true)
 
 
+## Asylum: padded cells and wards with restraint beds and wheelchairs. Straitjacket patients
+## charge, screamers freeze you and call everyone else.
+func _populate_asylum() -> void:
+	for i in _free_rooms() + [gen.terminal_rooms[0]]:
+		for k in rng.randi_range(0, 2):
+			_solid_prop(tex["hbed"], cell_center(random_cell_in_room(i, 1)), Vector2(0, -6), Vector2(24, 6))
+		if rng.randf() < 0.5:
+			_prop(tex["wheelchair"], cell_center(random_cell_in_room(i, 1)), Vector2(0, -6), true)
+		for k in rng.randi_range(0, 2):
+			spawn_blood_decal(cell_center(random_cell_in_room(i, 1)), false)
+	for i in _free_rooms():
+		var roll := rng.randf()
+		if roll < 0.55:
+			for k in rng.randi_range(1, 2):
+				_spawn_enemy_at_cell(random_cell_in_room(i), "patient")
+		elif roll < 0.8:
+			_spawn_enemy_at_cell(random_cell_in_room(i), "screamer")
+			_spawn_enemy_at_cell(random_cell_in_room(i), "patient")
+		if rng.randf() < 0.25:
+			_spawn_enemy_at_cell(random_cell_in_room(i), "screamer")
+
+
+## Crypt: tombs with sarcophagi, candles and old bones. Skeleton archers that get back up once,
+## and wraiths drifting through the walls.
+func _populate_crypt() -> void:
+	for i in _free_rooms() + [gen.terminal_rooms[0]]:
+		for k in rng.randi_range(1, 2):
+			_solid_prop(tex["sarcophagus"], cell_center(random_cell_in_room(i, 2)), Vector2(0, -6), Vector2(22, 8))
+		for k in rng.randi_range(1, 3):
+			_prop(tex["candles"], cell_center(random_cell_in_room(i, 1)), Vector2(0, -5), true)
+		for k in rng.randi_range(0, 2):
+			_prop(tex["bones"], cell_center(random_cell_in_room(i, 1)), Vector2(0, -3), false)
+	var rooms := _free_rooms()
+	for i in rooms:
+		var roll := rng.randf()
+		if roll < 0.5:
+			for k in rng.randi_range(1, 2):
+				_spawn_enemy_at_cell(random_cell_in_room(i), "skeleton")
+		elif roll < 0.75:
+			_spawn_enemy_at_cell(random_cell_in_room(i), "wraith")
+		if rng.randf() < 0.3:
+			_spawn_enemy_at_cell(random_cell_in_room(i), "skeleton")
+	for k in 3:  # a few more wraiths roaming anywhere
+		_spawn_enemy_at_cell(random_cell_in_room(rooms[rng.randi() % rooms.size()]), "wraith")
+
+
 ## a prop that blocks movement and bullets (so real crates feel like mimics until they bite)
 func _solid_prop(texture: Texture2D, pos: Vector2, offset: Vector2, size: Vector2) -> Sprite2D:
 	var s := _prop(texture, pos, offset, true)
@@ -838,6 +894,18 @@ func make_enemy(kind: String) -> Enemy:
 			e = Mimic.new()
 		"queen":
 			e = Queen.new()
+		"patient":
+			e = Patient.new()
+		"screamer":
+			e = Screamer.new()
+		"doctor":
+			e = Doctor.new()
+		"skeleton":
+			e = Skeleton.new()
+		"wraith":
+			e = Wraith.new()
+		"lich":
+			e = Lich.new()
 		_:
 			e = Zombie.new()
 	e.kind = kind
@@ -981,6 +1049,7 @@ func _bullet_local(ground_pos: Vector2, vel: Vector2, life: float, team: int, te
 	b.knock = knock
 	b.height = height
 	b.visual_only = visual
+	b.slow_on_hit = 2.0 if texture_name == "dart" else 0.0
 	b.texture = load("res://assets/sprites/%s.png" % texture_name)
 	glow.add_child(b)
 

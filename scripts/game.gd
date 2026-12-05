@@ -129,13 +129,23 @@ const AREAS: Dictionary = {
 		"gen": {"rooms": 14, "big": 2, "big_w": [16, 20], "big_h": [11, 14], "small_w": [7, 11], "small_h": [6, 9]},
 		"floor": [16], "tint": Color(0.045, 0.05, 0.08), "fog": Color(0.3, 0.28, 0.4),
 		"lamps": [Color(0.5, 0.7, 1.0), Color(0.8, 0.4, 1.0)]},
+	"asylum": {"name": "ASYLUM", "scene": "res://scenes/asylum.tscn", "boss": "doctor",
+		"gen": {"rooms": 18, "big": 2, "big_w": [16, 20], "big_h": [11, 14], "small_w": [6, 9], "small_h": [5, 8]},
+		"floor": [17], "tint": Color(0.06, 0.065, 0.055), "fog": Color(0.34, 0.38, 0.32),
+		"lamps": [Color(0.8, 1.0, 0.8), Color(1.0, 0.3, 0.25)]},
+	"crypt": {"name": "CRYPT", "scene": "res://scenes/crypt.tscn", "boss": "lich",
+		"gen": {"rooms": 15, "big": 2, "big_w": [16, 20], "big_h": [11, 14], "small_w": [7, 11], "small_h": [6, 9]},
+		"floor": [18], "tint": Color(0.05, 0.045, 0.04), "fog": Color(0.3, 0.27, 0.26),
+		"lamps": [Color(1.0, 0.6, 0.3), Color(0.6, 0.4, 1.0)]},
 }
-const AREA_ORDER: Array[String] = ["dormitory", "laboratory", "prison", "cantina", "garage", "bridge"]
+const AREA_ORDER: Array[String] = ["dormitory", "laboratory", "prison", "cantina", "garage", "bridge",
+	"asylum", "crypt"]
 
 ## Hidden relics: one per area except the dormitory, in a side room, not shown by the locator.
 ## Whoever takes it gives the whole team a permanent bonus for the rest of the run.
 ## "stat": hp (max health) | dmg (damage to monsters) | speed (move speed) | atk (attack speed)
-## | shield (a shield of `bonus` x max health that comes back after 8 s unhurt); "bonus" adds up.
+## | shield (a shield of `bonus` x max health that comes back after 8 s unhurt)
+## | regen (health per second) | armor (fraction of damage taken away); "bonus" adds up.
 ## "frame" = column pair in relics.png (untouched, taken).
 const RELICS: Dictionary = {
 	"laboratory": {"name": "VITALITY SERUM", "frame": 0, "stat": "hp", "bonus": 0.2, "desc": "MAX HEALTH +20%"},
@@ -144,6 +154,8 @@ const RELICS: Dictionary = {
 	"garage": {"name": "OVERCLOCK CHIP", "frame": 3, "stat": "atk", "bonus": 0.2, "desc": "ATTACK SPEED +20%"},
 	"bridge": {"name": "CAPTAIN'S DEFLECTOR", "frame": 4, "stat": "shield", "bonus": 0.25,
 		"desc": "SHIELD 25% OF HEALTH, REFILLS"},
+	"asylum": {"name": "MORPHINE DRIP", "frame": 5, "stat": "regen", "bonus": 0.1, "desc": "REGENERATE 1 HP EVERY 10 S"},
+	"crypt": {"name": "SAINT'S RELIQUARY", "frame": 6, "stat": "armor", "bonus": 0.15, "desc": "DAMAGE TAKEN -15%"},
 }
 
 const SETTINGS_PATH := "user://settings.cfg"

@@ -276,4 +276,25 @@ d = 0.5
 x = lowpass(noise(d), 0.2) * env(int(SR * d), 0.001, 0.15, 5)
 x += 0.5 * (noise(d) - lowpass(noise(d), 0.6)) * env(int(SR * d), 0.02, 0.5, 2)
 write("splat", x, 0.55)
+# screamer wail: a long, wavering human shriek
+d = 1.1
+tt = t(d)
+f = 900 + 500 * np.sin(2 * np.pi * 5.5 * tt) + 600 * tt / d
+ph = np.cumsum(2 * np.pi * f / SR)
+x = np.tanh(2.5 * (np.sin(ph) + 0.4 * np.sin(ph * 2.01))) + 0.35 * (noise(d) - lowpass(noise(d), 0.4))
+write("wail", x * env(len(tt), 0.05, 1.1, 1.2), 0.55)
+# bow: twang and a whoosh
+d = 0.3
+tt = t(d)
+x = np.sin(2 * np.pi * 180 * tt) * env(len(tt), 0.001, 0.3, 9)
+x += 0.5 * lowpass(noise(d), 0.15) * env(len(tt), 0.02, 0.25, 4)
+write("bow", x, 0.5)
+# rattle: a clatter of dry bones
+d = 0.5
+x = np.zeros(int(SR * d))
+for k in range(14):
+    at = int(rng.uniform(0, 0.42) * SR)
+    n = int(0.025 * SR)
+    x[at:at + n] += (noise(0.025) - lowpass(noise(0.025), 0.5)) * env(n, 0.001, 0.025, 6) * rng.uniform(0.4, 1.0)
+write("rattle", x, 0.55)
 print("sfx ok ->", OUT)

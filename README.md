@@ -1,6 +1,6 @@
 # Dead Signal
 
-A top-down pixel-art survival horror game made in Godot 4. Play solo or with up to 2 friends. Pick one of 3 survivors on a derelict ship split into 6 areas linked by a subway. Reboot the computer of each area while zombies, hell dogs and worse try to stop you.
+A top-down pixel-art survival horror game made in Godot 4. Play solo or with up to 2 friends. Pick one of 3 survivors on a derelict ship split into 8 areas linked by a subway. Reboot the computer of each area while zombies, hell dogs and worse try to stop you.
 
 ## Run it
 
@@ -89,7 +89,7 @@ After Start you pick a survivor from three cards that show only the characters. 
 
 ## Skill upgrades
 
-Each computer brought online gives **every player one skill upgrade**. A tool can be upgraded once, so the first 4 computers upgrade all 4 tools; the last 2 give no upgrade. You can upgrade a tool you haven't unlocked yet; it arrives upgraded.
+Each computer brought online gives **every player one skill upgrade**. A tool can be upgraded once, so the first 4 computers upgrade all 4 tools; the other 4 give no upgrade. You can upgrade a tool you haven't unlocked yet; it arrives upgraded.
 
 The picker never opens in the middle of a fight. While an upgrade is waiting, the HUD says **UPGRADE READY**, and the menu opens once no monster has been within about 220 px of you for 2 s. Solo pauses the game while you choose; online it keeps running.
 
@@ -123,6 +123,8 @@ Every area except the Dormitory hides one relic in a side room, usually in the h
 | Cantina | **Espresso machine** on the counter | Move speed +10% |
 | Garage | **Overclock chip** in a robot diagnostics rack | Attack speed +20% (every tool's cooldown) |
 | Bridge | **Captain's deflector**, a shield pylon | A shield of 25% of max health. It comes back after 8 s without getting hurt |
+| Asylum | **Morphine drip** on an IV stand | Regenerate 1 HP every 10 s |
+| Crypt | **Saint's reliquary**, a golden box with a skull | Take 15% less damage |
 
 - Each relic can be taken once per run. Once taken it goes dark, and walking up to it shows what it gave.
 - Bonuses from different relics add up. Relic stats live in `Game.RELICS`.
@@ -168,10 +170,10 @@ Settings are saved to `user://settings.cfg`. On macOS that's `~/Library/Applicat
 
 ## Rules
 
-- **Goal:** bring the 6 area computers online (Dormitory, Laboratory, Prison, Cantina, Garage, Bridge), in any order. A computer is never locked, but it sits in its area's boss room, so you usually have to deal with the boss first. Hold Interact for 2.5 s to reboot it. It turns cyan when it's online.
+- **Goal:** bring the 8 area computers online (Dormitory, Laboratory, Prison, Cantina, Garage, Bridge, Asylum, Crypt), in any order. A computer is never locked, but it sits in its area's boss room, so you usually have to deal with the boss first. Hold Interact for 2.5 s to reboot it. It turns cyan when it's online.
 - **Health:** depends on the character, shown as the 5-segment bar at the bottom left and by the RIG light on the suit (green → yellow → red). Med packs heal 40% of max health. Dogs sometimes drop one, and every boss drops two.
 - **Ammo:** unlimited. Guns reload automatically when the magazine is empty, and Reload (R / X) reloads early.
-- **XP and levels:** kills give XP (zombie 1; dog, robot, drone and spitter 2; mimic 3; boss 12). Each level unlocks the next tool. Switch to it yourself with LB/RB. The Engineer's weapons:
+- **XP and levels:** kills give XP (zombie 1; dog, robot, drone, spitter, patient, screamer, skeleton and wraith 2; mimic 3; boss 12). Each level unlocks the next tool. Switch to it yourself with LB/RB. The Engineer's weapons:
 
 | Level | XP | New weapon |
 |---|---|---|
@@ -194,13 +196,19 @@ Settings are saved to `user://settings.cfg`. On macOS that's `~/Library/Applicat
 - **Mimic** (bridge): looks exactly like the supply crates around it. It doesn't move, isn't on the minimap, and gunfire doesn't wake it. When someone comes within about 3 tiles, or it gets hit, it splits open, shrieks, and rushes them to bite for 1.5. Real crates block bullets; a mimic takes the hit and wakes up. Aim assist, wolves, turrets, seeker mines, mirrors and the aspiration ignore a mimic until it's revealed.
 - **The Foreman** (Garage boss): 200 HP cargo-loader mech. It sweeps an arc of bolts across you with its rotary gun, launches 2 turret drones (up to 3 alive), and stomps when you're close (watch the red ring). Below 50% HP it overheats: faster, with wider sweeps. It never leaves its room.
 - **The Brood Queen** (Bridge boss): 220 HP alien matriarch. She lobs 3 acid globs on and around you, and charges in a straight line after rearing up (red ring), slamming for 2. Below 50% HP she gets faster, lobs 5 globs, and births 2 spitters with each barrage (up to 4). She never leaves her room.
+- **Straitjacket patient** (asylum): shuffles toward you, shakes for half a second, then charges headfirst in a straight line and hits for 1.5. If it misses and slams into a wall, it's dazed for 1.4 s.
+- **Screamer** (asylum): a frail patient that never attacks and keeps its distance. When it sees you it raises its arms (yellow ring) and shrieks: everyone inside the ring who can see it is frozen for 0.8 s (no moving, no tools), and every monster within earshot comes running.
+- **Skeleton archer** (crypt): keeps its distance, draws its bow for 0.7 s and looses a bone arrow (1 damage). The first time it dies it collapses into a pile of bones and gets back up 4 s later at half health, unless any hit finishes the pile off.
+- **Wraith** (crypt): a ghost that drifts straight at you through walls and senses you through stone. In contact it drains half a point every 0.8 s and heals itself by as much. Bullets still stop at walls, so shoot it once it's in the open.
+- **The Head Doctor** (Asylum boss): 210 HP. Fires fans of 3 sedative darts (half a point, and half speed for 2 s), lunges with his orbitoclast for 2.5 when you're close (red ring), and calls 2 straitjacket patients (up to 4 alive). Below 50% HP he gets faster and fires 5 darts. He never leaves his room.
+- **The Lich** (Crypt boss): 220 HP. Fires fans of 5 bone arrows and raises 2 skeleton archers (up to 4 alive). If you crowd him or hit him hard, he vanishes in a purple flash and reappears elsewhere in his tomb (he can't be hurt while blinking). Below 50% HP he gets faster, fires rings of 10 arrows and raises 3 skeletons. He never leaves his room.
 - **Meat-bag guardian** (Dormitory boss): 150 HP. It sleeps until you enter its room. It fires bile volleys from its belly maw, and when you're close it does a belly slam (watch for the red ring). Below 40% HP it enrages and gets faster with wider volleys. It never leaves its room.
 
 Noise matters: gunshots and explosions wake every monster within earshot. Melee and the grapple are quieter.
 
 ## Areas and the subway
 
-The ship has 6 areas. Each one is its own scene with its own procedural layout, look and monsters:
+The ship has 8 areas. Each one is its own scene with its own procedural layout, look and monsters:
 
 | Area | Look | Monsters | Boss (in the computer room) |
 |---|---|---|---|
@@ -210,6 +218,8 @@ The ship has 6 areas. Each one is its own scene with its own procedural layout, 
 | **Cantina** | one huge checkered hall full of tables, small side rooms, warm tint | about 25 zombies in the hall, a few in the side rooms, 1 dog pack | none: the zombie mass is enough |
 | **Garage** | oil-stained concrete with painted bay lines, wrecked cars, workbenches, oil drums, sodium-orange lamps | sentry robots, pairs of turret drones, a few zombies | **The Foreman** (200 HP) |
 | **Bridge** | dark blue deck plates crusted with alien resin, consoles, crew chairs, supply crates, blue and violet lamps | spitters, mimics hiding among the crates, a few zombies | **The Brood Queen** (220 HP) |
+| **Asylum** | cracked, grimy white tiles, many small padded cells, restraint beds, wheelchairs, sickly green lamps | straitjacket patients, screamers, a few zombies | **The Head Doctor** (210 HP) |
+| **Crypt** | old brown flagstones, sarcophagi, candles, bone piles, candle-orange and violet lamps | skeleton archers, wraiths, a few zombies | **The Lich** (220 HP) |
 
 - **Subway:**
   - Every area starts at its subway station, a platform with a parked car and a route console.
@@ -263,7 +273,7 @@ export_presets.cfg     Windows / macOS (universal) / Linux export presets
 .github/workflows/     CI: builds all three platforms on every push
 scenes/                title, charselect, lobby, subway (the ride), and one scene per area:
                        dormitory.tscn laboratory.tscn prison.tscn cantina.tscn garage.tscn bridge.tscn
-                       (World + `area`)
+                       asylum.tscn crypt.tscn (World + `area`)
 scripts/
   game.gd   (autoload) run state, areas + subway travel (scene swapping, kept areas),
                        characters + tool tables, XP, settings, input map, UI theme
@@ -279,6 +289,8 @@ scripts/
   zombie.gd dog.gd boss.gd baby.gd banshee.gd prisoner.gd
   robot.gd drone.gd foreman.gd   Garage monsters and boss
   spitter.gd mimic.gd queen.gd   Bridge monsters and boss
+  patient.gd screamer.gd doctor.gd   Asylum monsters and boss
+  skeleton.gd wraith.gd lich.gd      Crypt monsters and boss
   glob.gd              acid glob lobbed by spitters and the Brood Queen
   terminal.gd medpack.gd bullet.gd grenade.gd
   relic.gd             hidden relic: hold Interact for a permanent team bonus

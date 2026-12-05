@@ -9,6 +9,7 @@ var vel := Vector2.ZERO
 var dmg := 1.0
 var life := 0.5
 var team := 0
+var slow_on_hit := 0.0  ## sedative darts slow the player they hit
 var knock := 30.0
 var height := 11.0
 var visual_only := false  ## client copy: no damage, just stops where the host's would
@@ -37,6 +38,8 @@ func _physics_process(delta: float) -> void:
 		if hit_p:
 			if not visual_only:
 				hit_p.hurt(dmg, vel.normalized())
+				if slow_on_hit > 0.0:
+					hit_p.slow_down(slow_on_hit)
 				world.spawn_blood(end, vel.normalized(), 4, true)
 			queue_free()
 			return

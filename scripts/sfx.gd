@@ -7,7 +7,7 @@ const NAMES: Array[String] = [
 	"levelup", "heal", "denied", "step", "ambient",
 	"swing", "thud", "place", "snap", "bat", "summon",
 	"chainsaw", "zip", "clank", "stim", "vacuum", "portal", "ping", "channel",
-	"scream", "drag", "laser", "servo", "screech", "splat",
+	"scream", "drag", "laser", "servo", "screech", "splat", "wail", "bow", "rattle",
 ]
 const POOL_SIZE := 20
 const HEAR_RANGE := 520.0
