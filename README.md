@@ -12,14 +12,15 @@ The game uses the **Compatibility (OpenGL 3)** renderer, so it runs on Intel Mac
 
 ### Ready-made builds
 
-Every push to GitHub builds the game automatically (`.github/workflows/build.yml`, Godot 4.5.2):
+The easiest way to play: open the repository's **[Releases](https://github.com/video-games-spiritof/dead-signal/releases/latest)** page and download the file for your system. The **latest** release is rebuilt on every push to `main`.
 
-1. Open the repository's **Actions** tab and click the latest **Build** run for your branch.
-2. Download an artifact from the bottom of the page:
-   - **DeadSignal-windows:** `DeadSignal.exe` (64-bit).
-   - **DeadSignal-macos:** a universal app that runs on Intel Macs and Apple Silicon (M1 and later).
-   - **DeadSignal-linux:** a `.tar.gz` with a 64-bit binary for any distribution, Arch included.
-3. Unzip it and run it.
+- **DeadSignal-windows.zip:** `DeadSignal.exe` (64-bit).
+- **DeadSignal-macos.zip:** a universal app that runs on Intel Macs and Apple Silicon (M1 and later).
+- **DeadSignal-linux.tar.gz:** a 64-bit binary for any distribution, Arch included.
+
+Unzip it and run it.
+
+Every push to any branch also builds the game (`.github/workflows/build.yml`, Godot 4.5.2): to test a branch, open the repository's **Actions** tab, click the latest **Build** run for that branch, and download an artifact from the bottom of the page.
 
 The builds aren't signed, so the first launch needs one extra step:
 
