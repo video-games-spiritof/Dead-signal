@@ -24,6 +24,8 @@ var green_blood := false
 var sprite_offset := Vector2(0, -14)
 var frames := 4
 var heavy := false  ## bosses / prisoner: resist stuns, can't be pulled or teleported
+var mech := false  ## robots and drones: sparks instead of blood, blow up when they die
+var disguised := false  ## disguised (mimic): ignored by aim assist, builds, pulls and the minimap
 var base_tint := Color.WHITE
 var home := Rect2()  ## when leashed, the monster never leaves this rect (e.g. cantina zombies)
 var home_room := -1  ## room index: the leash breaks once the player has walked into it
@@ -193,6 +195,8 @@ func reveal(seconds: float) -> void:
 
 
 func on_minimap() -> bool:
+	if disguised:
+		return false
 	return seen or Time.get_ticks_msec() < revealed_until
 
 
@@ -298,8 +302,12 @@ func take_damage(amount: float, dir: Vector2, knockback: float) -> void:
 	alert()
 	if amount < 1000.0 and Time.get_ticks_msec() >= _next_hit_fx:
 		_next_hit_fx = Time.get_ticks_msec() + 120  # rapid hits (chainsaw) share one splash/sound
-		world.spawn_blood(global_position, dir, 5, green_blood)
-		world.sfx_at("hit", global_position, -4.0)
+		if mech:
+			world.spawn_spark(global_position + sprite_offset * 0.6)
+			world.sfx_at("clank", global_position, -6.0)
+		else:
+			world.spawn_blood(global_position, dir, 5, green_blood)
+			world.sfx_at("hit", global_position, -4.0)
 	if hp <= 0.0:
 		die(dir)
 
@@ -309,8 +317,11 @@ func die(dir: Vector2) -> void:
 	Game.kills += 1
 	Game.add_xp(xp_value)
 	world.on_enemy_died(self)
-	world.spawn_gibs(global_position, 5, green_blood)
-	world.spawn_blood(global_position, dir, 10, green_blood)
+	if mech:
+		world.spawn_wreck(global_position)
+	else:
+		world.spawn_gibs(global_position, 5, green_blood)
+		world.spawn_blood(global_position, dir, 10, green_blood)
 	if randf() < medpack_chance:
 		world.spawn_medpack.call_deferred(global_position)
 	on_death()

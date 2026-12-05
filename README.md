@@ -1,6 +1,6 @@
 # Dead Signal
 
-A top-down pixel-art survival horror game made in Godot 4. Play solo or with up to 2 friends. Pick one of 3 survivors on a derelict ship split into 4 areas linked by a subway. Reboot the computer of each area while zombies, hell dogs and worse try to stop you.
+A top-down pixel-art survival horror game made in Godot 4. Play solo or with up to 2 friends. Pick one of 3 survivors on a derelict ship split into 6 areas linked by a subway. Reboot the computer of each area while zombies, hell dogs and worse try to stop you.
 
 ## Run it
 
@@ -88,7 +88,7 @@ After Start you pick a survivor from three cards that show only the characters. 
 
 ## Skill upgrades
 
-Each computer brought online gives **every player one skill upgrade**. A tool can be upgraded once, so the 4 computers upgrade all 4 tools. You can upgrade a tool you haven't unlocked yet; it arrives upgraded.
+Each computer brought online gives **every player one skill upgrade**. A tool can be upgraded once, so the first 4 computers upgrade all 4 tools; the last 2 give no upgrade. You can upgrade a tool you haven't unlocked yet; it arrives upgraded.
 
 The picker never opens in the middle of a fight. While an upgrade is waiting, the HUD says **UPGRADE READY**, and the menu opens once no monster has been within about 220 px of you for 2 s. Solo pauses the game while you choose; online it keeps running.
 
@@ -120,6 +120,8 @@ Every area except the Dormitory hides one relic in a side room, usually in the h
 | Laboratory | **Vitality serum** in a specimen cabinet | Max health +20% (Engineer 12, Bruiser 24, Occultist 6). The extra health comes filled. |
 | Prison | **Warden's blade** in the armory locker | +20% damage to monsters, from every tool, wolf, turret, mine and fire patch |
 | Cantina | **Espresso machine** on the counter | Move speed +10% |
+| Garage | **Overclock chip** in a robot diagnostics rack | Attack speed +20% (every tool's cooldown) |
+| Bridge | **Captain's deflector**, a shield pylon | A shield of 25% of max health. It comes back after 8 s without getting hurt |
 
 - Each relic can be taken once per run. Once taken it goes dark, and walking up to it shows what it gave.
 - Bonuses from different relics add up. Relic stats live in `Game.RELICS`.
@@ -165,10 +167,10 @@ Settings are saved to `user://settings.cfg`. On macOS that's `~/Library/Applicat
 
 ## Rules
 
-- **Goal:** bring the 4 area computers online (Dormitory, Laboratory, Prison, Cantina), in any order. A computer is never locked, but it sits in its area's boss room, so you usually have to deal with the boss first. Hold Interact for 2.5 s to reboot it. It turns cyan when it's online.
+- **Goal:** bring the 6 area computers online (Dormitory, Laboratory, Prison, Cantina, Garage, Bridge), in any order. A computer is never locked, but it sits in its area's boss room, so you usually have to deal with the boss first. Hold Interact for 2.5 s to reboot it. It turns cyan when it's online.
 - **Health:** depends on the character, shown as the 5-segment bar at the bottom left and by the RIG light on the suit (green → yellow → red). Med packs heal 40% of max health. Dogs sometimes drop one, and every boss drops two.
 - **Ammo:** unlimited. Guns reload automatically when the magazine is empty, and Reload (R / X) reloads early.
-- **XP and levels:** kills give XP (zombie 1, dog 2, boss 12). Each level unlocks the next tool. Switch to it yourself with LB/RB. The Engineer's weapons:
+- **XP and levels:** kills give XP (zombie 1; dog, robot, drone and spitter 2; mimic 3; boss 12). Each level unlocks the next tool. Switch to it yourself with LB/RB. The Engineer's weapons:
 
 | Level | XP | New weapon |
 |---|---|---|
@@ -185,13 +187,19 @@ Settings are saved to `user://settings.cfg`. On macOS that's `~/Library/Applicat
 - **Undead babies** (laboratory): fast and fragile, bite for half a point, give no XP. They wait in the dark until they notice you.
 - **The Banshee** (Laboratory boss, a failed experiment): floats around her room and keeps her distance. When she sees you she screams and births 3 babies every 3.5 s, with up to 8 alive at once. She never leaves her room.
 - **The Prisoner** (Prison boss): huge executioner with an iron cage over his head and a giant cleaver. He has 220 HP, walks very slowly, and swings very slowly (1.2 s wind-up), but hits for 4 at arm's length. He shrugs off stuns, can't be pulled or teleported, and never leaves his room.
+- **Sentry robot** (garage): slow security bot that keeps its distance and strafes. It locks on (its eye turns amber and it whines for 0.6 s), then fires a 3-round burst of red bolts (1 each). Sparks instead of blood, and it blows up when it dies.
+- **Turret drone** (garage): fast and fragile (3 HP), comes in pairs. It circles you about 85 px away and rakes you with 6 quick shots (half a point each), then circles again. It follows corridors like everything else.
+- **Spitter** (bridge): purple alien that keeps its distance and lobs acid globs where you're heading. The landing spot is marked on the floor while the glob flies. Each glob leaves an acid pool for 4 s that burns players (half a point about once a second).
+- **Mimic** (bridge): looks exactly like the supply crates around it. It doesn't move, isn't on the minimap, and gunfire doesn't wake it. When someone comes within about 3 tiles, or it gets hit, it splits open, shrieks, and rushes them to bite for 1.5. Real crates block bullets; a mimic takes the hit and wakes up. Aim assist, wolves, turrets, seeker mines, mirrors and the aspiration ignore a mimic until it's revealed.
+- **The Foreman** (Garage boss): 200 HP cargo-loader mech. It sweeps an arc of bolts across you with its rotary gun, launches 2 turret drones (up to 3 alive), and stomps when you're close (watch the red ring). Below 50% HP it overheats: faster, with wider sweeps. It never leaves its room.
+- **The Brood Queen** (Bridge boss): 220 HP alien matriarch. She lobs 3 acid globs on and around you, and charges in a straight line after rearing up (red ring), slamming for 2. Below 50% HP she gets faster, lobs 5 globs, and births 2 spitters with each barrage (up to 4). She never leaves her room.
 - **Meat-bag guardian** (Dormitory boss): 150 HP. It sleeps until you enter its room. It fires bile volleys from its belly maw, and when you're close it does a belly slam (watch for the red ring). Below 40% HP it enrages and gets faster with wider volleys. It never leaves its room.
 
 Noise matters: gunshots and explosions wake every monster within earshot. Melee and the grapple are quieter.
 
 ## Areas and the subway
 
-The ship has 4 areas. Each one is its own scene with its own procedural layout, look and monsters:
+The ship has 6 areas. Each one is its own scene with its own procedural layout, look and monsters:
 
 | Area | Look | Monsters | Boss (in the computer room) |
 |---|---|---|---|
@@ -199,6 +207,8 @@ The ship has 4 areas. Each one is its own scene with its own procedural layout, 
 | **Laboratory** | clinical white tiles, green-glowing specimen tanks (some shattered), operating tables, green tint | groups of undead babies, 2 mutated hounds, a few zombies | **The Banshee** (120 HP, 3 babies every 3.5 s) |
 | **Prison** | stone floors, many small cells with bars, shackles, cold blue tint | inmates (zombies), 2 dog packs | **The Prisoner** (220 HP) |
 | **Cantina** | one huge checkered hall full of tables, small side rooms, warm tint | about 25 zombies in the hall, a few in the side rooms, 1 dog pack | none: the zombie mass is enough |
+| **Garage** | oil-stained concrete with painted bay lines, wrecked cars, workbenches, oil drums, sodium-orange lamps | sentry robots, pairs of turret drones, a few zombies | **The Foreman** (200 HP) |
+| **Bridge** | dark blue deck plates crusted with alien resin, consoles, crew chairs, supply crates, blue and violet lamps | spitters, mimics hiding among the crates, a few zombies | **The Brood Queen** (220 HP) |
 
 - **Subway:**
   - Every area starts at its subway station, a platform with a parked car and a route console.
@@ -251,7 +261,8 @@ project.godot          config, Compatibility renderer, 640×360 base resolution
 export_presets.cfg     Windows / macOS (universal) / Linux export presets
 .github/workflows/     CI: builds all three platforms on every push
 scenes/                title, charselect, lobby, subway (the ride), and one scene per area:
-                       dormitory.tscn laboratory.tscn prison.tscn cantina.tscn (World + `area`)
+                       dormitory.tscn laboratory.tscn prison.tscn cantina.tscn garage.tscn bridge.tscn
+                       (World + `area`)
 scripts/
   game.gd   (autoload) run state, areas + subway travel (scene swapping, kept areas),
                        characters + tool tables, XP, settings, input map, UI theme
@@ -265,6 +276,9 @@ scripts/
   player.gd            twin-stick movement, aim, guns / melee / summons, abilities, flashlight
   enemy.gd             base monster AI: senses, line of sight, A* chase, damage, death
   zombie.gd dog.gd boss.gd baby.gd banshee.gd prisoner.gd
+  robot.gd drone.gd foreman.gd   Garage monsters and boss
+  spitter.gd mimic.gd queen.gd   Bridge monsters and boss
+  glob.gd              acid glob lobbed by spitters and the Brood Queen
   terminal.gd medpack.gd bullet.gd grenade.gd
   relic.gd             hidden relic: hold Interact for a permanent team bonus
   hud.gd               health, ammo, XP, terminals, boss bar, pause menu, end screens
@@ -272,7 +286,7 @@ scripts/
   hook.gd              Engineer grapple
   wolf.gd mine.gd turret.gd mirror.gd   Occultist creations
   upgrade_menu.gd      skill upgrade picker (opens once out of danger)
-  hazard.gd bolts.gd   upgrade effects: fire / poison patches, electric bolts
+  hazard.gd bolts.gd   upgrade effects: fire / poison patches, electric bolts; aliens' acid pools
   minimap.gd           round minimap (explored area, terminals, pings)
   charselect.gd        character select screen
   station.gd subway_menu.gd subway.gd   subway console, destination menu, ride scene

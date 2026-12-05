@@ -58,7 +58,7 @@ func _physics_process(delta: float) -> void:
 		return
 	_check = CHECK_EVERY
 	for e: Enemy in world.enemies:
-		if e.dead:
+		if e.dead or e.disguised:
 			continue
 		var d := e.global_position.distance_to(global_position)
 		if d < 7.0 + e.hurt_radius:
@@ -76,7 +76,7 @@ func _run(delta: float) -> void:
 	if not is_instance_valid(_prey) or _prey.dead:
 		_prey = null
 		for e: Enemy in world.enemies:  # chase the next closest
-			if not e.dead and e.global_position.distance_to(global_position) < SEEK_RANGE * 1.5:
+			if not e.dead and not e.disguised and e.global_position.distance_to(global_position) < SEEK_RANGE * 1.5:
 				_prey = e
 				break
 		if _prey == null:

@@ -45,6 +45,7 @@ var _data: Dictionary
 var _tools: Array[Dictionary] = []  ## this player's tools with their upgrades applied
 var _tools_ver := -1
 var _relics_ver := -1
+var _calm_t := 0.0  ## seconds since last hurt (Bridge relic: the shield comes back after a while)
 var _last_attack := 0
 var _regen_t := 0.0
 var _dash_t := 0.0
@@ -227,6 +228,20 @@ func _sync_relics() -> void:
 		hp += max_hp - old_max  # the extra health comes filled
 
 
+## Bridge relic: a shield of `bonus` x max health that refills after SHIELD_REGEN s without getting hurt
+const SHIELD_REGEN := 8.0
+
+
+func _tick_deflector(delta: float) -> void:
+	var frac := Game.relic_mult("shield") - 1.0
+	if frac <= 0.0:
+		return
+	_calm_t += delta
+	if _calm_t >= SHIELD_REGEN and shield < max_hp * frac - 0.01:
+		add_shield(frac)
+		_sfx("heal", -8.0, 0.0)
+
+
 func add_shield(fraction: float) -> void:
 	shield = maxf(shield, max_hp * fraction)  # refills, never stacks
 
@@ -237,9 +252,9 @@ func boost(seconds: float, mult: float) -> void:
 	boost_t = maxf(boost_t, seconds)
 
 
-## attack speed: stim x2, boosts
+## attack speed: stim x2, boosts, the Garage relic
 func _atk_mult() -> float:
-	return (2.0 if stim_t > 0.0 else 1.0) * (boost_mult if boost_t > 0.0 else 1.0)
+	return (2.0 if stim_t > 0.0 else 1.0) * (boost_mult if boost_t > 0.0 else 1.0) * Game.relic_mult("atk")
 
 
 ## the person at this machine controls this player
@@ -334,6 +349,7 @@ func _physics_process(delta: float) -> void:
 	for i in tool_cd.size():
 		tool_cd[i] = maxf(0.0, tool_cd[i] - delta)
 	_tick_stim(delta)
+	_tick_deflector(delta)
 	boost_t = maxf(0.0, boost_t - delta)
 	if reloading > 0.0:
 		reloading -= delta
@@ -398,7 +414,7 @@ func _assist(dir: Vector2) -> Vector2:
 	var best := dir
 	var best_a := deg_to_rad(8.0)
 	for e: Enemy in world.enemies:
-		if e.dead:
+		if e.dead or e.disguised:
 			continue
 		var to := e.global_position - global_position
 		if to.length() > 260.0:
@@ -720,6 +736,7 @@ func hurt(amount: float, from_dir: Vector2) -> void:
 	if dead or iframes > 0.0 or world.state != "play":
 		return
 	_cancel_build()
+	_calm_t = 0.0
 	if shield > 0.0:
 		var absorbed := minf(shield, amount)
 		shield -= absorbed

@@ -195,7 +195,7 @@ func _tick_upgrade(delta: float) -> void:
 		return
 	var danger := p.building or p.pulling
 	for e: Enemy in world.enemies:
-		if not e.dead and e.global_position.distance_to(p.global_position) < 220.0:
+		if not e.dead and not e.disguised and e.global_position.distance_to(p.global_position) < 220.0:
 			danger = true
 			break
 	_calm_t = 0.0 if danger else _calm_t + delta

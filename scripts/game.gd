@@ -121,17 +121,29 @@ const AREAS: Dictionary = {
 		"gen": {"rooms": 9, "big": 1, "big_w": [30, 36], "big_h": [20, 24], "small_w": [7, 11], "small_h": [6, 9]},
 		"floor": [11], "tint": Color(0.075, 0.06, 0.05), "fog": Color(0.42, 0.36, 0.3),
 		"lamps": [Color(1.0, 0.75, 0.45)]},
+	"garage": {"name": "GARAGE", "scene": "res://scenes/garage.tscn", "boss": "foreman",
+		"gen": {"rooms": 14, "big": 2, "big_w": [16, 20], "big_h": [12, 14], "small_w": [9, 14], "small_h": [7, 10]},
+		"floor": [15], "tint": Color(0.065, 0.06, 0.05), "fog": Color(0.36, 0.34, 0.3),
+		"lamps": [Color(1.0, 0.7, 0.35), Color(1.0, 0.25, 0.2)]},
+	"bridge": {"name": "BRIDGE", "scene": "res://scenes/bridge.tscn", "boss": "queen",
+		"gen": {"rooms": 14, "big": 2, "big_w": [16, 20], "big_h": [11, 14], "small_w": [7, 11], "small_h": [6, 9]},
+		"floor": [16], "tint": Color(0.045, 0.05, 0.08), "fog": Color(0.3, 0.28, 0.4),
+		"lamps": [Color(0.5, 0.7, 1.0), Color(0.8, 0.4, 1.0)]},
 }
-const AREA_ORDER: Array[String] = ["dormitory", "laboratory", "prison", "cantina"]
+const AREA_ORDER: Array[String] = ["dormitory", "laboratory", "prison", "cantina", "garage", "bridge"]
 
 ## Hidden relics: one per area except the dormitory, in a side room, not shown by the locator.
 ## Whoever takes it gives the whole team a permanent bonus for the rest of the run.
-## "stat": hp (max health) | dmg (damage to monsters) | speed (move speed); "bonus" adds up.
+## "stat": hp (max health) | dmg (damage to monsters) | speed (move speed) | atk (attack speed)
+## | shield (a shield of `bonus` x max health that comes back after 8 s unhurt); "bonus" adds up.
 ## "frame" = column pair in relics.png (untouched, taken).
 const RELICS: Dictionary = {
 	"laboratory": {"name": "VITALITY SERUM", "frame": 0, "stat": "hp", "bonus": 0.2, "desc": "MAX HEALTH +20%"},
 	"prison": {"name": "WARDEN'S BLADE", "frame": 1, "stat": "dmg", "bonus": 0.2, "desc": "DAMAGE +20%"},
 	"cantina": {"name": "ESPRESSO MACHINE", "frame": 2, "stat": "speed", "bonus": 0.1, "desc": "SPEED +10%"},
+	"garage": {"name": "OVERCLOCK CHIP", "frame": 3, "stat": "atk", "bonus": 0.2, "desc": "ATTACK SPEED +20%"},
+	"bridge": {"name": "CAPTAIN'S DEFLECTOR", "frame": 4, "stat": "shield", "bonus": 0.25,
+		"desc": "SHIELD 25% OF HEALTH, REFILLS"},
 }
 
 const SETTINGS_PATH := "user://settings.cfg"

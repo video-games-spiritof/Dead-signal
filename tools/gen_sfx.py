@@ -256,4 +256,24 @@ hiss = lowpass(noise(d), 0.03)
 fade = np.minimum(1, np.minimum(tt, d - tt) / 0.5)
 x = x * 0.6 + hiss * 2.5 * fade
 write("ambient", x, 0.35)
+# robot / drone gun: short bright electric zap
+tt = t(0.14)
+x = np.sign(np.sin(2 * np.pi * (1800 - 9000 * tt) * tt)) * env(len(tt), 0.001, 0.14, 5)
+x += 0.4 * (noise(0.14) - lowpass(noise(0.14), 0.5)) * env(len(tt), 0.001, 0.05, 6)
+write("laser", x, 0.45)
+# robot servo whine (alert)
+tt = t(0.35)
+x = np.sign(np.sin(2 * np.pi * (300 + 500 * tt / 0.35) * tt)) * 0.5 + 0.3 * np.sin(2 * np.pi * 90 * tt)
+write("servo", lowpass(x, 0.3) * np.sin(np.linspace(0, np.pi, len(tt))), 0.4)
+# mimic screech: shrill, rising, raspy
+d = 0.6
+tt = t(d)
+ph = np.cumsum(2 * np.pi * (1200 + 1400 * tt / d) / SR)
+x = np.tanh(3 * (np.sin(ph) + 0.6 * np.sin(ph * 1.51))) + 0.6 * (noise(d) - lowpass(noise(d), 0.3))
+write("screech", x * env(len(tt), 0.01, 0.6, 2), 0.55)
+# acid splat: wet burst with a hiss
+d = 0.5
+x = lowpass(noise(d), 0.2) * env(int(SR * d), 0.001, 0.15, 5)
+x += 0.5 * (noise(d) - lowpass(noise(d), 0.6)) * env(int(SR * d), 0.02, 0.5, 2)
+write("splat", x, 0.55)
 print("sfx ok ->", OUT)

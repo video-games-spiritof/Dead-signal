@@ -2,12 +2,15 @@ class_name Hazard
 extends Node2D
 ## A burning / poisonous patch on the floor (skill upgrades). Hurts monsters standing in it
 ## (damage per second), optionally slowing them. Drawn unlit; client copies are visual only.
+## kind "acid" is the aliens' poison pool instead: it hurts players (ACID_DAMAGE per tick), not monsters.
 
 const TICK := 0.25
+const ACID_DAMAGE := 0.5
 const COLORS := {
 	"fire": Color(1.0, 0.45, 0.12),
 	"flames": Color(1.0, 0.35, 0.08),
 	"poison": Color(0.45, 1.0, 0.3),
+	"acid": Color(0.7, 1.0, 0.2),
 }
 
 var world: World
@@ -38,6 +41,11 @@ func _process(delta: float) -> void:
 	if _tick > 0.0:
 		return
 	_tick = TICK
+	if kind == "acid":  # player hurt has its own i-frames, so this lands about once a second
+		for p in world.alive_players():
+			if p.global_position.distance_to(global_position) <= radius + 3.0:
+				p.hurt(ACID_DAMAGE, Vector2.ZERO)
+		return
 	for e: Enemy in world.enemies.duplicate():
 		if e.dead:
 			continue
@@ -60,5 +68,5 @@ func _draw() -> void:
 		var p := Vector2.from_angle(a) * r
 		var h := (2.0 + 2.5 * absf(sin((_t * 6.0 + i) * 1.3))) * fade
 		draw_line(p, p + Vector2(0, -h), Color(c.lightened(0.3), 0.8 * fade), 1.5)
-	if kind == "flames":
+	if kind == "flames" or kind == "acid":
 		draw_arc(Vector2.ZERO, radius, 0.0, TAU, 48, Color(c, 0.6 * fade), 1.5)

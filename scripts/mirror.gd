@@ -48,7 +48,7 @@ func _physics_process(_delta: float) -> void:
 	for p in world.alive_players():
 		bodies.append(p)
 	for e: Enemy in world.enemies:
-		if not e.dead and not e.heavy:
+		if not e.dead and not e.heavy and not e.disguised:
 			bodies.append(e)
 	for b in bodies:
 		if b.global_position.distance_to(global_position) < ENTER_RADIUS and world.can_teleport(b):

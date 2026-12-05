@@ -1,6 +1,6 @@
 class_name World
 extends Node2D
-## One area of the ship (Dormitory, Laboratory, Prison or Cantina), set by `area`.
+## One area of the ship (Dormitory, Laboratory, Prison, Cantina, Garage or Bridge), set by `area`.
 ## Builds its procedural map, lighting, monsters, its boss, its computer and its subway
 ## station. Areas are kept alive by Game while nobody is there.
 ## Multiplayer: on the host this is the real simulation (any number of players);
@@ -17,7 +17,7 @@ const T_HAZARD := 5
 const T_WALL_TOP := 6
 const T_WALL_FACE: Array[int] = [7, 7, 7, 7, 7, 8, 8, 9, 10]
 const T_PLATFORM := 14
-const TILE_COUNT := 15
+const TILE_COUNT := 17
 const DOG_PACKS := 2
 
 @export var area := "dormitory"
@@ -86,6 +86,12 @@ var tex := {
 	"train": preload("res://assets/sprites/train.png"),
 	"bunk": preload("res://assets/sprites/bunk.png"),
 	"locker": preload("res://assets/sprites/locker.png"),
+	"car": preload("res://assets/sprites/car.png"),
+	"workbench": preload("res://assets/sprites/workbench.png"),
+	"barrel": preload("res://assets/sprites/barrel.png"),
+	"console": preload("res://assets/sprites/console.png"),
+	"chair": preload("res://assets/sprites/chair.png"),
+	"crate": preload("res://assets/sprites/crate.png"),
 }
 
 
@@ -460,6 +466,13 @@ func _spawn_terminal_and_boss() -> void:
 			b.leashed = true
 			b.home = arena
 			add_enemy(b)
+		"foreman", "queen":
+			var b := make_enemy(str(data["boss"]))
+			b.world = self
+			b.position = at
+			b.leashed = true
+			b.home = arena
+			add_enemy(b)
 		_:
 			hall_room = ri
 
@@ -514,6 +527,10 @@ func _spawn_population() -> void:
 			_populate_prison()
 		"cantina":
 			_populate_cantina()
+		"garage":
+			_populate_garage()
+		"bridge":
+			_populate_bridge()
 	_spawn_stragglers(5 if area != "cantina" else 2)
 
 
@@ -640,6 +657,85 @@ func _populate_cantina() -> void:
 	_spawn_packs(1)
 
 
+## Garage: parked wrecks, workbenches and oil drums. Sentry robots stand guard,
+## turret drones patrol in pairs.
+func _populate_garage() -> void:
+	for i in _free_rooms() + [gen.terminal_rooms[0]]:
+		_garage_dressing(i)
+	for i in _free_rooms():
+		var roll := rng.randf()
+		if roll < 0.55:
+			for k in rng.randi_range(1, 2):
+				_spawn_enemy_at_cell(random_cell_in_room(i), "robot")
+		elif roll < 0.8:
+			var c := random_cell_in_room(i, 1)
+			for k in 2:
+				_spawn_enemy_at_cell(c, "drone")
+		if rng.randf() < 0.3:
+			_spawn_enemy_at_cell(random_cell_in_room(i), "robot")
+
+
+func _garage_dressing(i: int) -> void:
+	var boss_room := i == gen.terminal_rooms[0]
+	for k in rng.randi_range(1, 2):
+		_solid_prop(tex["car"], cell_center(random_cell_in_room(i, 2)), Vector2(0, -8), Vector2(34, 8))
+	if boss_room:
+		return
+	for k in rng.randi_range(0, 2):
+		_solid_prop(tex["workbench"], cell_center(Vector2i(rng.randi_range(gen.rooms[i].position.x + 1,
+			gen.rooms[i].end.x - 2), gen.rooms[i].position.y)) + Vector2(0, 4), Vector2(0, -5), Vector2(20, 6))
+	for k in rng.randi_range(0, 3):
+		_solid_prop(tex["barrel"], cell_center(random_cell_in_room(i, 1)), Vector2(0, -6), Vector2(9, 5))
+	for k in rng.randi_range(0, 2):
+		spawn_blood_decal(cell_center(random_cell_in_room(i, 1)), false)
+
+
+## Bridge: consoles, crew chairs and supply crates. Spitters keep their distance;
+## some of the crates are mimics.
+func _populate_bridge() -> void:
+	for i in _free_rooms() + [gen.terminal_rooms[0]]:
+		_bridge_dressing(i)
+	for i in _free_rooms():
+		if rng.randf() < 0.5:
+			for k in rng.randi_range(1, 2):
+				_spawn_enemy_at_cell(random_cell_in_room(i), "spitter")
+		for k in rng.randi_range(1, 3):  # crates, real or not: you can't tell them apart
+			var at := cell_center(random_cell_in_room(i, 1))
+			if rng.randf() < 0.3:
+				spawn_enemy(at, "mimic")
+			else:
+				_solid_prop(tex["crate"], at, Vector2(0, -12), Vector2(18, 8))
+
+
+func _bridge_dressing(i: int) -> void:
+	var r := gen.rooms[i]
+	var used: Array[int] = []
+	for k in rng.randi_range(1, 3):  # consoles against the north wall
+		var x := rng.randi_range(r.position.x + 1, r.end.x - 2)
+		if x in used:
+			continue
+		used.append(x)
+		_solid_prop(tex["console"], cell_center(Vector2i(x, r.position.y)) + Vector2(0, 2), Vector2(0, -6), Vector2(20, 6))
+		if rng.randf() < 0.6:
+			_prop(tex["chair"], cell_center(Vector2i(x, r.position.y + 1)) + Vector2(0, 4), Vector2(0, -6), true)
+	for k in rng.randi_range(0, 2):
+		spawn_blood_decal(cell_center(random_cell_in_room(i, 1)), true)
+
+
+## a prop that blocks movement and bullets (so real crates feel like mimics until they bite)
+func _solid_prop(texture: Texture2D, pos: Vector2, offset: Vector2, size: Vector2) -> Sprite2D:
+	var s := _prop(texture, pos, offset, true)
+	var body := StaticBody2D.new()
+	body.collision_layer = 1
+	var shape := CollisionShape2D.new()
+	var rect := RectangleShape2D.new()
+	rect.size = size
+	shape.shape = rect
+	body.add_child(shape)
+	s.add_child(body)
+	return s
+
+
 func _prop(texture: Texture2D, pos: Vector2, offset: Vector2, solid_look: bool) -> Sprite2D:
 	var s := Sprite2D.new()
 	s.texture = texture
@@ -730,6 +826,18 @@ func make_enemy(kind: String) -> Enemy:
 			e = Banshee.new()
 		"prisoner":
 			e = Prisoner.new()
+		"robot":
+			e = Robot.new()
+		"drone":
+			e = Drone.new()
+		"foreman":
+			e = Foreman.new()
+		"spitter":
+			e = Spitter.new()
+		"mimic":
+			e = Mimic.new()
+		"queen":
+			e = Queen.new()
 		_:
 			e = Zombie.new()
 	e.kind = kind
@@ -927,6 +1035,31 @@ func cluster_explode(pos: Vector2, radius: float, dmg: float) -> void:
 	for i in 3:
 		var at := ray_end(pos, pos + Vector2.from_angle(start + TAU * i / 3.0) * radius * 0.9)
 		explode(at, radius * 0.55, dmg * 0.5)
+
+
+## an alien acid glob lobbed at `to` (stops short of walls); it leaves an acid pool where it lands
+func spawn_glob(from: Vector2, to: Vector2) -> void:
+	var dir := (to - from).normalized()
+	var land := ray_end(from, to) - dir * 4.0
+	emit(["glob", from, land])
+	_glob_local(from, land, puppet)
+
+
+func _glob_local(from: Vector2, to: Vector2, visual: bool) -> void:
+	var g := AcidGlob.new()
+	g.world = self
+	g.from = from
+	g.to = to
+	g.visual_only = visual
+	glow.add_child(g)
+
+
+## a robot or drone blowing up (no damage, just the show)
+func spawn_wreck(pos: Vector2) -> void:
+	sfx_at("explosion", pos, -6.0, 0.2)
+	emit(["explode", pos])
+	_explode_visual(pos)
+	spawn_spark(pos + Vector2(randf_range(-6, 6), randf_range(-14, -4)))
 
 
 ## skill upgrades: burning / poison patch on the floor
@@ -1216,7 +1349,7 @@ func mark_teleported(b: Node) -> void:
 func vacuum(center: Vector2, radius: float, stun: float) -> int:
 	var n := 0
 	for e: Enemy in enemies:
-		if e.dead or e.heavy:
+		if e.dead or e.heavy or e.disguised:
 			continue
 		var to := center - e.global_position
 		var d := to.length()
@@ -1785,6 +1918,8 @@ func apply_event(ev: Array) -> void:
 			_spark_local(ev[1])
 		"explode":
 			_explode_visual(ev[1])
+		"glob":
+			_glob_local(ev[1], ev[2], true)
 		"bullet":
 			_bullet_local(ev[1], ev[2], float(ev[3]), int(ev[4]), str(ev[5]), float(ev[6]), 0.0, 0.0, true)
 		"grenade":

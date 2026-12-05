@@ -673,6 +673,21 @@ def room_floor(kind):
         d.rectangle([0, 12, 15, 13], fill=rgba((200, 160, 40)))
         for x in range(1, 16, 4):
             d.point((x, 6), fill=rgba((84, 84, 86)))
+    elif kind == "garage":  # oil-stained concrete with a painted bay line
+        im.paste(rgba((78, 78, 74)), (0, 0, 16, 16))
+        d.rectangle([0, 0, 1, 15], fill=rgba((190, 150, 40)))
+        for (x, y) in [(5, 3), (11, 9), (8, 13), (13, 4)]:
+            d.point((x, y), fill=rgba((92, 92, 88)))
+        d.ellipse([6, 6, 11, 10], fill=rgba((40, 38, 40)))
+        d.point((9, 7), fill=rgba((70, 60, 90)))
+    elif kind == "bridge":  # dark blue deck plates, crusted with alien resin
+        im.paste(rgba((36, 44, 62)), (0, 0, 16, 16))
+        d.rectangle([0, 0, 15, 15], outline=rgba((24, 30, 44)))
+        d.line([(1, 1), (14, 1)], fill=rgba((56, 66, 90)))
+        d.point((3, 12), fill=rgba((90, 200, 255)))
+        d.ellipse([8, 7, 14, 12], fill=rgba((70, 40, 80)))
+        d.line([(10, 12), (13, 15)], fill=rgba((70, 40, 80)))
+        d.point((10, 9), fill=rgba((150, 220, 90)))
     elif kind == "laboratory":  # clinical white tiles, a smear of blood and a hazard mark
         im.paste(rgba((150, 158, 164)), (0, 0, 16, 16))
         for v in (0, 8):
@@ -688,7 +703,7 @@ def make_tiles():
     tiles = [plate(0), plate(1), plate(2), plate(3), grating(), hazard(),
              wall_top(), wall_face(0), wall_face(1), wall_face(2), wall_face(3),
              room_floor("cantina"), room_floor("prison"), room_floor("laboratory"),
-             room_floor("platform")]
+             room_floor("platform"), room_floor("garage"), room_floor("bridge")]
     atlas = new(T * len(tiles), T)
     for i, t in enumerate(tiles):
         atlas.paste(t, (i * T, 0))
@@ -1173,11 +1188,351 @@ def espresso_machine(spent):
     return outline(im)
 
 
+def diagnostics_rack(spent):
+    """Garage: robot diagnostics rack with a glowing overclock chip in its socket (spent: empty socket)."""
+    metal, metal_d, metal_l = (70, 74, 70), (40, 42, 40), (118, 124, 118)
+    im = new(24, 28)
+    d = ImageDraw.Draw(im)
+    d.rectangle([2, 2, 21, 27], fill=rgba(metal))
+    d.line([(2, 2), (21, 2)], fill=rgba(metal_l))
+    d.rectangle([4, 4, 19, 12], fill=rgba((16, 30, 22)))          # screen
+    for y in (6, 8, 10):
+        d.line([(5, y), (5 + (y * 3) % 12, y)], fill=rgba((80, 220, 120) if not spent else (40, 80, 50)))
+    d.rectangle([4, 15, 19, 24], fill=rgba(metal_d))               # socket bay
+    for x in range(5, 19, 3):
+        d.line([(x, 25), (x, 26)], fill=rgba((190, 150, 40)))       # cables
+    if not spent:
+        d.rectangle([8, 17, 15, 22], fill=rgba((60, 200, 255)))     # the chip
+        d.rectangle([10, 19, 13, 20], fill=rgba((220, 250, 255)))
+        for x in (8, 10, 12, 14):
+            d.point((x, 16), fill=rgba((200, 200, 120)))
+            d.point((x + 1, 23), fill=rgba((200, 200, 120)))
+    else:
+        d.rectangle([8, 17, 15, 22], outline=rgba((30, 30, 30)))
+    return outline(im)
+
+
+def deflector_pylon(spent):
+    """Bridge: the captain's personal deflector, a pylon with a humming blue shield orb (spent: dark)."""
+    metal, metal_d, metal_l = (60, 70, 96), (34, 40, 58), (110, 124, 160)
+    im = new(24, 28)
+    d = ImageDraw.Draw(im)
+    d.polygon([(5, 27), (18, 27), (15, 14), (8, 14)], fill=rgba(metal))
+    d.line([(8, 14), (15, 14)], fill=rgba(metal_l))
+    d.rectangle([9, 18, 14, 24], fill=rgba(metal_d))
+    d.point((11, 20), fill=rgba((90, 200, 255) if not spent else (60, 60, 70)))
+    d.arc([2, 0, 21, 16], 200, 340, fill=rgba(metal_l))           # emitter prongs
+    d.line([(3, 9), (8, 14)], fill=rgba(metal_l))
+    d.line([(20, 9), (15, 14)], fill=rgba(metal_l))
+    if not spent:
+        d.ellipse([7, 3, 16, 12], fill=rgba((90, 180, 255, 200)))
+        d.ellipse([9, 5, 12, 8], fill=rgba((220, 245, 255)))
+        d.arc([4, 0, 19, 15], 0, 360, fill=rgba((140, 210, 255, 140)))
+    else:
+        d.ellipse([9, 6, 14, 11], fill=rgba((40, 46, 60)))
+    return outline(im)
+
+
 def make_relics():
     frames = []
-    for draw in (serum_cabinet, warden_armory, espresso_machine):
+    for draw in (serum_cabinet, warden_armory, espresso_machine, diagnostics_rack, deflector_pylon):
         frames += [draw(False), draw(True)]
     save(strip(frames), "relics.png")
+
+# ---------------------------------------------------------------- garage: robots, drones, the Foreman
+R = {"m": (150, 140, 110), "M": (190, 180, 140), "d": (80, 76, 64), "dd": (44, 42, 38),
+     "eye": (255, 60, 40), "glow": (255, 200, 120), "gun": (60, 64, 70)}
+
+
+def robot_frame(step, pose="walk"):
+    """Sentry robot: boxy yellow-grey security bot with a gun arm (24x28, facing right)."""
+    im = new(24, 28)
+    d = ImageDraw.Draw(im)
+    bob = [0, 1, 0, 1][step]
+    off = [(-2, 2), (0, 0), (2, -2), (0, 0)][step]
+    for i, o in enumerate(off):  # piston legs
+        x = 8 + i * 6
+        d.line([(x, 18 + bob), (x + o, 26)], fill=rgba(R["d"]), width=2)
+        d.rectangle([x + o - 1, 26, x + o + 2, 27], fill=rgba(R["dd"]))
+    d.rectangle([5, 9 + bob, 18, 19 + bob], fill=rgba(R["m"]))          # torso
+    d.rectangle([5, 9 + bob, 18, 10 + bob], fill=rgba(R["M"]))
+    for x in range(6, 18, 3):
+        d.point((x, 17 + bob), fill=rgba((190, 150, 40)))             # hazard stripe
+    d.rectangle([7, 2 + bob, 16, 8 + bob], fill=rgba(R["d"]))           # head
+    d.rectangle([11, 4 + bob, 16, 6 + bob], fill=rgba(R["dd"]))         # visor
+    eye = R["glow"] if pose in ("aim", "fire") else R["eye"]
+    d.rectangle([13, 4 + bob, 15, 5 + bob], fill=rgba(eye))
+    d.line([(9, 2 + bob), (8, 0)], fill=rgba(R["d"]))                    # antenna
+    d.point((8, 0), fill=rgba(R["eye"]))
+    # gun arm
+    if pose == "walk":
+        d.rectangle([15, 13 + bob, 21, 15 + bob], fill=rgba(R["gun"]))
+    else:
+        d.rectangle([15, 11 + bob, 23, 13 + bob], fill=rgba(R["gun"]))
+        d.point((23, 12 + bob), fill=rgba((20, 20, 20)))
+        if pose == "fire":
+            d.point((22, 11 + bob), fill=rgba((255, 230, 120)))
+    return outline(im)
+
+
+def make_robot():
+    frames = [robot_frame(i) for i in range(4)] + [robot_frame(0, "aim"), robot_frame(0, "fire")]
+    save(strip(frames), "robot.png")
+    # robot / drone shot: short red bolt pointing right (8x3)
+    im = new(8, 3)
+    d = ImageDraw.Draw(im)
+    d.line([(0, 1), (7, 1)], fill=rgba((255, 60, 40)))
+    d.line([(4, 1), (7, 1)], fill=rgba((255, 220, 200)))
+    d.point((6, 0), fill=rgba((255, 120, 90, 160)))
+    d.point((6, 2), fill=rgba((255, 120, 90, 160)))
+    save(im, "laser.png")
+
+
+def drone_frame(step, firing=False):
+    """Turret drone: round hover body, 2 rotors, a tiny automatic gun underneath (20x20)."""
+    im = new(20, 20)
+    d = ImageDraw.Draw(im)
+    for cx in (4, 15):  # rotors (blur: alternate long/short blade)
+        w = 4 if step % 2 == 0 else 2
+        d.line([(cx - w, 3), (cx + w, 3)], fill=rgba((150, 156, 164, 200)))
+        d.line([(cx, 3), (cx, 6)], fill=rgba((60, 64, 70)))
+    d.rectangle([3, 6, 16, 7], fill=rgba((60, 64, 70)))                  # rotor arms
+    d.ellipse([5, 5, 14, 13], fill=rgba((90, 96, 104)))
+    d.ellipse([6, 5, 13, 9], fill=rgba((140, 146, 156)))
+    d.rectangle([9, 9, 11, 10], fill=rgba((255, 60, 40) if step < 2 else (150, 30, 20)))  # blinking eye
+    d.rectangle([8, 13, 11, 15], fill=rgba((50, 54, 60)))                # gun pod
+    d.line([(11, 15), (14, 15)], fill=rgba((40, 44, 50)))
+    if firing:
+        d.point((15, 15), fill=rgba((255, 230, 120)))
+        d.point((15, 14), fill=rgba((255, 180, 60)))
+    return outline(im)
+
+
+def make_drone():
+    save(strip([drone_frame(i) for i in range(4)] + [drone_frame(0, True)]), "drone.png")
+
+
+def foreman_frame(step, pose="walk"):
+    """The Foreman: a hulking cargo loader mech, cab with a red light, rotary gun and a hydraulic claw (48x48)."""
+    im = new(48, 48)
+    d = ImageDraw.Draw(im)
+    body, body_d, body_l = (176, 150, 60), (110, 92, 40), (220, 196, 100)
+    iron, iron_d = (70, 72, 78), (40, 42, 46)
+    bob = [0, 1, 0, 1][step]
+    lift = 6 if pose == "stomp" else 0
+    off = [(-3, 3), (0, 0), (3, -3), (0, 0)][step]
+    for i, o in enumerate(off):  # two stompy legs
+        x = 14 + i * 14
+        y0 = 30 - (lift if i == 1 else 0)
+        d.rectangle([x + o, y0 + bob, x + o + 5, 42 - (lift if i == 1 else 0)], fill=rgba(iron))
+        d.rectangle([x + o - 2, 42 - (lift if i == 1 else 0), x + o + 7, 46 - (lift if i == 1 else 0)], fill=rgba(iron_d))
+    d.rectangle([8, 14 + bob, 38, 32 + bob], fill=rgba(body))           # chassis
+    d.rectangle([8, 14 + bob, 38, 15 + bob], fill=rgba(body_l))
+    for x in range(10, 37, 4):
+        d.line([(x, 29 + bob), (x + 2, 31 + bob)], fill=rgba((30, 30, 30)))  # hazard stripes
+    d.rectangle([14, 3 + bob, 32, 15 + bob], fill=rgba(body_d))         # cab
+    d.rectangle([20, 5 + bob, 31, 11 + bob], fill=rgba((40, 60, 70)))   # windshield
+    d.line([(21, 6 + bob), (24, 6 + bob)], fill=rgba((120, 170, 190)))
+    d.ellipse([15, 0 + bob, 19, 4 + bob], fill=rgba((255, 60, 40)))     # beacon
+    d.ellipse([16, 1 + bob, 17, 2 + bob], fill=rgba((255, 200, 180)))
+    # rotary gun arm (right)
+    if pose == "sweep":
+        d.rectangle([34, 16 + bob, 47, 22 + bob], fill=rgba(iron))
+        for y in (17, 19, 21):
+            d.line([(40, y + bob), (47, y + bob)], fill=rgba(iron_d))
+        d.point((47, 19 + bob), fill=rgba((255, 230, 120)))
+    else:
+        d.rectangle([34, 18 + bob, 44, 23 + bob], fill=rgba(iron))
+        for y in (19, 21):
+            d.line([(39, y + bob), (44, y + bob)], fill=rgba(iron_d))
+    # claw arm (left)
+    d.line([(10, 22 + bob), (3, 30 + bob)], fill=rgba(iron), width=3)
+    d.polygon([(0, 30 + bob), (6, 28 + bob), (6, 34 + bob), (1, 36 + bob)], fill=rgba(iron_d))
+    return outline(im)
+
+
+def make_foreman():
+    frames = [foreman_frame(i) for i in range(4)] + [foreman_frame(0, "sweep"), foreman_frame(0, "stomp")]
+    save(strip(frames), "foreman.png")
+
+
+def make_garage_props():
+    # wrecked car seen from the side (40x22)
+    im = new(40, 22)
+    d = ImageDraw.Draw(im)
+    d.rounded_rectangle([1, 8, 38, 17], 3, fill=rgba((110, 40, 34)))
+    d.polygon([(9, 8), (13, 2), (27, 2), (32, 8)], fill=rgba((96, 34, 30)))
+    d.polygon([(12, 8), (15, 4), (20, 4), (20, 8)], fill=rgba((40, 56, 64)))
+    d.polygon([(22, 8), (22, 4), (26, 4), (29, 8)], fill=rgba((40, 56, 64)))
+    d.line([(16, 5), (18, 7)], fill=rgba((150, 190, 200)))                # cracked glass
+    for cx in (9, 31):
+        d.ellipse([cx - 4, 14, cx + 4, 21], fill=rgba((24, 24, 26)))
+        d.ellipse([cx - 2, 16, cx + 2, 19], fill=rgba((90, 90, 96)))
+    d.line([(2, 12), (38, 12)], fill=rgba((140, 60, 50)))
+    d.point((35, 10), fill=rgba((255, 210, 120)))                         # headlight
+    save(outline(im), "car.png")
+    # workbench with tools (24x14)
+    im = new(24, 14)
+    d = ImageDraw.Draw(im)
+    d.rectangle([2, 8, 3, 13], fill=rgba((60, 50, 40)))
+    d.rectangle([20, 8, 21, 13], fill=rgba((60, 50, 40)))
+    d.rectangle([0, 4, 23, 8], fill=rgba((120, 92, 60)))
+    d.line([(0, 4), (23, 4)], fill=rgba((156, 124, 84)))
+    d.line([(4, 5), (9, 3)], fill=rgba((170, 176, 186)))                  # wrench
+    d.rectangle([13, 2, 17, 5], fill=rgba((190, 40, 40)))                 # toolbox
+    d.point((19, 6), fill=rgba((40, 40, 40)))
+    save(outline(im), "workbench.png")
+    # oil drum (12x16)
+    im = new(12, 16)
+    d = ImageDraw.Draw(im)
+    d.rectangle([1, 2, 10, 15], fill=rgba((40, 70, 110)))
+    d.ellipse([1, 0, 10, 4], fill=rgba((60, 96, 140)))
+    for y in (6, 11):
+        d.line([(1, y), (10, y)], fill=rgba((28, 50, 80)))
+    d.rectangle([4, 7, 7, 9], fill=rgba((190, 150, 40)))
+    save(outline(im), "barrel.png")
+
+
+# ---------------------------------------------------------------- bridge: spitters, mimics, the Brood Queen
+A = {"m": (96, 70, 120), "M": (140, 110, 170), "d": (56, 36, 72), "acid": (170, 230, 60),
+     "acid_d": (90, 140, 30), "eye": (255, 240, 120), "tooth": (230, 226, 200)}
+
+
+def spitter_frame(step, spit=False):
+    """Spitter: hunched purple alien with a swollen acid throat sac (24x28, facing right)."""
+    im = new(24, 28)
+    d = ImageDraw.Draw(im)
+    bob = [0, 1, 0, 1][step]
+    off = [(-2, 2), (0, 0), (2, -2), (0, 0)][step]
+    for i, o in enumerate(off):  # digitigrade legs
+        x = 8 + i * 6
+        d.line([(x, 18 + bob), (x - 2 + o, 23), (x + o, 27)], fill=rgba(A["d"]), width=2)
+    d.ellipse([4, 9 + bob, 19, 21 + bob], fill=rgba(A["m"]))
+    d.ellipse([6, 10 + bob, 16, 15 + bob], fill=rgba(A["M"]))
+    for x in (7, 10, 13):  # dorsal ridges
+        d.polygon([(x, 10 + bob), (x + 2, 10 + bob), (x, 6 + bob)], fill=rgba(A["d"]))
+    sac = 5 if spit else 3  # glowing throat sac
+    d.ellipse([14, 13 + bob, 14 + sac + 3, 13 + bob + sac + 3], fill=rgba(A["acid"]))
+    d.point((16, 15 + bob), fill=rgba((230, 255, 160)))
+    d.ellipse([15, 6 + bob, 23, 13 + bob], fill=rgba(A["m"]))           # head
+    d.point((20, 8 + bob), fill=rgba(A["eye"]))
+    d.point((18, 8 + bob), fill=rgba(A["eye"]))
+    if spit:
+        d.polygon([(19, 11 + bob), (23, 10 + bob), (23, 14 + bob)], fill=rgba(A["acid_d"]))
+        d.point((23, 12 + bob), fill=rgba(A["acid"]))
+    return outline(im)
+
+
+def make_spitter():
+    save(strip([spitter_frame(i) for i in range(4)] + [spitter_frame(0, True)]), "spitter.png")
+
+
+def supply_crate():
+    """A bridge supply crate: also what a mimic looks like while it waits (24x24)."""
+    im = new(24, 24)
+    d = ImageDraw.Draw(im)
+    d.rectangle([2, 6, 21, 22], fill=rgba((84, 92, 110)))
+    d.rectangle([2, 6, 21, 9], fill=rgba((110, 120, 140)))
+    d.line([(2, 15), (21, 15)], fill=rgba((56, 62, 76)))
+    d.rectangle([9, 11, 14, 13], fill=rgba((190, 150, 40)))
+    d.point((4, 20), fill=rgba((140, 150, 170)))
+    d.point((19, 20), fill=rgba((140, 150, 170)))
+    return im
+
+
+def mimic_frame(i):
+    """0 = disguised crate, 1 = splitting open, 2-5 = scuttling, 6 = bite."""
+    if i == 0:
+        return outline(supply_crate())
+    im = new(24, 24)
+    d = ImageDraw.Draw(im)
+    if i == 1:
+        im.paste(supply_crate(), (0, 0))
+        d.polygon([(2, 15), (21, 15), (19, 18), (4, 18)], fill=rgba((70, 10, 30)))
+        for x in range(4, 20, 3):
+            d.polygon([(x, 15), (x + 2, 15), (x + 1, 17)], fill=rgba(A["tooth"]))
+        d.line([(1, 22), (0, 24)], fill=rgba(A["d"]))
+        d.line([(22, 22), (23, 24)], fill=rgba(A["d"]))
+        return outline(im)
+    step = (i - 2) % 4
+    bite = i == 6
+    off = [(-2, 2), (0, 0), (2, -2), (0, 0)][step]
+    for k, o in enumerate(off + off):  # 4 spindly legs each side
+        x = 3 + k * 3
+        d.line([(x, 15), (x - 2 + o, 19), (x + o, 23)], fill=rgba(A["d"]))
+    # crate shell on its back, a toothy maw in front
+    d.rectangle([3, 4, 18, 14], fill=rgba((84, 92, 110)))
+    d.rectangle([3, 4, 18, 6], fill=rgba((110, 120, 140)))
+    d.rectangle([8, 8, 12, 9], fill=rgba((190, 150, 40)))
+    jaw = 5 if bite else 3
+    d.polygon([(17, 8), (23, 8 - jaw // 2), (23, 14 + jaw // 2), (17, 15)], fill=rgba((90, 20, 40)))
+    for y in range(9, 15, 2):
+        d.point((22, y), fill=rgba(A["tooth"]))
+    d.ellipse([16, 9, 18, 11], fill=rgba(A["eye"]))
+    d.line([(17, 15), (21, 18)], fill=rgba(A["m"]))  # tongue
+    return outline(im)
+
+
+def make_mimic():
+    save(strip([mimic_frame(i) for i in range(7)]), "mimic.png")
+    save(outline(supply_crate()), "crate.png")
+
+
+def queen_frame(step, pose="walk"):
+    """The Brood Queen: a long-bodied alien matriarch, crest of horns, acid sacs (56x48, facing right)."""
+    im = new(56, 48)
+    d = ImageDraw.Draw(im)
+    bob = [0, 1, 0, 1][step]
+    lean = 4 if pose == "charge" else 0
+    for k in range(3):  # 3 pairs of spider-like legs
+        x = 14 + k * 10
+        o = [(-3, 3), (0, 0), (3, -3), (0, 0)][step][k % 2]
+        d.line([(x + lean, 28 + bob), (x - 6 + o, 36), (x - 3 + o, 46)], fill=rgba(A["d"]), width=2)
+        d.line([(x + 3 + lean, 28 + bob), (x + 8 - o, 37), (x + 6 - o, 46)], fill=rgba(A["d"]), width=2)
+    d.ellipse([2, 18 + bob, 26, 34 + bob], fill=rgba(A["m"]))          # abdomen
+    for x in (6, 12, 18):
+        d.ellipse([x, 22 + bob, x + 4, 26 + bob], fill=rgba(A["acid"]))  # egg sacs
+    d.ellipse([18 + lean, 14 + bob, 42 + lean, 32 + bob], fill=rgba(A["M"]))   # thorax
+    d.ellipse([20 + lean, 15 + bob, 36 + lean, 22 + bob], fill=rgba((170, 140, 200)))
+    hx = 36 + lean
+    d.ellipse([hx, 8 + bob, hx + 16, 22 + bob], fill=rgba(A["m"]))      # head
+    for (a, b) in [((hx + 2, 10), (hx - 4, 0)), ((hx + 6, 9), (hx + 4, 0)), ((hx + 10, 9), (hx + 12, 1))]:
+        d.line([(a[0], a[1] + bob), (b[0], b[1] + bob)], fill=rgba(A["d"]), width=2)  # crest
+    for (x, y) in [(hx + 9, 13), (hx + 12, 12), (hx + 11, 15)]:
+        d.point((x, y + bob), fill=rgba(A["eye"]))
+    if pose == "spit":
+        d.polygon([(hx + 10, 17 + bob), (55, 14 + bob), (55, 22 + bob)], fill=rgba((90, 20, 40)))
+        d.ellipse([50, 15 + bob, 55, 20 + bob], fill=rgba(A["acid"]))
+    else:
+        d.polygon([(hx + 11, 18 + bob), (hx + 16, 18 + bob), (hx + 14, 21 + bob)], fill=rgba(A["tooth"]))
+    return outline(im)
+
+
+def make_queen():
+    frames = [queen_frame(i) for i in range(4)] + [queen_frame(0, "spit"), queen_frame(0, "charge")]
+    save(strip(frames), "queen.png")
+
+
+def make_bridge_props():
+    # bridge console (24x18): angled panel with blinking lights
+    im = new(24, 18)
+    d = ImageDraw.Draw(im)
+    d.rectangle([1, 7, 22, 17], fill=rgba((44, 52, 70)))
+    d.polygon([(1, 7), (22, 7), (20, 1), (3, 1)], fill=rgba((60, 70, 96)))
+    d.rectangle([5, 2, 18, 5], fill=rgba((20, 40, 60)))
+    for (x, c) in [(6, (90, 200, 255)), (9, (255, 80, 60)), (12, (90, 200, 255)), (16, (255, 200, 80))]:
+        d.point((x, 3), fill=rgba(c))
+    for x in range(4, 20, 3):
+        d.point((x, 10), fill=rgba((110, 124, 160)))
+    save(outline(im), "console.png")
+    # crew chair (14x16)
+    im = new(14, 16)
+    d = ImageDraw.Draw(im)
+    d.rectangle([3, 1, 10, 9], fill=rgba((70, 40, 40)))
+    d.rectangle([2, 8, 11, 11], fill=rgba((90, 52, 52)))
+    d.line([(6, 11), (6, 15)], fill=rgba((50, 54, 60)), width=2)
+    d.line([(3, 15), (10, 15)], fill=rgba((50, 54, 60)))
+    save(outline(im), "chair.png")
 
 
 make_player()
@@ -1198,4 +1553,12 @@ make_fx()
 make_lights()
 make_ui()
 make_relics()
+make_robot()
+make_drone()
+make_foreman()
+make_garage_props()
+make_spitter()
+make_mimic()
+make_queen()
+make_bridge_props()
 print("sprites ok ->", OUT)

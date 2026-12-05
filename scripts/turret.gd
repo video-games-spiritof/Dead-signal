@@ -79,7 +79,7 @@ func _find_target() -> Enemy:
 	var best: Enemy = null
 	var best_d := RANGE
 	for e: Enemy in world.enemies:
-		if e.dead:
+		if e.dead or e.disguised:
 			continue
 		var d := e.global_position.distance_to(global_position)
 		if d < best_d and world.has_los(global_position, e.global_position):
