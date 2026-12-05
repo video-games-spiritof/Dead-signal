@@ -288,6 +288,8 @@ func status_tint() -> Color:
 func take_damage(amount: float, dir: Vector2, knockback: float) -> void:
 	if dead:
 		return
+	if amount < 1000.0:
+		amount *= Game.relic_mult("dmg")  # team relic bonus (everything that hurts monsters is the team's)
 	hp -= amount
 	if home_room >= 0:
 		leashed = false  # cantina: attacked, it comes after you

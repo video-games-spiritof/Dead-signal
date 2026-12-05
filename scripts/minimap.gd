@@ -75,6 +75,12 @@ func _cell_color(x: int, y: int) -> Color:
 	return Color(0, 0, 0, 0)
 
 
+## has this machine's player explored the spot? (the relic only shows up once found)
+func explored_at(pos: Vector2) -> bool:
+	var c := Vector2i((pos / World.TILE).floor())
+	return world.gen.in_bounds(c.x, c.y) and _explored[world.gen.idx(c.x, c.y)] == 1
+
+
 ## world position -> minimap position (optionally clamped inside the rim)
 func _to_map(pos: Vector2, origin_tile: Vector2, clamp_to_rim: bool) -> Vector2:
 	var center := Vector2(SIZE, SIZE) / 2.0
@@ -163,6 +169,17 @@ func _markers(c: CanvasItem, xf: Callable, s: float) -> void:
 		var r := 4.0 * s
 		c.draw_colored_polygon(PackedVector2Array([m + Vector2(0, -r), m + Vector2(r, 0),
 			m + Vector2(0, r), m + Vector2(-r, 0)]), col)
+
+	# relic: never pinned to the rim, and only once its spot has been explored (gold star, dim once taken)
+	if world.relic and explored_at(world.relic.global_position):
+		var rm: Variant = xf.call(world.relic.global_position, false)
+		if rm != null:
+			var rc := Relic.GLOW if not world.relic.taken() else Color(0.5, 0.45, 0.35)
+			var rr := 3.0 * s
+			var star := PackedVector2Array()
+			for i in 8:
+				star.append(rm + Vector2.from_angle(-PI / 2.0 + i * PI / 4.0) * (rr if i % 2 == 0 else rr * 0.4))
+			c.draw_colored_polygon(star, rc)
 
 	# teammates: light blue dots
 	for q in world.players:

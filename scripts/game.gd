@@ -124,6 +124,16 @@ const AREAS: Dictionary = {
 }
 const AREA_ORDER: Array[String] = ["dormitory", "laboratory", "prison", "cantina"]
 
+## Hidden relics: one per area except the dormitory, in a side room, not shown by the locator.
+## Whoever takes it gives the whole team a permanent bonus for the rest of the run.
+## "stat": hp (max health) | dmg (damage to monsters) | speed (move speed); "bonus" adds up.
+## "frame" = column pair in relics.png (untouched, taken).
+const RELICS: Dictionary = {
+	"laboratory": {"name": "VITALITY SERUM", "frame": 0, "stat": "hp", "bonus": 0.2, "desc": "MAX HEALTH +20%"},
+	"prison": {"name": "WARDEN'S BLADE", "frame": 1, "stat": "dmg", "bonus": 0.2, "desc": "DAMAGE +20%"},
+	"cantina": {"name": "ESPRESSO MACHINE", "frame": 2, "stat": "speed", "bonus": 0.1, "desc": "SPEED +10%"},
+}
+
 const SETTINGS_PATH := "user://settings.cfg"
 
 ## Rebindable actions, in options-menu order: [action, label, deadzone]
@@ -183,6 +193,8 @@ var player_state: Dictionary = {}  ## carried between areas: hp, ammo, weapon
 var upgrades: Dictionary = {}  ## peer -> Array of upgraded tool indices (host-owned, synced)
 var picks: Dictionary = {}  ## peer -> upgrades still to choose
 var upgrades_version := 0  ## bumped on every change (players rebuild their tool stats)
+var relics: Dictionary = {}  ## area id -> true once its relic is taken (host-owned, synced)
+var relics_version := 0  ## bumped on every change (players rebuild their max health / speed)
 var using_mouse := false
 
 ## settings
@@ -204,6 +216,28 @@ func reset_run() -> void:
 	upgrades = {}
 	picks = {}
 	upgrades_version += 1
+	relics = {}
+	relics_version += 1
+
+
+## ------------------------------------------------------------------ relics
+## team multiplier for a stat from the relics taken so far (1.0 = no bonus)
+func relic_mult(stat: String) -> float:
+	var m := 1.0
+	for id in relics:
+		var r: Dictionary = RELICS.get(id, {})
+		if str(r.get("stat", "")) == stat:
+			m += float(r["bonus"])
+	return m
+
+
+## host: the relic of `area` was taken
+func take_relic(area: String) -> void:
+	if relics.has(area) or not RELICS.has(area):
+		return
+	relics[area] = true
+	relics_version += 1
+	Net.mark_global_dirty()
 
 
 # ------------------------------------------------------------------ runs and areas
@@ -320,7 +354,7 @@ func _bg_port(id: String) -> SubViewport:
 	var port := _bg_ports.get(id) as SubViewport
 	if port == null:
 		port = SubViewport.new()
-		port.own_world_2d = true  # separate physics space per area
+		port.world_2d = World2D.new()  # separate physics space per area
 		port.size = Vector2i(64, 64)
 		port.render_target_update_mode = SubViewport.UPDATE_DISABLED
 		port.audio_listener_enable_2d = false

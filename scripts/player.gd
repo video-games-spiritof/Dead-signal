@@ -44,6 +44,7 @@ var knock := Vector2.ZERO
 var _data: Dictionary
 var _tools: Array[Dictionary] = []  ## this player's tools with their upgrades applied
 var _tools_ver := -1
+var _relics_ver := -1
 var _last_attack := 0
 var _regen_t := 0.0
 var _dash_t := 0.0
@@ -82,9 +83,8 @@ var _step_t := 0.0
 func _ready() -> void:
 	puppet = world.puppet
 	_data = Game.char_data_for(char_id)
-	max_hp = int(_data["hp"])
+	_sync_relics()
 	hp = float(max_hp)
-	speed = float(_data["speed"])
 
 	motion_mode = CharacterBody2D.MOTION_MODE_FLOATING
 	collision_layer = 0 if puppet else 2
@@ -214,6 +214,19 @@ func on_upgrade(i: int) -> void:
 	_sfx("levelup", 0.0, 0.0)
 
 
+## max health and speed with the team's relic bonuses (re-read when the team takes one)
+func _sync_relics() -> void:
+	if _relics_ver == Game.relics_version:
+		return
+	var first := _relics_ver < 0
+	_relics_ver = Game.relics_version
+	var old_max := max_hp
+	max_hp = int(round(float(_data["hp"]) * Game.relic_mult("hp")))
+	speed = float(_data["speed"]) * Game.relic_mult("speed")
+	if not first and not puppet and not dead and max_hp > old_max:
+		hp += max_hp - old_max  # the extra health comes filled
+
+
 func add_shield(fraction: float) -> void:
 	shield = maxf(shield, max_hp * fraction)  # refills, never stacks
 
@@ -306,6 +319,7 @@ func _use_ability() -> void:
 
 # ------------------------------------------------------------------ frame
 func _physics_process(delta: float) -> void:
+	_sync_relics()
 	if puppet:
 		_puppet_tick(delta)
 		return

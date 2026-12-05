@@ -50,6 +50,8 @@ var player: Player
 var station: Station
 var enemies: Array[Enemy] = []
 var terminals: Array[Terminal] = []
+var relic: Relic = null  ## hidden team bonus (every area but the dormitory)
+var relic_room := -1
 var active_boss: Enemy = null
 var boss_name := ""
 var state := "play"  # play | dead | won
@@ -99,8 +101,10 @@ func _ready() -> void:
 	_build_astar()
 	_spawn_station()
 	_spawn_terminal_and_boss()
+	_pick_relic_room()
 	_spawn_population()
 	_spawn_props()
+	_spawn_relic()
 	_built = true
 
 
@@ -460,6 +464,45 @@ func _spawn_terminal_and_boss() -> void:
 			hall_room = ri
 
 
+## The relic hides in one of the side rooms in the farther half of the map (from the station).
+## That room gets no furniture, only a couple of shamblers.
+func _pick_relic_room() -> void:
+	if not Game.RELICS.has(area):
+		return
+	var rooms := _free_rooms()
+	if rooms.is_empty():
+		return
+	rooms.sort_custom(func(a: int, b: int) -> bool: return gen.room_dist(a) > gen.room_dist(b))
+	var far := rooms.slice(0, maxi(1, rooms.size() / 2))
+	relic_room = far[rng.randi() % far.size()]
+
+
+## Against the north wall (else the south wall), at the column nearest the middle with solid
+## wall behind it, so it never blocks a corridor. Room centre if neither wall is solid there.
+func _spawn_relic() -> void:
+	if relic_room < 0:
+		return
+	var r := gen.rooms[relic_room]
+	var mid := r.get_center().x
+	var spot := r.get_center()
+	for row in [[r.position.y, -1], [r.end.y - 1, 1]]:
+		var best := -1
+		var behind: int = row[0] + row[1]
+		for x in range(r.position.x + 1, r.end.x - 1):
+			if gen.is_wall(x - 1, behind) and gen.is_wall(x, behind) and gen.is_wall(x + 1, behind) \
+					and (best < 0 or absi(x - mid) < absi(best - mid)):
+				best = x
+		if best >= 0:
+			spot = Vector2i(best, row[0])
+			break
+	relic = Relic.new()
+	relic.world = self
+	relic.position = cell_center(spot) + Vector2(0, 6)
+	entities.add_child(relic)
+	for k in rng.randi_range(1, 2):
+		_spawn_enemy_at_cell(random_cell_in_room(relic_room, 2), "zombie")
+
+
 # ------------------------------------------------------------------ population (themed per area)
 func _spawn_population() -> void:
 	match area:
@@ -474,11 +517,11 @@ func _spawn_population() -> void:
 	_spawn_stragglers(5 if area != "cantina" else 2)
 
 
-## rooms other than the station and the computer room
+## rooms other than the station, the computer room and the relic room
 func _free_rooms() -> Array[int]:
 	var out: Array[int] = []
 	for i in gen.rooms.size():
-		if i != gen.start_room and not (i in gen.terminal_rooms):
+		if i != gen.start_room and i != relic_room and not (i in gen.terminal_rooms):
 			out.append(i)
 	return out
 
@@ -1543,7 +1586,7 @@ func build_snapshot() -> Dictionary:
 	if is_instance_valid(active_boss) and not active_boss.dead:
 		boss = [active_boss.net_id, boss_name, active_boss.hp / active_boss.max_hp]
 	return {"p": ps, "e": es, "b": bs, "md": meds, "st": sts, "t": [t.state, t.progress], "boss": boss,
-		"hall": hall_room, "tr": crawlers}
+		"hall": hall_room, "tr": crawlers, "rl": relic.progress if relic else 0.0}
 
 
 ## client: apply a snapshot (`view_peer` = whose eyes this client looks through)
@@ -1620,6 +1663,8 @@ func apply_snapshot(snap: Dictionary, view_peer: int) -> void:
 			boss_name = str(boss[1])
 			be.hp = float(boss[2]) * be.max_hp
 	hall_room = int(snap["hall"])
+	if relic:
+		relic.progress = float(snap.get("rl", 0.0))
 
 
 ## The object stored under `id`, or null once it has been freed. Always read the id maps

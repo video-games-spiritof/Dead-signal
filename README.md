@@ -56,7 +56,7 @@ The **Code or IP** field also accepts a plain address: the host's local IP on th
 
 - **Host-authoritative:** the host runs the game; friends send their inputs and receive the world. Expect a little delay on clients with a slow connection.
 - **Free roaming:** each player can ride the subway alone, so the team can be in different areas at once. The top of the HUD lists friends with their health and area; teammates show as light-blue dots on the minimap.
-- **Shared progress:** XP, level, kills and computers are shared by the team.
+- **Shared progress:** XP, level, kills, computers and relics are shared by the team.
 - **Death:** a dead player spectates a living friend (LB/RB or Q/E to switch). When the friend they watch rides the subway, they come back with them at half health. The run is lost when everyone is down.
 - **Pause** doesn't stop the game online. At the end screen, only the host can start a new ship.
 - Monsters don't scale with the number of players.
@@ -111,12 +111,26 @@ The picker never opens in the middle of a fight. While an upgrade is waiting, th
 - **White's builds** take the upgrade when they're built: rebuild older mines, turrets and mirrors (or cast the wolf again) to get it.
 - Upgrade stats live in `Game.UPGRADES`.
 
+## Hidden relics
+
+Every area except the Dormitory hides one relic in a side room, usually in the half of the map farthest from the station. No boss guards it, but a couple of shamblers usually do. The locator never points to it, and the minimap only shows it (a gold star) once you've explored that spot. Hold Interact for 1.5 s next to it to take it. That gives **the whole team** a bonus for the rest of the run. In solo, the team is just you.
+
+| Area | Relic | Team bonus |
+|---|---|---|
+| Laboratory | **Vitality serum** in a specimen cabinet | Max health +20% (Engineer 12, Bruiser 24, Occultist 6). The extra health comes filled. |
+| Prison | **Warden's blade** in the armory locker | +20% damage to monsters, from every tool, wolf, turret, mine and fire patch |
+| Cantina | **Espresso machine** on the counter | Move speed +10% |
+
+- Each relic can be taken once per run. Once taken it goes dark, and walking up to it shows what it gave.
+- Bonuses from different relics add up. Relic stats live in `Game.RELICS`.
+
 ## Minimap
 
 A round minimap sits in the top-left corner:
 
 - It reveals the ship as you explore.
 - The area's computer (diamond) and the subway station (cyan square) are always shown, pinned to the rim when they're far away.
+- The area's relic (gold star, dim once taken) only shows once you've explored the spot where it stands, and is never pinned to the rim.
 - You're the blue arrow. Mines are small green boxes, wolves small cyan boxes, and turrets and mirrors have their own colours.
 - Monsters are red dots, shown only while you can see them (your light plus line of sight) or for 5 s after a mine hits them or they destroy one of White's creations.
 - Pings flash when a mine goes off (green) or one of White's creations gets destroyed (red).
@@ -132,7 +146,7 @@ A round minimap sits in the top-left corner:
 | Previous / next tool | LB / RB | Q / E, mouse wheel |
 | Reload early (Engineer only) | X | R |
 | Full-screen map (press again to close) | Back | M |
-| Interact (hold on a computer, use the subway console) | A | F |
+| Interact (hold on a computer or a relic, use the subway console) | A | F |
 | Locator: trail to this area's computer (or the subway once it's online) | Y | Tab |
 | Pause | Start | P / Esc |
 
@@ -193,7 +207,7 @@ The ship has 4 areas. Each one is its own scene with its own procedural layout, 
 - **Kept as you left it:** each area is generated the first time you visit and then stays in memory. Dead monsters stay dead, and your computer progress and the Occultist's builds stay too.
 - **Carried between areas:** your health, ammo, XP and level.
 - **Cantina hall:** a hall zombie only leaves the hall once it has seen you or been hit; gunshots alone only make it stir. The hall also holds 3 med packs.
-- **Locator** (Y / Tab): shows the way to this area's computer, or to the subway once it's online.
+- **Locator** (Y / Tab): shows the way to this area's computer, or to the subway once it's online. It never shows the relic.
 - **On the minimap:** the station is a cyan square and the computer is a diamond.
 
 ## Random events
@@ -225,7 +239,8 @@ The game targets old integrated GPUs (Intel Macs):
 1. Place non-overlapping rooms. The first rooms are the big ones: boss arenas, or the Cantina's great hall.
 2. Connect the rooms with a minimum spanning tree of 3-wide corridors, plus a few extra loops.
 3. A random small room becomes the subway station. The big room farthest from it (BFS distance) becomes the computer and boss room.
-4. Dress the rooms and fill them with that area's fauna, then add med packs, corpses and lamps.
+4. Outside the Dormitory, a side room in the farther half of the map becomes the relic room (no furniture, 1–2 shamblers). The relic stands against its north wall, or the south wall if the north side is open.
+5. Dress the rooms and fill them with that area's fauna, then add med packs, corpses and lamps.
 
 Every new run generates new maps. Each area's seed is the run seed (`Game.run_seed`) combined with the area name.
 
@@ -251,6 +266,7 @@ scripts/
   enemy.gd             base monster AI: senses, line of sight, A* chase, damage, death
   zombie.gd dog.gd boss.gd baby.gd banshee.gd prisoner.gd
   terminal.gd medpack.gd bullet.gd grenade.gd
+  relic.gd             hidden relic: hold Interact for a permanent team bonus
   hud.gd               health, ammo, XP, terminals, boss bar, pause menu, end screens
   options.gd           options menu: rebinding (keyboard + controller)
   hook.gd              Engineer grapple
@@ -270,6 +286,7 @@ tools/                 Python scripts that generate every sprite and sound
 
 ## Tweaking
 
+- Relic bonuses: `Game.RELICS`.
 - Character stats: `Game.CHARACTERS`. Tool stats: `Game.WEAPONS` (red), `GREEN_TOOLS`, `WHITE_TOOLS`. XP thresholds: `Game.XP_LEVELS`. Default bindings: `Game.DEFAULT_BINDINGS`.
 - Enemy stats: the `_init()` of each enemy script (`make_boss()` for the Banshee and Prisoner bosses). Population per area: the `_populate_*` functions in `world.gd`.
 - Area layout, floors, darkness tint, fog and lamp colours: `Game.AREAS`. Flashlight: `_cone` in `player.gd`.

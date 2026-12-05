@@ -1092,6 +1092,94 @@ def make_ui():
     im.resize((128, 128), Image.NEAREST).save(os.path.join(sys.argv[1], "icon.png"))
 
 
+# ---------------------------------------------------------------- hidden relics (one per area but the dormitory)
+def serum_cabinet(spent):
+    """Laboratory: wall cabinet holding a glowing golden serum vial (spent: empty rack, door open)."""
+    metal, metal_d, metal_l = (176, 182, 188), (90, 96, 104), (214, 220, 226)
+    im = new(24, 28)
+    d = ImageDraw.Draw(im)
+    d.rectangle([4, 16, 19, 27], fill=rgba(metal_d))           # stand
+    d.line([(4, 16), (19, 16)], fill=rgba(metal))
+    d.rectangle([2, 1, 21, 15], fill=rgba(metal))              # cabinet
+    d.line([(2, 1), (21, 1)], fill=rgba(metal_l))
+    d.rectangle([4, 3, 19, 13], fill=rgba((30, 46, 40)))       # inside
+    d.line([(4, 9), (19, 9)], fill=rgba(metal_d))              # shelf
+    d.rectangle([9, 20, 14, 22], fill=rgba((60, 150, 90)))     # biohazard tag
+    if not spent:
+        d.rectangle([10, 3, 13, 8], fill=rgba((255, 200, 60)))  # the serum
+        d.line([(10, 3), (13, 3)], fill=rgba((255, 246, 200)))
+        d.point((11, 5), fill=rgba((255, 250, 220)))
+        for x in (6, 16):
+            d.rectangle([x, 10, x + 1, 12], fill=rgba((120, 200, 150)))
+        d.line([(4, 3), (4, 13)], fill=rgba((210, 255, 235, 140)))  # glass door glint
+    else:
+        d.rectangle([10, 7, 13, 8], fill=rgba((70, 60, 40)))   # empty clamp
+        d.rectangle([20, 2, 23, 14], fill=rgba((150, 200, 200, 170)))  # door swung open
+    return outline(im)
+
+
+def warden_armory(spent):
+    """Prison: the warden's reinforced weapon locker, a red-glowing power blade inside (spent: open, empty)."""
+    metal, metal_d, metal_l = (70, 78, 92), (40, 44, 52), (120, 130, 146)
+    im = new(24, 28)
+    d = ImageDraw.Draw(im)
+    d.rectangle([2, 1, 21, 27], fill=rgba(metal))
+    d.line([(2, 1), (21, 1)], fill=rgba(metal_l))
+    d.rectangle([4, 4, 19, 24], fill=rgba((20, 22, 28)))       # inside
+    for y in (2, 26):
+        for x in range(3, 21, 4):
+            d.point((x, y), fill=rgba(metal_l))                 # rivets
+    d.rectangle([5, 25, 18, 26], fill=rgba((180, 140, 40)))     # hazard stripe
+    for x in range(5, 18, 3):
+        d.point((x, 25), fill=rgba((20, 20, 20)))
+    if not spent:
+        d.line([(11, 6), (11, 20)], fill=rgba((255, 80, 60)))   # glowing blade
+        d.line([(12, 6), (12, 20)], fill=rgba((255, 190, 170)))
+        d.rectangle([9, 20, 14, 22], fill=rgba((90, 60, 40)))   # grip
+        for y in range(5, 24, 2):
+            d.line([(4, y), (19, y)], fill=rgba((90, 100, 116)))  # cage bars over the front
+        d.rectangle([17, 13, 19, 15], fill=rgba((255, 60, 40)))  # lock light
+    else:
+        d.rectangle([9, 20, 14, 21], fill=rgba((50, 40, 34)))   # empty mount
+        d.rectangle([17, 13, 19, 15], fill=rgba((60, 200, 90)))  # unlocked
+    return outline(im)
+
+
+def espresso_machine(spent):
+    """Cantina: chrome espresso machine on a counter, a steaming cup ready (spent: cold, cup gone)."""
+    chrome, chrome_d, chrome_l = (150, 156, 164), (80, 84, 92), (220, 226, 232)
+    im = new(24, 28)
+    d = ImageDraw.Draw(im)
+    d.rectangle([0, 18, 23, 27], fill=rgba((96, 60, 36)))      # wooden counter
+    d.line([(0, 18), (23, 18)], fill=rgba((140, 92, 56)))
+    d.rectangle([3, 4, 20, 17], fill=rgba(chrome))              # machine body
+    d.line([(3, 4), (20, 4)], fill=rgba(chrome_l))
+    d.rectangle([5, 1, 18, 3], fill=rgba(chrome_d))             # cup warmer
+    d.rectangle([6, 9, 17, 11], fill=rgba(chrome_d))            # group head
+    d.rectangle([11, 12, 12, 13], fill=rgba(chrome_d))          # spout
+    d.ellipse([14, 5, 17, 8], fill=rgba((30, 30, 34)))          # pressure gauge
+    if not spent:
+        d.point((16, 6), fill=rgba((255, 80, 60)))
+        d.rectangle([9, 14, 14, 17], fill=rgba((240, 236, 226)))  # cup
+        d.line([(10, 14), (13, 14)], fill=rgba((70, 40, 20)))
+        d.point((15, 15), fill=rgba((240, 236, 226)))
+        for (x, y) in [(10, 12), (12, 11), (11, 10)]:
+            d.point((x - 4, y - 6), fill=rgba((230, 230, 230, 150)))  # steam
+        d.point((5, 6), fill=rgba((255, 180, 60)))               # power light
+    else:
+        d.point((15, 7), fill=rgba((200, 200, 200)))
+        d.ellipse([9, 16, 14, 17], fill=rgba((70, 40, 20)))      # ring stain
+        d.point((5, 6), fill=rgba((60, 60, 60)))
+    return outline(im)
+
+
+def make_relics():
+    frames = []
+    for draw in (serum_cabinet, warden_armory, espresso_machine):
+        frames += [draw(False), draw(True)]
+    save(strip(frames), "relics.png")
+
+
 make_player()
 make_occult()
 make_zombie()
@@ -1109,4 +1197,5 @@ make_weapons()
 make_fx()
 make_lights()
 make_ui()
+make_relics()
 print("sprites ok ->", OUT)
