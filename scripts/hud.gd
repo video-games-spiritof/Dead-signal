@@ -366,4 +366,8 @@ func open_subway_menu() -> void:
 		return
 	_subway = SubwayMenu.new()
 	_subway.current_area = world.area
-	add_child(_subway)
+	var layer := CanvasLayer.new()  # above the world's own layers (lights, glow)
+	layer.layer = 100
+	add_child(layer)
+	layer.add_child(_subway)
+	_subway.tree_exited.connect(layer.queue_free)

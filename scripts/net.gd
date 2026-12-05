@@ -243,6 +243,8 @@ func _c_travel(dest: String) -> void:
 ## host: move `peer` (and the dead friends spectating them) to `dest`
 func host_travel(peer: int, dest: String) -> void:
 	var src_area := str(players.get(peer, {}).get("area", Game.current_area))
+	if not (dest in Game.subway_links(src_area)):
+		return  # not a direct ride from there
 	var src := Game.areas.get(src_area) as World
 	var state := {}
 	if src:

@@ -141,6 +141,35 @@ const AREAS: Dictionary = {
 const AREA_ORDER: Array[String] = ["dormitory", "laboratory", "prison", "cantina", "garage", "bridge",
 	"asylum", "crypt"]
 
+## Subway network: two lines crossing at the Dormitory, plus the Asylum branch off the Prison.
+## You can only ride to a station directly linked to the one you're at.
+const SUBWAY_LINES: Array[Dictionary] = [
+	{"name": "LINE A", "color": Color(0.95, 0.55, 0.15), "stops": ["laboratory", "prison", "dormitory", "cantina"]},
+	{"name": "LINE B", "color": Color(0.7, 0.4, 0.95), "stops": ["garage", "bridge", "dormitory", "crypt"]},
+	{"name": "BRANCH", "color": Color(0.6, 0.62, 0.66), "stops": ["prison", "asylum"]},
+]
+## where each station sits on the subway map (screen pixels, 640x360)
+const STATION_POS: Dictionary = {
+	"laboratory": Vector2(215, 92), "prison": Vector2(262, 150), "asylum": Vector2(150, 150),
+	"dormitory": Vector2(320, 205), "cantina": Vector2(250, 266),
+	"garage": Vector2(425, 92), "bridge": Vector2(378, 150), "crypt": Vector2(390, 266),
+}
+
+
+## stations one ride away from `id`
+func subway_links(id: String) -> Array[String]:
+	var out: Array[String] = []
+	for line in SUBWAY_LINES:
+		var stops: Array = line["stops"]
+		var i := stops.find(id)
+		if i < 0:
+			continue
+		for j in [i - 1, i + 1]:
+			if j >= 0 and j < stops.size() and not (stops[j] in out):
+				out.append(stops[j])
+	return out
+
+
 ## Hidden relics: one per area except the dormitory, in a side room, not shown by the locator.
 ## Whoever takes it gives the whole team a permanent bonus for the rest of the run.
 ## "stat": hp (max health) | dmg (damage to monsters) | speed (move speed) | atk (attack speed)

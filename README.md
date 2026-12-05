@@ -223,8 +223,24 @@ The ship has 8 areas. Each one is its own scene with its own procedural layout, 
 
 - **Subway:**
   - Every area starts at its subway station, a platform with a parked car and a route console.
-  - Interact with the console to pick another destination (the current area isn't listed), then ride the subway. The short ride also covers the loading time.
-  - You can travel anytime.
+  - Interact with the console to open the **subway map**. Your station glows red, the stations one ride away are green, and the ones further down the lines are blue. A cyan dot marks an area whose computer is online.
+  - You can only ride to a green station. Pick one with the mouse, or with the stick / arrow keys and Interact (A / Enter), then ride the subway. The short ride also covers the loading time.
+  - The network has two lines crossing at the Dormitory, plus a branch:
+
+    ```
+            Laboratory        Garage
+                  \            /
+      Asylum —— Prison      Bridge
+                     \      /
+                    DORMITORY
+                     /      \
+                Cantina    Crypt
+    ```
+
+    - **Line A:** Laboratory – Prison – Dormitory – Cantina
+    - **Line B:** Garage – Bridge – Dormitory – Crypt
+    - **Branch:** Prison – Asylum
+  - You can travel anytime. The network lives in `Game.SUBWAY_LINES`, and the map layout in `Game.STATION_POS`.
 - **Kept as you left it:** each area is generated the first time you visit and then stays in memory. Dead monsters stay dead, and your computer progress and the Occultist's builds stay too.
 - **Carried between areas:** your health, ammo, XP and level.
 - **Cantina hall:** a hall zombie only leaves the hall once it has seen you or been hit; gunshots alone only make it stir. The hall also holds 3 med packs.
@@ -302,7 +318,7 @@ scripts/
   hazard.gd bolts.gd   upgrade effects: fire / poison patches, electric bolts; aliens' acid pools
   minimap.gd           round minimap (explored area, terminals, pings)
   charselect.gd        character select screen
-  station.gd subway_menu.gd subway.gd   subway console, destination menu, ride scene
+  station.gd subway_menu.gd subway.gd   subway console, subway map (destination picker), ride scene
   title.gd locator.gd ring.gd slash.gd fx.gd flicker.gd
 shaders/fog.gdshader   fog, vignette, grain, hurt pulse
 shaders/circle_mask.gdshader   round clip for the minimap
