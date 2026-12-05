@@ -23,6 +23,7 @@ var _pause_buttons: Array[Button] = []
 var _options: OptionsMenu
 var _subway: SubwayMenu
 var _weapon_icons: Array[TextureRect] = []
+var _horde: Label  ## The Horde: day countdown / monsters left tonight
 var _team: Label  ## multiplayer: friends' health and area
 var _spect: Label
 var _upgrade: UpgradeMenu
@@ -75,6 +76,10 @@ func _ready() -> void:
 	_boss_name.size = Vector2(640, 14)
 	_boss_name.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_boss_name.text = "GUARDIAN"
+	_horde = _label(Vector2(170, 23), 9, Color(0.9, 0.85, 0.75))
+	_horde.size = Vector2(300, 14)
+	_horde.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_horde.visible = false
 	_team = _label(Vector2(220, 6), 9, Color(0.7, 0.8, 0.9))
 	_team.size = Vector2(200, 40)
 	_team.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
@@ -175,6 +180,7 @@ func _process(delta: float) -> void:
 		_weapon_icons[i].visible = unlocked
 		_weapon_icons[i].modulate = Color.WHITE if p and i == p.weapon else Color(1, 1, 1, 0.35)
 	_update_team()
+	_update_horde()
 	_tick_upgrade(delta)
 	_prompt.text = prompt
 	prompt = ""
@@ -211,9 +217,22 @@ func _tick_upgrade(delta: float) -> void:
 	add_child(_upgrade)
 
 
+## The Horde: day countdown, or how many monsters are left tonight
+func _update_horde() -> void:
+	var h := Game.horde
+	_horde.visible = not h.is_empty()
+	if h.is_empty():
+		return
+	if str(h.get("phase", "day")) == "day":
+		var t := ceili(float(h.get("t", 0.0)))
+		_horde.text = "DAY  ·  NIGHT %d IN %d:%02d" % [int(h.get("wave", 0)) + 1, t / 60, t % 60]
+	else:
+		_horde.text = "NIGHT %d  ·  %d LEFT" % [int(h.get("wave", 0)), int(h.get("left", 0))]
+
+
 func _update_team() -> void:
 	_team.visible = Net.online
-	_team.position.y = 28.0 if not Game.horde.is_empty() else 6.0  # under The Horde's bars
+	_team.position.y = 40.0 if not Game.horde.is_empty() else 6.0  # under The Horde's bars
 	if not Net.online:
 		_spect.visible = false
 		return
@@ -331,6 +350,12 @@ func show_end(won: bool) -> void:
 		actions = "Waiting for the host to start a new ship…        %s  Leave" % Game.btn("B", "BACKSPACE")
 	_panel_body.text = "Time %d:%02d    Kills %d    Level %d    Computers %d/4\n\n%s" % [
 		t / 60, t % 60, Game.kills, Game.level, Game.online_count(), actions]
+	if not Game.horde.is_empty():  # The Horde
+		var h := Game.horde
+		_panel_title.text = "THE SHIP BREAKS FREE" if won else "THE HORDE WINS"
+		var nights := int(h["wave"]) - (0 if won or str(h["phase"]) == "day" else 1)
+		_panel_body.text = "Time %d:%02d    Kills %d    Nights survived %d    Launch %d%%\n\n%s" % [
+			t / 60, t % 60, Game.kills, nights, int(float(h["launch"]) * 100.0), actions]
 
 
 func _set_pause(on: bool) -> void:

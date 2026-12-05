@@ -180,7 +180,6 @@ var lobby_mode := "host"  ## title -> lobby: "host" or "join"
 var mode := "normal"  ## game mode of the run: "normal" or "horde" (hosted games only)
 var horde: Dictionary = {}  ## The Horde state (host-owned, synced): launch, nexus, nexus_max
 var _director: Node  ## host: The Horde's HordeDirector
-const NEXUS_HP := 200.0
 var areas: Dictionary = {}  ## area id -> World (kept alive; out of the tree while you're elsewhere)
 var terminals_online: Dictionary = {}  ## area id -> true
 var player_state: Dictionary = {}  ## carried between areas: hp, ammo, weapon
@@ -231,7 +230,7 @@ func start_run(seed_value: int = 0) -> void:
 	player_state = {}
 	if not Net.online:
 		mode = "normal"  # The Horde is only for hosted games
-	horde = {"launch": 0.0, "nexus": NEXUS_HP, "nexus_max": NEXUS_HP} if mode == "horde" else {}
+	horde = _horde_start() if mode == "horde" else {}
 	_stop_director()
 	_drop_areas()
 	Net.on_run_started()
@@ -247,6 +246,11 @@ func start_run(seed_value: int = 0) -> void:
 			add_child(_director)
 	else:
 		Net.client_ready("dormitory")
+
+
+## The Horde at the start of a run (see HordeDirector)
+func _horde_start() -> Dictionary:
+	return {"phase": "day", "t": 90.0, "wave": 0, "left": 0, "launch": 0.0, "nexus": 200.0, "nexus_max": 200.0}
 
 
 func _stop_director() -> void:
@@ -324,7 +328,7 @@ func refresh_hosting() -> void:
 		var w := areas[id] as World
 		if not is_instance_valid(w) or w == get_tree().current_scene:
 			continue
-		var need := Net.is_host() and Net.area_needed(id)
+		var need := Net.is_host() and (Net.area_needed(id) or (mode == "horde" and id == "dormitory"))
 		if need and not w.is_inside_tree():
 			_bg_port(id).add_child(w)
 		elif not need and w.is_inside_tree():

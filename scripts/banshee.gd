@@ -69,7 +69,7 @@ func think(delta: float, to_p: Vector2, d: float) -> void:
 	elif d > 150.0:
 		desired = chase_dir(target_pos(), delta) * speed
 	_spawn -= delta
-	if _spawn <= 0.0 and d < 240.0 and _los:
+	if _spawn <= 0.0 and d < 240.0 and (_los or wave):
 		_spawn = spawn_every
 		_scream()
 		for i in (3 if is_boss else 2):
@@ -91,4 +91,7 @@ func _spawn_baby() -> void:
 	var b := world.spawn_enemy(global_position + Vector2(randf_range(-8, 8), randf_range(4, 10)), "baby") as Baby
 	if b:
 		b.alert()
+		if wave:  # The Horde: her babies march with her
+			b.wave = true
+			b.objective = objective
 		_babies.append(b)

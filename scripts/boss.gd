@@ -67,6 +67,9 @@ func _physics_process(delta: float) -> void:
 	stun = maxf(0.0, stun - delta)
 	slow = maxf(0.0, slow - delta)
 	sprite.modulate = status_tint()
+	if wave:
+		_wave_boss(delta)
+		return
 	target_player = world.nearest_player(global_position)
 	var p := target_player
 	if p == null:
@@ -148,3 +151,41 @@ func on_death() -> void:
 		world.spawn_blood_decal(global_position + Vector2(randf_range(-28, 28), randf_range(-18, 18)), true)
 	world.spawn_medpack.call_deferred(global_position + Vector2(-14, 0))
 	world.spawn_medpack.call_deferred(global_position + Vector2(14, 0))
+
+
+## The Horde: no arena; marches on the objective, fights players who come close and in sight
+func _wave_boss(delta: float) -> void:
+	awake = true
+	seen = world.player != null and global_position.distance_to(world.player.global_position) < 230.0
+	if world.active_boss != self:
+		world.on_boss_awake(self, "MEAT-BAG GUARDIAN")
+	target_player = world.nearest_player(global_position)
+	var p := target_player
+	_los_t -= delta
+	if _los_t <= 0.0:
+		_los_t = 0.25
+		_los = p != null and world.has_los(global_position, p.global_position)
+	if not is_instance_valid(objective) or bool(objective.get("dead")):
+		objective = world.nexus
+	var engage := p != null and _los and global_position.distance_to(p.global_position) < 160.0
+	desired = Vector2.ZERO
+	if world.state == "play" and stun <= 0.0:
+		if engage:
+			_think(delta, p.global_position - global_position)
+		elif is_instance_valid(objective):
+			var to := objective.global_position - global_position
+			anim_t += delta * 4.0
+			sprite.frame = int(anim_t) % 4
+			_slam_cd -= delta
+			if to.length() > 26.0:
+				desired = chase_dir(objective.global_position, delta) * speed
+			elif _slam_cd <= 0.0:
+				_slam_cd = 2.4
+				world.sfx_at("slam", global_position, 2.0)
+				world.shake_area(5.0)
+				objective.call("take_damage", 8.0, self)
+	if slow > 0.0:
+		desired *= 0.5
+	velocity = desired + knock
+	knock = knock.move_toward(Vector2.ZERO, 700.0 * delta)
+	move_and_slide()

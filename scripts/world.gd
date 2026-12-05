@@ -485,6 +485,39 @@ func on_nexus_destroyed() -> void:
 	Net.end_game(false)
 
 
+## host: a night wave monster marching on `objective`
+func spawn_wave_enemy(kind: String, pos: Vector2, objective: Node2D, hp_mult: float) -> Enemy:
+	var e := make_enemy(kind)
+	e.world = self
+	e.position = pos
+	e.wave = true
+	e.objective = objective
+	e.aggro = true
+	e.max_hp *= hp_mult
+	add_enemy(e)
+	return e
+
+
+## somewhere to bring monsters in: a room far from `from`, out of every player's sight
+func far_spawn_point(from: Vector2) -> Vector2:
+	var best := random_room_point()
+	var best_d := 0.0
+	for k in 24:
+		var i := rng.randi() % gen.rooms.size()
+		if i == gen.start_room:
+			continue
+		var at := cell_center(random_cell_in_room(i))
+		var d := at.distance_to(from)
+		for p in alive_players():
+			d = minf(d, at.distance_to(p.global_position) + 60.0)
+		if d > best_d:
+			best_d = d
+			best = at
+		if d > 520.0:
+			break
+	return best
+
+
 # ------------------------------------------------------------------ population (themed per area)
 func _spawn_population() -> void:
 	match area:

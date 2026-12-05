@@ -91,9 +91,14 @@ After Start you pick a survivor from three cards that show only the characters. 
 
 Picked by the host in the lobby. Solo always plays Normal. Built step by step; so far:
 
-- **The Nexus** stands in the Dormitory station room, next to where everyone spawns. If it's destroyed, the run is lost. Nothing attacks it yet; the night waves come in the next step.
+- **The Nexus** stands in the Dormitory station room, next to where everyone spawns. If the horde destroys it, the run is lost (so is the run if everyone is dead at once).
 - **Launch sequence:** the bar at the top centre fills on its own (about 15 min) and fills **35% faster for each computer online**. When it's full, the ship escapes and the run is won. Reaching 4 computers doesn't end the run in this mode.
-- **HUD:** the launch bar, with the Nexus health under it.
+- **Day and night:**
+  - **Day** (90 s the first time, then 75 s): explore, reboot computers.
+  - **Night:** a wave comes out of the far rooms of the Dormitory and marches on the Nexus. Each night has more zombies (4 + 2 per night) that are a bit tougher (+8% health per night). **Every 3rd night** also brings hell hounds and a boss, in turn the meat-bag, the Banshee and the Prisoner. Wave monsters turn on players who come close and in sight, and break White's creations in their way. The Dormitory keeps running even when nobody is in it.
+  - The night ends when the whole wave is dead, and a new day starts.
+- **HUD:** the launch bar, the Nexus health, and the day countdown or the monsters left tonight. The end screen shows the nights survived and the launch progress.
+- Coming next: computers become targets at night (repair / reboot), then dawn revives the dead and respawns the areas' monsters.
 
 ## Skill upgrades
 
@@ -253,7 +258,7 @@ scripts/
   net.gd    (autoload) multiplayer: lobby, ENet host/join, inputs, snapshots, events, spectating
   player_input.gd      one player's inputs (read locally or received from the network)
   lobby.gd             host / join screen (invite code, copy / paste)
-  horde.gd             The Horde: launch sequence (host)
+  horde.gd             The Horde: launch sequence, day / night waves (host)
   nexus.gd             The Horde's Nexus
   invite.gd            invite codes: UPnP port opening + noray relay (punch-through, relay)
   mapgen.gd            procedural ship (pure data)
