@@ -1,6 +1,6 @@
 class_name Relic
 extends Node2D
-## A hidden relic, one per area except the dormitory (Game.RELICS). It sits in a side room, isn't
+## A hidden relic, one per area except the dormitory (Game.RELICS). It stands in its own themed room (RoomTemplates.RELIC_ROOMS), isn't
 ## guarded by a boss and isn't shown by the locator: the team has to find it. Hold Interact to take
 ## it: a permanent bonus for the whole team for the rest of the run.
 

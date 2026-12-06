@@ -119,7 +119,7 @@ The picker never opens in the middle of a fight. While an upgrade is waiting, th
 
 ## Hidden relics
 
-Every area except the Dormitory hides one relic in a side room, usually in the half of the map farthest from the station. No boss guards it, but a couple of shamblers usually do. The locator never points to it, and the minimap only shows it (a gold star) once you've explored that spot. Hold Interact for 1.5 s next to it to take it. That gives **the whole team** a bonus for the rest of the run. In solo, the team is just you.
+Every area except the Dormitory hides one relic in its own themed room (see [Hand-designed rooms](#hand-designed-rooms)), placed somewhere on the map. No boss guards it, but a couple of the area's monsters usually do. The locator never points to it, and the minimap only shows it (a gold star) once you've explored that spot. Hold Interact for 1.5 s next to it to take it. That gives **the whole team** a bonus for the rest of the run. In solo, the team is just you.
 
 | Area | Relic | Team bonus |
 |---|---|---|
@@ -281,15 +281,34 @@ The game targets old integrated GPUs (Intel Macs):
 - Dead crew lie in blood pools across the ship.
 - Broken lamps flicker in some rooms, some of them red emergency lights.
 
+## Hand-designed rooms
+
+The maps are random, but each area also has rooms drawn by hand (`scripts/room_templates.gd`), stamped into the random layout every run:
+
+| Area | Boss arena (14×11) | Set piece (10×8) | Relic room (10×8) |
+|---|---|---|---|
+| Dormitory | **The Barracks:** rows of bunks as cover from the Meat-bag's bile | **Shower Block:** rows of stalls, narrow lanes | — |
+| Laboratory | **Specimen Hall:** pillars that break the Banshee's line of sight | **Cryo Vault:** rows of cryo pods | **Serum Store:** shelves and lab benches |
+| Prison | **The Yard:** four thick pillars to lead the slow Prisoner around | **Solitary Wing:** a corridor of tiny cells | **Warden's Office:** lockers and a desk |
+| Cantina | — (no boss) | **The Kitchen:** long counters | **Staff Room:** tables |
+| Garage | **Loading Bay:** wrecks and pillars against the Foreman's sweeps | **Repair Pits:** inspection pits between car lifts | **Diagnostics Bay:** workbenches and drums |
+| Bridge | **The Hatchery:** egg pillars to make the Queen's charge slam into, ringed with acid that hurts | **Command Deck:** a ring of consoles around the captain's chair | **Captain's Quarters:** consoles and a bunk |
+| Asylum | **Operating Theatre:** a ring of pillars around the Head Doctor's table | **Padded Cells:** four tiny cells | **Pharmacy:** shelves and wheelchairs |
+| Crypt | **The Tomb:** sarcophagi around the Lich's altar | **The Ossuary:** walls of bones | **Chapel:** pews and candles |
+
+- The boss arena sits in the middle of the boss room, with the computer at the centre of its north wall; a bigger room keeps extra open floor around it. The boss starts where the layout says.
+- The set piece and the relic room are guarded by 1–2 of the area's monsters (3 undead babies in the Laboratory).
+- Layouts use a few symbols: `#` pillar, `o` / `p` themed props (solid cover), `~` hazard floor, `C` computer, `B` boss start, `R` relic. Every layout keeps its outer ring clear, so corridors can enter anywhere, and every floor cell reachable. `python3 tools/check_templates.py` checks all of them.
+
 ## Procedural map
 
 `scripts/mapgen.gd` builds each area as a 96×72-tile map, using that area's profile in `Game.AREAS`:
 
-1. Place non-overlapping rooms. The first rooms are the big ones: boss arenas, or the Cantina's great hall.
+1. Place non-overlapping rooms. The first rooms are the big ones: boss arenas, or the Cantina's great hall. Then come the area's hand-designed rooms at their exact size (set piece, relic room), then the random small rooms.
 2. Connect the rooms with a minimum spanning tree of 3-wide corridors, plus a few extra loops.
-3. A random small room becomes the subway station. The big room farthest from it (BFS distance) becomes the computer and boss room.
-4. Outside the Dormitory, a side room in the farther half of the map becomes the relic room (no furniture, 1–2 shamblers). The relic stands against its north wall, or the south wall if the north side is open.
-5. Dress the rooms and fill them with that area's fauna, then add med packs, corpses and lamps.
+3. A random small room becomes the subway station (never a hand-designed one). The big room farthest from it (BFS distance) becomes the computer and boss room.
+4. Stamp the hand-designed layouts: the boss arena into the computer room, the set piece and relic room into theirs. Their pillars are carved back out of the floor, so they become real walls that block movement and bullets and cast shadows. If a stamp would cut any part of the map off from the station, its pillars are undone.
+5. Dress the rooms and fill them with that area's fauna, then add med packs, corpses and lamps. Hand-designed rooms get their own props and hazards instead of random furniture.
 
 Every new run generates new maps. Each area's seed is the run seed (`Game.run_seed`) combined with the area name.
 
@@ -311,7 +330,8 @@ scripts/
   player_input.gd      one player's inputs (read locally or received from the network)
   lobby.gd             host / join screen (invite code, copy / paste)
   invite.gd            invite codes: UPnP port opening + noray relay (punch-through, relay)
-  mapgen.gd            procedural ship (pure data)
+  mapgen.gd            procedural ship (pure data), stamps the hand-designed rooms
+  room_templates.gd    hand-designed rooms: boss arenas, set pieces, relic rooms
   world.gd             one area: tilemap, lights, A* grid, station, computer, boss, fauna, effects
   player.gd            twin-stick movement, aim, guns / melee / summons, abilities, flashlight
   enemy.gd             base monster AI: senses, line of sight, A* chase, damage, death
@@ -347,6 +367,7 @@ tools/                 Python scripts that generate every sprite and sound
 - Character stats: `Game.CHARACTERS`. Tool stats: `Game.WEAPONS` (red), `GREEN_TOOLS`, `WHITE_TOOLS`. XP thresholds: `Game.XP_LEVELS`. Default bindings: `Game.DEFAULT_BINDINGS`.
 - Enemy stats: the `_init()` of each enemy script (`make_boss()` for the Banshee and Prisoner bosses). Population per area: the `_populate_*` functions in `world.gd`.
 - Area layout, floors, darkness tint, fog and lamp colours: `Game.AREAS`. Flashlight: `_cone` in `player.gd`.
+- Boss arenas, set pieces and relic rooms: `scripts/room_templates.gd` (then run `python3 tools/check_templates.py`).
 - Camera zoom: `World.ZOOM`.
 
 ## Regenerating the art and sounds

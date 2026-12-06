@@ -1959,6 +1959,61 @@ def make_fog_noise():
     img[..., 3] = 255
     save(Image.fromarray(img, "RGBA"), "fog_noise.png")
 
+# ---------------------------------------------------------------- props for the hand-designed rooms
+def make_room_props():
+    # cryo pod (16x26): frosted glass capsule standing on a base, a shape inside
+    im = new(16, 26)
+    d = ImageDraw.Draw(im)
+    d.rectangle([1, 21, 14, 25], fill=rgba((70, 80, 92)))
+    d.rounded_rectangle([2, 1, 13, 22], 5, fill=rgba((150, 200, 220, 200)))
+    d.rounded_rectangle([4, 4, 11, 19], 3, fill=rgba((90, 130, 150, 220)))
+    d.ellipse([6, 5, 9, 8], fill=rgba((180, 170, 160)))          # a frozen face
+    d.line([(3, 6), (3, 17)], fill=rgba((235, 250, 255, 200)))   # frost glint
+    d.point((7, 23), fill=rgba((90, 200, 255)))
+    save(outline(im), "cryo_pod.png")
+    # kitchen counter segment (16x14): steel top, cupboard doors, a pot or a knife now and then
+    im = new(16, 14)
+    d = ImageDraw.Draw(im)
+    d.rectangle([0, 4, 15, 13], fill=rgba((120, 124, 130)))
+    d.rectangle([0, 3, 15, 5], fill=rgba((196, 200, 206)))
+    d.line([(7, 6), (7, 13)], fill=rgba((90, 94, 100)))
+    d.point((5, 9), fill=rgba((40, 40, 40)))
+    d.point((9, 9), fill=rgba((40, 40, 40)))
+    d.rectangle([3, 0, 8, 3], fill=rgba((80, 80, 84)))            # a pot
+    d.point((11, 2), fill=rgba((150, 20, 24)))                    # blood on the top
+    save(outline(im), "counter.png")
+    # car lift post (14x22): yellow hydraulic column with a lifting arm
+    im = new(14, 22)
+    d = ImageDraw.Draw(im)
+    d.rectangle([4, 2, 9, 21], fill=rgba((200, 160, 40)))
+    d.line([(4, 2), (4, 21)], fill=rgba((240, 200, 80)))
+    for y in range(5, 20, 4):
+        d.line([(5, y), (8, y + 2)], fill=rgba((30, 30, 30)))     # hazard stripes
+    d.rectangle([0, 10, 13, 12], fill=rgba((90, 94, 100)))        # arm
+    d.rectangle([2, 19, 11, 21], fill=rgba((60, 64, 70)))         # foot
+    save(outline(im), "car_lift.png")
+    # shelf (16x22): metal shelving with jars and boxes
+    im = new(16, 22)
+    d = ImageDraw.Draw(im)
+    d.rectangle([1, 0, 14, 21], fill=rgba((90, 96, 104)))
+    d.rectangle([2, 1, 13, 20], fill=rgba((40, 44, 50)))
+    for y in (7, 14):
+        d.line([(2, y), (13, y)], fill=rgba((150, 156, 164)))
+    for (x, y, c) in [(3, 3, (120, 220, 160)), (7, 4, (230, 210, 120)), (10, 3, (200, 80, 80)),
+                      (4, 10, (220, 220, 220)), (9, 10, (120, 160, 230)), (3, 17, (180, 140, 90)),
+                      (8, 16, (180, 140, 90))]:
+        d.rectangle([x, y, x + 2, y + 3], fill=rgba(c))
+    save(outline(im), "shelf.png")
+    # chapel pew segment (16x12): dark wooden bench with a backrest
+    im = new(16, 12)
+    d = ImageDraw.Draw(im)
+    d.rectangle([0, 0, 15, 5], fill=rgba((84, 56, 34)))
+    d.line([(0, 0), (15, 0)], fill=rgba((120, 82, 50)))
+    d.rectangle([0, 6, 15, 8], fill=rgba((100, 68, 40)))
+    d.line([(1, 9), (1, 11)], fill=rgba((60, 40, 24)))
+    d.line([(14, 9), (14, 11)], fill=rgba((60, 40, 24)))
+    save(outline(im), "pew.png")
+
 
 make_player()
 make_occult()
@@ -1997,4 +2052,5 @@ make_crypt_props()
 make_crypt_fx()
 make_death()
 make_fog_noise()
+make_room_props()
 print("sprites ok ->", OUT)

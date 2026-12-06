@@ -190,7 +190,8 @@ func tick_death(delta: float) -> void:
 		death_area = links[randi() % links.size()]
 
 
-## Hidden relics: one per area except the dormitory, in a side room, not shown by the locator.
+## Hidden relics: one per area except the dormitory, in its own themed room (RoomTemplates.RELIC_ROOMS),
+## not shown by the locator.
 ## Whoever takes it gives the whole team a permanent bonus for the rest of the run.
 ## "stat": hp (max health) | dmg (damage to monsters) | speed (move speed) | atk (attack speed)
 ## | shield (a shield of `bonus` x max health that comes back after 8 s unhurt)

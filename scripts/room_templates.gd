@@ -1,0 +1,280 @@
+class_name RoomTemplates
+extends RefCounted
+## Hand-designed rooms stamped into the random maps (MapGen.stamps, World._apply_stamps):
+## - ARENAS: the boss room's layout (14 x 11), centred in the computer room.
+## - SET_PIECES: one landmark room per area (10 x 8), placed among the random rooms.
+## - RELIC_ROOMS: where each area's hidden relic stands (10 x 8).
+## Legend:  . floor   # pillar / wall (solid, casts shadows)   o p  themed props (solid cover, see
+##          "props")   ~ hazard floor (see "hazard")   C computer (north wall, arena)
+##          B boss start (arena)   R relic (relic room)
+## Rules every layout follows (tools/check_templates.py): the outer ring stays clear (corridors can
+## enter anywhere) and every floor cell is reachable; MapGen also undoes a stamp that would cut
+## the map. Keep gaps of 3+ cells around arena pillars so the big bosses fit through. Prop runs: a run of the same symbol is one solid block, with
+## sprites spread along it.
+
+const ARENAS: Dictionary = {
+	"dormitory": {"name": "The Barracks", "props": {"o": "bunk"}, "rows": [
+		"......C.......",
+		"..............",
+		".oo...oo...oo.",
+		"..............",
+		"..............",
+		"......B.......",
+		"..............",
+		"..............",
+		".oo...oo...oo.",
+		"..............",
+		"..............",
+	]},
+	"laboratory": {"name": "Specimen Hall", "props": {}, "rows": [
+		"......C.......",
+		"..............",
+		"..##......##..",
+		"..##......##..",
+		"..............",
+		"......B.......",
+		"..............",
+		"..##......##..",
+		"..##......##..",
+		"..............",
+		"..............",
+	]},
+	"prison": {"name": "The Yard", "props": {}, "rows": [
+		"......C.......",
+		"..............",
+		"..###....###..",
+		"..###....###..",
+		"..............",
+		"......B.......",
+		"..............",
+		"..###....###..",
+		"..###....###..",
+		"..............",
+		"..............",
+	]},
+	"garage": {"name": "Loading Bay", "props": {"o": "car"}, "rows": [
+		"......C.......",
+		"..............",
+		".oo........oo.",
+		"..............",
+		"....#....#....",
+		"......B.......",
+		"....#....#....",
+		"..............",
+		".oo........oo.",
+		"..............",
+		"..............",
+	]},
+	"bridge": {"name": "The Hatchery", "props": {}, "hazard": "acid", "rows": [
+		"......C.......",
+		"..............",
+		"...#......#...",
+		"..~#~....~#~..",
+		"..............",
+		"......B.......",
+		"..............",
+		"..~#~....~#~..",
+		"...#......#...",
+		"..............",
+		"..............",
+	]},
+	"asylum": {"name": "Operating Theatre", "props": {"o": "optable"}, "rows": [
+		"......C.......",
+		"..............",
+		"...#.....#....",
+		"..............",
+		".#....oo....#.",
+		"..............",
+		".#....B.....#.",
+		"..............",
+		"...#.....#....",
+		"..............",
+		"..............",
+	]},
+	"crypt": {"name": "The Tomb", "props": {"o": "sarcophagus"}, "rows": [
+		"......C.......",
+		"..............",
+		"..oo......oo..",
+		"..............",
+		".o....##....o.",
+		".o....##....o.",
+		"..............",
+		"......B.......",
+		"..oo......oo..",
+		"..............",
+		"..............",
+	]},
+}
+
+const SET_PIECES: Dictionary = {
+	"dormitory": {"name": "Shower Block", "props": {}, "rows": [
+		"..........",
+		".#.#.#.#..",
+		".#.#.#.#..",
+		"..........",
+		"..........",
+		".#.#.#.#..",
+		".#.#.#.#..",
+		"..........",
+	]},
+	"laboratory": {"name": "Cryo Vault", "props": {"o": "cryo_pod"}, "rows": [
+		"..........",
+		".oo..oo...",
+		"..........",
+		"..........",
+		".oo..oo...",
+		"..........",
+		"..........",
+		"..........",
+	]},
+	"prison": {"name": "Solitary Wing", "props": {}, "rows": [
+		"..........",
+		".#.#.#.#..",
+		".#.#.#.#..",
+		"..........",
+		".#.#.#.#..",
+		".#.#.#.#..",
+		"..........",
+		"..........",
+	]},
+	"cantina": {"name": "The Kitchen", "props": {"o": "counter"}, "rows": [
+		"..........",
+		".oooooo...",
+		"..........",
+		"..........",
+		"...oooooo.",
+		"..........",
+		"..........",
+		"..........",
+	]},
+	"garage": {"name": "Repair Pits", "props": {"o": "car_lift"}, "hazard": "stripes", "rows": [
+		"..........",
+		".o..~~..o.",
+		"....~~....",
+		"....~~....",
+		"....~~....",
+		".o..~~..o.",
+		"..........",
+		"..........",
+	]},
+	"bridge": {"name": "Command Deck", "props": {"o": "console", "p": "chair"}, "rows": [
+		"..........",
+		"..oooooo..",
+		".o......o.",
+		".o..p...o.",
+		".o......o.",
+		"..........",
+		"..........",
+		"..........",
+	]},
+	"asylum": {"name": "Padded Cells", "props": {}, "rows": [
+		"..........",
+		".##..##...",
+		".#....#...",
+		"..........",
+		"..........",
+		".#....#...",
+		".##..##...",
+		"..........",
+	]},
+	"crypt": {"name": "The Ossuary", "props": {}, "decor": "bones", "rows": [
+		"..........",
+		".#.#.#.#..",
+		"..........",
+		"..........",
+		".#.#.#.#..",
+		"..........",
+		"..........",
+		"..........",
+	]},
+}
+
+const RELIC_ROOMS: Dictionary = {
+	"laboratory": {"name": "Serum Store", "props": {"o": "shelf", "p": "optable"}, "rows": [
+		"..........",
+		".o..R...o.",
+		".o......o.",
+		"..........",
+		"..pp..pp..",
+		"..........",
+		".o......o.",
+		"..........",
+	]},
+	"prison": {"name": "Warden's Office", "props": {"o": "locker", "p": "table"}, "rows": [
+		"..........",
+		".o..R...o.",
+		"..........",
+		"...pppp...",
+		"..........",
+		".#......#.",
+		".#......#.",
+		"..........",
+	]},
+	"cantina": {"name": "Staff Room", "props": {"p": "table"}, "rows": [
+		"..........",
+		"....R.....",
+		"..........",
+		".pp....pp.",
+		"..........",
+		".pp....pp.",
+		"..........",
+		"..........",
+	]},
+	"garage": {"name": "Diagnostics Bay", "props": {"o": "workbench", "p": "barrel"}, "rows": [
+		"..........",
+		".oo.R..oo.",
+		"..........",
+		".p......p.",
+		"..........",
+		".oo....oo.",
+		"..........",
+		"..........",
+	]},
+	"bridge": {"name": "Captain's Quarters", "props": {"o": "console", "p": "bunk"}, "rows": [
+		"..........",
+		".o..R...o.",
+		"..........",
+		".pp.......",
+		"..........",
+		"......oo..",
+		"..........",
+		"..........",
+	]},
+	"asylum": {"name": "Pharmacy", "props": {"o": "shelf", "p": "wheelchair"}, "rows": [
+		"..........",
+		".oo..R.oo.",
+		"..........",
+		".o......o.",
+		".o......o.",
+		"..........",
+		"...p..p...",
+		"..........",
+	]},
+	"crypt": {"name": "Chapel", "props": {"o": "pew", "p": "candles"}, "rows": [
+		"..........",
+		"..p.R.p...",
+		"..........",
+		".ooo..ooo.",
+		"..........",
+		".ooo..ooo.",
+		"..........",
+		"..........",
+	]},
+}
+
+
+static func size_of(t: Dictionary) -> Vector2i:
+	var rows: Array = t["rows"]
+	return Vector2i(str(rows[0]).length(), rows.size())
+
+
+## cells holding `symbol` in a template, as offsets from its top-left corner
+static func cells(t: Dictionary, symbol: String) -> Array[Vector2i]:
+	var out: Array[Vector2i] = []
+	var rows: Array = t["rows"]
+	for y in rows.size():
+		var row := str(rows[y])
+		for x in row.length():
+			if row[x] == symbol:
+				out.append(Vector2i(x, y))
+	return out
