@@ -107,11 +107,12 @@ func think(delta: float, to_p: Vector2, d: float) -> void:
 				_t = WINDUP
 
 
-## drops the player at once: no shield, armor or invincibility saves you (online: down, revivable)
+const REAP_DAMAGE := 200.0  ## far more than anyone's health: one hit drops you
+
+## one scythe hit on one player: REAP_DAMAGE, through shield and invincibility frames
+## (online: down, revivable)
 func _reap(p: Player) -> void:
 	p.iframes = 0.0
 	p.shield = 0.0
-	p.hurt(9999.0, (p.global_position - global_position).normalized())
+	p.hurt(REAP_DAMAGE, (p.global_position - global_position).normalized())
 	world.shake_area(8.0)
-	if Net.online and p.dead:  # one soul is enough: it leaves the area (the others can revive them)
-		Game.death_move_on()
