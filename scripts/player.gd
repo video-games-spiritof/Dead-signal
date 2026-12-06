@@ -66,6 +66,17 @@ var _g_hold := 0.0
 var _g_reticle: Ring
 var _g_cross: Crosshair  ## sniper: red crosshair while fire is held
 var _saw_t := 0.0  ## > 0 while the chainsaw is running
+## Purple
+var invisible := false  ## vanish: monsters can't see him until he moves or gets hurt
+var body_no := 1  ## which of his bodies he's in (I = the original, II / III = clones)
+var chan := 0.0  ## 0..1: saber charge or vanish channel, drawn as a ring
+var _saber_hold := -1.0  ## seconds the saber has been held (-1: not charging)
+var _saber_pending := false  ## a charged dash is on: slash when it ends
+var _vanish_t := -1.0  ## seconds into the vanish channel (-1: not channelling)
+var _switch_cd := 0.0
+var _clone_held := false
+var _chan_ring: Ring
+var _no_label: Label
 var _saw_phase := 0.0
 var _sprite: Sprite2D
 var _gun_pivot: Node2D
@@ -171,6 +182,9 @@ func _ready() -> void:
 
 ## carried between areas by the subway (each area has its own Player node)
 func export_state() -> Dictionary:
+	_purple_clear()  # Purple's clones don't ride the subway: whichever body rides is the original now
+	body_no = 1
+	invisible = false
 	return {"hp": hp, "ammo": ammo.duplicate(), "weapon": weapon}
 
 
@@ -300,6 +314,9 @@ func readiness() -> float:
 func select_weapon(i: int) -> void:
 	_cancel_build()
 	_cancel_grenade()
+	_saber_hold = -1.0
+	_vanish_t = -1.0
+	chan = 0.0
 	weapon = clampi(i, 0, Game.level - 1)
 	reloading = 0.0
 	if not current().get("utility", false):
@@ -361,6 +378,8 @@ func _use_ability() -> void:
 # ------------------------------------------------------------------ frame
 ## revive progress ring over a downed body (every machine)
 func _process(_delta: float) -> void:
+	if char_id == "purple":
+		_purple_visuals()
 	if dead and revive_progress > 0.0:
 		if not is_instance_valid(_revive_ring):
 			_revive_ring = Ring.new()
@@ -396,6 +415,11 @@ func _physics_process(delta: float) -> void:
 	_tick_regen(delta)
 	daze_t = maxf(0.0, daze_t - delta)
 	slowed_t = maxf(0.0, slowed_t - delta)
+	_switch_cd = maxf(0.0, _switch_cd - delta)
+	if invisible:
+		var regen := float(tool(2).get("regen", 0.0)) if char_id == "purple" else 0.0
+		if regen > 0.0 and hp < max_hp:  # upgraded vanish: health comes back while unseen
+			hp = minf(max_hp, hp + regen * delta * world.heal_mult_at(global_position))
 	boost_t = maxf(0.0, boost_t - delta)
 	if reloading > 0.0:
 		reloading -= delta
@@ -425,6 +449,9 @@ func _physics_process(delta: float) -> void:
 		_dash_t -= delta
 		velocity = _dash_vel
 		move_and_slide()
+		if _dash_t <= 0.0 and _saber_pending:  # Purple's charged dash ends in a slash
+			_saber_pending = false
+			_saber_slash(true)
 		_animate(delta, Vector2.ZERO)
 		return
 
@@ -441,6 +468,8 @@ func _physics_process(delta: float) -> void:
 	if building:
 		mult = 0.0
 	_last_move = move
+	if invisible and move.length() > 0.2:
+		_set_invisible(false)  # moving gives Purple away
 	velocity = move * speed * mult + knock
 	knock = knock.move_toward(Vector2.ZERO, 500.0 * delta)
 	move_and_slide()
@@ -453,6 +482,14 @@ func _physics_process(delta: float) -> void:
 		_tick_grenade(delta, firing, stick)
 	elif current().get("sniper", false):
 		_tick_sniper(delta, firing, stick)
+	elif str(current()["kind"]) == "saber":
+		_tick_saber(delta, firing)
+	elif str(current()["kind"]) == "vanish":
+		_tick_vanish(delta, firing, move)
+	elif str(current()["kind"]) == "clone":
+		if firing and not _clone_held:  # once per press; switching bodies ignores the summon cooldown
+			_clone_press(current())
+		_clone_held = firing
 	elif firing:
 		_try_fire()
 
@@ -537,6 +574,9 @@ func _try_fire() -> void:
 		"summon":
 			_set_cd(interval)
 			world.summon_wolves(self, w)
+		"net":
+			_set_cd(interval)
+			world.throw_net(self, w)
 		"place":
 			if not world.can_place(w):
 				_set_cd(0.6)
@@ -845,11 +885,247 @@ func _ring_fx(radius: float, duration: float, color: Color) -> void:
 
 
 # ------------------------------------------------------------------ health
+# ------------------------------------------------------------------ Purple
+## Saber: tap to slash; hold (up to charge_max) and release to dash toward the aim, then slash.
+## 1 / 2 / 3 s of charge = short / medium / long dash. Charging doesn't break invisibility.
+func _tick_saber(delta: float, firing: bool) -> void:
+	var w := current()
+	if firing and tool_cd[weapon] <= 0.0 and _dash_t <= 0.0:
+		if _saber_hold < 0.0:
+			_saber_hold = 0.0
+		var before := int(_saber_hold)
+		_saber_hold = minf(_saber_hold + delta, float(w["charge_max"]))
+		if int(_saber_hold) > before:  # each charge level clicks in
+			_sfx("beep", -8.0 + 2.0 * int(_saber_hold), 0.0)
+		chan = _saber_hold / float(w["charge_max"])
+		return
+	if _saber_hold < 0.0:
+		return
+	var level := int(_saber_hold)  # 0 = a plain slash
+	_saber_hold = -1.0
+	chan = 0.0
+	_set_cd(float(w["interval"]) / _atk_mult())
+	if level <= 0:
+		_saber_slash(false)
+		return
+	var dist: float = (w["dashes"] as Array)[level - 1]
+	var to := world.ray_end(global_position, global_position + aim * dist)
+	_dash_vel = aim * 420.0
+	_dash_t = global_position.distance_to(to) / 420.0
+	iframes = maxf(iframes, _dash_t + 0.05)
+	_set_invisible(false)  # dashing is moving
+	_sfx("drag", -2.0, 0.3)
+	if _dash_t <= 0.02:
+		_dash_t = 0.0
+		_saber_slash(true)
+	else:
+		_saber_pending = true
+
+
+func _saber_slash(charged: bool) -> void:
+	var w := tool(0)
+	var dmg := float(w["dmg"]) * (float(w["charged_mult"]) if charged else 1.0)
+	var reach := float(w["range"]) + (8.0 if charged else 0.0)
+	world.melee(global_position, aim, reach, float(w["arc"]), dmg, float(w["knock"]), 0.0)
+	world.fx_slash(global_position + Vector2(0, -8), aim.angle(), reach, deg_to_rad(float(w["arc"])),
+		Color(0.85, 0.45, 1.0) if charged else Color(0.9, 0.8, 1.0))
+	_sfx(str(w["sfx"]), -2.0 if charged else -4.0)
+	_shake(float(w["shake"]) * (2.0 if charged else 1.0))
+	world.make_noise(global_position, float(w["noise"]))
+	if charged and w.has("smoke"):  # upgrade: a smoke cloud hides him where he lands
+		world.spawn_smoke(global_position, float(w["smoke"]))
+
+
+## Vanish: stand still for `channel` seconds, then invisible until he moves or gets hurt. With a
+## clone out, control then passes to the next body (the invisible one stays where it is).
+func _tick_vanish(delta: float, firing: bool, move: Vector2) -> void:
+	var w := current()
+	if _vanish_t < 0.0:
+		if firing and tool_cd[weapon] <= 0.0 and not invisible:
+			_vanish_t = 0.0
+		return
+	if move.length() > 0.2:
+		_vanish_t = -1.0
+		chan = 0.0
+		return
+	_vanish_t += delta
+	chan = _vanish_t / float(w["channel"])
+	if _vanish_t < float(w["channel"]):
+		return
+	_vanish_t = -1.0
+	chan = 0.0
+	_set_cd(float(w["interval"]))
+	_set_invisible(true)
+	if w.has("blink"):  # upgrade: a short blink toward the aim (still unseen)
+		global_position = world.ray_end(global_position, global_position + aim * float(w["blink"]))
+	if not purple_bodies().is_empty():
+		_switch_to(_next_body())
+	select_weapon(_last_attack)
+
+
+func _set_invisible(on: bool) -> void:
+	if invisible == on:
+		return
+	invisible = on
+	world.fx_ring(global_position, 12.0, 0.3, Color(0.8, 0.45, 1.0), on, self)
+	_sfx("zip", -6.0, 0.4 if on else -0.2)
+
+
+## host: Purple's bodies left standing (clones), not counting the one he's in
+func purple_bodies() -> Array:
+	return world.structure_list("clone").filter(
+		func(n: Node) -> bool: return (n as PurpleBody).owner_peer == peer_id and not (n as PurpleBody).dead)
+
+
+## Clone: the original summons a body and takes control of it; otherwise switch to the next body
+func _clone_press(w: Dictionary) -> void:
+	var bodies := purple_bodies()
+	if body_no == 1 and bodies.size() < int(w["max"]):
+		if tool_cd[weapon] > 0.0:
+			return
+		_set_cd(float(w["interval"]))
+		var used := [1]
+		for b in bodies:
+			used.append((b as PurpleBody).body_no)
+		var new_no := 2 if not (2 in used) else 3
+		world.spawn_clone_body(self, global_position, hp, 1, invisible)  # the original stays here
+		body_no = new_no
+		invisible = false
+		global_position = world.ray_end(global_position, global_position + aim * 16.0)
+		world.spawn_spark(global_position + Vector2(0, -10))
+		_sfx(str(w["sfx"]), -2.0)
+		world.say_to(self, "CLONE %s — PRESS AGAIN TO SWITCH BODY" % PurpleBody.ROMAN[new_no], Color(0.85, 0.6, 1.0))
+	elif not bodies.is_empty():
+		if _switch_cd > 0.0:
+			return
+		_switch_cd = 0.3
+		_switch_to(_next_body())
+	elif tool_cd[weapon] <= 0.0:
+		world.say_to(self, "ONLY THE ORIGINAL CAN CLONE", Color(0.7, 0.6, 0.8))
+		_set_cd(0.5)
+
+
+## the body with the next number after mine (wrapping around)
+func _next_body() -> PurpleBody:
+	var bodies := purple_bodies()
+	var best: PurpleBody = null
+	var lowest: PurpleBody = null
+	for n in bodies:
+		var b := n as PurpleBody
+		if b.body_no > body_no and (best == null or b.body_no < best.body_no):
+			best = b
+		if lowest == null or b.body_no < lowest.body_no:
+			lowest = b
+	return best if best else lowest
+
+
+## take over another body: we trade places, health, numbers and invisibility
+func _switch_to(b: PurpleBody) -> void:
+	if b == null:
+		return
+	var pos := global_position
+	var h := hp
+	var n := body_no
+	var iv := invisible
+	global_position = b.global_position
+	hp = b.hp
+	body_no = b.body_no
+	invisible = b.invisible
+	b.global_position = pos
+	b.net_pos = pos
+	b.hp = h
+	b.body_no = n
+	b.invisible = iv
+	_saber_hold = -1.0
+	_saber_pending = false
+	_vanish_t = -1.0
+	_dash_t = 0.0
+	chan = 0.0
+	knock = Vector2.ZERO
+	velocity = Vector2.ZERO
+	world.fx_ring(global_position, 12.0, 0.25, Color(0.85, 0.6, 1.0), true, self)
+	_sfx("zip", -8.0, 0.2)
+
+
+## host: one of the bodies I'm not in was killed (PurpleBody.take_damage)
+func purple_body_lost(b: PurpleBody) -> void:
+	if b.body_no != 1:
+		return
+	_purple_clear()  # the original is gone: every clone goes with him
+	if not dead:
+		hp = 0.0
+		_die()
+
+
+## host: the body I'm in is dying. A clone's death hands control to the next body; the
+## original's takes every clone with it.
+func _purple_survive() -> bool:
+	var bodies := purple_bodies()
+	if body_no == 1 or bodies.is_empty():
+		return false
+	var nb := _next_body()
+	world.spawn_gibs(global_position, 4)
+	global_position = nb.global_position
+	hp = nb.hp
+	body_no = nb.body_no
+	invisible = nb.invisible
+	nb.dead = true
+	nb.queue_free()
+	iframes = 1.0
+	world.say_to(self, "CLONE LOST — NOW %s" % PurpleBody.ROMAN[body_no], Color(0.85, 0.6, 1.0))
+	return true
+
+
+func _purple_clear() -> void:
+	if char_id != "purple" or puppet:
+		return
+	for n in purple_bodies():
+		(n as PurpleBody).dead = true
+		world.spawn_spark((n as PurpleBody).global_position + Vector2(0, -10))
+		n.queue_free()
+
+
+## Purple's look on every machine: see-through while invisible, the charge ring, my body number
+func _purple_visuals() -> void:
+	modulate.a = 0.3 if invisible else 1.0
+	if chan > 0.0 and not dead:
+		if not is_instance_valid(_chan_ring):
+			_chan_ring = Ring.new()
+			_chan_ring.radius = 11.0
+			_chan_ring.color = Color(0.85, 0.5, 1.0)
+			_chan_ring.manual = true
+			world.glow.add_child(_chan_ring)
+		_chan_ring.global_position = global_position + Vector2(0, -32)
+		_chan_ring.progress = chan
+		_chan_ring.queue_redraw()
+	elif is_instance_valid(_chan_ring):
+		_chan_ring.queue_free()
+		_chan_ring = null
+	if not is_local():
+		return
+	if _no_label == null:
+		_no_label = Label.new()
+		_no_label.add_theme_font_size_override("font_size", 8)
+		_no_label.add_theme_color_override("font_color", Color(0.85, 0.6, 1.0))
+		_no_label.add_theme_color_override("font_outline_color", Color.BLACK)
+		_no_label.add_theme_constant_override("outline_size", 3)
+		_no_label.position = Vector2(-20, -40)
+		_no_label.size = Vector2(40, 10)
+		_no_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		add_child(_no_label)
+	var clones := world.structure_list("clone").any(
+		func(n: Node) -> bool: return (n as PurpleBody).owner_peer == peer_id)
+	_no_label.visible = clones and not dead
+	_no_label.text = PurpleBody.ROMAN[clampi(body_no, 0, 3)]
+
+
 func hurt(amount: float, from_dir: Vector2) -> void:
 	if dead or iframes > 0.0 or world.state != "play":
 		return
 	_cancel_build()
 	_calm_t = 0.0
+	if invisible:
+		_set_invisible(false)  # getting hurt gives Purple away
 	amount *= maxf(0.2, 2.0 - Game.relic_mult("armor"))  # relic "armor" bonus (none in the game right now)
 	if shield > 0.0:
 		var absorbed := minf(shield, amount)
@@ -869,6 +1145,8 @@ func hurt(amount: float, from_dir: Vector2) -> void:
 	world.spawn_blood(global_position, from_dir, 6)
 	if hp <= 0.0:
 		hp = 0.0
+		if char_id == "purple" and _purple_survive():
+			return
 		_die()
 
 
@@ -882,6 +1160,8 @@ func heal(amount: int) -> void:
 
 
 func _die() -> void:
+	_purple_clear()
+	invisible = false
 	dead = true
 	_die_visual()
 	if not Net.online:
@@ -931,7 +1211,7 @@ func _die_visual() -> void:
 ## visuals living in the shared glow layer go with the player
 func _notification(what: int) -> void:
 	if what == NOTIFICATION_PREDELETE:
-		for n in [_laser, _muzzle, _rope, _build_ring, _g_reticle, _g_cross, _revive_ring]:
+		for n in [_laser, _muzzle, _rope, _build_ring, _g_reticle, _g_cross, _revive_ring, _chan_ring]:
 			if is_instance_valid(n):
 				n.queue_free()
 
@@ -979,7 +1259,7 @@ func net_state() -> Dictionary:
 		"sw": _saw_t, "bd": building, "bp": build_progress, "bx": _build_pos, "am": ammo,
 		"rl": reloading, "rlt": reload_total, "cd": tool_cd, "cdt": tool_cd_total,
 		"hk": hook_pos, "hf": hurt_flash,
-		"sh": shield, "bt": boost_t, "rv": revive_progress}
+		"sh": shield, "bt": boost_t, "rv": revive_progress, "iv": invisible, "bn": body_no, "ch": chan}
 
 
 func apply_net_state(d: Dictionary) -> void:
@@ -1014,6 +1294,9 @@ func apply_net_state(d: Dictionary) -> void:
 	boost_t = float(d["bt"])
 	_net_hook = d["hk"]
 	revive_progress = float(d.get("rv", 0.0))
+	invisible = bool(d.get("iv", false))
+	body_no = int(d.get("bn", 1))
+	chan = float(d.get("ch", 0.0))
 	if bool(d["dd"]) and not dead:
 		_die_visual()
 	elif not bool(d["dd"]) and dead:

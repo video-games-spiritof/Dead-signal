@@ -49,6 +49,26 @@ const WHITE_TOOLS: Array[Dictionary] = [
 		"interval": 1.5, "sfx": "portal", "noise": 0.0},
 ]
 
+## Purple (unlocked by beating Purple in the Dormitory vault): a masked assassin.
+## - Saber: tap to slash in an arc; hold up to 3 s, release to dash toward the aim (1 / 2 / 3 s of
+##   charge = short / medium / long) and slash at the end.
+## - Clone: summons a body and takes control of it (Player._purple_*). Pressing it again switches
+##   between bodies (I, II, III); only the original (I) can summon. If I dies, every clone dies.
+## - Vanish: 1 s standing still, then invisible (monsters lose you) until you move or get hurt;
+##   if you have a clone, control passes to the next body.
+## - Net: thrown in a line, stuns the first monster it catches for 2 s; enemy shots destroy it.
+const PURPLE_TOOLS: Array[Dictionary] = [
+	{"name": "SABER", "icon": 15, "kind": "saber", "dmg": 4.0, "interval": 0.45, "range": 32.0, "arc": 120.0,
+		"knock": 60.0, "charge_max": 3.0, "dashes": [70.0, 120.0, 170.0], "charged_mult": 1.0,
+		"sfx": "swing", "shake": 1.0, "noise": 60.0},
+	{"name": "CLONE", "icon": 16, "kind": "clone", "interval": 12.0, "max": 1,
+		"sfx": "portal", "noise": 0.0},
+	{"name": "VANISH", "icon": 17, "kind": "vanish", "utility": true, "interval": 4.0, "channel": 1.0,
+		"sfx": "zip", "noise": 0.0},
+	{"name": "NET", "icon": 18, "kind": "net", "interval": 5.0, "speed": 260.0, "range": 200.0, "stun": 2.0,
+		"sfx": "throw", "shake": 0.5, "noise": 40.0},
+]
+
 ## Skill upgrades: each computer brought online gives every player one pick, one per tool.
 ## "set" overrides the tool's stats (Player.tool()); flags are read by the code using the tool.
 const UPGRADES: Dictionary = {
@@ -84,6 +104,16 @@ const UPGRADES: Dictionary = {
 		{"desc": "Allies going through get +50% speed and attack speed for 5 s; monsters get -50%.",
 			"set": {"name": "MIRROR+", "haste": true}},
 	],
+	"purple": [
+		{"desc": "Base damage +50%. A charged slash deals x3 and leaves a smoke cloud for 3 s that hides you.",
+			"set": {"name": "SABER+", "dmg": 6.0, "charged_mult": 3.0, "smoke": 3.0}},
+		{"desc": "A second clone: up to three bodies (I, II, III).",
+			"set": {"name": "CLONE+", "max": 2}},
+		{"desc": "Once invisible, blink a short way toward your aim; health slowly comes back while unseen.",
+			"set": {"name": "VANISH+", "blink": 72.0, "regen": 0.5}},
+		{"desc": "A caught monster is pinned by 4 mechanical spiders.",
+			"set": {"name": "NET+", "spiders": 4}},
+	],
 }
 
 ## Playable characters. "ability" is what the Reload button does ("reload" for the gunner, nothing otherwise).
@@ -97,8 +127,16 @@ const CHARACTERS: Dictionary = {
 	"white": {"name": "OCCULTIST", "color": Color(0.85, 0.8, 1.0), "hp": 10, "speed": 82.0,
 		"ability": "", "texture": "res://assets/sprites/player_white.png",
 		"blurb": "Builder: cyber wolf, mines, turrets, mirror portals. Half the health."},
+	"purple": {"name": "PURPLE", "color": Color(0.7, 0.35, 1.0), "hp": 15, "speed": 94.3,
+		"ability": "", "texture": "res://assets/sprites/player_purple.png",
+		"blurb": "Assassin: charged saber dash, clones, invisibility, nets. Fragile and fast."},
 }
-const CHARACTER_ORDER: Array[String] = ["red", "green", "white"]
+const CHARACTER_ORDER: Array[String] = ["red", "green", "white", "purple"]
+
+
+## the characters this machine can pick (Purple only once unlocked)
+func playable_characters() -> Array[String]:
+	return CHARACTER_ORDER.filter(func(c: String) -> bool: return c != "purple" or purple_unlocked)
 
 ## Areas, reached by subway. Each is its own scene (a World with `area` set), generated
 ## on the first visit and kept in memory afterwards (dead monsters stay dead).
@@ -219,13 +257,14 @@ const VAULT_KEYS: Array[String] = ["prison", "asylum", "crypt"]
 
 ## The four riders of the apocalypse, fought in turn in the Dormitory vault, one per run. Beating
 ## the rider gives a piece of the purple mask; winning the run with it saves it (user://progress.cfg),
-## and the next run's vault holds the next rider. Once all four pieces are saved, the vault keeps
-## the last one (no new piece).
+## and the next run's vault holds the next rider. With all four pieces, the vault holds Purple
+## (fully upgraded) instead: beating him unlocks Purple as a playable character (and he stays there).
 const RIDERS: Array[Dictionary] = [
 	{"kind": "conquest", "name": "CONQUEST, THE FIRST RIDER"},
 	{"kind": "war", "name": "WAR, THE SECOND RIDER"},
 	{"kind": "famine", "name": "FAMINE, THE THIRD RIDER"},
 	{"kind": "pale_rider", "name": "DEATH, THE FOURTH RIDER"},
+	{"kind": "purple_boss", "name": "PURPLE"},  # with all four mask pieces
 ]
 const MASK_PIECES := 4
 const PROGRESS_PATH := "user://progress.cfg"
@@ -294,6 +333,8 @@ var upgrades_version := 0  ## bumped on every change (players rebuild their tool
 var relics: Dictionary = {}  ## area id -> true once its relic is taken (host-owned, synced)
 var relics_version := 0  ## bumped on every change (players rebuild their max health / speed)
 var mask_pieces := 0  ## pieces of the purple mask saved by won runs (this machine's progress)
+var purple_unlocked := false  ## Purple beaten in the vault: playable (this machine's progress)
+var purple_won := false  ## Purple was beaten this run (synced: every player unlocks him)
 var mask_this_run := false  ## the team took this run's rider's piece (kept only if the run is won)
 var vault_open := false  ## the Dormitory vault door has been opened this run (host-owned, synced)
 var using_mouse := false
@@ -321,6 +362,7 @@ func reset_run() -> void:
 	relics = {}
 	relics_version += 1
 	mask_this_run = false
+	purple_won = false
 	vault_open = false
 	death_suspended = false
 	var far := AREA_ORDER.filter(func(a: String) -> bool: return a != "dormitory" and a != "cantina")
@@ -350,15 +392,27 @@ func vault_rider() -> int:
 	return mini(mask_pieces, RIDERS.size() - 1)
 
 
-## does beating this run's rider give a new mask piece?
+## does beating this run's rider give a new mask piece? (Purple gives himself instead)
 func rider_gives_piece() -> bool:
-	return mask_pieces < RIDERS.size() and mask_pieces < MASK_PIECES
+	return mask_pieces < MASK_PIECES
 
 
 func load_progress() -> void:
 	var cfg := ConfigFile.new()
 	if cfg.load(PROGRESS_PATH) == OK:
 		mask_pieces = clampi(int(cfg.get_value("mask", "pieces", 0)), 0, MASK_PIECES)
+		purple_unlocked = bool(cfg.get_value("purple", "unlocked", false))
+
+
+## Purple was beaten: playable from now on, on this machine
+func unlock_purple() -> void:
+	if purple_unlocked:
+		return
+	purple_unlocked = true
+	var cfg := ConfigFile.new()
+	cfg.load(PROGRESS_PATH)
+	cfg.set_value("purple", "unlocked", true)
+	cfg.save(PROGRESS_PATH)
 
 
 ## a won run keeps the mask piece taken during it
@@ -594,6 +648,8 @@ func tools_for(char_id: String) -> Array[Dictionary]:
 			return GREEN_TOOLS
 		"white":
 			return WHITE_TOOLS
+		"purple":
+			return PURPLE_TOOLS
 	return WEAPONS
 
 

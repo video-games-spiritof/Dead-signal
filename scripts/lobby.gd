@@ -33,8 +33,9 @@ func _ready() -> void:
 	add_child(_name)
 
 	# survivor choice: sprites only
-	for i in Game.CHARACTER_ORDER.size():
-		var id := Game.CHARACTER_ORDER[i]
+	var order := Game.playable_characters()
+	for i in order.size():
+		var id := order[i]
 		var b := Button.new()
 		b.position = Vector2(200 + i * 84, 88)
 		b.size = Vector2(72, 72)

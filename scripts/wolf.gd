@@ -3,6 +3,10 @@ extends CharacterBody2D
 ## White's cybernetic wolf. Runs to the nearest monster and bites it; when there's nothing
 ## to hunt it stays near its owner. Monsters attack it like White's builds (it has real health).
 ## Pups (upgrade) are smaller wolves with the base stats that follow the leader.
+## Spiders (Purple's upgraded net) are tiny mechanical spiders: they go for the netted monster
+## (`prey`) first, slow what they bite, and fall apart after SPIDER_LIFE seconds.
+
+const SPIDER_LIFE := 10.0
 
 const HUNT_RANGE := 420.0
 const BITE_RANGE := 14.0
@@ -12,6 +16,9 @@ var world: World
 var owner_player: Player
 var leader: Wolf  ## pups: the big wolf they follow
 var pup := false
+var spider := false
+var prey: Enemy  ## spiders: the monster caught in the net
+var _life := SPIDER_LIFE
 var net_id := 0
 var puppet := false  ## client copy: follows net_pos
 var net_pos := Vector2.ZERO
@@ -40,9 +47,9 @@ func _ready() -> void:
 	shape.shape = circle
 	add_child(shape)
 	_sprite = Sprite2D.new()
-	_sprite.texture = preload("res://assets/sprites/wolf.png")
+	_sprite.texture = preload("res://assets/sprites/spider.png") if spider else preload("res://assets/sprites/wolf.png")
 	_sprite.hframes = 4
-	_sprite.offset = Vector2(0, -12)
+	_sprite.offset = Vector2(0, -5) if spider else Vector2(0, -12)
 	if pup:
 		_sprite.scale = Vector2(0.75, 0.75)
 		_sprite.offset = Vector2(0, -14)
@@ -50,7 +57,7 @@ func _ready() -> void:
 	var eye := PointLight2D.new()  # faint cyan glow so it reads in the dark
 	eye.texture = preload("res://assets/sprites/light_radial.png")
 	eye.texture_scale = 0.12
-	eye.color = Color(0.4, 0.9, 1.0)
+	eye.color = Color(0.9, 0.4, 1.0) if spider else Color(0.4, 0.9, 1.0)
 	eye.energy = 0.8
 	eye.position = Vector2(0, -12)
 	add_child(eye)
@@ -66,6 +73,13 @@ func _physics_process(delta: float) -> void:
 		position = position.lerp(net_pos, minf(1.0, delta * 15.0))
 		_animate(delta, step / maxf(delta, 0.001))
 		return
+	if spider:
+		_life -= delta
+		if _life <= 0.0:
+			dead = true
+			world.spawn_spark(global_position + Vector2(0, -4))
+			queue_free()
+			return
 	_bite_t -= delta
 	_retarget -= delta
 	if not is_instance_valid(_target) or _target.dead or _retarget <= 0.0:
@@ -90,11 +104,17 @@ func _physics_process(delta: float) -> void:
 	if is_instance_valid(_target) and _bite_t <= 0.0 and global_position.distance_to(_target.global_position) \
 			< BITE_RANGE + _target.hurt_radius:
 		_bite_t = BITE_EVERY
-		_target.take_damage(dmg, (_target.global_position - global_position).normalized(), 30.0)
-		world.sfx_at("bark", global_position, -8.0, 0.3)
+		_target.take_damage(dmg, (_target.global_position - global_position).normalized(), 0.0 if spider else 30.0)
+		if spider:  # it ties the monster down
+			_target.slow_for(1.2)
+			world.sfx_at("snap", global_position, -10.0, 0.4)
+		else:
+			world.sfx_at("bark", global_position, -8.0, 0.3)
 
 
 func _find_target() -> Enemy:
+	if spider and is_instance_valid(prey) and not prey.dead:
+		return prey
 	var best: Enemy = null
 	var best_d := HUNT_RANGE
 	for e: Enemy in world.enemies:

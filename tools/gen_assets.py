@@ -67,6 +67,10 @@ HERO_PALETTES = {
               "c": (186, 110, 255), "C": (240, 214, 255),
               "a": (96, 92, 104), "A": (172, 168, 180), "B": (218, 216, 226), "r": (116, 40, 140),
               "j": (40, 30, 50), "s": (60, 20, 80)},
+    "purple": {"h": (40, 18, 56), "H": (74, 34, 102), "L": (122, 64, 160),  # the masked assassin
+               "c": (230, 90, 255), "C": (250, 210, 255), "v": (14, 6, 20),
+               "a": (28, 16, 38), "A": (56, 32, 74), "B": (92, 56, 118), "r": (170, 60, 200),
+               "j": (18, 10, 26), "s": (70, 20, 90)},
 }
 
 
@@ -782,7 +786,7 @@ def make_props():
 def make_weapons():
     G1, G2, G3 = (70, 74, 82), (110, 116, 126), (36, 38, 44)
     acc = (230, 160, 50)
-    sheet = new(20 * 15, 10)
+    sheet = new(20 * 19, 10)
     # pistol
     im = new(20, 10)
     d = ImageDraw.Draw(im)
@@ -909,6 +913,38 @@ def make_weapons():
     d.rectangle([11, 4, 17, 5], fill=rgba(G1))
     d.line([(6, 7), (4, 9)], fill=rgba(G3))
     d.line([(10, 7), (12, 9)], fill=rgba(G3))
+    icons.append(im)
+    violet, violet_l, magenta = (90, 44, 120), (160, 110, 200), (230, 90, 255)
+    # 15 saber
+    im = new(20, 10)
+    d = ImageDraw.Draw(im)
+    d.line([(2, 6), (5, 6)], fill=rgba((40, 30, 50)), width=2)   # grip
+    d.line([(5, 4), (5, 8)], fill=rgba(magenta))                  # guard
+    d.line([(6, 6), (14, 5), (19, 3)], fill=rgba((220, 220, 235)))  # curved blade
+    d.line([(6, 5), (14, 4)], fill=rgba((255, 255, 255)))
+    icons.append(im)
+    # 16 clone: two masks
+    im = new(20, 10)
+    d = ImageDraw.Draw(im)
+    for x, c in ((4, violet), (9, violet_l)):
+        d.ellipse([x, 1, x + 7, 9], fill=rgba(c))
+        d.point((x + 2, 4), fill=rgba(magenta))
+        d.point((x + 5, 4), fill=rgba(magenta))
+    icons.append(im)
+    # 17 vanish: a fading eye
+    im = new(20, 10)
+    d = ImageDraw.Draw(im)
+    d.ellipse([4, 2, 15, 8], fill=rgba(violet, 160))
+    d.ellipse([8, 3, 11, 7], fill=rgba(magenta))
+    d.line([(3, 9), (16, 1)], fill=rgba((200, 200, 210)))
+    icons.append(im)
+    # 18 net
+    im = new(20, 10)
+    d = ImageDraw.Draw(im)
+    for k in range(0, 9, 3):
+        d.line([(4 + k, 1), (4 + k, 9)], fill=rgba((180, 170, 140)))
+        d.line([(4, 1 + k), (13, 1 + k)], fill=rgba((180, 170, 140)))
+    d.point((13, 9), fill=rgba(magenta))
     icons.append(im)
     for i, im in enumerate(icons):
         sheet.paste(outline(im), (80 + i * 20, 0))
@@ -2321,4 +2357,33 @@ def make_riders():
 
 make_vault()
 make_riders()
+
+
+def make_purple_fx():
+    # mechanical spider (14x10), 4 frames: legs scuttling
+    frames = []
+    for step in range(4):
+        im = new(14, 10)
+        d = ImageDraw.Draw(im)
+        for i, x in enumerate((3, 5, 8, 10)):
+            up = (step + i) % 2
+            d.line([(x, 5), (x - 2 if i < 2 else x + 2, 8 - up)], fill=rgba((150, 156, 168)))
+            d.line([(x, 5), (x - 2 if i < 2 else x + 2, 2 + up)], fill=rgba((150, 156, 168)))
+        d.ellipse([4, 3, 10, 7], fill=rgba((70, 74, 86)))
+        d.point((9, 4), fill=rgba((230, 90, 255)))
+        d.point((9, 6), fill=rgba((230, 90, 255)))
+        frames.append(outline(im))
+    save(strip(frames), "spider.png")
+    # thrown net (12x12)
+    im = new(12, 12)
+    d = ImageDraw.Draw(im)
+    for k in range(1, 12, 3):
+        d.line([(k, 1), (k, 10)], fill=rgba((190, 180, 150)))
+        d.line([(1, k), (10, k)], fill=rgba((190, 180, 150)))
+    for x, y in ((0, 0), (11, 0), (0, 11), (11, 11)):
+        d.point((x, y), fill=rgba((120, 120, 130)))
+    save(im, "net.png")
+
+
+make_purple_fx()
 print("sprites ok ->", OUT)

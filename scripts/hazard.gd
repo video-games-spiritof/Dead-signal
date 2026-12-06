@@ -15,6 +15,7 @@ const COLORS := {
 	"acid": Color(0.7, 1.0, 0.2),
 	"hellfire": Color(1.0, 0.2, 0.08),
 	"grain": Color(0.55, 0.45, 0.25),
+	"smoke": Color(0.5, 0.42, 0.6),
 }
 
 var world: World
@@ -41,6 +42,8 @@ func _process(delta: float) -> void:
 	queue_redraw()
 	if visual_only:
 		return
+	if kind == "smoke":
+		return  # Purple's smoke only hides him (World.is_smoked)
 	_tick -= delta
 	if _tick > 0.0:
 		return
@@ -67,6 +70,12 @@ func _process(delta: float) -> void:
 func _draw() -> void:
 	var c: Color = COLORS.get(kind, Color.WHITE)
 	var fade := clampf((life - _t) / 0.6, 0.0, 1.0) * clampf(_t / 0.15, 0.0, 1.0)
+	if kind == "smoke":  # billowing puffs
+		for i in 9:
+			var a := float(i) * 2.399 + _seed + _t * 0.4
+			var p := Vector2.from_angle(a) * radius * 0.55 * sqrt((i + 0.5) / 9.0)
+			draw_circle(p, radius * (0.45 + 0.1 * sin(_t * 2.0 + i)), Color(c, 0.35 * fade))
+		return
 	var flick := 0.75 + 0.25 * sin((_t + _seed) * 17.0)
 	draw_circle(Vector2.ZERO, radius, Color(c, 0.16 * fade * flick))
 	# licks of flame (or bubbles) spread over the area

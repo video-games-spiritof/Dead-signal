@@ -69,7 +69,7 @@ The **Code or IP** field also accepts a plain address: the host's local IP on th
 
 ## Characters
 
-After Start you pick a survivor from three cards that show only the characters. All three share the same XP levels: each level unlocks their next tool (not equipped automatically), LB/RB switch between unlocked tools, and every tool has its own cooldown.
+After Start you pick a survivor from three cards that show only the characters (four once Purple is unlocked, see below). They all share the same XP levels: each level unlocks their next tool (not equipped automatically), LB/RB switch between unlocked tools, and every tool has its own cooldown.
 
 | | Red: **Engineer** | Green: **Bruiser** | White: **Occultist** |
 |---|---|---|---|
@@ -93,6 +93,19 @@ After Start you pick a survivor from three cards that show only the characters. 
 - A boss can't be whittled down from outside its room: while no living player is inside, it heals 20% of its health per second.
 - Med packs restore 40% of the survivor's max health.
 
+### Purple (unlockable)
+
+A masked assassin, unlocked for good by beating Purple in the Dormitory vault (see [The vault and the riders](#the-vault-and-the-riders)). **15 HP, +15% speed.**
+
+| Level | Tool | What it does |
+|---|---|---|
+| 1 | **Saber** | **Tap:** a slash in an arc in front (4). **Hold** up to 3 s, then release: he dashes toward your aim and slashes at the end. 1 s of charge = short dash (70 px), 2 s = medium (120 px), 3 s = long (170 px). A purple ring shows the charge. |
+| 2 | **Clone** | Summons a clone of himself and takes control of it; the body you leave stands still where it is. Press again to switch bodies. Clones have your health, damage and tools (but can't clone). 12 s cooldown. |
+| 3 | **Vanish** | Stand still for 1 s: you turn invisible and monsters lose you, until you move or get hurt. Charging the saber doesn't give you away. If a clone is out, control then passes to the next body. |
+| 4 | **Net** | Thrown in a line; the first monster it touches is stunned for 2 s (bosses shake most of it off). Enemy shots that cross it tear it apart. 5 s cooldown. |
+
+- **Bodies:** you're **I** (the original), your clones are **II** and **III**. Only you see the numbers. Switching (or vanishing) moves you to the next number. If the body you control dies, control passes to the next body; if **I** dies, every clone dies with him. Monsters attack bodies that stand near them (unless they're invisible). Clones don't ride the subway.
+
 ## Skill upgrades
 
 Each computer brought online gives **every player one skill upgrade**. A tool can be upgraded once, so the first 4 computers upgrade all 4 tools; the other 4 give no upgrade. You can upgrade a tool you haven't unlocked yet; it arrives upgraded.
@@ -113,6 +126,10 @@ The picker never opens in the middle of a fight. While an upgrade is waiting, th
 | | Mine | **Seeker mine:** hidden underground (monsters can't see or attack it); when a monster comes within ~80 px, it pops out and runs at it to explode |
 | | Turret | **Medic turret:** 24 rounds, and heals allies within 96 px (1 HP every 2 s) |
 | | Mirror | Allies going through get +50% speed and attack speed for 5 s; monsters get -50% |
+| Purple | Saber | Base damage +50% (6). A charged slash deals x3 and leaves a smoke cloud for 3 s; monsters can't see whoever stands in it |
+| | Clone | A second clone: up to three bodies (I, II, III) |
+| | Vanish | Once invisible, blink a short way toward your aim (still unseen); health slowly comes back (0.5 HP/s) while unseen |
+| | Net | The caught monster gets 4 mechanical spiders on it (twice an undead baby's stats): they bite it and slow it, for 10 s |
 
 - **Shield:** shown as a blue bar left of the health spine. It absorbs damage before health and stays until broken. A new shield refills it to 25% of max health; it never stacks above that.
 - **White's builds** take the upgrade when they're built: rebuild older mines, turrets and mirrors (or cast the wolf again) to get it.
@@ -281,7 +298,8 @@ The Dormitory holds a sealed **vault**: a big hall walled off inside its room, w
 - While Death the rider is awake, the roaming Death is gone from the ship; it comes back once he falls.
 - **The purple mask:** beating the rider gives the team a **piece of the purple mask** (shown at the top right of the HUD). It's only kept if the run is **won**: the end screen then says *Mask piece saved*, and the title screen shows the pieces you have.
   - Saved pieces live in `user://progress.cfg`. In multiplayer each player keeps their own progress, and the vault holds the rider that comes next for the host.
-  - With all four pieces, the vault holds the last rider again (no new piece) until the Purple fight is in the game.
+- **Purple, the last fight:** with all four pieces saved, the vault holds **Purple** himself, fully upgraded (2,000 HP). He dashes and slashes out of a charge (purple ring) and leaves smoke where he lands, splits into two clones (120 HP each; they vanish when he dies), fades out and slips toward you unseen before reappearing with a cut (hitting him brings him back), and throws nets: whoever is caught is dazed and gets 4 mechanical spiders on them (shoot the net in flight to tear it). Below 50% he's faster, dashes twice in a row and calls his clones back sooner.
+  - Beating him **unlocks Purple as a playable character** right away, for everyone who was in the run (saved in `user://progress.cfg`). After that the vault keeps Purple, with no new reward.
 - The riders live in `Game.RIDERS`, the keys in `Game.VAULT_KEYS`. Shared rider code is `scripts/rider.gd`; each rider has his own script.
 
 ## Random events
@@ -377,7 +395,9 @@ scripts/
   hud.gd               health, ammo, XP, terminals, boss bar, pause menu, end screens
   options.gd           options menu: rebinding (keyboard + controller)
   hook.gd              Engineer grapple
-  wolf.gd mine.gd turret.gd mirror.gd   Occultist creations
+  wolf.gd mine.gd turret.gd mirror.gd   Occultist creations (wolf.gd also makes Purple's spiders)
+  purple_body.gd purple_net.gd   Purple's clone bodies and net
+  purple_boss.gd mech_spider.gd  Purple the boss (and his clones), his net's spiders
   upgrade_menu.gd      skill upgrade picker (opens once out of danger)
   hazard.gd bolts.gd   upgrade effects: fire / poison patches, electric bolts; aliens' acid pools
   minimap.gd           round minimap (explored area, terminals, pings)
@@ -394,7 +414,7 @@ tools/                 Python scripts that generate every sprite and sound
 ## Tweaking
 
 - Relic bonuses: `Game.RELICS`. Vault keys: `Game.VAULT_KEYS`. Riders of the apocalypse: `Game.RIDERS`.
-- Character stats: `Game.CHARACTERS`. Tool stats: `Game.WEAPONS` (red), `GREEN_TOOLS`, `WHITE_TOOLS`. XP thresholds: `Game.XP_LEVELS`. Default bindings: `Game.DEFAULT_BINDINGS`.
+- Character stats: `Game.CHARACTERS`. Tool stats: `Game.WEAPONS` (red), `GREEN_TOOLS`, `WHITE_TOOLS`, `PURPLE_TOOLS`. XP thresholds: `Game.XP_LEVELS`. Default bindings: `Game.DEFAULT_BINDINGS`.
 - Enemy stats: the `_init()` of each enemy script (`make_boss()` for the Banshee and Prisoner bosses). Population per area: the `_populate_*` functions in `world.gd`.
 - Area layout, floors, darkness tint, fog and lamp colours: `Game.AREAS`. Flashlight: `_cone` in `player.gd`.
 - Boss arenas, set pieces and relic rooms: `scripts/room_templates.gd` (then run `python3 tools/check_templates.py`).

@@ -223,6 +223,8 @@ func nearest_player(pos: Vector2) -> Player:
 	for p in players:
 		if not is_instance_valid(p) or p.dead:
 			continue
+		if p.invisible or is_smoked(p.global_position):
+			continue  # Purple unseen: monsters lose him
 		var d := p.global_position.distance_squared_to(pos)
 		if d < best_d:
 			best_d = d
@@ -850,6 +852,89 @@ func heal_mult_at(pos: Vector2) -> float:
 	return 1.0
 
 
+## ------------------------------------------------------------------ Purple
+var _smokes: Array = []  ## [position, msec it clears] of Purple's smoke clouds (host)
+const SMOKE_RADIUS := 40.0
+
+
+## host: one of Purple's bodies left standing (clone skill)
+func spawn_clone_body(p: Player, pos: Vector2, hp_now: float, no: int, invis: bool) -> PurpleBody:
+	var params := {"owner": p.peer_id, "hp": hp_now, "mhp": float(p.max_hp), "no": no, "iv": invis}
+	var id := new_id()
+	emit(["st_add", id, "clone", pos, params])
+	_structure_local(id, "clone", pos, params)
+	return struct_by_id[id] as PurpleBody
+
+
+## upgraded saber: a smoke cloud that hides whoever stands in it from the monsters
+func spawn_smoke(pos: Vector2, life: float) -> void:
+	spawn_hazard(pos, SMOKE_RADIUS, life, 0.0, false, "smoke")
+	_smokes.append([pos, Time.get_ticks_msec() + int(life * 1000.0)])
+
+
+func is_smoked(pos: Vector2) -> bool:
+	if _smokes.is_empty():
+		return false
+	var now := Time.get_ticks_msec()
+	for i in range(_smokes.size() - 1, -1, -1):
+		if int(_smokes[i][1]) < now:
+			_smokes.remove_at(i)
+		elif (_smokes[i][0] as Vector2).distance_to(pos) < SMOKE_RADIUS:
+			return true
+	return false
+
+
+## Purple's net, thrown along his aim
+func throw_net(p: Player, w: Dictionary) -> void:
+	var from := p.global_position + p.aim * 10.0
+	emit(["net", from, p.aim, float(w["speed"]), float(w["range"])])
+	_net_local(p, from, p.aim, float(w["speed"]), float(w["range"]), float(w["stun"]),
+		int(w.get("spiders", 0)), puppet)
+
+
+func _net_local(p: Player, from: Vector2, dir: Vector2, spd: float, reach: float, stun: float,
+		spiders: int, visual: bool, hostile: bool = false) -> void:
+	var n := PurpleNet.new()
+	n.hostile = hostile
+	n.world = self
+	n.owner_player = p
+	n.dir = dir
+	n.speed = spd
+	n.reach = reach
+	n.stun = stun
+	n.spiders = spiders
+	n.visual_only = visual
+	n.global_position = from
+	glow.add_child(n)
+
+
+## Purple the boss throws his net at the players
+func throw_hostile_net(from: Vector2, dir: Vector2) -> void:
+	emit(["net", from, dir, 240.0, 220.0])
+	_net_local(null, from, dir, 240.0, 220.0, 1.5, 4, puppet, true)
+
+
+## upgraded net: mechanical spiders (twice an undead baby's stats) pin the caught monster
+func spawn_spiders(p: Player, prey: Enemy, count: int) -> void:
+	var list := structure_list("spider")
+	for i in count:
+		var wf := Wolf.new()
+		wf.world = self
+		wf.owner_player = p
+		wf.spider = true
+		wf.prey = prey
+		wf.hp = 4.0
+		wf.dmg = 1.0
+		wf.run_speed = 144.0
+		wf.position = ray_end(prey.global_position, prey.global_position + Vector2.from_angle(TAU * i / count) * 14.0)
+		entities.add_child(wf)
+		wf.net_id = new_id()
+		bat_by_id[wf.net_id] = wf
+		emit(["bat_add", wf.net_id, wf.position, minion_kind(wf)])
+		list.append(wf)
+	_structures["spider"] = list
+
+
 ## ------------------------------------------------------------------ the dormitory vault
 ## The vault's door sits in the gap of its wall ring (D cells); this run's rider of the apocalypse
 ## waits inside (Game.RIDERS), asleep until the door is opened with the three floppy disks.
@@ -1288,6 +1373,14 @@ func make_enemy(kind: String) -> Enemy:
 			e = Famine.new()
 		"pale_rider":
 			e = PaleRider.new()
+		"purple_boss":
+			e = PurpleBoss.new()
+		"purple_clone":
+			var pc := PurpleBoss.new()
+			pc.make_clone()
+			e = pc
+		"mech_spider":
+			e = MechSpider.new()
 		"death":
 			e = Reaper.new()
 		_:
@@ -1717,6 +1810,17 @@ func _structure_local(id: int, what: String, pos: Vector2, w: Dictionary) -> voi
 			m.haste = bool(w.get("haste", false))
 			n = m
 			entities.add_child(m)
+		"clone":
+			var cb := PurpleBody.new()
+			cb.world = self
+			cb.owner_peer = int(w["owner"])
+			cb.owner_player = player_by_peer(cb.owner_peer)
+			cb.hp = float(w["hp"])
+			cb.max_hp = float(w["mhp"])
+			cb.body_no = int(w["no"])
+			cb.invisible = bool(w["iv"])
+			n = cb
+			entities.add_child(cb)
 	if n:
 		n.set("puppet", puppet)
 		n.set_meta("net_id", id)
@@ -1728,8 +1832,10 @@ func _structure_local(id: int, what: String, pos: Vector2, w: Dictionary) -> voi
 	_structures[what] = list
 
 
-## Minions mirrored to clients (the "bat" channel): kind 1 wolf, 2 small wolf.
+## Minions mirrored to clients (the "bat" channel): kind 1 wolf, 2 small wolf, 3 spider.
 static func minion_kind(n: Node) -> int:
+	if n is Wolf and (n as Wolf).spider:
+		return 3
 	return 2 if n is Wolf and (n as Wolf).pup else 1
 
 
@@ -1769,10 +1875,10 @@ func _make_wolf(p: Player, pos: Vector2, hp_frac: float, dmg: float, pup: bool, 
 func structure_target(pos: Vector2, radius: float) -> Node2D:
 	var best: Node2D = null
 	var best_d := radius
-	for what in ["mirror", "wolf", "mine", "turret"]:
+	for what in ["mirror", "wolf", "mine", "turret", "clone", "spider"]:
 		for node in structure_list(what):
-			if node.get("buried"):
-				continue  # seeker mine underground
+			if node.get("buried") or node.get("invisible"):
+				continue  # seeker mine underground, Purple's body unseen
 			var n := node as Node2D
 			if n == null or bool(n.get("dead")):
 				continue
@@ -2173,7 +2279,11 @@ func build_snapshot() -> Dictionary:
 			sts.append(id)
 		else:
 			struct_by_id.erase(id)
-	var crawlers := PackedFloat32Array()  # builds that move: id, x, y, out of the ground
+	var crawlers := PackedFloat32Array()  # builds that move: id, x, y, flags
+	for node in structure_list("clone"):  # Purple's bodies (flags: number * 2 + invisible)
+		var cb := node as PurpleBody
+		crawlers.append_array([int(cb.get_meta("net_id", 0)), cb.position.x, cb.position.y,
+			cb.body_no * 2 + (1 if cb.invisible else 0)])
 	for node in structure_list("mine"):
 		var mn := node as Mine
 		if mn.seek:
@@ -2248,6 +2358,9 @@ func apply_snapshot(snap: Dictionary, view_peer: int) -> void:
 			mover.set("net_pos", Vector2(crawlers[i + 1], crawlers[i + 2]))
 			if mover is Mine:
 				(mover as Mine).emerged = crawlers[i + 3] > 0.5
+			elif mover is PurpleBody:
+				(mover as PurpleBody).body_no = int(crawlers[i + 3]) / 2
+				(mover as PurpleBody).invisible = int(crawlers[i + 3]) % 2 == 1
 	# computer, boss, cantina hall
 	var t: Terminal = terminals[0]
 	t.net_set(int(snap["t"][0]), float(snap["t"][1]))
@@ -2345,6 +2458,7 @@ func apply_dump(dump: Dictionary) -> void:
 func _bat_local(id: int, pos: Vector2, kind: int) -> Node2D:
 	var wf := Wolf.new()
 	wf.pup = kind == 2
+	wf.spider = kind == 3
 	var b: Node2D = wf
 	b.set("world", self)
 	b.set("puppet", true)
@@ -2431,6 +2545,8 @@ func apply_event(ev: Array) -> void:
 		"st_add":
 			if not struct_by_id.has(int(ev[1])):
 				_structure_local(int(ev[1]), str(ev[2]), ev[3], ev[4])
+		"net":
+			_net_local(null, ev[1], ev[2], float(ev[3]), float(ev[4]), 0.0, 0, true)
 		"bat_add":
 			if not bat_by_id.has(int(ev[1])):
 				_bat_local(int(ev[1]), ev[2], int(ev[3]))

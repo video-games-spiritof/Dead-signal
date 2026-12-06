@@ -20,12 +20,17 @@ func _ready() -> void:
 		Vector2(0, 334), Vector2(640, 16), 10, Color(0.5, 0.55, 0.6))
 	hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 
-	for i in Game.CHARACTER_ORDER.size():
-		var id := Game.CHARACTER_ORDER[i]
+	var order := Game.playable_characters()
+	var n := order.size()
+	var card_w := minf(CARD_SIZE.x, (600.0 - 15.0 * (n - 1)) / n)  # four cards once Purple is unlocked
+	var x0 := (640.0 - (card_w * n + 15.0 * (n - 1))) / 2.0
+	var art := minf(144.0, card_w - 16.0)
+	for i in n:
+		var id := order[i]
 		var data: Dictionary = Game.CHARACTERS[id]
 		var card := Button.new()
-		card.position = Vector2(40 + i * 195, 80)
-		card.size = CARD_SIZE
+		card.position = Vector2(x0 + i * (card_w + 15.0), 80)
+		card.size = Vector2(card_w, CARD_SIZE.y)
 		card.pressed.connect(_pick.bind(id))
 		card.focus_entered.connect(Sfx.play.bind("beep", -10.0, 0.0))
 		add_child(card)
@@ -37,8 +42,8 @@ func _ready() -> void:
 		var tr := TextureRect.new()
 		tr.texture = at
 		tr.stretch_mode = TextureRect.STRETCH_SCALE
-		tr.size = Vector2(144, 144)
-		tr.position = (CARD_SIZE - Vector2(144, 144)) / 2.0
+		tr.size = Vector2(art, art)
+		tr.position = (Vector2(card_w, CARD_SIZE.y) - Vector2(art, art)) / 2.0
 		tr.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		card.add_child(tr)
 		_sprites.append(tr)
@@ -49,7 +54,7 @@ func _ready() -> void:
 		var next := _cards[wrapi(i + 1, 0, _cards.size())]
 		_cards[i].focus_neighbor_left = _cards[i].get_path_to(prev)
 		_cards[i].focus_neighbor_right = _cards[i].get_path_to(next)
-	_cards[maxi(0, Game.CHARACTER_ORDER.find(Game.character))].grab_focus()
+	_cards[maxi(0, order.find(Game.character))].grab_focus()
 
 
 func _label(text: String, pos: Vector2, size_px: Vector2, font_size: int, color: Color,
