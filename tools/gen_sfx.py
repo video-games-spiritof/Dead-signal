@@ -331,4 +331,23 @@ for k in range(13):  # a slow heartbeat: lub-dub every ~1.23 s
         idx = (at + np.arange(m)) % n
         beat[idx] += amp * np.sin(2 * np.pi * 48 * np.arange(m) / SR) * np.exp(-14 * np.arange(m) / m)
 write("tension", drone * 0.6 + strings + beat * 0.9, 0.6)
+# horse neigh (Conquest): a nasal, whinnying sweep up then down, with a fast vibrato
+def neigh():
+    own = np.random.default_rng(77)
+    d = 1.1
+    tt = t(d)
+    f0 = 520 + 420 * np.sin(np.pi * np.clip(tt / 0.35, 0, 1) / 2) - 380 * np.clip((tt - 0.35) / 0.75, 0, 1)
+    f0 *= 1.0 + 0.06 * np.sin(2 * np.pi * 17.0 * tt)  # the whinny
+    ph = 2 * np.pi * np.cumsum(f0) / SR
+    x = sum(np.sin(k * ph) / k ** 0.7 for k in range(1, 7))
+    breath = own.uniform(-1, 1, len(tt))
+    x = x + 0.6 * (breath - lowpass(breath, 0.3))
+    a = np.clip(tt / 0.04, 0, 1) * np.clip((d - tt) / 0.35, 0, 1)
+    snort = own.uniform(-1, 1, len(tt)) * np.exp(-((tt - 0.98) / 0.05) ** 2) * 1.5
+    return np.tanh(1.6 * (x * a + lowpass(snort, 0.4)))
+
+
+write("neigh", neigh(), 0.45)
+
+
 print("sfx ok ->", OUT)

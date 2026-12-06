@@ -280,6 +280,27 @@ func draw_widgets(c: Control) -> void:
 	else:
 		_draw_ammo(c, p, w)
 	_draw_boss(c)
+	_draw_keys(c)
+
+
+## top right, under the computers: the floppy disks found (vault keys), and the mask piece while
+## the team carries one
+const MASK_ICON := preload("res://assets/sprites/mask_piece.png")
+
+
+func _draw_keys(c: Control) -> void:
+	var x := 628.0
+	if Game.mask_this_run:
+		x -= 16.0
+		c.draw_texture(MASK_ICON, Vector2(x, 40))
+		x -= 6.0
+	for i in range(Game.VAULT_KEYS.size() - 1, -1, -1):
+		var area := Game.VAULT_KEYS[i]
+		if Game.relics.has(area):
+			x -= 9.0
+			c.draw_rect(Rect2(x, 44, 7, 8), Game.RELICS[area]["color"])
+			c.draw_rect(Rect2(x + 2, 44, 3, 2), Color(0.85, 0.87, 0.9))  # metal shutter
+			c.draw_rect(Rect2(x + 1, 48, 5, 3), Color(0.95, 0.94, 0.9))  # label
 
 
 func _draw_ammo(c: Control, p: Player, w: Dictionary) -> void:
@@ -304,7 +325,7 @@ func _draw_boss(c: Control) -> void:
 
 
 # ------------------------------------------------------------------ panels
-func show_end(won: bool) -> void:
+func show_end(won: bool, mask_piece: bool = false) -> void:
 	Sfx.set_tension(false)  # the Death's music never follows you out of an area
 	_panel_kind = "won" if won else "dead"
 	_panel.visible = true
@@ -316,8 +337,13 @@ func show_end(won: bool) -> void:
 	var actions := "%s  New ship        %s  Title" % [Game.btn("A", "ENTER"), Game.btn("B", "BACKSPACE")]
 	if Net.online and not Net.is_host():
 		actions = "Waiting for the host to start a new ship…        %s  Leave" % Game.btn("B", "BACKSPACE")
-	_panel_body.text = "Time %d:%02d    Kills %d    Level %d    Computers %d/%d\n\n%s" % [
-		t / 60, t % 60, Game.kills, Game.level, Game.online_count(), Game.AREA_ORDER.size(), actions]
+	var mask := ""
+	if mask_piece:
+		mask = "MASK PIECE SAVED  %d / %d\n\n" % [Game.mask_pieces, Game.MASK_PIECES]
+	elif Game.mask_this_run:
+		mask = "The mask piece is lost with the ship\n\n"
+	_panel_body.text = "Time %d:%02d    Kills %d    Level %d    Computers %d/%d\n\n%s%s" % [
+		t / 60, t % 60, Game.kills, Game.level, Game.online_count(), Game.AREA_ORDER.size(), mask, actions]
 
 
 func _set_pause(on: bool) -> void:

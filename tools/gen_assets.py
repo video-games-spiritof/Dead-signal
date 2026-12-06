@@ -1295,10 +1295,35 @@ def bone_reliquary(spent):
     return outline(im)
 
 
+def floppy_reader(color):
+    """A vault key: a coloured floppy disk standing in a small disk-reader pedestal
+    (spent: the reader is empty, its slot dark)."""
+    def draw(spent):
+        metal, metal_d, metal_l = (120, 126, 136), (64, 68, 78), (170, 176, 186)
+        im = new(24, 28)
+        d = ImageDraw.Draw(im)
+        d.rectangle([4, 15, 19, 27], fill=rgba(metal))               # reader pedestal
+        d.line([(4, 15), (19, 15)], fill=rgba(metal_l))
+        d.rectangle([6, 16, 17, 18], fill=rgba((20, 22, 26)))       # disk slot
+        d.rectangle([8, 22, 15, 24], fill=rgba(metal_d))            # vent
+        d.point((17, 22), fill=rgba(color if not spent else (60, 40, 40)))  # status light
+        if not spent:
+            c_d = tuple(int(v * 0.6) for v in color)
+            d.rectangle([5, 2, 18, 16], fill=rgba(color))             # the disk, half in the slot
+            d.line([(5, 2), (18, 2)], fill=rgba(tuple(min(255, v + 70) for v in color)))
+            d.rectangle([8, 2, 15, 6], fill=rgba((200, 204, 210)))    # metal shutter
+            d.rectangle([12, 3, 13, 5], fill=rgba(c_d))
+            d.rectangle([7, 9, 16, 14], fill=rgba((236, 234, 226)))   # label
+            d.line([(8, 11), (15, 11)], fill=rgba((90, 90, 100)))
+            d.point((17, 15), fill=rgba(c_d))
+        return outline(im)
+    return draw
+
+
 def make_relics():
     frames = []
-    for draw in (serum_cabinet, warden_armory, espresso_machine, diagnostics_rack, deflector_pylon,
-                 morphine_drip, bone_reliquary):
+    for draw in (serum_cabinet, floppy_reader((214, 40, 40)), espresso_machine, diagnostics_rack,
+                 deflector_pylon, floppy_reader((50, 110, 230)), floppy_reader((60, 190, 70))):
         frames += [draw(False), draw(True)]
     save(strip(frames), "relics.png")
 
@@ -2070,4 +2095,132 @@ make_crypt_fx()
 make_death()
 make_fog_noise()
 make_room_props()
+
+
+# ---------------------------------------------------------------- the dormitory vault and its riders
+def make_vault():
+    # vault door (48x36), closed then open: heavy steel, hazard stripes, three empty disk slots
+    # (World lights them in the disk colours), a purple seal
+    steel, steel_d, steel_l = (78, 82, 92), (40, 42, 50), (128, 134, 146)
+    frames = []
+    for open_ in (False, True):
+        im = new(48, 36)
+        d = ImageDraw.Draw(im)
+        d.rectangle([0, 0, 47, 35], fill=rgba(steel_d))                 # frame
+        d.line([(0, 0), (47, 0)], fill=rgba(steel_l))
+        if not open_:
+            d.rectangle([3, 3, 44, 35], fill=rgba(steel))               # the door
+            for x in range(3, 45, 6):                                   # hazard stripes at the foot
+                d.polygon([(x, 35), (x + 3, 35), (x + 6, 30), (x + 3, 30)], fill=rgba((220, 170, 30)))
+            d.rectangle([3, 28, 44, 29], fill=rgba(steel_d))
+            d.line([(23, 3), (23, 27)], fill=rgba(steel_d))             # the two leaves
+            d.line([(24, 3), (24, 27)], fill=rgba(steel_l))
+            d.ellipse([17, 5, 30, 18], fill=rgba((70, 30, 90)))         # purple seal
+            d.ellipse([20, 8, 27, 15], fill=rgba((150, 80, 190)))
+            d.point((23, 11), fill=rgba((240, 210, 255)))
+            for x in (10, 24, 38):                                      # disk slots
+                d.rectangle([x - 4, 20, x + 3, 25], fill=rgba((20, 20, 24)))
+                d.line([(x - 4, 20), (x + 3, 20)], fill=rgba(steel_l))
+            for x, y in ((6, 6), (41, 6), (6, 25), (41, 25)):           # rivets
+                d.point((x, y), fill=rgba(steel_l))
+        else:
+            d.rectangle([3, 3, 44, 35], fill=rgba((14, 10, 18)))        # darkness beyond
+            d.rectangle([3, 3, 7, 35], fill=rgba(steel))                # leaves slid into the walls
+            d.rectangle([40, 3, 44, 35], fill=rgba(steel))
+        frames.append(outline(im))
+    save(strip(frames), "vault_door.png")
+
+    # gold arrow (12x3), pointing right
+    im = new(12, 3)
+    d = ImageDraw.Draw(im)
+    d.line([(0, 1), (9, 1)], fill=rgba((235, 200, 90)))
+    d.point((10, 1), fill=rgba((255, 250, 220)))
+    d.point((11, 1), fill=rgba((255, 255, 255)))
+    d.point((0, 0), fill=rgba((240, 240, 250)))
+    d.point((0, 2), fill=rgba((240, 240, 250)))
+    save(im, "gold_arrow.png")
+
+    # mask piece (16x16): a quarter of a dark purple mask, an eye hole and a crack
+    im = new(16, 16)
+    d = ImageDraw.Draw(im)
+    d.pieslice([-14, 0, 15, 30], 270, 360, fill=rgba((92, 40, 120)))
+    d.pieslice([-11, 3, 12, 27], 270, 360, fill=rgba((122, 58, 158)))
+    d.ellipse([3, 7, 8, 11], fill=rgba((16, 8, 22)))                    # eye hole
+    d.point((5, 8), fill=rgba((230, 120, 255)))
+    d.line([(10, 4), (12, 9), (11, 13)], fill=rgba((40, 16, 56)))      # crack
+    d.line([(1, 2), (6, 1)], fill=rgba((190, 140, 220)))               # shine
+    save(outline(im), "mask_piece.png")
+
+
+def conquest_frame(step, pose="trot"):
+    """Conquest, the first rider: a crowned archer in white and gold on a white horse (64x56),
+    facing right. pose: trot | draw (bow drawn) | rear (front legs up, before a charge)."""
+    im = new(64, 56)
+    d = ImageDraw.Draw(im)
+    white, white_d, white_l = (226, 226, 232), (168, 168, 182), (250, 250, 255)
+    gold, gold_d = (232, 190, 70), (160, 120, 40)
+    hoof = (60, 56, 60)
+    rear = pose == "rear"
+    lift = 6 if rear else 0
+    bob = [0, 1, 0, 1][step] if not rear else 0
+    # tail and hind legs
+    d.polygon([(12, 28 + bob), (4, 34 + bob), (6, 44 + bob), (12, 34 + bob)], fill=rgba(white_d))
+    swing = [-3, 0, 3, 0][step] if not rear else 0
+    for x, sw in ((16, swing), (22, -swing)):
+        d.line([(x, 38 + bob), (x + sw, 51)], fill=rgba(white_d), width=3)
+        d.rectangle([x + sw - 1, 51, x + sw + 2, 53], fill=rgba(hoof))
+    # front legs: trotting, or raised and pawing when rearing
+    if not rear:
+        for x, sw in ((40, -swing), (46, swing)):
+            d.line([(x, 38 + bob), (x + sw, 51)], fill=rgba(white), width=3)
+            d.rectangle([x + sw - 1, 51, x + sw + 2, 53], fill=rgba(hoof))
+    # body, barding (white cloth, gold trim), neck and head
+    d.ellipse([10, 24 + bob - lift // 2, 50, 42 + bob - lift // 2], fill=rgba(white))
+    d.chord([12, 26 + bob - lift // 2, 48, 42 + bob - lift // 2], 0, 180, fill=rgba(white_d))
+    d.line([(14, 36 + bob - lift // 2), (46, 36 + bob - lift // 2)], fill=rgba(gold), width=1)
+    ny = bob - lift
+    d.polygon([(42, 30 + ny), (48, 16 + ny), (54, 16 + ny), (50, 32 + ny)], fill=rgba(white))  # neck
+    d.polygon([(48, 12 + ny), (60, 16 + ny), (61, 21 + ny), (52, 22 + ny)], fill=rgba(white))  # head
+    d.point((61, 20 + ny), fill=rgba(hoof))                                     # nostril
+    d.point((54, 15 + ny), fill=rgba((200, 30, 40)))                            # red eye
+    d.polygon([(49, 11 + ny), (51, 6 + ny), (52, 12 + ny)], fill=rgba(white_l))  # ear
+    for i in range(5):                                                          # mane
+        d.line([(46 - i, 14 + ny + i * 3), (43 - i, 17 + ny + i * 3)], fill=rgba(white_d), width=2)
+    d.line([(50, 22 + ny), (36, 24 + bob)], fill=rgba(gold_d))                  # rein
+    if rear:  # front legs raised, pawing the air
+        for x, dx in ((40, 9), (45, 11)):
+            d.line([(x, 34 - lift), (x + dx, 38 - lift)], fill=rgba(white), width=3)
+            d.line([(x + dx, 38 - lift), (x + dx + 3, 31 - lift)], fill=rgba(white), width=3)
+            d.rectangle([x + dx + 2, 28 - lift, x + dx + 5, 31 - lift], fill=rgba(hoof))
+    # the rider: white and gold armour, a red cape, a gold crown, a bow
+    ry = bob - lift // 2
+    d.polygon([(22, 14 + ry), (30, 14 + ry), (26, 34 + ry), (16, 32 + ry)], fill=rgba((150, 30, 40)))  # cape
+    d.rectangle([25, 12 + ry, 35, 28 + ry], fill=rgba(white_l))                 # torso
+    d.line([(25, 20 + ry), (35, 20 + ry)], fill=rgba(gold))                     # belt
+    d.line([(28, 28 + ry), (24, 34 + ry)], fill=rgba(white_d), width=3)         # leg over the flank
+    d.ellipse([26, 3 + ry, 34, 12 + ry], fill=rgba(white))                      # helm
+    d.rectangle([29, 7 + ry, 34, 8 + ry], fill=rgba((20, 16, 24)))              # visor
+    d.point((32, 7 + ry), fill=rgba((255, 80, 60)))
+    for x in (26, 29, 32):                                                      # crown
+        d.polygon([(x, 4 + ry), (x + 2, 4 + ry), (x + 1, 0 + ry)], fill=rgba(gold))
+    d.line([(26, 4 + ry), (34, 4 + ry)], fill=rgba(gold))
+    if pose == "draw":
+        d.arc([34, 2 + ry, 52, 30 + ry], 280, 80, fill=rgba(gold_d), width=2)  # bow, drawn
+        d.line([(47, 3 + ry), (36, 16 + ry), (47, 29 + ry)], fill=rgba(white_l))  # string pulled back
+        d.line([(36, 16 + ry), (56, 16 + ry)], fill=rgba(gold))                 # arrow
+        d.line([(34, 15 + ry), (36, 16 + ry)], fill=rgba(white_l), width=2)     # drawing arm
+    else:
+        d.arc([36, 4 + ry, 46, 28 + ry], 280, 80, fill=rgba(gold_d), width=2)  # bow at rest
+        d.line([(43, 5 + ry), (43, 27 + ry)], fill=rgba(white_d))
+        d.line([(35, 16 + ry), (41, 18 + ry)], fill=rgba(white_l), width=2)
+    return outline(im)
+
+
+def make_conquest():
+    frames = [conquest_frame(i) for i in range(4)] + [conquest_frame(0, "draw"), conquest_frame(0, "rear")]
+    save(strip(frames), "conquest.png")
+
+
+make_vault()
+make_conquest()
 print("sprites ok ->", OUT)

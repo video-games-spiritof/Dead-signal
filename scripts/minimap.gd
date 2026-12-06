@@ -181,6 +181,14 @@ func _markers(c: CanvasItem, xf: Callable, s: float) -> void:
 				star.append(rm + Vector2.from_angle(-PI / 2.0 + i * PI / 4.0) * (rr if i % 2 == 0 else rr * 0.4))
 			c.draw_colored_polygon(star, rc)
 
+	# the vault door, once explored: a purple bar, lit once it's open
+	var vd := world.vault_door
+	if vd and explored_at(vd.global_position):
+		var vm: Variant = xf.call(vd.global_position, false)
+		if vm != null:
+			var vc := Color(0.75, 0.45, 1.0) if vd.is_open() else Color(0.5, 0.3, 0.7)
+			c.draw_rect(Rect2(vm - Vector2(3.5, 1.5) * s, Vector2(7, 3) * s), vc)
+
 	# teammates: light blue dots
 	for q in world.players:
 		if q == p or not is_instance_valid(q) or q.dead:

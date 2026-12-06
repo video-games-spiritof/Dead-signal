@@ -6,7 +6,7 @@ extends RefCounted
 ## - RELIC_ROOMS: where each area's hidden relic stands (10 x 8).
 ## Legend:  . floor   # pillar / wall (solid, casts shadows)   o p  themed props (solid cover, see
 ##          "props")   ~ hazard floor (see "hazard")   C computer (north wall, arena)
-##          B boss start (arena)   R relic (relic room)
+##          B boss start (arena, vault)   R relic (relic room)   D vault door (floor until it opens)
 ## "round": true makes each block of props one round column (round collision and shadow).
 ## Rules every layout follows (tools/check_templates.py): the outer ring stays clear (corridors can
 ## enter anywhere) and every floor cell is reachable; MapGen also undoes a stamp that would cut
@@ -279,3 +279,27 @@ static func cells(t: Dictionary, symbol: String) -> Array[Vector2i]:
 			if row[x] == symbol:
 				out.append(Vector2i(x, y))
 	return out
+
+
+## The Dormitory vault (22 x 16): a sealed hall inside its room (a ring of wall) with one door (D)
+## that opens with the three floppy disks (Game.VAULT_KEYS). The rider of the apocalypse waits at B.
+const VAULTS: Dictionary = {
+	"dormitory": {"name": "The Vault", "props": {"o": "pillar"}, "round": true, "rows": [
+		"......................",
+		".####################.",
+		".#..................#.",
+		".#..................#.",
+		".#..oo..........oo..#.",
+		".#..oo..........oo..#.",
+		".#..................#.",
+		".#.........B........#.",
+		".#..................#.",
+		".#..................#.",
+		".#..oo..........oo..#.",
+		".#..oo..........oo..#.",
+		".#..................#.",
+		".#..................#.",
+		".#########DDD########.",
+		"......................",
+	]},
+}

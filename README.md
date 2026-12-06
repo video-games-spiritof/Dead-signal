@@ -120,19 +120,20 @@ The picker never opens in the middle of a fight. While an upgrade is waiting, th
 
 ## Hidden relics
 
-Every area except the Dormitory hides one relic in its own themed room (see [Hand-designed rooms](#hand-designed-rooms)), placed somewhere on the map. No boss guards it, but a couple of the area's monsters usually do. The locator never points to it, and the minimap only shows it (a gold star) once you've explored that spot. Hold Interact for 1.5 s next to it to take it. That gives **the whole team** a bonus for the rest of the run. In solo, the team is just you.
+Every area except the Dormitory hides one relic in its own themed room (see [Hand-designed rooms](#hand-designed-rooms)), placed somewhere on the map. No boss guards it, but a couple of the area's monsters usually do. The locator never points to it, and the minimap only shows it (a gold star) once you've explored that spot. Hold Interact for 1.5 s next to it to take it. That gives **the whole team** a bonus for the rest of the run. In solo, the team is just you. Three of them aren't bonuses but **floppy disks**, the keys to the Dormitory vault (see [The vault and the riders](#the-vault-and-the-riders)).
 
 | Area | Relic | Team bonus |
 |---|---|---|
 | Laboratory | **Vitality serum** in a specimen cabinet | Max health +20% (Engineer 24, Bruiser 36, Occultist 12). The extra health comes filled. |
-| Prison | **Warden's blade** in the armory locker | +20% damage to monsters, from every tool, wolf, turret, mine and fire patch |
+| Prison | **Red floppy disk** in a disk reader | Vault key (no bonus) |
 | Cantina | **Espresso machine** on the counter | Move speed +10% |
 | Garage | **Overclock chip** in a robot diagnostics rack | Attack speed +20% (every tool's cooldown) |
 | Bridge | **Captain's deflector**, a shield pylon | A shield of 25% of max health. It comes back after 8 s without getting hurt |
-| Asylum | **Morphine drip** on an IV stand | Regenerate 1 HP every 10 s |
-| Crypt | **Saint's reliquary**, a golden box with a skull | Take 15% less damage |
+| Asylum | **Blue floppy disk** in a disk reader | Vault key (no bonus) |
+| Crypt | **Green floppy disk** in a disk reader | Vault key (no bonus) |
 
 - Each relic can be taken once per run. Once taken it goes dark, and walking up to it shows what it gave.
+- The floppy disks found so far show as small coloured disks at the top right of the HUD.
 - Bonuses from different relics add up. Relic stats live in `Game.RELICS`.
 
 ## Minimap
@@ -145,6 +146,7 @@ A round minimap sits in the top-left corner:
 - You're the blue arrow. Mines are small green boxes, wolves small cyan boxes, and turrets and mirrors have their own colours.
 - Monsters are red dots, shown only while you can see them (your light plus line of sight) or for 5 s after a mine hits them or they destroy one of White's creations.
 - Pings flash when a mine goes off (green) or one of White's creations gets destroyed (red).
+- The Dormitory vault door (a purple bar) shows once you've explored it, brighter once it's open.
 - **Full-screen map:** press **M** (controller: **Back**) to show the whole explored area with the same markers, in solo or online; press again to close. The game keeps running.
 
 ## Controls (defaults, all rebindable)
@@ -179,7 +181,7 @@ Settings are saved to `user://settings.cfg`. On macOS that's `~/Library/Applicat
 - **Goal:** bring the 8 area computers online (Dormitory, Laboratory, Prison, Cantina, Garage, Bridge, Asylum, Crypt), in any order. A computer is never locked, but it sits in its area's boss room, so you usually have to deal with the boss first. Hold Interact for 2.5 s to reboot it. It turns cyan when it's online.
 - **Health:** depends on the character, shown as the 5-segment bar at the bottom left and by the RIG light on the suit (green → yellow → red). Med packs heal 40% of max health. Dogs sometimes drop one, and every boss drops two.
 - **Ammo:** unlimited. Guns reload automatically when the magazine is empty, and Reload (R / X) reloads early.
-- **XP and levels:** kills give XP (zombie 1; dog, robot, drone, spitter, patient, screamer, skeleton and wraith 2; mimic 3; boss 12). Each level unlocks the next tool. Switch to it yourself with LB/RB. The Engineer's weapons:
+- **XP and levels:** kills give XP (zombie 1; dog, robot, drone, spitter, patient, screamer, skeleton and wraith 2; mimic 3; boss 12; Conquest 40). Each level unlocks the next tool. Switch to it yourself with LB/RB. The Engineer's weapons:
 
 | Level | XP | New weapon |
 |---|---|---|
@@ -208,6 +210,7 @@ Settings are saved to `user://settings.cfg`. On macOS that's `~/Library/Applicat
 - **Wraith** (crypt): a ghost that drifts straight at you through walls and senses you through stone. In contact it drains half a point every 0.8 s and heals itself by as much. Bullets still stop at walls, so shoot it once it's in the open.
 - **The Head Doctor** (Asylum boss): 310 HP. Fires fans of 3 sedative darts (half a point, and half speed for 2 s), lunges with his orbitoclast for 2.5 when you're close (red ring), and calls 2 straitjacket patients (up to 4 alive). Below 50% HP he gets faster and fires 5 darts. He never leaves his room.
 - **The Lich** (Crypt boss): 320 HP. Fires fans of 5 bone arrows and raises 2 skeleton archers (up to 4 alive). If you crowd him or hit him hard, he vanishes in a purple flash and reappears elsewhere in his tomb (he can't be hurt while blinking). Below 50% HP he gets faster, fires rings of 10 arrows and raises 3 skeletons. He never leaves his room.
+- **Conquest, the first rider** (the Dormitory vault): see [The vault and the riders](#the-vault-and-the-riders).
 - **Meat-bag guardian** (Dormitory boss): 200 HP. It sleeps until you enter its room. It fires bile volleys from its belly maw, and when you're close it does a belly slam (watch for the red ring). Below 40% HP it enrages and gets faster with wider volleys. It never leaves its room.
 
 Noise matters: gunshots and explosions wake every monster within earshot. Melee and the grapple are quieter.
@@ -218,7 +221,7 @@ The ship has 8 areas. Each one is its own scene with its own procedural layout, 
 
 | Area | Look | Monsters | Boss (in the computer room) |
 |---|---|---|---|
-| **Dormitory** (start) | metal plates, bunk beds, lockers, warm and red lamps | zombies, 2 dog packs | **Meat-bag guardian** |
+| **Dormitory** (start) | metal plates, bunk beds, lockers, warm and red lamps, a sealed vault | zombies, 2 dog packs | **Meat-bag guardian** (and a rider of the apocalypse in the vault) |
 | **Laboratory** | clinical white tiles, green-glowing specimen tanks (some shattered), operating tables, green tint | groups of undead babies, 2 mutated hounds, a few zombies | **The Banshee** (180 HP, 3 babies every 3.5 s) |
 | **Prison** | stone floors, many small cells with bars, shackles, cold blue tint | inmates (zombies), 2 dog packs | **The Prisoner** (300 HP) |
 | **Cantina** | one huge checkered hall full of tables, small side rooms, warm tint | about 25 zombies in the hall, a few in the side rooms, 1 dog pack | none: the zombie mass is enough |
@@ -260,6 +263,23 @@ A grim reaper roams the ship. It can't be killed, and its only job is to make yo
 - **Fighting back:** 100 damage knocks it down for 5 s (it slumps, scythe on the floor). Then it gets up at full strength and hunts again. It's never knocked back, pulled or teleported, and gives no XP.
 - The hop timer is `Game.DEATH_HOP`, and its behaviour lives in `scripts/reaper.gd`.
 
+## The vault and the riders
+
+The Dormitory holds a sealed **vault**: a big hall walled off inside its room, with one heavy door.
+
+- **The keys:** the door has three slots for the **red** (Prison), **blue** (Asylum) and **green** (Crypt) floppy disks. Each disk the team finds lights its slot. With all three, hold Interact at the door for 2 s to slot them in; the door slides open for good.
+- **The rider:** one of the four riders of the apocalypse waits inside, asleep until the door opens. He never leaves the hall and, like every boss, heals 20% of his health per second while nobody is inside.
+- **Conquest, the first rider:** a crowned archer in white and gold on a white horse. 1,200 HP, and nothing moves him.
+  - **Volley:** draws his bow and looses a fan of 7 gold arrows (1.5 each).
+  - **Charge:** rears up (red ring), then gallops in a straight line and tramples whoever he hits for 5. He stops when he hits a wall or a pillar.
+  - **Arrow rain:** red rings appear on and around everyone in the hall; 1.1 s later arrows rain down there (2 each).
+  - **Below 50%:** faster, two fans of 9 arrows, charges twice in a row, more rain, and calls 2 hell hounds every 12 s (up to 4).
+  - Four round pillars stand in the hall to break his charges and line of sight.
+- **The purple mask:** beating the rider gives the team a **piece of the purple mask** (shown at the top right of the HUD). It's only kept if the run is **won**: the end screen then says *Mask piece saved*, and the title screen shows the pieces you have.
+  - Saved pieces live in `user://progress.cfg`. In multiplayer each player keeps their own progress, and the vault holds the rider that comes next for the host.
+  - The next run's vault holds the next rider, and the four pieces will make the Purple mask. Only Conquest is in the game so far: once his piece is saved, the vault keeps him, with no new piece.
+- The riders live in `Game.RIDERS` and the keys in `Game.VAULT_KEYS`; Conquest is `scripts/conquest.gd`.
+
 ## Random events
 
 Scripted scares on a timer. The first comes after about 50 s, then one every 70–120 s:
@@ -297,9 +317,11 @@ The maps are random, but each area also has rooms drawn by hand (`scripts/room_t
 | Asylum | **Operating Theatre:** a ring of pillars around the Head Doctor's table | **Padded Cells:** four tiny cells | **Pharmacy:** shelves and wheelchairs |
 | Crypt | **The Tomb:** sarcophagi around the Lich's altar | **The Ossuary:** walls of bones | **Chapel:** pews and candles |
 
+The Dormitory also gets **the Vault** (22×16): a ring of wall with a 3-tile door (`D`) on its south side, four round pillars inside, and the rider's start (`B`). It's placed on every map, before the other designed rooms.
+
 - The boss arena sits in the middle of the boss room, with the computer at the centre of its north wall; a bigger room keeps extra open floor around it. The boss starts where the layout says.
 - The set piece and the relic room are guarded by 1–2 of the area's monsters (3 undead babies in the Laboratory).
-- Layouts use a few symbols: `#` pillar, `o` / `p` themed props (solid cover), `~` hazard floor, `C` computer, `B` boss start, `R` relic. Every layout keeps its outer ring clear, so corridors can enter anywhere, and every floor cell reachable. `python3 tools/check_templates.py` checks all of them.
+- Layouts use a few symbols: `#` pillar, `o` / `p` themed props (solid cover), `~` hazard floor, `C` computer, `B` boss start, `R` relic, `D` vault door. Every layout keeps its outer ring clear, so corridors can enter anywhere, and every floor cell reachable. `python3 tools/check_templates.py` checks all of them.
 
 ## Procedural map
 
@@ -344,7 +366,9 @@ scripts/
   glob.gd              acid glob lobbed by spitters and the Brood Queen
   reaper.gd            the Death: unkillable reaper that hops between areas
   terminal.gd medpack.gd bullet.gd grenade.gd
-  relic.gd             hidden relic: hold Interact for a permanent team bonus
+  relic.gd             hidden relic: hold Interact for a permanent team bonus (or a vault key)
+  vault_door.gd        the Dormitory vault door: three disk slots, opens with all three
+  conquest.gd          Conquest, the first rider of the apocalypse (vault boss)
   hud.gd               health, ammo, XP, terminals, boss bar, pause menu, end screens
   options.gd           options menu: rebinding (keyboard + controller)
   hook.gd              Engineer grapple
@@ -364,7 +388,7 @@ tools/                 Python scripts that generate every sprite and sound
 
 ## Tweaking
 
-- Relic bonuses: `Game.RELICS`.
+- Relic bonuses: `Game.RELICS`. Vault keys: `Game.VAULT_KEYS`. Riders of the apocalypse: `Game.RIDERS`.
 - Character stats: `Game.CHARACTERS`. Tool stats: `Game.WEAPONS` (red), `GREEN_TOOLS`, `WHITE_TOOLS`. XP thresholds: `Game.XP_LEVELS`. Default bindings: `Game.DEFAULT_BINDINGS`.
 - Enemy stats: the `_init()` of each enemy script (`make_boss()` for the Banshee and Prisoner bosses). Population per area: the `_populate_*` functions in `world.gd`.
 - Area layout, floors, darkness tint, fog and lamp colours: `Game.AREAS`. Flashlight: `_cone` in `player.gd`.

@@ -196,17 +196,33 @@ func tick_death(delta: float) -> void:
 ## "stat": hp (max health) | dmg (damage to monsters) | speed (move speed) | atk (attack speed)
 ## | shield (a shield of `bonus` x max health that comes back after 8 s unhurt)
 ## | regen (health per second) | armor (fraction of damage taken away); "bonus" adds up.
+## | key (no bonus: a floppy disk that opens the Dormitory vault, see VAULT_KEYS)
 ## "frame" = column pair in relics.png (untouched, taken).
 const RELICS: Dictionary = {
 	"laboratory": {"name": "VITALITY SERUM", "frame": 0, "stat": "hp", "bonus": 0.2, "desc": "MAX HEALTH +20%"},
-	"prison": {"name": "WARDEN'S BLADE", "frame": 1, "stat": "dmg", "bonus": 0.2, "desc": "DAMAGE +20%"},
+	"prison": {"name": "RED FLOPPY DISK", "frame": 1, "stat": "key", "bonus": 0.0, "desc": "VAULT KEY",
+		"color": Color(1.0, 0.25, 0.25)},
 	"cantina": {"name": "ESPRESSO MACHINE", "frame": 2, "stat": "speed", "bonus": 0.1, "desc": "SPEED +10%"},
 	"garage": {"name": "OVERCLOCK CHIP", "frame": 3, "stat": "atk", "bonus": 0.2, "desc": "ATTACK SPEED +20%"},
 	"bridge": {"name": "CAPTAIN'S DEFLECTOR", "frame": 4, "stat": "shield", "bonus": 0.25,
 		"desc": "SHIELD 25% OF HEALTH, REFILLS"},
-	"asylum": {"name": "MORPHINE DRIP", "frame": 5, "stat": "regen", "bonus": 0.1, "desc": "REGENERATE 1 HP EVERY 10 S"},
-	"crypt": {"name": "SAINT'S RELIQUARY", "frame": 6, "stat": "armor", "bonus": 0.15, "desc": "DAMAGE TAKEN -15%"},
+	"asylum": {"name": "BLUE FLOPPY DISK", "frame": 5, "stat": "key", "bonus": 0.0, "desc": "VAULT KEY",
+		"color": Color(0.3, 0.55, 1.0)},
+	"crypt": {"name": "GREEN FLOPPY DISK", "frame": 6, "stat": "key", "bonus": 0.0, "desc": "VAULT KEY",
+		"color": Color(0.35, 0.9, 0.4)},
 }
+## the three floppy disks that open the Dormitory vault, in slot order (red, blue, green)
+const VAULT_KEYS: Array[String] = ["prison", "asylum", "crypt"]
+
+## The four riders of the apocalypse, fought in turn in the Dormitory vault, one per run. Beating
+## the rider gives a piece of the purple mask; winning the run with it saves it (user://progress.cfg),
+## and the next run's vault holds the next rider. Only the first is in the game so far: once
+## his piece is saved, the vault keeps him (no new piece).
+const RIDERS: Array[Dictionary] = [
+	{"kind": "conquest", "name": "CONQUEST, THE FIRST RIDER"},
+]
+const MASK_PIECES := 4
+const PROGRESS_PATH := "user://progress.cfg"
 
 const SETTINGS_PATH := "user://settings.cfg"
 
@@ -271,6 +287,9 @@ var picks: Dictionary = {}  ## peer -> upgrades still to choose
 var upgrades_version := 0  ## bumped on every change (players rebuild their tool stats)
 var relics: Dictionary = {}  ## area id -> true once its relic is taken (host-owned, synced)
 var relics_version := 0  ## bumped on every change (players rebuild their max health / speed)
+var mask_pieces := 0  ## pieces of the purple mask saved by won runs (this machine's progress)
+var mask_this_run := false  ## the team took this run's rider's piece (kept only if the run is won)
+var vault_open := false  ## the Dormitory vault door has been opened this run (host-owned, synced)
 var using_mouse := false
 
 ## settings
@@ -281,6 +300,7 @@ func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	_setup_fixed_input()
 	load_settings()
+	load_progress()
 
 
 func reset_run() -> void:
@@ -294,6 +314,8 @@ func reset_run() -> void:
 	upgrades_version += 1
 	relics = {}
 	relics_version += 1
+	mask_this_run = false
+	vault_open = false
 	var far := AREA_ORDER.filter(func(a: String) -> bool: return a != "dormitory" and a != "cantina")
 	death_area = far[randi() % far.size()]
 	death_t = 0.0
@@ -308,6 +330,40 @@ func relic_mult(stat: String) -> float:
 		if str(r.get("stat", "")) == stat:
 			m += float(r["bonus"])
 	return m
+
+
+## floppy disks the team holds (vault keys)
+func disks_found() -> int:
+	return VAULT_KEYS.filter(func(a: String) -> bool: return relics.has(a)).size()
+
+
+## the rider waiting in this run's vault: the next one in order (the last one in the game once
+## every rider so far has been beaten)
+func vault_rider() -> int:
+	return mini(mask_pieces, RIDERS.size() - 1)
+
+
+## does beating this run's rider give a new mask piece?
+func rider_gives_piece() -> bool:
+	return mask_pieces < RIDERS.size() and mask_pieces < MASK_PIECES
+
+
+func load_progress() -> void:
+	var cfg := ConfigFile.new()
+	if cfg.load(PROGRESS_PATH) == OK:
+		mask_pieces = clampi(int(cfg.get_value("mask", "pieces", 0)), 0, MASK_PIECES)
+
+
+## a won run keeps the mask piece taken during it
+func bank_mask_piece() -> void:
+	if not mask_this_run or mask_pieces >= MASK_PIECES:
+		return
+	mask_pieces += 1
+	mask_this_run = false
+	var cfg := ConfigFile.new()
+	cfg.load(PROGRESS_PATH)
+	cfg.set_value("mask", "pieces", mask_pieces)
+	cfg.save(PROGRESS_PATH)
 
 
 ## host: the relic of `area` was taken

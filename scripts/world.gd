@@ -54,6 +54,8 @@ var terminals: Array[Terminal] = []
 var relic: Relic = null  ## hidden team bonus (every area but the dormitory)
 var relic_room := -1
 var set_room := -1  ## the area's hand-designed landmark room (RoomTemplates.SET_PIECES)
+var vault_room := -1  ## the Dormitory vault (RoomTemplates.VAULTS), sealed until the disks open it
+var vault_door: VaultDoor = null
 var active_boss: Enemy = null
 var boss_name := ""
 var state := "play"  # play | dead | won
@@ -116,12 +118,16 @@ func _ready() -> void:
 	rng.seed = seed_value
 	gen.generate(seed_value, _gen_profile())
 	set_room = gen.stamp_room("set")
+	var vst := gen.stamp_of("vault")
+	if not vst.is_empty() and bool(vst["carved"]):  # only a properly sealed vault counts
+		vault_room = int(vst["room"])
 	_build_layers()
 	_build_tiles()
 	_build_astar()
 	_spawn_station()
 	_spawn_terminal_and_boss()
 	_apply_stamps()
+	_spawn_vault()
 	_pick_relic_room()
 	_spawn_population()
 	_spawn_props()
@@ -570,7 +576,8 @@ func _spawn_population() -> void:
 func _free_rooms() -> Array[int]:
 	var out: Array[int] = []
 	for i in gen.rooms.size():
-		if i != gen.start_room and i != relic_room and i != set_room and not (i in gen.terminal_rooms):
+		if i != gen.start_room and i != relic_room and i != set_room and i != vault_room \
+				and not (i in gen.terminal_rooms):
 			out.append(i)
 	return out
 
@@ -808,17 +815,52 @@ const BOSS_REGEN := 0.2  ## fraction of max health per second while nobody is in
 ## host: a boss that nobody is fighting (no living player inside its room) heals back quickly,
 ## so it can't be whittled down from a doorway or a corridor
 func _tick_boss_regen(delta: float) -> void:
-	var room := room_rect_px(gen.terminal_rooms[0])
-	var anyone_in := false
-	for p in alive_players():
-		if room.has_point(p.global_position):
-			anyone_in = true
-			break
-	if anyone_in:
-		return
 	for e in enemies:
-		if e.is_boss and not e.dead and e.kind != "death" and e.hp < e.max_hp:
+		if not e.is_boss or e.dead or e.kind == "death" or e.hp >= e.max_hp:
+			continue
+		var room := room_rect_px(gen.terminal_rooms[0])
+		if e.home.has_area():  # its own room (the vault's rider, or an arena boss)
+			room = e.home.grow(28.0)
+		var anyone_in := false
+		for p in alive_players():
+			if room.has_point(p.global_position):
+				anyone_in = true
+				break
+		if not anyone_in:
 			e.hp = minf(e.max_hp, e.hp + e.max_hp * BOSS_REGEN * delta)
+
+
+## ------------------------------------------------------------------ the dormitory vault
+## The vault's door sits in the gap of its wall ring (D cells); this run's rider of the apocalypse
+## waits inside (Game.RIDERS), asleep until the door is opened with the three floppy disks.
+func _spawn_vault() -> void:
+	if vault_room < 0:
+		return
+	var st := gen.stamp_of("vault")
+	var origin: Vector2i = st["origin"]
+	var t := {"rows": st["rows"]}
+	var d_cells := RoomTemplates.cells(t, "D")
+	var lo: Vector2i = d_cells[0]
+	var hi: Vector2i = d_cells[0]
+	for c: Vector2i in d_cells:
+		lo = Vector2i(mini(lo.x, c.x), mini(lo.y, c.y))
+		hi = Vector2i(maxi(hi.x, c.x), maxi(hi.y, c.y))
+	vault_door = VaultDoor.new()
+	vault_door.world = self
+	vault_door.width = float(hi.x - lo.x + 1) * TILE
+	vault_door.position = (cell_center(origin + lo) + cell_center(origin + hi)) / 2.0 + Vector2(0, TILE / 2.0)
+	entities.add_child(vault_door)
+	# the hall inside the wall ring: the rider never leaves it
+	var rows: Array = st["rows"]
+	var inner := Rect2(Vector2(origin + Vector2i(2, 2)) * TILE,
+		Vector2(str(rows[0]).length() - 4, rows.size() - 4) * TILE)
+	var b_cells := RoomTemplates.cells(t, "B")
+	var rider := make_enemy(str(Game.RIDERS[Game.vault_rider()]["kind"]))
+	rider.world = self
+	rider.position = cell_center(origin + b_cells[0])
+	rider.leashed = true
+	rider.home = inner.grow(-10.0)
+	add_enemy(rider)
 
 
 ## ------------------------------------------------------------------ hand-designed rooms
@@ -833,7 +875,8 @@ const ROOM_GUARDS: Dictionary = {
 func _gen_profile() -> Dictionary:
 	var p: Dictionary = data["gen"].duplicate()
 	var fixed := []
-	for pair in [["set", RoomTemplates.SET_PIECES], ["relic", RoomTemplates.RELIC_ROOMS]]:
+	# the vault first: the biggest designed room is the hardest to fit
+	for pair in [["vault", RoomTemplates.VAULTS], ["set", RoomTemplates.SET_PIECES], ["relic", RoomTemplates.RELIC_ROOMS]]:
 		var table: Dictionary = pair[1]
 		if table.has(area):
 			fixed.append({"id": pair[0], "size": RoomTemplates.size_of(table[area]), "rows": table[area]["rows"]})
@@ -855,7 +898,7 @@ func _plain_boss_room() -> Array[int]:
 func _apply_stamps() -> void:
 	for st in gen.stamps:
 		var table: Dictionary = {"arena": RoomTemplates.ARENAS, "set": RoomTemplates.SET_PIECES,
-			"relic": RoomTemplates.RELIC_ROOMS}[str(st["id"])]
+			"relic": RoomTemplates.RELIC_ROOMS, "vault": RoomTemplates.VAULTS}[str(st["id"])]
 		var t: Dictionary = table[area]
 		var origin: Vector2i = st["origin"]
 		var props: Dictionary = t.get("props", {})
@@ -1070,7 +1113,7 @@ func _death_spawn_point() -> Vector2:
 	var best := cell_center(gen.rooms[gen.start_room].get_center())
 	var best_d := -1.0
 	for i in gen.rooms.size():
-		if i == gen.start_room:
+		if i == gen.start_room or i == vault_room:
 			continue
 		var at := cell_center(gen.rooms[i].get_center())
 		var near := INF
@@ -1217,6 +1260,8 @@ func make_enemy(kind: String) -> Enemy:
 			e = Wraith.new()
 		"lich":
 			e = Lich.new()
+		"conquest":
+			e = Conquest.new()
 		"death":
 			e = Reaper.new()
 		_:
@@ -1936,7 +1981,10 @@ func _win() -> void:
 ## end screen on this machine (called by Net on every peer)
 func end_screen(won: bool) -> void:
 	state = "won" if won else "dead"
-	hud.show_end(won)
+	var piece := won and Game.mask_this_run
+	if won:
+		Game.bank_mask_piece()  # a rider's mask piece is only kept by a won run
+	hud.show_end(won, piece)
 
 
 func _on_level_up(lv: int) -> void:

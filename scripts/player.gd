@@ -850,7 +850,7 @@ func hurt(amount: float, from_dir: Vector2) -> void:
 		return
 	_cancel_build()
 	_calm_t = 0.0
-	amount *= maxf(0.2, 2.0 - Game.relic_mult("armor"))  # Crypt relic: less damage taken
+	amount *= maxf(0.2, 2.0 - Game.relic_mult("armor"))  # relic "armor" bonus (none in the game right now)
 	if shield > 0.0:
 		var absorbed := minf(shield, amount)
 		shield -= absorbed

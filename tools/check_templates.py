@@ -16,13 +16,13 @@ from collections import deque
 HERE = os.path.dirname(os.path.abspath(__file__))
 SRC = os.path.join(HERE, "..", "scripts", "room_templates.gd")
 SOLID = set("#op")
-KNOWN = set(".#op~CBR")
+KNOWN = set(".#op~CBRD")
 
 
 def parse(text):
     """{section: {area: rows}} from the GDScript constants."""
     out = {}
-    for section in ("ARENAS", "SET_PIECES", "RELIC_ROOMS"):
+    for section in ("ARENAS", "SET_PIECES", "RELIC_ROOMS", "VAULTS"):
         m = re.search(r"const %s: Dictionary = \{(.*?)\n\}" % section, text, re.S)
         body = m.group(1)
         out[section] = {}
@@ -66,6 +66,11 @@ def check(kind, area, rows):
                 errs.append("the cells in front of the computer must be clear")
         if sum(r.count("B") for r in g) != 1:
             errs.append("needs exactly one boss start (B)")
+    if kind == "VAULTS":
+        if sum(r.count("B") for r in g) != 1:
+            errs.append("needs exactly one rider start (B)")
+        if not any("D" in r for r in g):
+            errs.append("needs a door (D)")
     if kind == "RELIC_ROOMS" and sum(r.count("R") for r in g) != 1:
         errs.append("needs exactly one relic (R)")
     return errs

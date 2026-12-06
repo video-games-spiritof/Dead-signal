@@ -378,7 +378,7 @@ func _host_tick(delta: float) -> void:
 		_refresh_player_health()
 		_h_global.rpc({"xp": Game.xp, "kills": Game.kills, "time": Game.run_time,
 			"online": Game.terminals_online, "players": players, "ups": Game.upgrades, "picks": Game.picks,
-			"relics": Game.relics})
+			"relics": Game.relics, "mask": Game.mask_this_run, "vault": Game.vault_open})
 
 
 func _refresh_player_health() -> void:
@@ -470,6 +470,8 @@ func _h_global(d: Dictionary) -> void:
 	Game.upgrades = d["ups"]
 	Game.picks = d["picks"]
 	Game.upgrades_version += 1
+	Game.mask_this_run = bool(d.get("mask", false))
+	Game.vault_open = bool(d.get("vault", false))
 	var relics: Dictionary = d.get("relics", {})
 	if relics.size() != Game.relics.size():
 		Game.relics = relics

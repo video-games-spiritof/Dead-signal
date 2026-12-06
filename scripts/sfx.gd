@@ -6,7 +6,7 @@ const NAMES: Array[String] = [
 	"groan1", "groan2", "bark", "roar", "spit", "slam", "hurt", "beep", "online",
 	"levelup", "heal", "denied", "step", "ambient",
 	"swing", "thud", "place", "snap", "bat", "summon",
-	"chainsaw", "zip", "clank", "stim", "vacuum", "portal", "ping", "channel",
+	"chainsaw", "neigh", "zip", "clank", "stim", "vacuum", "portal", "ping", "channel",
 	"scream", "drag", "laser", "servo", "screech", "splat", "wail", "bow", "rattle", "sniper", "gasp", "tension",
 ]
 const POOL_SIZE := 20

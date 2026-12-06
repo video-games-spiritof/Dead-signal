@@ -25,6 +25,10 @@ func _ready() -> void:
 	_label("The ship is dead. Reboot its %d computers. Survive." % Game.AREA_ORDER.size(), Vector2(0, 92), 12,
 		Color(0.7, 0.75, 0.8))
 
+	if Game.mask_pieces > 0:  # pieces of the purple mask kept by won runs
+		_label("MASK  %d / %d" % [Game.mask_pieces, Game.MASK_PIECES], Vector2(0, 110), 11,
+			Color(0.75, 0.45, 1.0))
+
 	_menu = VBoxContainer.new()
 	_menu.position = Vector2(250, 206)
 	_menu.size = Vector2(140, 120)
