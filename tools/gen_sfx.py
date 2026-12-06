@@ -297,4 +297,10 @@ for k in range(14):
     n = int(0.025 * SR)
     x[at:at + n] += (noise(0.025) - lowpass(noise(0.025), 0.5)) * env(n, 0.001, 0.025, 6) * rng.uniform(0.4, 1.0)
 write("rattle", x, 0.55)
+# sniper rifle: a sharp crack with a long rolling tail
+d = 0.9
+x = (noise(d) - lowpass(noise(d), 0.5)) * env(int(SR * d), 0.0005, 0.06, 30)
+x += 1.2 * lowpass(noise(d), 0.06) * env(int(SR * d), 0.002, 0.9, 4)
+x += 0.6 * np.sin(2 * np.pi * 70 * t(d)) * env(int(SR * d), 0.001, 0.4, 7)
+write("sniper", x, 0.7)
 print("sfx ok ->", OUT)

@@ -53,9 +53,10 @@ const WHITE_TOOLS: Array[Dictionary] = [
 ## "set" overrides the tool's stats (Player.tool()); flags are read by the code using the tool.
 const UPGRADES: Dictionary = {
 	"red": [
-		{"desc": "Becomes a machine gun: 24 rounds, much faster fire.",
-			"set": {"name": "MACHINE GUN", "dmg": 1.5, "interval": 0.09, "spread": 4.0, "mag": 24, "reload": 1.5,
-				"speed": 560.0, "life": 0.55, "knock": 25.0, "shake": 0.8, "noise": 260.0}},
+		{"desc": "Becomes a sniper rifle: 5x damage. Hold fire to aim a red crosshair: perfect accuracy, +50% damage.",
+			"set": {"name": "SNIPER RIFLE", "sniper": true, "dmg": 10.0, "interval": 0.9, "spread": 2.0, "mag": 5,
+				"reload": 1.8, "speed": 900.0, "life": 0.45, "knock": 80.0, "sfx": "sniper", "shake": 3.0,
+				"noise": 320.0}},
 		{"desc": "Leaves a trail of fire in the middle of the blast for 3 s.",
 			"set": {"name": "FIRE SHOTGUN", "fire_trail": true}},
 		{"desc": "A successful grapple gives 3 s of x2 speed and fire rate.",
@@ -95,7 +96,7 @@ const CHARACTERS: Dictionary = {
 		"blurb": "Close combat: chainsaw, stims, shock burst, aspiration. Twice the health."},
 	"white": {"name": "OCCULTIST", "color": Color(0.85, 0.8, 1.0), "hp": 5, "speed": 82.0,
 		"ability": "", "texture": "res://assets/sprites/player_white.png",
-		"blurb": "Builder: bat shrines, snare traps, healing fountains, mirror portals. Half the health."},
+		"blurb": "Builder: cyber wolf, mines, turrets, mirror portals. Half the health."},
 }
 const CHARACTER_ORDER: Array[String] = ["red", "green", "white"]
 

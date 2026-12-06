@@ -95,7 +95,7 @@ The picker never opens in the middle of a fight. While an upgrade is waiting, th
 
 | | Tool | Upgrade |
 |---|---|---|
-| Red | Pistol | **Machine gun:** 24 rounds, much faster fire, a little less precise |
+| Red | Pistol | **Sniper rifle:** 10 damage (5x the pistol), 5 rounds, 0.9 s between shots. Tap to fire where you aim; hold to show a red crosshair, move it (mouse, or right stick with the tilt setting the distance, up to 320 px), and release to fire at it with perfect accuracy for 15 damage (+50%) |
 | | Shotgun | A trail of fire down the middle of the blast, 3 s, damage over time |
 | | Grapple | A successful grapple gives 3 s of x2 speed and x2 fire rate |
 | | Grenade | **Cluster:** 3 smaller blasts go off around the first one |

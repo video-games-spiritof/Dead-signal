@@ -2,7 +2,7 @@ class_name Player
 extends CharacterBody2D
 ## Twin-stick hero. Left stick moves, right stick (or mouse) aims, RT uses the current tool.
 ## Stats and tools come from the chosen character (Game.CHARACTERS):
-##   red   ENGINEER  pistol, shotgun, grapple, grenade · X reload
+##   red   ENGINEER  pistol (upgrade: sniper rifle), shotgun, grapple, grenade · X reload
 ##   green BRUISER   chainsaw, stim, shock burst, aspiration
 ##   white OCCULTIST bat shrine, snare trap, fountain, mirror
 ## Every tool has its own cooldown.
@@ -13,6 +13,8 @@ const GUN_HEIGHT := 11.0
 const PULL_TIMEOUT := 0.9
 const GRENADE_TAP := 0.2  ## shorter press = quick throw; hold longer to aim the landing spot
 const GRENADE_MAX_RANGE := 220.0
+const SNIPER_MAX_RANGE := 320.0  ## how far the sniper crosshair goes
+const AIMED_BONUS := 1.5  ## sniper: damage multiplier of a shot aimed with the crosshair
 
 var world: World
 var peer_id := 1  ## network id of the person controlling this player (1 = host / solo)
@@ -60,6 +62,7 @@ var _build_ring: Ring
 var _build_hum := 0.0
 var _g_hold := 0.0
 var _g_reticle: Ring
+var _g_cross: Crosshair  ## sniper: red crosshair while fire is held
 var _saw_t := 0.0  ## > 0 while the chainsaw is running
 var _saw_phase := 0.0
 var _saw_tick := 0
@@ -430,6 +433,8 @@ func _physics_process(delta: float) -> void:
 		_tick_build(delta, firing, move)
 	elif str(current()["kind"]) == "grenade":
 		_tick_grenade(delta, firing, stick)
+	elif current().get("sniper", false):
+		_tick_sniper(delta, firing, stick)
 	elif firing:
 		_try_fire()
 
@@ -637,6 +642,70 @@ func _cancel_grenade() -> void:
 	if is_instance_valid(_g_reticle):
 		_g_reticle.queue_free()
 	_g_reticle = null
+	if is_instance_valid(_g_cross):
+		_g_cross.queue_free()
+	_g_cross = null
+
+
+# ------------------------------------------------------------------ sniper rifle (pistol upgrade)
+## Tap: a normal shot where you aim. Hold: a red crosshair appears; move it (mouse position, or
+## right-stick direction with the tilt setting the distance), release to fire at it with perfect
+## accuracy and +50% damage. Shares the grenade's hold timer (only one is ever equipped).
+func _tick_sniper(delta: float, firing: bool, stick: Vector2) -> void:
+	var w := current()
+	if tool_cd[weapon] > 0.0 or reloading > 0.0:
+		_cancel_grenade()
+		return
+	if ammo[weapon] <= 0:
+		start_reload()
+		return
+	if firing:
+		_g_hold += delta
+		if _g_hold >= GRENADE_TAP and is_local():
+			_show_crosshair(_sniper_target(stick))
+		return
+	if _g_hold <= 0.0:
+		return
+	var aimed := _g_hold >= GRENADE_TAP
+	var target := _sniper_target(stick)
+	_cancel_grenade()
+	if not aimed:
+		_try_fire()  # quick shot along the aim, with the rifle's small spread
+		return
+	_set_cd(float(w["interval"]) / _atk_mult())
+	ammo[weapon] -= 1
+	var origin := muzzle_ground()
+	if not world.has_los(global_position, origin):
+		origin = global_position
+	var dir := (target - origin).normalized() if target.distance_to(origin) > 2.0 else aim
+	world.spawn_bullet(origin, dir, float(w["speed"]), float(w["dmg"]) * AIMED_BONUS, float(w["life"]),
+		0, float(w["knock"]))
+	_muzzle_t = 0.07
+	world.emit(["muzzle", peer_id])
+	knock -= dir * float(w["shake"]) * 8.0
+	_sfx(str(w["sfx"]), -3.0)
+	_shake(float(w["shake"]))
+	world.make_noise(global_position, float(w["noise"]))
+	if ammo[weapon] <= 0:
+		start_reload()
+
+
+func _sniper_target(stick: Vector2) -> Vector2:
+	var v: Vector2
+	if inp.using_mouse:
+		v = (inp.mouse_world - global_position).limit_length(SNIPER_MAX_RANGE)
+	else:
+		var tilt := clampf((stick.length() - 0.3) / 0.7, 0.0, 1.0)
+		v = aim * lerpf(60.0, SNIPER_MAX_RANGE, tilt)
+	return world.ray_end(global_position, global_position + v)
+
+
+func _show_crosshair(pos: Vector2) -> void:
+	if not is_instance_valid(_g_cross):
+		_g_cross = Crosshair.new()
+		world.glow.add_child(_g_cross)
+	_g_cross.global_position = pos
+
 
 
 # ------------------------------------------------------------------ grapple
@@ -819,7 +888,7 @@ func _die_visual() -> void:
 ## visuals living in the shared glow layer go with the player
 func _notification(what: int) -> void:
 	if what == NOTIFICATION_PREDELETE:
-		for n in [_laser, _muzzle, _rope, _build_ring, _g_reticle]:
+		for n in [_laser, _muzzle, _rope, _build_ring, _g_reticle, _g_cross]:
 			if is_instance_valid(n):
 				n.queue_free()
 
@@ -928,12 +997,16 @@ func _puppet_tick(delta: float) -> void:
 		_build_ring.queue_redraw()
 	elif is_instance_valid(_build_ring):
 		_build_ring.queue_free()
-	# my own grenade reticle is drawn locally (my input never leaves this machine for that)
-	if is_local() and str(current()["kind"]) == "grenade":
+	# my own grenade reticle / sniper crosshair is drawn locally (my input never leaves this machine for that)
+	var sniper: bool = current().get("sniper", false)
+	if is_local() and (str(current()["kind"]) == "grenade" or sniper):
 		if inp.fire and tool_cd[weapon] <= 0.0 and reloading <= 0.0:
 			_g_hold += delta
 			if _g_hold >= GRENADE_TAP:
-				_show_reticle(_grenade_target(inp.stick), float(current()["radius"]))
+				if sniper:
+					_show_crosshair(_sniper_target(inp.stick))
+				else:
+					_show_reticle(_grenade_target(inp.stick), float(current()["radius"]))
 		else:
 			_cancel_grenade()
 	_animate(delta, _net_move)
@@ -1017,3 +1090,15 @@ func _animate(delta: float, move: Vector2) -> void:
 		_muzzle.global_position = start
 		_muzzle.rotation = a
 		_muzzle.frame = clampi(2 - int(_muzzle_t / 0.025), 0, 2)
+
+
+## the sniper's red crosshair (drawn unlit, so it shows in the dark)
+class Crosshair:
+	extends Node2D
+
+	func _draw() -> void:
+		var c := Color(1.0, 0.15, 0.1)
+		draw_arc(Vector2.ZERO, 7.0, 0.0, TAU, 24, c, 1.0)
+		for d in [Vector2.RIGHT, Vector2.LEFT, Vector2.UP, Vector2.DOWN]:
+			draw_line(d * 4.0, d * 11.0, c, 1.0)
+		draw_circle(Vector2.ZERO, 0.8, c)
