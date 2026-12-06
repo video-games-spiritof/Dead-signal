@@ -14,7 +14,7 @@ var _reassembled := false
 
 
 func _init() -> void:
-	max_hp = 5.0
+	max_hp = 7.0
 	speed = 26.0
 	hurt_radius = 9.0
 	body_radius = 6.0
@@ -79,7 +79,7 @@ func think(delta: float, to_p: Vector2, d: float) -> void:
 			sprite.flip_h = to_p.x < 0.0
 			if _t <= 0.0:
 				var dir := to_p.normalized()
-				world.spawn_bullet(global_position + dir * 8.0, dir, 190.0, 1.0, 1.4, 1, 0.0, "bone_arrow", 12.0)
+				world.spawn_bullet(global_position + dir * 8.0, dir, 190.0, 2.0, 1.4, 1, 0.0, "bone_arrow", 12.0)
 				world.sfx_at("bow", global_position, -2.0, 0.2)
 				_state = "loose"
 				_t = 0.25

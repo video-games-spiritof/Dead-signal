@@ -18,7 +18,7 @@ var _hover := 0.0
 
 
 func _init() -> void:
-	max_hp = 3.0
+	max_hp = 5.0
 	speed = 58.0
 	hurt_radius = 8.0
 	body_radius = 5.0

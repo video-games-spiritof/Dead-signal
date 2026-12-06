@@ -20,7 +20,7 @@ var _patients: Array[Enemy] = []
 
 
 func _init() -> void:
-	max_hp = 210.0
+	max_hp = 310.0
 	speed = 26.0
 	hurt_radius = 18.0
 	body_radius = 12.0

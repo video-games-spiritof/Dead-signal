@@ -12,10 +12,10 @@ const MAX_LEVEL := 4
 ## Red's weapons, one unlocked per level (Game.level >= index + 1). "icon" = column in weapons.png.
 ## spread = half-angle in degrees (dispersion grows with distance). Ammo reloads are unlimited.
 const WEAPONS: Array[Dictionary] = [
-	{"name": "PISTOL", "icon": 0, "kind": "gun", "dmg": 2.0, "interval": 0.30, "spread": 1.5, "pellets": 1,
+	{"name": "PISTOL", "icon": 0, "kind": "gun", "dmg": 4.0, "interval": 0.6, "spread": 1.5, "pellets": 1,
 		"mag": 12, "reload": 0.9, "speed": 520.0, "life": 0.6, "knock": 40.0,
 		"sfx": "pistol", "shake": 1.0, "noise": 220.0},
-	{"name": "SHOTGUN", "icon": 1, "kind": "gun", "dmg": 1.4, "interval": 0.55, "spread": 24.0, "pellets": 7,
+	{"name": "SHOTGUN", "icon": 1, "kind": "gun", "dmg": 2.0, "interval": 0.8, "spread": 24.0, "pellets": 7,
 		"mag": 4, "reload": 1.3, "speed": 430.0, "life": 0.32, "knock": 70.0,
 		"sfx": "shotgun", "shake": 3.5, "noise": 300.0},
 	{"name": "GRAPPLE", "icon": 2, "kind": "hook", "interval": 0.9, "range": 230.0, "speed": 620.0,
@@ -40,7 +40,7 @@ const GREEN_TOOLS: Array[Dictionary] = [
 ## kind "place" = instant. Mirrors replace the oldest one when over the limit.
 const WHITE_TOOLS: Array[Dictionary] = [
 	{"name": "CYBER WOLF", "icon": 12, "kind": "summon", "what": "wolf", "interval": 6.0,
-		"hp_frac": 0.5, "dmg": 0.75, "pups": 0, "sfx": "summon", "noise": 0.0},
+		"hp_frac": 0.5, "dmg": 2.0, "pups": 0, "sfx": "summon", "noise": 0.0},
 	{"name": "MINE", "icon": 13, "kind": "build", "what": "mine", "build_time": 3.0, "max": 5, "replace": true,
 		"interval": 0.5, "dmg": 2.0, "blast": 30.0, "slow_time": 4.0, "sfx": "place", "noise": 0.0},
 	{"name": "TURRET", "icon": 14, "kind": "build", "what": "turret", "build_time": 3.0, "max": 3, "replace": true,
@@ -54,7 +54,7 @@ const WHITE_TOOLS: Array[Dictionary] = [
 const UPGRADES: Dictionary = {
 	"red": [
 		{"desc": "Becomes a sniper rifle: 5x damage. Hold fire to aim a red crosshair: perfect accuracy, +50% damage.",
-			"set": {"name": "SNIPER RIFLE", "sniper": true, "dmg": 10.0, "interval": 0.9, "spread": 2.0, "mag": 5,
+			"set": {"name": "SNIPER RIFLE", "sniper": true, "dmg": 20.0, "interval": 0.9, "spread": 2.0, "mag": 5,
 				"reload": 1.8, "speed": 900.0, "life": 0.45, "knock": 80.0, "sfx": "sniper", "shake": 3.0,
 				"noise": 320.0}},
 		{"desc": "Leaves a trail of fire in the middle of the blast for 3 s.",
@@ -76,7 +76,7 @@ const UPGRADES: Dictionary = {
 	],
 	"white": [
 		{"desc": "The wolf gets your full health and bites harder; 2 small wolves follow it.",
-			"set": {"name": "WOLF PACK", "hp_frac": 1.0, "dmg": 1.25, "pups": 2}},
+			"set": {"name": "WOLF PACK", "hp_frac": 1.0, "dmg": 4.0, "pups": 2}},
 		{"desc": "Hidden underground; pops out and runs at monsters nearby to explode.",
 			"set": {"name": "SEEKER MINE", "seek": true}},
 		{"desc": "24 rounds, and it heals allies in a wide radius around it.",
@@ -88,13 +88,13 @@ const UPGRADES: Dictionary = {
 
 ## Playable characters. "ability" is what the Reload button does ("reload" for the gunner, nothing otherwise).
 const CHARACTERS: Dictionary = {
-	"red": {"name": "ENGINEER", "color": Color(0.85, 0.35, 0.2), "hp": 10, "speed": 82.0,
+	"red": {"name": "ENGINEER", "color": Color(0.85, 0.35, 0.2), "hp": 20, "speed": 82.0,
 		"ability": "reload", "texture": "res://assets/sprites/player_red.png",
 		"blurb": "Gunner. Pistol, shotgun, grappling hook and grenades."},
-	"green": {"name": "BRUISER", "color": Color(0.4, 0.85, 0.3), "hp": 20, "speed": 82.0,
+	"green": {"name": "BRUISER", "color": Color(0.4, 0.85, 0.3), "hp": 30, "speed": 82.0,
 		"ability": "", "texture": "res://assets/sprites/player_green.png",
-		"blurb": "Close combat: chainsaw, stims, shock burst, aspiration. Twice the health."},
-	"white": {"name": "OCCULTIST", "color": Color(0.85, 0.8, 1.0), "hp": 5, "speed": 82.0,
+		"blurb": "Close combat: chainsaw, stims, shock burst, aspiration. The most health."},
+	"white": {"name": "OCCULTIST", "color": Color(0.85, 0.8, 1.0), "hp": 10, "speed": 82.0,
 		"ability": "", "texture": "res://assets/sprites/player_white.png",
 		"blurb": "Builder: cyber wolf, mines, turrets, mirror portals. Half the health."},
 }
@@ -170,6 +170,24 @@ func subway_links(id: String) -> Array[String]:
 			if j >= 0 and j < stops.size() and not (stops[j] in out):
 				out.append(stops[j])
 	return out
+
+
+## The Death: one unkillable reaper roaming the ship. It starts away from the Dormitory and the
+## Cantina, and every DEATH_HOP seconds it moves on to a station next to its own (host-owned).
+const DEATH_HOP := 30.0
+var death_area := ""
+var death_t := 0.0
+
+
+## host: called once per frame while a run is being played
+func tick_death(delta: float) -> void:
+	death_t += delta
+	if death_t < DEATH_HOP:
+		return
+	death_t = 0.0
+	var links := subway_links(death_area)
+	if not links.is_empty():
+		death_area = links[randi() % links.size()]
 
 
 ## Hidden relics: one per area except the dormitory, in a side room, not shown by the locator.
@@ -273,6 +291,9 @@ func reset_run() -> void:
 	upgrades_version += 1
 	relics = {}
 	relics_version += 1
+	var far := AREA_ORDER.filter(func(a: String) -> bool: return a != "dormitory" and a != "cantina")
+	death_area = far[randi() % far.size()]
+	death_t = 0.0
 
 
 ## ------------------------------------------------------------------ relics

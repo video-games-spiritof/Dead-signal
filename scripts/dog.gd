@@ -9,7 +9,7 @@ const CROUCH := 0.32
 
 var run_speed := 105.0
 var dash_speed := 250.0
-var bite_dmg := 1.0
+var bite_dmg := 2.0
 var mutated := false
 var pack: Array[Dog] = []  ## every member, including this one
 var leader: Dog
@@ -22,7 +22,7 @@ var _roam_target := Vector2.ZERO
 
 
 func _init() -> void:
-	max_hp = 4.0
+	max_hp = 6.0
 	speed = run_speed
 	hurt_radius = 9.0
 	body_radius = 6.0
@@ -39,7 +39,7 @@ func make_mutant() -> void:
 	max_hp = 9.0
 	run_speed = 135.0
 	dash_speed = 300.0
-	bite_dmg = 2.0
+	bite_dmg = 3.0
 	xp_value = 4
 	hurt_radius = 11.0
 	base_tint = Color(1.3, 0.7, 0.7)

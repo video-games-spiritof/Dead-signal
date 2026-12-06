@@ -6,7 +6,7 @@ extends CharacterBody2D
 
 const HUNT_RANGE := 420.0
 const BITE_RANGE := 14.0
-const BITE_EVERY := 0.6
+const BITE_EVERY := 1.0
 
 var world: World
 var owner_player: Player

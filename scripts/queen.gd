@@ -19,7 +19,7 @@ var _brood: Array[Enemy] = []
 
 
 func _init() -> void:
-	max_hp = 220.0
+	max_hp = 320.0
 	speed = 22.0
 	hurt_radius = 20.0
 	body_radius = 14.0

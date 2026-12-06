@@ -12,7 +12,7 @@ var _groan_t := 0.0
 
 
 func _init() -> void:
-	max_hp = 6.0
+	max_hp = 12.0
 	speed = 27.0
 	hurt_radius = 9.0
 	body_radius = 6.0

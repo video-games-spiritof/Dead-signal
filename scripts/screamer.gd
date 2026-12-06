@@ -13,7 +13,7 @@ var _windup := 0.0
 
 
 func _init() -> void:
-	max_hp = 4.0
+	max_hp = 6.0
 	speed = 28.0
 	hurt_radius = 8.0
 	body_radius = 6.0

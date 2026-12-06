@@ -7,7 +7,7 @@ const WINDUP := 1.2
 const STRIKE := 0.35
 const RECOVER := 1.4
 const REACH := 34.0
-const DAMAGE := 4.0
+const DAMAGE := 8.0
 
 var _windup := 0.0
 var _strike := 0.0
@@ -17,7 +17,7 @@ var _drag := 0.0
 
 func _init() -> void:
 	max_hp = 70.0
-	speed = 15.0
+	speed = 20.0
 	hurt_radius = 14.0
 	body_radius = 9.0
 	xp_value = 8
@@ -31,7 +31,7 @@ func _init() -> void:
 ## Prison boss version: even more health, a bit bigger.
 func make_boss() -> void:
 	is_boss = true
-	max_hp = 220.0
+	max_hp = 300.0
 	xp_value = 12
 	hurt_radius = 16.0
 	medpack_chance = 1.0

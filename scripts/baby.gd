@@ -8,7 +8,7 @@ var _bite := 0.0
 
 
 func _init() -> void:
-	max_hp = 1.5
+	max_hp = 2.0
 	speed = 72.0
 	hurt_radius = 6.0
 	body_radius = 4.0

@@ -18,7 +18,7 @@ var _strafe_t := 0.0
 
 
 func _init() -> void:
-	max_hp = 8.0
+	max_hp = 10.0
 	speed = 22.0
 	hurt_radius = 9.0
 	body_radius = 6.0

@@ -29,7 +29,7 @@ func _init() -> void:
 ## Laboratory boss version: much tougher, bigger, more babies, faster screams.
 func make_boss() -> void:
 	is_boss = true
-	max_hp = 120.0
+	max_hp = 180.0
 	hurt_radius = 14.0
 	xp_value = 12
 	heavy = true

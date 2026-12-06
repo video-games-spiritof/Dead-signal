@@ -16,7 +16,7 @@ var _slam_cd := 0.0
 
 
 func _init() -> void:
-	max_hp = 150.0
+	max_hp = 200.0
 	speed = 24.0
 	hurt_radius = 22.0
 	body_radius = 17.0

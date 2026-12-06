@@ -25,6 +25,7 @@ var sprite_offset := Vector2(0, -14)
 var frames := 4
 var heavy := false  ## bosses / prisoner: resist stuns, can't be pulled or teleported
 var is_boss := false  ## area bosses: nothing the players do ever moves them (no knockback)
+var never_sleeps := false  ## the Death keeps roaming (and recovering) even far from everyone
 var mech := false  ## robots and drones: sparks instead of blood, blow up when they die
 var bloodless := false  ## skeletons, wraiths, the Lich: sparks instead of blood, no gibs
 var disguised := false  ## disguised (mimic): ignored by aim assist, builds, pulls and the minimap
@@ -113,7 +114,7 @@ func _physics_process(delta: float) -> void:
 		return
 	var to_p := p.global_position - global_position
 	var d := to_p.length()
-	if d > SLEEP_DISTANCE:  # far away monsters sleep, even when hunting (big perf win)
+	if d > SLEEP_DISTANCE and not never_sleeps:  # far away monsters sleep, even when hunting (big perf win)
 		seen = false
 		return
 	flash = maxf(0.0, flash - delta)

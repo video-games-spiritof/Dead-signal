@@ -12,7 +12,7 @@ var _bob := 0.0
 
 
 func _init() -> void:
-	max_hp = 4.0
+	max_hp = 6.0
 	speed = 32.0
 	hurt_radius = 9.0
 	body_radius = 6.0

@@ -778,6 +778,54 @@ func _populate_crypt() -> void:
 		_spawn_enemy_at_cell(random_cell_in_room(rooms[rng.randi() % rooms.size()]), "wraith")
 
 
+## host: the Death shows up here when Game.death_area says so, and leaves when it moves on
+var death: Reaper = null
+
+
+func _sync_death() -> void:
+	var here := Game.death_area == area
+	var present := death != null and is_instance_valid(death) and not death.dead
+	if here and not present:
+		var at := _death_spawn_point()
+		death = make_enemy("death") as Reaper  # not spawn_enemy: the monster cap never keeps it out
+		death.world = self
+		death.position = at
+		add_enemy(death)
+		spark_burst(at)
+		say("A COLD PRESENCE… THE DEATH IS HERE", Color(0.85, 0.2, 0.2))
+	elif not here and present:
+		spark_burst(death.global_position)
+		sfx_at("wail", death.global_position, -6.0, 0.4)
+		on_enemy_died(death)
+		death.queue_free()
+		death = null
+		say("THE DEATH HAS MOVED ON", Color(0.7, 0.75, 0.85))
+
+
+## a room away from every player (and never the station), so it doesn't land on someone's head
+func _death_spawn_point() -> Vector2:
+	var best := cell_center(gen.rooms[gen.start_room].get_center())
+	var best_d := -1.0
+	for i in gen.rooms.size():
+		if i == gen.start_room:
+			continue
+		var at := cell_center(gen.rooms[i].get_center())
+		var near := INF
+		for p in alive_players():
+			near = minf(near, p.global_position.distance_to(at))
+		if near > 260.0 and randf() < 0.5:
+			return at
+		if near > best_d:
+			best_d = near
+			best = at
+	return best
+
+
+func spark_burst(at: Vector2) -> void:
+	for k in 3:
+		spawn_spark(at + Vector2(randf_range(-8, 8), randf_range(-30, -6)))
+
+
 ## a prop that blocks movement and bullets (so real crates feel like mimics until they bite)
 func _solid_prop(texture: Texture2D, pos: Vector2, offset: Vector2, size: Vector2) -> Sprite2D:
 	var s := _prop(texture, pos, offset, true)
@@ -906,6 +954,8 @@ func make_enemy(kind: String) -> Enemy:
 			e = Wraith.new()
 		"lich":
 			e = Lich.new()
+		"death":
+			e = Reaper.new()
 		_:
 			e = Zombie.new()
 	e.kind = kind
@@ -1698,6 +1748,9 @@ func _vent_local(pos: Vector2, rot: float) -> void:
 func _process(delta: float) -> void:
 	if state == "play" and is_displayed() and Net.is_host():
 		Game.run_time += delta
+		Game.tick_death(delta)
+	if not puppet and _built and state == "play":
+		_sync_death()
 	if is_displayed():
 		_local_buttons()
 	if player and not is_instance_valid(player):

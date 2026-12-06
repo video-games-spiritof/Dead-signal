@@ -14,7 +14,7 @@ var _hit := false
 
 
 func _init() -> void:
-	max_hp = 6.0
+	max_hp = 8.0
 	speed = 26.0
 	hurt_radius = 9.0
 	body_radius = 6.0

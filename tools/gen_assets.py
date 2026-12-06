@@ -1882,6 +1882,50 @@ def make_crypt_fx():
     d.point((0, 2), fill=rgba((255, 80, 120)))
     save(im, "dart.png")
 
+# ---------------------------------------------------------------- the Death (unkillable reaper roaming the ship)
+def death_frame(i):
+    """0-3 drifting, 4 scythe raised, 5 swing, 6 stunned (slumped, scythe dropped). 32x40, facing right."""
+    im = new(32, 40)
+    d = ImageDraw.Draw(im)
+    robe, robe_l, bone, eye = (16, 14, 20), (40, 36, 48), (226, 220, 200), (255, 40, 30)
+    steel, wood = (190, 196, 206), (70, 50, 36)
+    bob = [0, 1, 2, 1][i % 4] if i < 4 else 0
+    slump = 6 if i == 6 else 0
+    # tattered robe
+    d.polygon([(10, 12 + bob + slump), (22, 12 + bob + slump), (27, 36 + bob), (5, 36 + bob)], fill=rgba(robe))
+    for k, x in enumerate(range(5, 27, 4)):
+        d.polygon([(x, 36 + bob), (x + 4, 36 + bob), (x + 2, 39 - (k + i) % 2)], fill=rgba(robe))
+    d.line([(16, 14 + bob + slump), (16, 35 + bob)], fill=rgba(robe_l))
+    # hood and skull
+    hy = 2 + bob + slump
+    d.ellipse([10, hy, 22, hy + 13], fill=rgba(robe))
+    d.arc([10, hy, 22, hy + 13], 180, 360, fill=rgba(robe_l))
+    d.ellipse([13, hy + 4, 20, hy + 12], fill=rgba(bone))
+    d.point((15, hy + 7), fill=rgba(eye))
+    d.point((18, hy + 7), fill=rgba(eye))
+    d.line([(15, hy + 10), (18, hy + 10)], fill=rgba((90, 84, 76)))
+    # scythe
+    if i == 6:  # dropped on the floor
+        d.line([(2, 38), (24, 34)], fill=rgba(wood), width=2)
+        d.polygon([(24, 34), (31, 30), (27, 36)], fill=rgba(steel))
+        return outline(im)
+    if i == 4:  # raised high behind the head
+        d.line([(22, 22 + bob), (26, 0)], fill=rgba(wood), width=2)
+        d.polygon([(26, 0), (12, 1), (24, 4)], fill=rgba(steel))
+    elif i == 5:  # swung down in front
+        d.line([(20, 20), (31, 30)], fill=rgba(wood), width=2)
+        d.polygon([(31, 30), (24, 39), (29, 31)], fill=rgba(steel))
+        d.arc([8, 8, 34, 40], 300, 60, fill=rgba((255, 255, 255, 140)))  # swing trail
+    else:  # held upright
+        d.line([(24, 8 + bob), (24, 36 + bob)], fill=rgba(wood), width=2)
+        d.polygon([(24, 7 + bob), (31, 13 + bob), (25, 11 + bob)], fill=rgba(steel))
+    d.line([(20, 20 + bob), (24, 20 + bob)], fill=rgba(bone))  # bony hand on the shaft
+    return outline(im)
+
+
+def make_death():
+    save(strip([death_frame(i) for i in range(7)]), "death.png")
+
 
 make_player()
 make_occult()
@@ -1918,4 +1962,5 @@ make_wraith()
 make_lich()
 make_crypt_props()
 make_crypt_fx()
+make_death()
 print("sprites ok ->", OUT)
