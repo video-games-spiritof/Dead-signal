@@ -1,13 +1,17 @@
 class_name Boss
 extends Enemy
 ## Meat-bag guardian, boss of the Dormitory. Sleeps in its computer room until you walk in.
-## Attacks: bile volley from its belly maw (4 per glob), and a belly slam when you're close (8).
+## Attacks: bile volley from its belly maw (4 per glob) after a 3 s charge, every 8 s, and a belly
+## slam when you're close (8), every 10 s. Like every boss, it waits 4 s between two attacks.
 ## Below 40% HP it enrages: faster, wider volleys whose globs turn toward you after 1.5 s.
 
 const SLAM_RANGE := 58.0
 const BILE_DAMAGE := 4.0
 const SLAM_DAMAGE := 8.0
 const HOMING_AFTER := 1.5  ## enraged: the bile turns toward you after this long in the air
+const VOLLEY_CHARGE := 3.0  ## the maw swells this long before the volley
+const VOLLEY_COOLDOWN := 8.0
+const SLAM_COOLDOWN := 10.0
 
 var arena := Rect2()
 var awake := false
@@ -70,6 +74,7 @@ func _physics_process(delta: float) -> void:
 	flash = maxf(0.0, flash - delta)
 	stun = maxf(0.0, stun - delta)
 	slow = maxf(0.0, slow - delta)
+	attack_pause = maxf(0.0, attack_pause - delta)
 	sprite.modulate = status_tint()
 	target_player = world.nearest_player(global_position)
 	var p := target_player
@@ -107,20 +112,25 @@ func _think(delta: float, to_p: Vector2) -> void:
 			sprite.frame = int(anim_t) % 4
 			if d > 30.0:
 				desired = to_p.normalized() * speed
-			if d < SLAM_RANGE and _slam_cd <= 0.0:
+			if not ready_to_attack():
+				pass
+			elif d < SLAM_RANGE and _slam_cd <= 0.0:
 				_state = "slam"
 				_t = 0.6 if enraged else 0.8
 				world.fx_ring(global_position, SLAM_RANGE, _t, Color(1.0, 0.2, 0.1), false, self)
 			elif _volley_cd <= 0.0 and world.has_los(global_position, target_player.global_position):
 				_state = "volley"
-				_t = 0.45
-				world.sfx_at("spit", global_position, 0.0)
+				_t = VOLLEY_CHARGE
+				world.fx_ring(global_position, 30.0, _t, Color(0.6, 1.0, 0.3), true, self)
+				world.sfx_at("spit", global_position, -4.0, -0.4)
 		"volley":
 			sprite.frame = 4
 			if _t <= 0.0:
+				world.sfx_at("spit", global_position, 2.0)
 				_fire_volley(to_p)
 				_state = "move"
-				_volley_cd = 1.7 if enraged else 2.6
+				_volley_cd = VOLLEY_COOLDOWN * (0.75 if enraged else 1.0)
+				attack_done()
 		"slam":
 			sprite.frame = 5 if int(_t * 12.0) % 2 == 0 else 1
 			if _t <= 0.0:
@@ -130,8 +140,8 @@ func _think(delta: float, to_p: Vector2) -> void:
 				if d < SLAM_RANGE:
 					target_player.hurt(SLAM_DAMAGE, to_p.normalized())
 				_state = "move"
-				_slam_cd = 2.4 if enraged else 3.4
-				_volley_cd = maxf(_volley_cd, 0.8)
+				_slam_cd = SLAM_COOLDOWN * (0.75 if enraged else 1.0)
+				attack_done()
 
 
 func _fire_volley(to_p: Vector2) -> void:

@@ -67,6 +67,7 @@ All of these creations can be destroyed. Monsters near them attack them instead 
 - They heal **20% of max HP per second** while no living player is inside their room.
 - XP: 12 for an area boss, 40 for a rider or Purple. Bosses drop no med packs.
 - Every boss has an enraged mode.
+- **4 s pause between two attacks:** after any attack or summon ends, a boss (riders and Purple included) waits 4 s before starting another. Cooldowns below still apply on top of it.
 
 ### Area bosses
 
@@ -75,10 +76,10 @@ All of these creations can be destroyed. Monsters near them attack them instead 
 
 | Attack | Details |
 |---|---|
-| Bile volley | 5 shots over 60°, 4 dmg each, every 2.6 s. The Barracks' round pillars stop them |
-| Belly slam | Red ring, 0.8 s wind-up, 8 dmg within 58 px, every 3.4 s |
+| Bile volley | 3 s charge (green ring closing in), then 5 shots over 60°, 4 dmg each. 8 s cooldown. The Barracks' round pillars stop them |
+| Belly slam (AOE) | Red ring, 0.8 s wind-up, 8 dmg within 58 px. 10 s cooldown |
 
-**Enrage below 40%:** speed 34. Volley becomes 8 shots over 95°, every 1.7 s; 1.5 s after the volley, every glob still flying turns toward the nearest player's position at that moment. Slam wind-up drops to 0.6 s, every 2.4 s.
+**Enrage below 40%:** speed 34. Cooldowns ×0.75 (volley 6 s, slam 7.5 s). Volley becomes 8 shots over 95°; 1.5 s after the volley, every glob still flying turns toward the nearest player's position at that moment. Slam wind-up drops to 0.6 s.
 
 #### The Banshee (Laboratory)
 **180 HP · speed 30** · Keeps 80–150 px away from you.

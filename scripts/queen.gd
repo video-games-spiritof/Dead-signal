@@ -66,13 +66,13 @@ func think(delta: float, to_p: Vector2, d: float) -> void:
 				desired = chase_dir(target_pos(), delta) * speed
 			anim_t += delta * 5.0
 			sprite.frame = int(anim_t) % 4
-			if _charge_cd <= 0.0 and can_see_target() and d < 170.0:
+			if ready_to_attack() and _charge_cd <= 0.0 and can_see_target() and d < 170.0:
 				_state = "windup"
 				_t = 0.7
 				_charge_dir = to_p.normalized()
 				world.fx_ring(global_position, 30.0, _t, Color(1.0, 0.2, 0.1), false, self)
 				world.sfx_at("screech", global_position, 0.0, 0.2)
-			elif _barrage_cd <= 0.0 and can_see_target():
+			elif ready_to_attack() and _barrage_cd <= 0.0 and can_see_target():
 				_state = "barrage"
 				_t = 0.6
 				world.sfx_at("spit", global_position, 2.0, 0.0)
@@ -88,6 +88,7 @@ func think(delta: float, to_p: Vector2, d: float) -> void:
 				if _wounded:
 					_birth()
 				_state = "move"
+				attack_done()
 				_barrage_cd = 2.6 if _wounded else 3.6
 		"windup":
 			sprite.frame = 5
@@ -112,6 +113,7 @@ func think(delta: float, to_p: Vector2, d: float) -> void:
 			sprite.frame = 0
 			if _t <= 0.0:
 				_state = "move"
+				attack_done()
 				_charge_cd = 3.5 if _wounded else 5.0
 
 

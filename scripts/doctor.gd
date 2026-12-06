@@ -65,14 +65,15 @@ func think(delta: float, to_p: Vector2, d: float) -> void:
 				desired = chase_dir(target_pos(), delta) * speed
 			anim_t += delta * 5.0
 			sprite.frame = int(anim_t) % 4
-			if d < 60.0 and _lunge_cd <= 0.0:
+			if ready_to_attack() and d < 60.0 and _lunge_cd <= 0.0:
 				_state = "windup"
 				_t = 0.5
 				_dir = to_p.normalized()
 				world.fx_ring(global_position, 34.0, _t, Color(1.0, 0.2, 0.1), false, self)
-			elif _call_cd <= 0.0 and _patients_alive() < 4:
+			elif ready_to_attack() and _call_cd <= 0.0 and _patients_alive() < 4:
 				_call_patients()
-			elif _dart_cd <= 0.0 and can_see_target():
+				attack_done()
+			elif ready_to_attack() and _dart_cd <= 0.0 and can_see_target():
 				_state = "dart"
 				_t = 0.4
 		"dart":
@@ -86,6 +87,7 @@ func think(delta: float, to_p: Vector2, d: float) -> void:
 					world.spawn_bullet(global_position + dir * 16.0, dir, 210.0, 0.5, 1.3, 1, 0.0, "dart", 16.0)
 				world.sfx_at("bow", global_position, -2.0, 0.3)
 				_state = "move"
+				attack_done()
 				_dart_cd = 1.6 if _mad else 2.4
 		"windup":
 			sprite.frame = 5
@@ -110,6 +112,7 @@ func think(delta: float, to_p: Vector2, d: float) -> void:
 			sprite.frame = 0
 			if _t <= 0.0:
 				_state = "move"
+				attack_done()
 				_lunge_cd = 2.0 if _mad else 3.0
 
 

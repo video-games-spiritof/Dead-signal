@@ -74,7 +74,9 @@ func think(delta: float, to_p: Vector2, d: float) -> void:
 				desired = to_p.normalized().orthogonal() * _strafe * speed * 0.8
 			if not can_see_target():
 				return
-			if _charge_cd <= 0.0 and d < 220.0:
+			if not ready_to_attack():
+				pass
+			elif _charge_cd <= 0.0 and d < 220.0:
 				_charges_left = 2 if _mad else 1
 				_start_windup(to_p)
 			elif _mad and _call_cd <= 0.0 and _hounds_alive() < 4:
@@ -96,6 +98,7 @@ func think(delta: float, to_p: Vector2, d: float) -> void:
 				if _volleys_left < 0:
 					_mark_rain()
 					_state = "move"
+					attack_done()
 				else:
 					_volley(to_p)
 					_volleys_left -= 1
@@ -103,6 +106,7 @@ func think(delta: float, to_p: Vector2, d: float) -> void:
 						_t = 0.35  # the second fan, aimed again
 					else:
 						_state = "move"
+						attack_done()
 						_volley_cd = 1.6 if _mad else 2.4
 		"windup":
 			sprite.frame = 5
@@ -135,12 +139,14 @@ func think(delta: float, to_p: Vector2, d: float) -> void:
 					_start_windup(to_p)
 				else:
 					_state = "move"
+					attack_done()
 					_charge_cd = 3.5 if _mad else 5.0
 		"call":
 			sprite.frame = 5
 			if _t <= 0.0:
 				_call()
 				_state = "move"
+				attack_done()
 
 
 func _start_windup(to_p: Vector2) -> void:

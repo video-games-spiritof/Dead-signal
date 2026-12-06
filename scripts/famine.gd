@@ -62,15 +62,15 @@ func think(delta: float, to_p: Vector2, d: float) -> void:
 				if randf() < delta * 0.4:
 					_strafe = -_strafe
 				desired = to_p.normalized().orthogonal() * _strafe * speed * 0.8
-			if _weigh_cd <= 0.0 and d < PULSE_RADIUS:
+			if ready_to_attack() and _weigh_cd <= 0.0 and d < PULSE_RADIUS:
 				_state = "weigh"
 				_t = 0.8
 				world.fx_ring(global_position, PULSE_RADIUS, _t, SICK, true, self)
 				world.sfx_at("channel", global_position, 2.0, -0.3)
-			elif mad and _call_cd <= 0.0 and minions_alive() < 6:
+			elif ready_to_attack() and mad and _call_cd <= 0.0 and minions_alive() < 6:
 				_state = "call"
 				_t = 0.6
-			elif _sow_cd <= 0.0 and can_see_target():
+			elif ready_to_attack() and _sow_cd <= 0.0 and can_see_target():
 				_state = "sow"
 				_t = 0.5
 		"weigh":
@@ -82,6 +82,7 @@ func think(delta: float, to_p: Vector2, d: float) -> void:
 				world.fx_ring(global_position, PULSE_RADIUS, 0.4, SICK, false, null)
 				world.sfx_at("vacuum", global_position, 2.0, -0.2)
 				_state = "move"
+				attack_done()
 				_weigh_cd = 3.0 if mad else 4.0
 		"sow":
 			sprite.frame = 4
@@ -89,12 +90,14 @@ func think(delta: float, to_p: Vector2, d: float) -> void:
 			if _t <= 0.0:
 				_sow()
 				_state = "move"
+				attack_done()
 				_sow_cd = 3.5 if mad else 5.0
 		"call":
 			sprite.frame = 5
 			if _t <= 0.0:
 				call_minions("baby", 3, 6)
 				_state = "move"
+				attack_done()
 				_call_cd = 10.0
 
 

@@ -4,6 +4,7 @@ extends CharacterBody2D
 ## takes damage, bleeds, dies and grants XP. Subclasses implement think().
 
 const SLEEP_DISTANCE := 650.0
+const BOSS_ATTACK_PAUSE := 4.0  ## bosses wait this long after an attack before starting the next
 const MEDPACK_DROP_MULT := 0.5  ## every monster's med pack drop chance is halved
 
 var world: World
@@ -44,6 +45,7 @@ var flash := 0.0
 var stun := 0.0  ## cannot act while > 0
 var slow := 0.0  ## moves at 30% speed while > 0
 var weaken := 0.0  ## upgraded mirror: half speed and half attack speed while > 0
+var attack_pause := 0.0  ## bosses: no new attack (or summon) until this runs out
 var sprite: Sprite2D
 var _path := PackedVector2Array()
 var _path_i := 0
@@ -123,6 +125,7 @@ func _physics_process(delta: float) -> void:
 	stun = maxf(0.0, stun - delta)
 	slow = maxf(0.0, slow - delta)
 	weaken = maxf(0.0, weaken - delta)
+	attack_pause = maxf(0.0, attack_pause - delta)
 	sprite.modulate = status_tint()
 	_los_t -= delta
 	if _los_t <= 0.0:
@@ -285,6 +288,17 @@ func path_dir(target: Vector2, delta: float) -> Vector2:
 	if _path_i < _path.size():
 		return (_path[_path_i] - global_position).normalized()
 	return Vector2.ZERO
+
+
+## bosses: true once the pause after their last attack is over
+func ready_to_attack() -> bool:
+	return attack_pause <= 0.0
+
+
+## bosses: an attack (or summon) just ended, the next one waits BOSS_ATTACK_PAUSE
+func attack_done() -> void:
+	if is_boss:
+		attack_pause = BOSS_ATTACK_PAUSE
 
 
 func stun_for(t: float) -> void:

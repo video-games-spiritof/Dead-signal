@@ -96,10 +96,10 @@ func think(delta: float, to_p: Vector2, d: float) -> void:
 				_hurt_since = 0.0
 				_close_t = 0.0
 				world.sfx_at("zip", global_position, 0.0, -0.4)
-			elif _raise_cd <= 0.0 and _risen_alive() < _max_risen():
+			elif ready_to_attack() and _raise_cd <= 0.0 and _risen_alive() < _max_risen():
 				_state = "cast_raise"
 				_t = 0.8
-			elif _trail_cd <= 0.0 and not _trail_on and can_see_target() and d < TRAIL_REACH:
+			elif ready_to_attack() and _trail_cd <= 0.0 and not _trail_on and can_see_target() and d < TRAIL_REACH:
 				_state = "cast_trail"
 				_t = 0.6
 				world.fx_ring(global_position, 22.0, _t, Color(0.6, 0.9, 1.0), true, self)
@@ -109,12 +109,14 @@ func think(delta: float, to_p: Vector2, d: float) -> void:
 			if _t <= 0.0:
 				_start_trail(to_p)
 				_state = "move"
+				attack_done()
 				_trail_cd = 2.4 if _mad else 3.4
 		"cast_raise":
 			sprite.frame = 4
 			if _t <= 0.0:
 				_raise()
 				_state = "move"
+				attack_done()
 		"vanish":
 			sprite.frame = 5
 			if _t <= 0.0:

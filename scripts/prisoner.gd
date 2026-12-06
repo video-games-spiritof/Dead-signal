@@ -114,10 +114,12 @@ func think(delta: float, to_p: Vector2, d: float) -> void:
 	if _recover > 0.0:
 		_recover -= delta
 		sprite.frame = 0
+		if _recover <= 0.0:
+			attack_done()
 		return
 	if is_boss and _run_and_smash(delta, to_p, d):
 		return
-	if d < REACH:
+	if d < REACH and ready_to_attack():
 		_windup = WINDUP
 		_swings_left = 2 if enraged else 1
 		world.sfx_at("drag", global_position, 0.0, 0.0)
@@ -161,8 +163,9 @@ func _run_and_smash(delta: float, to_p: Vector2, d: float) -> bool:
 			_recover = 0.5
 		elif _run_t <= 0.0:
 			_run_cd = RUN_COOLDOWN
+			attack_done()
 		return true
-	if _run_cd <= 0.0 and d > REACH * 2.0 and can_see_target():
+	if ready_to_attack() and _run_cd <= 0.0 and d > REACH * 2.0 and can_see_target():
 		_run_windup = RUN_WINDUP
 		world.fx_ring(global_position, 30.0, RUN_WINDUP, Color(1.0, 0.2, 0.1), false, self)
 		world.sfx_at("drag", global_position, 2.0, -0.2)

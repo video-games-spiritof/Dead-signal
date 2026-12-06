@@ -91,6 +91,7 @@ After Start you pick a survivor from three cards that show only the characters (
   - **Mirror:** it has 4 HP. With two placed, anything that walks into one (you or a monster, not bosses) comes out of the other. A third mirror replaces the oldest.
 - Bosses shrug off most of a stun or slow, can't be pulled, and are never knocked back: no shot, blast or shove moves them.
 - **Boss zones:** the boss room (and the vault's hall) belongs to its boss. Other monsters path around it and stop at its edge, so nothing follows you in except what the boss calls itself (the roaming Death included). One that gets shoved or pulled in walks back out.
+- **Bosses pace themselves:** after any attack or summon, a boss waits 4 s before starting the next one (it still moves). Riders and Purple too.
 - A boss can't be whittled down from outside its room: while no living player is inside, it heals 20% of its health per second.
 - Med packs restore 40% of the survivor's max health. They're scarce: monsters drop them half as often as their listed chance, and bosses drop none.
 
@@ -230,7 +231,7 @@ Settings are saved to `user://settings.cfg`. On macOS that's `~/Library/Applicat
 - **Skeleton mage** (raised by the Lich): 40 HP, hooded skeleton with an ice staff. It keeps its distance and, while you're within 140 px and in its sight, drains 1 HP a second from you (a blue beam; no knockback, it ignores invincibility frames) and gives it to the Lich. Mages crumble when the Lich dies.
 - **The Lich** (Crypt boss): 320 HP. Casts a **frozen trail**: a line of ice races from his staff toward you and stays on the floor for 4 s; inside it you move at half speed and take 1 damage a second. He **raises 2 skeleton mages** (up to 4 alive). If you crowd him or hit him hard, he vanishes in a purple flash and reappears elsewhere in his tomb (he can't be hurt while blinking). Below 50% HP he gets faster, his trail turns to deep frost (1.5 damage a second, 70% slow) and ends in a big circle of ice, and he raises 4 mages at a time (up to 6 alive). He never leaves his room.
 - **The riders of the apocalypse** (the Dormitory vault): Conquest, War, Famine and Death; see [The vault and the riders](#the-vault-and-the-riders).
-- **Meat-bag guardian** (Dormitory boss): 200 HP. It sleeps until you enter its room. It fires bile volleys from its belly maw (5 globs, 4 each), and when you're close it does a belly slam for 8 (watch for the red ring). Below 40% HP it enrages: faster, wider volleys (8 globs), and 1.5 s after each volley the globs turn and fly at where you are now. It never leaves its room.
+- **Meat-bag guardian** (Dormitory boss): 200 HP. It sleeps until you enter its room. Its belly maw swells for 3 s (a green ring closing in), then fires a bile volley (5 globs, 4 each), at most every 8 s. When you're close it does a belly slam for 8 (watch for the red ring), at most every 10 s. Below 40% HP it enrages: faster, cooldowns cut by a quarter (volley 6 s, slam 7.5 s), wider volleys (8 globs), and 1.5 s after each volley the globs turn and fly at where you are now. It never leaves its room.
 
 Noise matters: gunshots and explosions wake every monster within earshot. Melee and the grapple are quieter.
 

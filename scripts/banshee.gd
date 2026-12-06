@@ -87,6 +87,7 @@ func think(delta: float, to_p: Vector2, d: float) -> void:
 			world.throw_hostile_net(global_position + to_p.normalized() * 12.0, to_p.normalized(), SILK_TINT,
 				_on_silk_catch if enraged else Callable())
 			world.sfx_at("throw", global_position, 0.0, -0.3)
+			attack_done()
 		return
 	# keep her distance
 	if d < 80.0:
@@ -95,17 +96,18 @@ func think(delta: float, to_p: Vector2, d: float) -> void:
 		desired = chase_dir(target_pos(), delta) * speed
 	if is_boss:
 		_silk_cd -= delta
-		if _silk_cd <= 0.0 and d < 220.0 and _los:
+		if ready_to_attack() and _silk_cd <= 0.0 and d < 220.0 and _los:
 			_silk_cd = SILK_EVERY
 			_silk_t = 0.5
 			world.fx_ring(global_position, 18.0, _silk_t, SILK_TINT, true, self)
 			return
 	_spawn -= delta
-	if _spawn <= 0.0 and d < 240.0 and _los:
+	if ready_to_attack() and _spawn <= 0.0 and d < 240.0 and _los:
 		_spawn = spawn_every
 		_scream()
 		for i in (3 if is_boss else 2):
 			_spawn_baby()
+		attack_done()
 
 
 ## enraged: the silk trap caught `p`, and every baby nearby jumps at them

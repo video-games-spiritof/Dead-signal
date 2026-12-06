@@ -70,14 +70,15 @@ func think(delta: float, to_p: Vector2, d: float) -> void:
 				desired = chase_dir(target_pos(), delta) * speed
 			anim_t += delta * 4.0
 			sprite.frame = int(anim_t) % 4
-			if d < STOMP_RANGE and _stomp_cd <= 0.0:
+			if ready_to_attack() and d < STOMP_RANGE and _stomp_cd <= 0.0:
 				_state = "stomp"
 				_t = 0.7
 				world.fx_ring(global_position, STOMP_RANGE, _t, Color(1.0, 0.2, 0.1), false, self)
 				world.sfx_at("servo", global_position, 0.0, 0.0)
-			elif _drone_cd <= 0.0 and _drones_alive() < 3:
+			elif ready_to_attack() and _drone_cd <= 0.0 and _drones_alive() < 3:
 				_launch_drones()
-			elif _sweep_cd <= 0.0 and can_see_target():
+				attack_done()
+			elif ready_to_attack() and _sweep_cd <= 0.0 and can_see_target():
 				_state = "sweep"
 				_t = 1.1 if _hot else 1.5
 				_sweep_arc = deg_to_rad(130.0 if _hot else 100.0)
@@ -99,6 +100,7 @@ func think(delta: float, to_p: Vector2, d: float) -> void:
 				world.sfx_at("laser", global_position, -6.0, 0.2)
 			if _t <= 0.0:
 				_state = "move"
+				attack_done()
 				_sweep_cd = 2.4 if _hot else 3.6
 		"stomp":
 			sprite.frame = 5
@@ -109,6 +111,7 @@ func think(delta: float, to_p: Vector2, d: float) -> void:
 				if d < STOMP_RANGE:
 					hit_target(2.0, to_p.normalized())
 				_state = "move"
+				attack_done()
 				_stomp_cd = 2.6
 
 

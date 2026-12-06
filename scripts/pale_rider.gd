@@ -84,25 +84,26 @@ func think(delta: float, to_p: Vector2, d: float) -> void:
 			sprite.frame = int(anim_t) % 4
 			if d > 30.0:
 				desired = chase_dir(target_pos(), delta) * speed
-			if _mark_cd <= 0.0 and _marked == null:
+			if ready_to_attack() and _mark_cd <= 0.0 and _marked == null:
 				_mark()
+				attack_done()
 			if mad and _blink_cd <= 0.0 and (d < 60.0 or randf() < delta * 0.5):
 				_state = "vanish"
 				_t = 0.4
 				world.sfx_at("zip", global_position, 0.0, -0.4)
-			elif _sweep_cd <= 0.0 and d < SWEEP_REACH - 8.0:
+			elif ready_to_attack() and _sweep_cd <= 0.0 and d < SWEEP_REACH - 8.0:
 				_state = "windup"
 				_t = 0.45
 				_dir = to_p.normalized()
 				world.fx_slash(global_position + Vector2(0, -6), _dir.angle(), SWEEP_REACH,
 					deg_to_rad(SWEEP_ARC), Color(0.3, 1.0, 0.7, 0.5))
-			elif _charge_cd <= 0.0 and d > 80.0:
+			elif ready_to_attack() and _charge_cd <= 0.0 and d > 80.0:
 				_state = "rear"
 				_t = 0.7
 				_dir = to_p.normalized()
 				world.fx_ring(global_position, 34.0, _t, Color(1.0, 0.2, 0.1), false, self)
 				world.sfx_at("neigh", global_position, 2.0, -0.2)
-			elif _raise_cd <= 0.0 and minions_alive() < 4:
+			elif ready_to_attack() and _raise_cd <= 0.0 and minions_alive() < 4:
 				_state = "raise"
 				_t = 0.7
 				world.sfx_at("wail", global_position, 0.0, 0.2)
@@ -120,6 +121,7 @@ func think(delta: float, to_p: Vector2, d: float) -> void:
 			sprite.frame = 0
 			if _t <= 0.0:
 				_state = "move"
+				attack_done()
 				_sweep_cd = 1.4 if mad else 2.0
 		"rear":
 			sprite.frame = 5
@@ -146,12 +148,14 @@ func think(delta: float, to_p: Vector2, d: float) -> void:
 			sprite.frame = 0
 			if _t <= 0.0:
 				_state = "move"
+				attack_done()
 				_charge_cd = 4.0 if mad else 6.0
 		"raise":
 			sprite.frame = 4
 			if _t <= 0.0:
 				call_minions("wraith", 2, 4)
 				_state = "move"
+				attack_done()
 				_raise_cd = 12.0
 		"vanish":
 			sprite.frame = 5

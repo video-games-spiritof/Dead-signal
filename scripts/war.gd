@@ -64,16 +64,16 @@ func think(delta: float, to_p: Vector2, d: float) -> void:
 			sprite.frame = int(anim_t) % 4
 			if d > 30.0:
 				desired = chase_dir(target_pos(), delta) * speed
-			if _sweep_cd <= 0.0 and d < SWEEP_REACH - 8.0:
+			if ready_to_attack() and _sweep_cd <= 0.0 and d < SWEEP_REACH - 8.0:
 				_sweeps_left = 2 if mad else 1
 				_start_sweep(to_p)
-			elif _leap_cd <= 0.0 and d > 90.0 and can_see_target():
+			elif ready_to_attack() and _leap_cd <= 0.0 and d > 90.0 and can_see_target():
 				_state = "aim_leap"
 				_t = 1.0
 				_to = in_hall(target_pos())
 				world.fx_ring(_to, LEAP_RADIUS, _t, RED, false, null)
 				world.sfx_at("roar", global_position, 0.0, 0.2)
-			elif _horn_cd <= 0.0 and minions_alive() < 6:
+			elif ready_to_attack() and _horn_cd <= 0.0 and minions_alive() < 6:
 				_state = "horn"
 				_t = 0.7
 				world.sfx_at("roar", global_position, 4.0, -0.4)
@@ -96,6 +96,7 @@ func think(delta: float, to_p: Vector2, d: float) -> void:
 					_start_sweep(to_p)
 				else:
 					_state = "move"
+					attack_done()
 					_sweep_cd = 1.2 if mad else 1.8
 		"aim_leap":
 			sprite.frame = 5
@@ -124,12 +125,14 @@ func think(delta: float, to_p: Vector2, d: float) -> void:
 			sprite.frame = 0
 			if _t <= 0.0:
 				_state = "move"
+				attack_done()
 				_leap_cd = 5.0 if mad else 7.0
 		"horn":
 			sprite.frame = 4
 			if _t <= 0.0:
 				call_minions("zombie", 3, 6)
 				_state = "move"
+				attack_done()
 				_horn_cd = 14.0
 
 

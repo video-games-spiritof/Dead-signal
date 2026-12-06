@@ -103,9 +103,12 @@ func think(delta: float, to_p: Vector2, d: float) -> void:
 					_t = 0.4
 					_dir = to_p.normalized()
 				return
-			if _clone_cd <= 0.0 and minions_alive() < 2:
+			if not ready_to_attack():
+				pass
+			elif _clone_cd <= 0.0 and minions_alive() < 2:
 				_clone_cd = 9.0 if mad else 15.0
 				call_minions("purple_clone", 2, 2)
+				attack_done()
 				world.sfx_at("portal", global_position, 2.0, 0.0)
 			elif _fade_cd <= 0.0:
 				_state = "fade"
@@ -149,6 +152,7 @@ func think(delta: float, to_p: Vector2, d: float) -> void:
 					_start_charge(to_p)
 				else:
 					_state = "move"
+					attack_done()
 					if not is_clone:
 						_dash_cd = 2.2 if mad else 3.2
 		"fade":  # vanishing
@@ -171,6 +175,7 @@ func think(delta: float, to_p: Vector2, d: float) -> void:
 				world.throw_hostile_net(global_position + to_p.normalized() * 12.0, to_p.normalized())
 				world.sfx_at("throw", global_position, 0.0, 0.0)
 				_state = "move"
+				attack_done()
 				_net_cd = 4.5 if mad else 6.0
 
 
