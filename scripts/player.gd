@@ -912,9 +912,9 @@ func _cancel_build() -> void:
 
 
 # ------------------------------------------------------------------ fx
-## current chainsaw sweep angle around the aim direction (±35°)
+## current chainsaw sweep angle around the aim direction (half its arc each way: ±70°)
 func _saw_offset() -> float:
-	return sin(_saw_phase) * deg_to_rad(35.0) if _saw_t > 0.0 else 0.0
+	return sin(_saw_phase) * deg_to_rad(float(tool(0).get("arc", 70.0)) / 2.0) if _saw_t > 0.0 else 0.0
 
 
 func _slash_fx(reach: float, arc_deg: float, color: Color) -> void:

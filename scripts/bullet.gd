@@ -31,7 +31,7 @@ func _physics_process(delta: float) -> void:
 				rotation = vel.angle()
 	var from := ground
 	var to := ground + vel * delta
-	var q := PhysicsRayQueryParameters2D.create(from, to, 1)
+	var q := PhysicsRayQueryParameters2D.create(from, to, 1 | World.LAYER_BULLET_COVER)
 	var hit := world.space().intersect_ray(q)
 	var end: Vector2 = to if hit.is_empty() else hit["position"]
 	if team == 0:

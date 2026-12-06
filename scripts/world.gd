@@ -21,6 +21,8 @@ const T_PLATFORM := 14
 const T_OIL := 20  ## Junkyard: oil slick (the Oil Pits)
 const T_JUNK_FENCE: Array[int] = [22, 22, 22, 23]  ## Junkyard: rusty sheet-metal fence (wall faces)
 const TILE_COUNT := 24
+## physics layer of "bullet cover": shapes that only stop shots (Bullet), matching how tall props look
+const LAYER_BULLET_COVER := 32
 const DOG_PACKS := 2
 
 @export var area := "dormitory"
@@ -1116,6 +1118,18 @@ func _round_column(texture: Texture2D, origin: Vector2i, block: Array) -> void:
 	shape.shape = circle
 	body.add_child(shape)
 	entities.add_child(body)
+	# shots fly drawn 11-20 px above their ground point, so a shot that looks like it crosses the
+	# column's shaft is a little south of its base: this cover stops those too
+	var cover := StaticBody2D.new()
+	cover.collision_layer = LAYER_BULLET_COVER
+	cover.collision_mask = 0
+	cover.position = center + Vector2(0, radius + 4.0)
+	var cover_shape := CollisionShape2D.new()
+	var rect := RectangleShape2D.new()
+	rect.size = Vector2(radius * 2.0 - 4.0, radius * 2.0 + 10.0)
+	cover_shape.shape = rect
+	cover.add_child(cover_shape)
+	entities.add_child(cover)
 	_prop(texture, center + Vector2(0, radius), Vector2(0, -texture.get_height() / 2.0 + 4.0), true)
 
 

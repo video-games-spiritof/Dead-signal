@@ -13,7 +13,7 @@ Each of the first 4 computers brought online gives one upgrade (one per tool).
 
 | | Red: Engineer | Green: Bruiser | White: Occultist | Purple (unlockable) |
 |---|---|---|---|---|
-| HP | 20 | 25 | 10 | 15 |
+| HP | 20 | 25 | 15 | 15 |
 | Speed | 82 | 82 | 82 | 94.3 (+15%) |
 | Reload button | Early reload | — | — | — |
 | Role | Gunner | Close combat | Builder | Assassin |
@@ -31,7 +31,7 @@ Each of the first 4 computers brought online gives one upgrade (one per tool).
 
 | Lv | Tool | Base stats | Upgrade |
 |---|---|---|---|
-| 1 | Chainsaw | 2.2 dmg every 0.20 s (5 hits/s), 22 px reach, 70° arc, no knockback | **Chainsaw+:** 4.4 dmg, 44 px reach, +1 HP per kill |
+| 1 | Chainsaw | 4.4 dmg every 0.4 s (2.5 hits/s), 22 px reach, 140° arc, no knockback | **Chainsaw+:** 8.8 dmg, 44 px reach, +1 HP per kill |
 | 2 | Stim pack | ×2 speed, +1 HP every 1.5 s, lasts 10 s, 20 s cooldown | **Stim+:** also 1 s of invincibility, then a shield of 25% max HP |
 | 3 | Shock burst | 8 dmg in a 40 px radius, 0.4 s stun, then a dash backwards, 3 s cooldown | **Shock+:** 3 electric bolts orbit you for 5 s, hurting and slowing |
 | 4 | Aspiration | Pulls and stuns (0.7 s) monsters within 110 px, 10 s cooldown | **Aspiration+:** leaves a ring of flames as wide as the pull for 4 s |
@@ -62,6 +62,7 @@ All of these creations can be destroyed. Monsters near them attack them instead 
 
 ### Rules for every boss
 
+- Boss rooms are 1.5× bigger than before (21×16 arena layouts), and the boss stays inside its room.
 - Knockback is reduced to 10–15% (riders and Purple take none). Bosses can't be pulled and shake off most stuns and slows.
 - They heal **20% of max HP per second** while no living player is inside their room.
 - XP: 12 for an area boss, 40 for a rider or Purple. Bosses drop no med packs.
@@ -74,10 +75,10 @@ All of these creations can be destroyed. Monsters near them attack them instead 
 
 | Attack | Details |
 |---|---|
-| Bile volley | 7 shots over 60°, 4 dmg each, every 2.6 s |
+| Bile volley | 5 shots over 60°, 4 dmg each, every 2.6 s. The Barracks' round pillars stop them |
 | Belly slam | Red ring, 0.8 s wind-up, 8 dmg within 58 px, every 3.4 s |
 
-**Enrage below 40%:** speed 34. Volley becomes 11 shots over 95°, every 1.7 s; 1.5 s after the volley, every glob still flying turns toward the nearest player's position at that moment. Slam wind-up drops to 0.6 s, every 2.4 s.
+**Enrage below 40%:** speed 34. Volley becomes 8 shots over 95°, every 1.7 s; 1.5 s after the volley, every glob still flying turns toward the nearest player's position at that moment. Slam wind-up drops to 0.6 s, every 2.4 s.
 
 #### The Banshee (Laboratory)
 **180 HP · speed 30** · Keeps 80–150 px away from you.

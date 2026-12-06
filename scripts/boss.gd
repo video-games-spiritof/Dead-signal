@@ -135,7 +135,7 @@ func _think(delta: float, to_p: Vector2) -> void:
 
 
 func _fire_volley(to_p: Vector2) -> void:
-	var n := 11 if enraged else 7
+	var n := 8 if enraged else 5  # sparse enough to slip between the globs
 	var arc := deg_to_rad(95.0 if enraged else 60.0)
 	var base := to_p.angle()
 	for i in n:

@@ -73,10 +73,10 @@ After Start you pick a survivor from three cards that show only the characters (
 
 | | Red: **Engineer** | Green: **Bruiser** | White: **Occultist** |
 |---|---|---|---|
-| Health | 20 | 25 (×1.25) | 10 (×½) |
+| Health | 20 | 25 (×1.25) | 15 (×0.75) |
 | Speed | normal | normal | normal |
 | X / R | reload early (reload is automatic when empty) | — | — |
-| Lv 1 | Pistol | **Chainsaw**: heavy, steady damage (2.2 per hit, 5 hits a second), swung left-right in front of you, no knockback so enemies stay in reach. with a two-stroke engine sound while it runs | **Cyber wolf** (instant, 1 at a time) |
+| Lv 1 | Pistol | **Chainsaw**: heavy, steady damage (4.4 per hit, 2.5 hits a second), swung left-right across a wide 140° arc in front of you, no knockback so enemies stay in reach. with a two-stroke engine sound while it runs | **Cyber wolf** (instant, 1 at a time) |
 | Lv 2 | Shotgun | **Stim pack**: ×2 speed, +1 HP every 1.5 s, for 10 s (20 s cooldown) | **Mine** (3 s channel, max 5) |
 | Lv 3 | **Grapple** | **Shock burst**: damage all around, then a dash backwards (away from where you aim), 3 s cooldown | **Turret** (3 s channel, max 3) |
 | Lv 4 | Grenade (tap: quick throw; hold: aim the landing spot, release to throw) | **Aspiration**: pulls every monster within a medium radius next to you and stuns them, 10 s cooldown | **Mirror** (instant, max 2) |
@@ -141,7 +141,7 @@ Every area except the Dormitory hides one relic in its own themed room (see [Han
 
 | Area | Relic | Team bonus |
 |---|---|---|
-| Laboratory | **Vitality serum** in a specimen cabinet | Max health +20% (Engineer 24, Bruiser 30, Occultist 12). The extra health comes filled. |
+| Laboratory | **Vitality serum** in a specimen cabinet | Max health +20% (Engineer 24, Bruiser 30, Occultist 18). The extra health comes filled. |
 | Prison | **Red floppy disk** in a disk reader | Vault key (no bonus) |
 | Cantina | **Espresso machine** on the counter | Move speed +10% |
 | Junkyard | **Overclock chip** in a robot diagnostics rack | Attack speed +20% (every tool's cooldown) |
@@ -229,7 +229,7 @@ Settings are saved to `user://settings.cfg`. On macOS that's `~/Library/Applicat
 - **Skeleton mage** (raised by the Lich): 40 HP, hooded skeleton with an ice staff. It keeps its distance and, while you're within 140 px and in its sight, drains 1 HP a second from you (a blue beam; no knockback, it ignores invincibility frames) and gives it to the Lich. Mages crumble when the Lich dies.
 - **The Lich** (Crypt boss): 320 HP. Casts a **frozen trail**: a line of ice races from his staff toward you and stays on the floor for 4 s; inside it you move at half speed and take 1 damage a second. He **raises 2 skeleton mages** (up to 4 alive). If you crowd him or hit him hard, he vanishes in a purple flash and reappears elsewhere in his tomb (he can't be hurt while blinking). Below 50% HP he gets faster, his trail turns to deep frost (1.5 damage a second, 70% slow) and ends in a big circle of ice, and he raises 4 mages at a time (up to 6 alive). He never leaves his room.
 - **The riders of the apocalypse** (the Dormitory vault): Conquest, War, Famine and Death; see [The vault and the riders](#the-vault-and-the-riders).
-- **Meat-bag guardian** (Dormitory boss): 200 HP. It sleeps until you enter its room. It fires bile volleys from its belly maw (4 per glob), and when you're close it does a belly slam for 8 (watch for the red ring). Below 40% HP it enrages: faster, wider volleys, and 1.5 s after each volley the globs turn and fly at where you are now. It never leaves its room.
+- **Meat-bag guardian** (Dormitory boss): 200 HP. It sleeps until you enter its room. It fires bile volleys from its belly maw (5 globs, 4 each), and when you're close it does a belly slam for 8 (watch for the red ring). Below 40% HP it enrages: faster, wider volleys (8 globs), and 1.5 s after each volley the globs turn and fly at where you are now. It never leaves its room.
 
 Noise matters: gunshots and explosions wake every monster within earshot. Melee and the grapple are quieter.
 
@@ -329,9 +329,9 @@ The game targets old integrated GPUs (Intel Macs):
 
 The maps are random, but each area also has rooms drawn by hand (`scripts/room_templates.gd`), stamped into the random layout every run:
 
-| Area | Boss arena (14×11) | Set piece (10×8) | Relic room (10×8) |
+| Area | Boss arena (21×16) | Set piece (10×8) | Relic room (10×8) |
 |---|---|---|---|
-| Dormitory | **The Barracks:** four round stone pillars as cover from the Meat-bag's bile | **Shower Block:** rows of stalls, narrow lanes | — |
+| Dormitory | **The Barracks:** four round stone pillars that stop the Meat-bag's bile | **Shower Block:** rows of stalls, narrow lanes | — |
 | Laboratory | **Specimen Hall:** pillars that break the Banshee's line of sight | **Cryo Vault:** rows of cryo pods | **Serum Store:** shelves and lab benches |
 | Prison | **The Yard:** four thick pillars to lead the slow Prisoner around | **Solitary Wing:** a corridor of tiny cells | **Warden's Office:** lockers and a desk |
 | Cantina | — (no boss) | **The Kitchen:** long counters | **Staff Room:** tables |
@@ -342,7 +342,7 @@ The maps are random, but each area also has rooms drawn by hand (`scripts/room_t
 
 The Dormitory also gets **the Vault** (22×16): a ring of wall with a 3-tile door (`D`) on its south side, four round pillars inside, and the rider's start (`B`). It's placed on every map, before the other designed rooms.
 
-- The boss arena sits in the middle of the boss room, with the computer at the centre of its north wall; a bigger room keeps extra open floor around it. The boss starts where the layout says.
+- Boss rooms are big (about 1.5× the old size; `big_w` / `big_h` in `Game.AREAS`), and the boss never leaves its room. The boss arena sits in the middle of the boss room, with the computer at the centre of its north wall; a bigger room keeps extra open floor around it. The boss starts where the layout says.
 - The set piece and the relic room are guarded by 1–2 of the area's monsters (3 undead babies in the Laboratory).
 - Layouts use a few symbols: `#` pillar, `o` / `p` themed props (solid cover), `~` hazard floor, `C` computer, `B` boss start, `R` relic, `D` vault door. Every layout keeps its outer ring clear, so corridors can enter anywhere, and every floor cell reachable. `python3 tools/check_templates.py` checks all of them.
 
@@ -353,7 +353,7 @@ The Dormitory also gets **the Vault** (22×16): a ring of wall with a 3-tile doo
 1. Place non-overlapping rooms. The first rooms are the big ones: boss arenas, or the Cantina's great hall. Then come the area's hand-designed rooms at their exact size (set piece, relic room), then the random small rooms.
 2. Connect the rooms with a minimum spanning tree of 3-wide corridors, plus a few extra loops.
 3. A random small room becomes the subway station (never a hand-designed one). The big room farthest from it (BFS distance) becomes the computer and boss room.
-4. Stamp the hand-designed layouts: the boss arena into the computer room, the set piece and relic room into theirs. Their pillars are carved back out of the floor, so they become real walls that block movement and bullets and cast shadows. If a stamp would cut any part of the map off from the station, its pillars are undone.
+4. Stamp the hand-designed layouts: the boss arena into the computer room, the set piece and relic room into theirs. Their pillars are carved back out of the floor, so they become real walls that block movement and bullets and cast shadows. Round columns (the Barracks) also carry a "bullet cover" shape a little south of their base, so a shot that looks like it hits the column does. If a stamp would cut any part of the map off from the station, its pillars are undone.
 5. Dress the rooms and fill them with that area's fauna, then add med packs, corpses and lamps. Hand-designed rooms get their own props and hazards instead of random furniture.
 
 Every new run generates new maps. Each area's seed is the run seed (`Game.run_seed`) combined with the area name.
