@@ -251,7 +251,7 @@ func slow_down(t: float) -> void:
 func _tick_regen(delta: float) -> void:
 	var rate := Game.relic_mult("regen") - 1.0
 	if rate > 0.0 and hp < max_hp:
-		hp = minf(float(max_hp), hp + rate * delta)
+		hp = minf(float(max_hp), hp + rate * delta * world.heal_mult_at(global_position))
 
 
 ## Bridge relic: a shield of `bonus` x max health that refills after SHIELD_REGEN s without getting hurt
@@ -562,7 +562,7 @@ func _tick_stim(delta: float) -> void:
 	if _regen_t <= 0.0:
 		_regen_t = float(Game.GREEN_TOOLS[1]["regen_every"])
 		if hp < max_hp:
-			hp = minf(max_hp, hp + 1.0)
+			hp = minf(max_hp, hp + world.heal_mult_at(global_position))
 	if stim_t <= 0.0:
 		world.say_to(self, "STIM WORE OFF", Color(0.6, 0.7, 0.6))
 
@@ -878,7 +878,7 @@ func heal_amount() -> int:
 
 
 func heal(amount: int) -> void:
-	hp = minf(max_hp, hp + amount)
+	hp = minf(max_hp, hp + amount * world.heal_mult_at(global_position))  # Famine halves it
 
 
 func _die() -> void:

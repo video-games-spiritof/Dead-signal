@@ -1,5 +1,5 @@
 class_name Conquest
-extends Enemy
+extends Rider
 ## Conquest, the first rider of the apocalypse: a crowned archer in white and gold on a white
 ## horse. He waits in the Dormitory vault (asleep until the door is opened) and never leaves it.
 ## - Volley: draws his bow and looses a fan of 7 gold arrows (two fans when enraged).
@@ -7,7 +7,7 @@ extends Enemy
 ##   Enraged, he turns and charges a second time.
 ## - Arrow rain: marks spots on and around you (red rings); a second later arrows rain down there.
 ## - Enraged (below 50%): faster, everything comes more often, and he calls hell hounds (up to 4).
-## Beating him gives the team a piece of the purple mask (kept if the run is won).
+## Beating him gives the team a piece of the purple mask (kept if the run is won; see Rider).
 
 const ARROW_SPEED := 230.0
 const CHARGE_SPEED := 300.0
@@ -29,47 +29,24 @@ var _charge_hit := false
 var _strafe := 1.0
 var _mad := false
 var _rain: Array = []  ## [position, time left] of each marked spot
-var _hounds: Array[Enemy] = []
 
 
 func _init() -> void:
+	super._init()
 	max_hp = 1200.0
 	speed = 40.0
-	hurt_radius = 24.0
-	body_radius = 16.0
-	xp_value = 40
-	sense_range = 260.0
-	medpack_chance = 0.0
-	heavy = true
-	is_boss = true
-	frames = 6
-	sprite_offset = Vector2(0, -26)
+	display_name = "CONQUEST, THE FIRST RIDER"
 
 
 func _texture() -> Texture2D:
 	return preload("res://assets/sprites/conquest.png")
 
 
-## asleep behind the vault door until it's opened
-func alert() -> void:
-	if Game.vault_open:
-		super.alert()
-
-
-func on_alert() -> void:
-	world.sfx_at("neigh", global_position, 4.0, 0.0)
-	world.sfx_at("roar", global_position, 0.0, 0.3)
-	world.shake_area(6.0)
-	world.on_boss_awake(self, str(Game.RIDERS[0]["name"]))
-
-
-func take_damage(amount: float, dir: Vector2, knockback: float) -> void:
-	super.take_damage(amount, dir, 0.0)
-	if not _mad and not dead and hp < max_hp * 0.5:
-		_mad = true
-		speed = 52.0
-		world.sfx_at("neigh", global_position, 4.0, 0.2)
-		world.say("CONQUEST CALLS HIS HOUNDS", GOLD)
+func on_enraged() -> void:
+	_mad = true
+	speed = 52.0
+	world.sfx_at("neigh", global_position, 4.0, 0.2)
+	world.say("CONQUEST CALLS HIS HOUNDS", GOLD)
 
 
 func think(delta: float, to_p: Vector2, d: float) -> void:
@@ -213,35 +190,9 @@ func _tick_rain(delta: float) -> void:
 
 
 func _hounds_alive() -> int:
-	for i in range(_hounds.size() - 1, -1, -1):
-		if not is_instance_valid(_hounds[i]) or _hounds[i].dead:
-			_hounds.remove_at(i)
-	return _hounds.size()
+	return minions_alive()
 
 
 func _call() -> void:
 	_call_cd = 12.0
-	for i in 2:
-		if _hounds_alive() >= 4:
-			break
-		var e := world.spawn_enemy(global_position + Vector2.from_angle(TAU * i / 2.0 + randf()) * 30.0, "dog")
-		if e:
-			e.alert()
-			_hounds.append(e)
-
-
-func on_death() -> void:
-	world.sfx_at("neigh", global_position, 4.0, -0.5)
-	world.shake_area(12.0)
-	for i in 6:
-		world.spawn_spark(global_position + Vector2(randf_range(-24, 24), randf_range(-40, 0)))
-	world.spawn_medpack.call_deferred(global_position + Vector2(-16, 0))
-	world.spawn_medpack.call_deferred(global_position + Vector2(16, 0))
-	if puppet or world.state != "play":  # not when the run is already won (every monster dies)
-		return
-	if Game.rider_gives_piece() and not Game.mask_this_run:
-		Game.mask_this_run = true
-		Net.mark_global_dirty()
-		Net.global_say("A PIECE OF THE PURPLE MASK — WIN THE RUN TO KEEP IT", Color(0.75, 0.45, 1.0))
-	else:
-		Net.global_say("CONQUEST FALLS AGAIN", GOLD)
+	call_minions("dog", 2, 4)

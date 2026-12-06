@@ -2152,75 +2152,173 @@ def make_vault():
     save(outline(im), "mask_piece.png")
 
 
-def conquest_frame(step, pose="trot"):
-    """Conquest, the first rider: a crowned archer in white and gold on a white horse (64x56),
-    facing right. pose: trot | draw (bow drawn) | rear (front legs up, before a charge)."""
+HORSES = {  # coat, coat shade, coat light, mane, eye
+    "conquest": ((226, 226, 232), (168, 168, 182), (250, 250, 255), (168, 168, 182), (200, 30, 40)),
+    "war": ((150, 34, 28), (100, 20, 18), (190, 60, 44), (40, 14, 12), (255, 170, 40)),
+    "famine": ((36, 32, 40), (20, 18, 24), (64, 58, 70), (12, 10, 14), (190, 210, 60)),
+    "pale_rider": ((178, 196, 176), (128, 146, 128), (214, 228, 210), (100, 116, 104), (120, 255, 200)),
+}
+
+
+def rider_frame(kind, step, pose="trot"):
+    """A rider of the apocalypse on his horse (64x56), facing right.
+    pose: trot | attack (weapon raised / bow drawn) | rear (front legs up, before a charge)."""
     im = new(64, 56)
     d = ImageDraw.Draw(im)
-    white, white_d, white_l = (226, 226, 232), (168, 168, 182), (250, 250, 255)
+    coat, coat_d, coat_l, mane, eye = HORSES[kind]
     gold, gold_d = (232, 190, 70), (160, 120, 40)
-    hoof = (60, 56, 60)
+    hoof = (40, 36, 40)
     rear = pose == "rear"
     lift = 6 if rear else 0
     bob = [0, 1, 0, 1][step] if not rear else 0
     # tail and hind legs
-    d.polygon([(12, 28 + bob), (4, 34 + bob), (6, 44 + bob), (12, 34 + bob)], fill=rgba(white_d))
+    d.polygon([(12, 28 + bob), (4, 34 + bob), (6, 44 + bob), (12, 34 + bob)], fill=rgba(mane))
     swing = [-3, 0, 3, 0][step] if not rear else 0
     for x, sw in ((16, swing), (22, -swing)):
-        d.line([(x, 38 + bob), (x + sw, 51)], fill=rgba(white_d), width=3)
+        d.line([(x, 38 + bob), (x + sw, 51)], fill=rgba(coat_d), width=3)
         d.rectangle([x + sw - 1, 51, x + sw + 2, 53], fill=rgba(hoof))
-    # front legs: trotting, or raised and pawing when rearing
     if not rear:
         for x, sw in ((40, -swing), (46, swing)):
-            d.line([(x, 38 + bob), (x + sw, 51)], fill=rgba(white), width=3)
+            d.line([(x, 38 + bob), (x + sw, 51)], fill=rgba(coat), width=3)
             d.rectangle([x + sw - 1, 51, x + sw + 2, 53], fill=rgba(hoof))
-    # body, barding (white cloth, gold trim), neck and head
-    d.ellipse([10, 24 + bob - lift // 2, 50, 42 + bob - lift // 2], fill=rgba(white))
-    d.chord([12, 26 + bob - lift // 2, 48, 42 + bob - lift // 2], 0, 180, fill=rgba(white_d))
-    d.line([(14, 36 + bob - lift // 2), (46, 36 + bob - lift // 2)], fill=rgba(gold), width=1)
+    # body and barding
+    by = bob - lift // 2
+    d.ellipse([10, 24 + by, 50, 42 + by], fill=rgba(coat))
+    d.chord([12, 26 + by, 48, 42 + by], 0, 180, fill=rgba(coat_d))
+    trim = {"conquest": gold, "war": (60, 60, 66), "famine": (90, 80, 50), "pale_rider": (60, 80, 70)}[kind]
+    d.line([(14, 36 + by), (46, 36 + by)], fill=rgba(trim))
+    if kind == "famine":  # ribs showing through
+        for x in (22, 27, 32):
+            d.arc([x - 3, 27 + by, x + 3, 35 + by], 200, 340, fill=rgba(coat_l))
+    if kind == "pale_rider":  # rotting patches
+        for x, y in ((20, 30), (34, 28), (28, 33)):
+            d.point((x, y + by), fill=rgba((90, 110, 90)))
     ny = bob - lift
-    d.polygon([(42, 30 + ny), (48, 16 + ny), (54, 16 + ny), (50, 32 + ny)], fill=rgba(white))  # neck
-    d.polygon([(48, 12 + ny), (60, 16 + ny), (61, 21 + ny), (52, 22 + ny)], fill=rgba(white))  # head
-    d.point((61, 20 + ny), fill=rgba(hoof))                                     # nostril
-    d.point((54, 15 + ny), fill=rgba((200, 30, 40)))                            # red eye
-    d.polygon([(49, 11 + ny), (51, 6 + ny), (52, 12 + ny)], fill=rgba(white_l))  # ear
-    for i in range(5):                                                          # mane
-        d.line([(46 - i, 14 + ny + i * 3), (43 - i, 17 + ny + i * 3)], fill=rgba(white_d), width=2)
-    d.line([(50, 22 + ny), (36, 24 + bob)], fill=rgba(gold_d))                  # rein
-    if rear:  # front legs raised, pawing the air
+    d.polygon([(42, 30 + ny), (48, 16 + ny), (54, 16 + ny), (50, 32 + ny)], fill=rgba(coat))      # neck
+    d.polygon([(48, 12 + ny), (60, 16 + ny), (61, 21 + ny), (52, 22 + ny)], fill=rgba(coat))      # head
+    if kind == "pale_rider":
+        d.line([(53, 18 + ny), (59, 18 + ny)], fill=rgba(coat_l))                               # skull jaw
+    d.point((61, 20 + ny), fill=rgba(hoof))
+    d.point((54, 15 + ny), fill=rgba(eye))
+    d.polygon([(49, 11 + ny), (51, 6 + ny), (52, 12 + ny)], fill=rgba(coat_l))                   # ear
+    for i in range(5):                                                                            # mane
+        d.line([(46 - i, 14 + ny + i * 3), (43 - i, 17 + ny + i * 3)], fill=rgba(mane), width=2)
+    if kind == "war":  # a flaming mane
+        for i in range(4):
+            d.point((44 - i, 12 + ny + i * 3), fill=rgba((255, 150, 40)))
+    d.line([(50, 22 + ny), (36, 24 + bob)], fill=rgba(trim))                                      # rein
+    if rear:
         for x, dx in ((40, 9), (45, 11)):
-            d.line([(x, 34 - lift), (x + dx, 38 - lift)], fill=rgba(white), width=3)
-            d.line([(x + dx, 38 - lift), (x + dx + 3, 31 - lift)], fill=rgba(white), width=3)
+            d.line([(x, 34 - lift), (x + dx, 38 - lift)], fill=rgba(coat), width=3)
+            d.line([(x + dx, 38 - lift), (x + dx + 3, 31 - lift)], fill=rgba(coat), width=3)
             d.rectangle([x + dx + 2, 28 - lift, x + dx + 5, 31 - lift], fill=rgba(hoof))
-    # the rider: white and gold armour, a red cape, a gold crown, a bow
     ry = bob - lift // 2
-    d.polygon([(22, 14 + ry), (30, 14 + ry), (26, 34 + ry), (16, 32 + ry)], fill=rgba((150, 30, 40)))  # cape
-    d.rectangle([25, 12 + ry, 35, 28 + ry], fill=rgba(white_l))                 # torso
-    d.line([(25, 20 + ry), (35, 20 + ry)], fill=rgba(gold))                     # belt
-    d.line([(28, 28 + ry), (24, 34 + ry)], fill=rgba(white_d), width=3)         # leg over the flank
-    d.ellipse([26, 3 + ry, 34, 12 + ry], fill=rgba(white))                      # helm
-    d.rectangle([29, 7 + ry, 34, 8 + ry], fill=rgba((20, 16, 24)))              # visor
-    d.point((32, 7 + ry), fill=rgba((255, 80, 60)))
-    for x in (26, 29, 32):                                                      # crown
-        d.polygon([(x, 4 + ry), (x + 2, 4 + ry), (x + 1, 0 + ry)], fill=rgba(gold))
-    d.line([(26, 4 + ry), (34, 4 + ry)], fill=rgba(gold))
-    if pose == "draw":
-        d.arc([34, 2 + ry, 52, 30 + ry], 280, 80, fill=rgba(gold_d), width=2)  # bow, drawn
-        d.line([(47, 3 + ry), (36, 16 + ry), (47, 29 + ry)], fill=rgba(white_l))  # string pulled back
-        d.line([(36, 16 + ry), (56, 16 + ry)], fill=rgba(gold))                 # arrow
-        d.line([(34, 15 + ry), (36, 16 + ry)], fill=rgba(white_l), width=2)     # drawing arm
-    else:
-        d.arc([36, 4 + ry, 46, 28 + ry], 280, 80, fill=rgba(gold_d), width=2)  # bow at rest
-        d.line([(43, 5 + ry), (43, 27 + ry)], fill=rgba(white_d))
-        d.line([(35, 16 + ry), (41, 18 + ry)], fill=rgba(white_l), width=2)
+    attack = pose == "attack"
+    {"conquest": _conquest_rider, "war": _war_rider, "famine": _famine_rider,
+     "pale_rider": _pale_rider}[kind](d, ry, attack)
     return outline(im)
 
 
-def make_conquest():
-    frames = [conquest_frame(i) for i in range(4)] + [conquest_frame(0, "draw"), conquest_frame(0, "rear")]
-    save(strip(frames), "conquest.png")
+def _conquest_rider(d, ry, attack):
+    """crowned archer in white and gold, red cape, a bow"""
+    white, white_d, white_l = (226, 226, 232), (168, 168, 182), (250, 250, 255)
+    gold, gold_d = (232, 190, 70), (160, 120, 40)
+    d.polygon([(22, 14 + ry), (30, 14 + ry), (26, 34 + ry), (16, 32 + ry)], fill=rgba((150, 30, 40)))
+    d.rectangle([25, 12 + ry, 35, 28 + ry], fill=rgba(white_l))
+    d.line([(25, 20 + ry), (35, 20 + ry)], fill=rgba(gold))
+    d.line([(28, 28 + ry), (24, 34 + ry)], fill=rgba(white_d), width=3)
+    d.ellipse([26, 3 + ry, 34, 12 + ry], fill=rgba(white))
+    d.rectangle([29, 7 + ry, 34, 8 + ry], fill=rgba((20, 16, 24)))
+    d.point((32, 7 + ry), fill=rgba((255, 80, 60)))
+    for x in (26, 29, 32):
+        d.polygon([(x, 4 + ry), (x + 2, 4 + ry), (x + 1, 0 + ry)], fill=rgba(gold))
+    d.line([(26, 4 + ry), (34, 4 + ry)], fill=rgba(gold))
+    if attack:
+        d.arc([34, 2 + ry, 52, 30 + ry], 280, 80, fill=rgba(gold_d), width=2)
+        d.line([(47, 3 + ry), (36, 16 + ry), (47, 29 + ry)], fill=rgba(white_l))
+        d.line([(36, 16 + ry), (56, 16 + ry)], fill=rgba(gold))
+        d.line([(34, 15 + ry), (36, 16 + ry)], fill=rgba(white_l), width=2)
+    else:
+        d.arc([36, 4 + ry, 46, 28 + ry], 280, 80, fill=rgba(gold_d), width=2)
+        d.line([(43, 5 + ry), (43, 27 + ry)], fill=rgba(white_d))
+        d.line([(35, 16 + ry), (41, 18 + ry)], fill=rgba(white_l), width=2)
+
+
+def _war_rider(d, ry, attack):
+    """horned knight in red-black iron, a great sword"""
+    iron, iron_d, iron_l = (110, 30, 28), (50, 16, 16), (170, 60, 50)
+    steel = (200, 200, 210)
+    d.polygon([(22, 14 + ry), (30, 14 + ry), (27, 34 + ry), (17, 32 + ry)], fill=rgba((40, 30, 30)))  # dark cape
+    d.rectangle([24, 11 + ry, 36, 28 + ry], fill=rgba(iron))
+    d.rectangle([24, 11 + ry, 27, 28 + ry], fill=rgba(iron_l))
+    d.line([(24, 20 + ry), (36, 20 + ry)], fill=rgba(iron_d))
+    d.line([(28, 28 + ry), (24, 34 + ry)], fill=rgba(iron_d), width=3)
+    d.rectangle([25, 2 + ry, 35, 11 + ry], fill=rgba(iron_d))                     # helm
+    d.line([(29, 6 + ry), (35, 6 + ry)], fill=rgba((255, 140, 40)))               # burning visor
+    d.line([(25, 4 + ry), (21, 1 + ry)], fill=rgba((220, 210, 190)), width=2)   # horns
+    d.line([(35, 4 + ry), (38, 1 + ry)], fill=rgba((220, 210, 190)), width=2)
+    if attack:  # sword raised over his head
+        d.line([(36, 14 + ry), (40, 6 + ry)], fill=rgba(iron), width=3)
+        d.line([(40, 6 + ry), (58, -2 + ry if ry > 2 else 0)], fill=rgba(steel), width=3)
+        d.line([(38, 3 + ry), (42, 9 + ry)], fill=rgba((90, 70, 40)), width=2)  # guard
+    else:  # sword held out, point down
+        d.line([(36, 16 + ry), (41, 18 + ry)], fill=rgba(iron), width=3)
+        d.line([(42, 14 + ry), (50, 40 + ry)], fill=rgba(steel), width=3)
+        d.line([(39, 17 + ry), (45, 15 + ry)], fill=rgba((90, 70, 40)), width=2)
+
+
+def _famine_rider(d, ry, attack):
+    """gaunt hooded rider in rags, a pair of scales"""
+    rag, rag_d = (70, 64, 52), (40, 36, 30)
+    skin = (190, 180, 140)
+    brass = (190, 150, 60)
+    d.polygon([(24, 12 + ry), (36, 12 + ry), (38, 30 + ry), (20, 32 + ry)], fill=rgba(rag))    # robe
+    for x in (22, 27, 32, 36):
+        d.line([(x, 29 + ry), (x + 1, 33 + ry)], fill=rgba(rag_d))                           # ragged hem
+    d.polygon([(25, 12 + ry), (35, 12 + ry), (33, 1 + ry), (27, 1 + ry)], fill=rgba(rag_d))   # hood
+    d.ellipse([28, 4 + ry, 33, 10 + ry], fill=rgba((14, 12, 10)))
+    d.point((30, 7 + ry), fill=rgba((190, 210, 60)))
+    d.point((32, 7 + ry), fill=rgba((190, 210, 60)))
+    hy = -6 if attack else 0
+    d.line([(35, 16 + ry), (41, 12 + ry + hy)], fill=rgba(skin), width=2)                   # bony arm
+    d.line([(41, 6 + ry + hy), (41, 12 + ry + hy)], fill=rgba(brass))                        # scales
+    d.line([(35, 7 + ry + hy), (47, 7 + ry + hy)], fill=rgba(brass))
+    for x in (35, 47):
+        d.line([(x, 7 + ry + hy), (x - 2, 12 + ry + hy)], fill=rgba(brass))
+        d.line([(x, 7 + ry + hy), (x + 2, 12 + ry + hy)], fill=rgba(brass))
+        d.chord([x - 3, 10 + ry + hy, x + 3, 15 + ry + hy], 0, 180, fill=rgba(brass))
+
+
+def _pale_rider(d, ry, attack):
+    """the reaper: a black hooded robe, a skull, a long scythe"""
+    robe, robe_d = (30, 28, 34), (14, 12, 18)
+    bone = (226, 216, 190)
+    blade = (200, 210, 214)
+    d.polygon([(22, 12 + ry), (36, 12 + ry), (39, 32 + ry), (18, 33 + ry)], fill=rgba(robe))
+    d.line([(29, 14 + ry), (29, 32 + ry)], fill=rgba(robe_d))
+    d.polygon([(24, 13 + ry), (36, 13 + ry), (34, 1 + ry), (26, 1 + ry)], fill=rgba(robe_d))  # hood
+    d.ellipse([27, 4 + ry, 34, 11 + ry], fill=rgba(bone))                                     # skull
+    d.point((30, 7 + ry), fill=rgba((120, 255, 200)))
+    d.point((33, 7 + ry), fill=rgba((120, 255, 200)))
+    d.line([(29, 10 + ry), (33, 10 + ry)], fill=rgba(robe_d))
+    if attack:  # scythe swung high
+        d.line([(30, 30 + ry), (44, 0 + ry)], fill=rgba((90, 70, 50)), width=2)
+        d.polygon([(44, 0 + ry), (60, 6 + ry), (46, 3 + ry)], fill=rgba(blade))
+        d.line([(34, 16 + ry), (39, 12 + ry)], fill=rgba(bone), width=2)
+    else:  # scythe upright, blade over his head
+        d.line([(40, 34 + ry), (40, 0 + ry)], fill=rgba((90, 70, 50)), width=2)
+        d.polygon([(40, 0 + ry), (28, 4 + ry), (38, 3 + ry)], fill=rgba(blade))
+        d.line([(34, 17 + ry), (39, 17 + ry)], fill=rgba(bone), width=2)
+
+
+def make_riders():
+    for kind, name in (("conquest", "conquest"), ("war", "war"), ("famine", "famine"),
+                       ("pale_rider", "pale_rider")):
+        frames = [rider_frame(kind, i) for i in range(4)] + [rider_frame(kind, 0, "attack"),
+                                                             rider_frame(kind, 0, "rear")]
+        save(strip(frames), name + ".png")
 
 
 make_vault()
-make_conquest()
+make_riders()
 print("sprites ok ->", OUT)

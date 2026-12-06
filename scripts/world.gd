@@ -56,6 +56,8 @@ var relic_room := -1
 var set_room := -1  ## the area's hand-designed landmark room (RoomTemplates.SET_PIECES)
 var vault_room := -1  ## the Dormitory vault (RoomTemplates.VAULTS), sealed until the disks open it
 var vault_door: VaultDoor = null
+var dark := false  ## the pale rider put the lights out (synced): only flashlights are left
+var _cm: CanvasModulate
 var active_boss: Enemy = null
 var boss_name := ""
 var state := "play"  # play | dead | won
@@ -286,6 +288,7 @@ func _build_layers() -> void:
 	var cm := CanvasModulate.new()
 	cm.color = data["tint"]
 	add_child(cm)
+	_cm = cm
 
 	tilemap = TileMapLayer.new()
 	tilemap.z_index = -20
@@ -830,6 +833,23 @@ func _tick_boss_regen(delta: float) -> void:
 			e.hp = minf(e.max_hp, e.hp + e.max_hp * BOSS_REGEN * delta)
 
 
+## lights out (the pale rider): the area's tint drops close to black, flashlights still work
+func set_dark(on: bool) -> void:
+	if on == dark or _cm == null:
+		return
+	dark = on
+	var tw := create_tween()
+	tw.tween_property(_cm, "color", Color(data["tint"]) * Color(0.3, 0.3, 0.3, 1.0) if on else Color(data["tint"]), 1.2)
+
+
+## healing multiplier at a spot: an enraged Famine halves all healing inside his hall
+func heal_mult_at(pos: Vector2) -> float:
+	for e in enemies:
+		if e is Famine and not e.dead and e.mad and e.home.grow(28.0).has_point(pos):
+			return 0.5
+	return 1.0
+
+
 ## ------------------------------------------------------------------ the dormitory vault
 ## The vault's door sits in the gap of its wall ring (D cells); this run's rider of the apocalypse
 ## waits inside (Game.RIDERS), asleep until the door is opened with the three floppy disks.
@@ -1083,7 +1103,7 @@ var death: Reaper = null
 
 
 func _sync_death() -> void:
-	var here := Game.death_area == area
+	var here := Game.death_area == area and not Game.death_suspended
 	var present := death != null and is_instance_valid(death) and not death.dead
 	if here and not present:
 		var at := _death_spawn_point()
@@ -1262,6 +1282,12 @@ func make_enemy(kind: String) -> Enemy:
 			e = Lich.new()
 		"conquest":
 			e = Conquest.new()
+		"war":
+			e = War.new()
+		"famine":
+			e = Famine.new()
+		"pale_rider":
+			e = PaleRider.new()
 		"death":
 			e = Reaper.new()
 		_:
@@ -2158,7 +2184,7 @@ func build_snapshot() -> Dictionary:
 	if is_instance_valid(active_boss) and not active_boss.dead:
 		boss = [active_boss.net_id, boss_name, active_boss.hp / active_boss.max_hp]
 	return {"p": ps, "e": es, "b": bs, "md": meds, "st": sts, "t": [t.state, t.progress], "boss": boss,
-		"hall": hall_room, "tr": crawlers, "rl": relic.progress if relic else 0.0}
+		"hall": hall_room, "tr": crawlers, "rl": relic.progress if relic else 0.0, "dk": dark}
 
 
 ## client: apply a snapshot (`view_peer` = whose eyes this client looks through)
@@ -2237,6 +2263,7 @@ func apply_snapshot(snap: Dictionary, view_peer: int) -> void:
 	hall_room = int(snap["hall"])
 	if relic:
 		relic.progress = float(snap.get("rl", 0.0))
+	set_dark(bool(snap.get("dk", false)))
 
 
 ## The object stored under `id`, or null once it has been freed. Always read the id maps

@@ -181,7 +181,7 @@ Settings are saved to `user://settings.cfg`. On macOS that's `~/Library/Applicat
 - **Goal:** bring the 8 area computers online (Dormitory, Laboratory, Prison, Cantina, Garage, Bridge, Asylum, Crypt), in any order. A computer is never locked, but it sits in its area's boss room, so you usually have to deal with the boss first. Hold Interact for 2.5 s to reboot it. It turns cyan when it's online.
 - **Health:** depends on the character, shown as the 5-segment bar at the bottom left and by the RIG light on the suit (green → yellow → red). Med packs heal 40% of max health. Dogs sometimes drop one, and every boss drops two.
 - **Ammo:** unlimited. Guns reload automatically when the magazine is empty, and Reload (R / X) reloads early.
-- **XP and levels:** kills give XP (zombie 1; dog, robot, drone, spitter, patient, screamer, skeleton and wraith 2; mimic 3; boss 12; Conquest 40). Each level unlocks the next tool. Switch to it yourself with LB/RB. The Engineer's weapons:
+- **XP and levels:** kills give XP (zombie 1; dog, robot, drone, spitter, patient, screamer, skeleton and wraith 2; mimic 3; boss 12; rider 40). Each level unlocks the next tool. Switch to it yourself with LB/RB. The Engineer's weapons:
 
 | Level | XP | New weapon |
 |---|---|---|
@@ -210,7 +210,7 @@ Settings are saved to `user://settings.cfg`. On macOS that's `~/Library/Applicat
 - **Wraith** (crypt): a ghost that drifts straight at you through walls and senses you through stone. In contact it drains half a point every 0.8 s and heals itself by as much. Bullets still stop at walls, so shoot it once it's in the open.
 - **The Head Doctor** (Asylum boss): 310 HP. Fires fans of 3 sedative darts (half a point, and half speed for 2 s), lunges with his orbitoclast for 2.5 when you're close (red ring), and calls 2 straitjacket patients (up to 4 alive). Below 50% HP he gets faster and fires 5 darts. He never leaves his room.
 - **The Lich** (Crypt boss): 320 HP. Fires fans of 5 bone arrows and raises 2 skeleton archers (up to 4 alive). If you crowd him or hit him hard, he vanishes in a purple flash and reappears elsewhere in his tomb (he can't be hurt while blinking). Below 50% HP he gets faster, fires rings of 10 arrows and raises 3 skeletons. He never leaves his room.
-- **Conquest, the first rider** (the Dormitory vault): see [The vault and the riders](#the-vault-and-the-riders).
+- **The riders of the apocalypse** (the Dormitory vault): Conquest, War, Famine and Death; see [The vault and the riders](#the-vault-and-the-riders).
 - **Meat-bag guardian** (Dormitory boss): 200 HP. It sleeps until you enter its room. It fires bile volleys from its belly maw, and when you're close it does a belly slam (watch for the red ring). Below 40% HP it enrages and gets faster with wider volleys. It never leaves its room.
 
 Noise matters: gunshots and explosions wake every monster within earshot. Melee and the grapple are quieter.
@@ -268,17 +268,21 @@ A grim reaper roams the ship. It can't be killed, and its only job is to make yo
 The Dormitory holds a sealed **vault**: a big hall walled off inside its room, with one heavy door.
 
 - **The keys:** the door has three slots for the **red** (Prison), **blue** (Asylum) and **green** (Crypt) floppy disks. Each disk the team finds lights its slot. With all three, hold Interact at the door for 2 s to slot them in; the door slides open for good.
-- **The rider:** one of the four riders of the apocalypse waits inside, asleep until the door opens. He never leaves the hall and, like every boss, heals 20% of his health per second while nobody is inside.
-- **Conquest, the first rider:** a crowned archer in white and gold on a white horse. 1,200 HP, and nothing moves him.
-  - **Volley:** draws his bow and looses a fan of 7 gold arrows (1.5 each).
-  - **Charge:** rears up (red ring), then gallops in a straight line and tramples whoever he hits for 5. He stops when he hits a wall or a pillar.
-  - **Arrow rain:** red rings appear on and around everyone in the hall; 1.1 s later arrows rain down there (2 each).
-  - **Below 50%:** faster, two fans of 9 arrows, charges twice in a row, more rain, and calls 2 hell hounds every 12 s (up to 4).
-  - Four round pillars stand in the hall to break his charges and line of sight.
+- **The rider:** one of the four riders of the apocalypse waits inside, asleep until the door opens. He never leaves the hall and, like every boss, heals 20% of his health per second while nobody is inside. Four round pillars stand in the hall to break charges and line of sight. Nothing moves a rider, and each is worth 40 XP.
+- **Which rider:** the riders come in order, one per run, by how many mask pieces you've saved: Conquest, then War, then Famine, then Death.
+
+| Rider | HP | Attacks | Below 50% |
+|---|---|---|---|
+| **Conquest** (white horse, crowned archer) | 1,200 | **Volley:** a fan of 7 gold arrows (1.5 each). **Charge:** rears up (red ring), then gallops in a straight line, trampling for 5. **Arrow rain:** red rings on and around you; arrows land there 1.1 s later (2 each). | Faster; two fans of 9 arrows; charges twice in a row; calls 2 hell hounds every 12 s (up to 4) |
+| **War** (red horse, horned knight, great sword) | 1,400 | **Sweep:** a red cone flashes, then his sword sweeps it (3). **Leap:** a ring marks a spot near you; he lands there (3 under him) and leaves a ring of fire that burns for 4 s. **War horn:** calls 3 zombies (up to 6). | Faster; every sweep comes twice; patches of the floor glow, then burst into fire for 5 s |
+| **Famine** (black horse, hooded rider with scales) | 1,400 | **Weighing:** a sickly ring closes in, then a pulse drains 1 HP from everyone inside (120 px) and heals him 25 for each. **Grain clouds:** rotten grain on and around you, half speed inside for 6 s. **Rot:** a med pack left in his hall rots away after 3 s. | Faster; **all healing in the hall is halved** (med packs, stim, medic turret, regen); calls 3 undead babies every 10 s (up to 6) |
+| **Death** (pale horse, the reaper) | 1,600 | **Scythe sweep:** a wide arc for 4 (it hurts here, it doesn't kill). **Ghost charge:** rears up, then charges straight through the pillars (4). **Raise:** calls 2 wraiths (up to 4). **Reaping mark:** marks a player; unless the team deals him 60 damage within 5 s, that player drops to 1 HP. | Faster; blinks around the hall like the Lich; **the lights die**, leaving only flashlights |
+
+- While Death the rider is awake, the roaming Death is gone from the ship; it comes back once he falls.
 - **The purple mask:** beating the rider gives the team a **piece of the purple mask** (shown at the top right of the HUD). It's only kept if the run is **won**: the end screen then says *Mask piece saved*, and the title screen shows the pieces you have.
   - Saved pieces live in `user://progress.cfg`. In multiplayer each player keeps their own progress, and the vault holds the rider that comes next for the host.
-  - The next run's vault holds the next rider, and the four pieces will make the Purple mask. Only Conquest is in the game so far: once his piece is saved, the vault keeps him, with no new piece.
-- The riders live in `Game.RIDERS` and the keys in `Game.VAULT_KEYS`; Conquest is `scripts/conquest.gd`.
+  - With all four pieces, the vault holds the last rider again (no new piece) until the Purple fight is in the game.
+- The riders live in `Game.RIDERS`, the keys in `Game.VAULT_KEYS`. Shared rider code is `scripts/rider.gd`; each rider has his own script.
 
 ## Random events
 
@@ -368,7 +372,8 @@ scripts/
   terminal.gd medpack.gd bullet.gd grenade.gd
   relic.gd             hidden relic: hold Interact for a permanent team bonus (or a vault key)
   vault_door.gd        the Dormitory vault door: three disk slots, opens with all three
-  conquest.gd          Conquest, the first rider of the apocalypse (vault boss)
+  rider.gd             base of the riders of the apocalypse (vault bosses)
+  conquest.gd war.gd famine.gd pale_rider.gd   the four riders
   hud.gd               health, ammo, XP, terminals, boss bar, pause menu, end screens
   options.gd           options menu: rebinding (keyboard + controller)
   hook.gd              Engineer grapple

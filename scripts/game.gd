@@ -177,10 +177,13 @@ func subway_links(id: String) -> Array[String]:
 const DEATH_HOP := 60.0
 var death_area := ""
 var death_t := 0.0
+var death_suspended := false  ## the pale rider's fight is on: the roaming Death is away
 
 
 ## host: called once per frame while a run is being played
 func tick_death(delta: float) -> void:
+	if death_suspended:
+		return
 	death_t += delta
 	if death_t < DEATH_HOP:
 		return
@@ -216,10 +219,13 @@ const VAULT_KEYS: Array[String] = ["prison", "asylum", "crypt"]
 
 ## The four riders of the apocalypse, fought in turn in the Dormitory vault, one per run. Beating
 ## the rider gives a piece of the purple mask; winning the run with it saves it (user://progress.cfg),
-## and the next run's vault holds the next rider. Only the first is in the game so far: once
-## his piece is saved, the vault keeps him (no new piece).
+## and the next run's vault holds the next rider. Once all four pieces are saved, the vault keeps
+## the last one (no new piece).
 const RIDERS: Array[Dictionary] = [
 	{"kind": "conquest", "name": "CONQUEST, THE FIRST RIDER"},
+	{"kind": "war", "name": "WAR, THE SECOND RIDER"},
+	{"kind": "famine", "name": "FAMINE, THE THIRD RIDER"},
+	{"kind": "pale_rider", "name": "DEATH, THE FOURTH RIDER"},
 ]
 const MASK_PIECES := 4
 const PROGRESS_PATH := "user://progress.cfg"
@@ -316,6 +322,7 @@ func reset_run() -> void:
 	relics_version += 1
 	mask_this_run = false
 	vault_open = false
+	death_suspended = false
 	var far := AREA_ORDER.filter(func(a: String) -> bool: return a != "dormitory" and a != "cantina")
 	death_area = far[randi() % far.size()]
 	death_t = 0.0
