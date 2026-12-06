@@ -81,7 +81,7 @@ After Start you pick a survivor from three cards that show only the characters (
 | Lv 3 | **Grapple** | **Shock burst**: damage all around, then a dash backwards (away from where you aim), 3 s cooldown | **Turret** (3 s channel, max 3) |
 | Lv 4 | Grenade (tap: quick throw; hold: aim the landing spot, release to throw) | **Aspiration**: pulls every monster within a medium radius next to you and stuns them, 10 s cooldown | **Mirror** (instant, max 2) |
 
-- **Grapple:** fires a hook (230 px range). When it hits a wall, object, med pack or monster, you're reeled in fast (grappling a med pack picks it up if you're hurt). A hooked monster takes a little damage and is stunned.
+- **Grapple:** fires a hook (230 px range). When it hits a wall, object or monster, you're reeled in fast. A med pack is the other way round: the hook snatches it and brings it back to you (used at once if you're hurt, otherwise dropped at your feet). A hooked monster takes a little damage and is stunned.
 - **Bruiser utilities:** after using the stim or aspiration, you switch back to your last attack tool automatically.
 - **Every Occultist creation is destructible:** a monster that comes near one attacks it instead of you, and creations destroyed this way flash red on the minimap.
 - **Cyber wolf:** appears right away and runs at the nearest monster (bites for 2 every second). It has half your health and twice your speed, and stays near you when there's nothing to hunt. Casting it again replaces it (6 s cooldown).
@@ -282,7 +282,7 @@ A grim reaper roams the ship. It can't be killed, and its only job is to make yo
 
 - **Where it is:** it starts somewhere away from the Dormitory and the Cantina. Every 60 s it moves on to one of the stations next to its own on the subway map, wherever the players are. It keeps going along the line rather than turning straight back to the area it just left (except at the end of a line), so leaving an area it's in really leaves it behind for a while.
 - **Arriving:** when it reaches your area (or you ride into its area), it appears in a room away from everyone (never the station). The Death never shows a message: you hear a sharp **gasp**, then slow, tense music fades in and keeps playing until it leaves.
-- **Hunting:** it drifts around the area, even far from you, until it sees someone. Then it runs at them at speed 70, a little slower than a survivor (82), so you can outrun it. If it reaches you, it raises its scythe for 0.35 s and swings: whatever your health, shield or invincibility, you drop at once (down in multiplayer, where a teammate can still revive you; the end of the run in solo).
+- **Hunting:** it drifts around the area, even far from you, until it sees someone. Then it runs at them at speed 70, a little slower than a survivor (82), so you can outrun it. If it reaches you, it raises its scythe for 0.35 s and swings: whatever your health, shield or invincibility, you drop at once (down in multiplayer, where a teammate can still revive you; the end of the run in solo). Online, one soul is enough: after dropping someone it leaves for the next station at once, so it can't mow down a whole team standing together.
 - **Fighting back:** 100 damage knocks it down for 5 s (it slumps, scythe on the floor). Then it gets up at full strength and hunts again. It's never knocked back, pulled or teleported, and gives no XP.
 - The hop timer is `Game.DEATH_HOP`, and its behaviour lives in `scripts/reaper.gd`.
 

@@ -1,7 +1,9 @@
 class_name GrappleHook
 extends Node2D
-## Red's grapple. Flies out fast; when it bites a wall, object (terminal, med pack) or monster,
-## the player is reeled in to it. A monster that gets hooked takes damage and is stunned.
+## Red's grapple. Flies out fast; when it bites a wall, object (terminal) or monster, the player is
+## reeled in to it. A monster that gets hooked takes damage and is stunned. A med pack is the other
+## way round: the hook snatches it and brings it back to Red (used at once if hurt, else dropped
+## at his feet).
 ## Lives in the glow layer; draws the rope from the gun to the hook head.
 
 const HEIGHT := 11.0
@@ -16,6 +18,7 @@ var dmg := 2.0
 var stun := 0.5
 var pull_speed := 430.0
 var target_enemy: Enemy
+var carrying := false  ## bringing a med pack back
 var _state := "fly"  # fly | attached | retract
 var _travelled := 0.0
 var _head: Sprite2D
@@ -42,7 +45,7 @@ func _physics_process(delta: float) -> void:
 			var e := world.enemy_on_segment(from, end, HEIGHT)
 			var med := world.medpack_on_segment(from, end)
 			if med and (e == null or from.distance_to(med.global_position) < from.distance_to(e.global_position)):
-				_attach(med.global_position)  # reel in to the med pack (picked up on arrival if hurt)
+				_grab_med(med)
 			elif e:
 				target_enemy = e
 				e.stun_for(stun)
@@ -64,11 +67,37 @@ func _physics_process(delta: float) -> void:
 		"retract":
 			ground = ground.move_toward(player.global_position, speed * 1.5 * delta)
 			if ground.distance_to(player.global_position) < 8.0:
+				if carrying:
+					_deliver_med()
 				queue_free()
 				return
 	_head.global_position = ground + Vector2(0, -HEIGHT)
 	_head.rotation = dir.angle()
 	queue_redraw()
+
+
+## snatch a med pack: it rides the hook back
+func _grab_med(med: Node2D) -> void:
+	carrying = true
+	_state = "retract"
+	ground = med.global_position
+	med.queue_free()  # clients drop it with the next snapshot
+	_head.texture = preload("res://assets/sprites/medpack.png")
+	_head.offset = Vector2(0, 4)
+	world.sfx_at("clank", ground, 0.0, 0.3)
+	if player.has_up(2):  # upgraded grapple: a catch counts as a successful grapple
+		player.boost(float(player.tool(2)["haste"]) + 0.3, 2.0)
+
+
+## the med pack reached Red: used at once if he's hurt, otherwise left at his feet
+func _deliver_med() -> void:
+	if player.hp < player.max_hp:
+		var amount := player.heal_amount()
+		player.heal(amount)
+		world.sfx_from(player, "heal", 0.0, 0.0)
+		world.say_to(player, "+%d HP" % amount, Color(0.5, 1.0, 0.6))
+	else:
+		world.spawn_medpack(world.ray_end(player.global_position, player.global_position + player.aim * 14.0))
 
 
 func _attach(point: Vector2) -> void:

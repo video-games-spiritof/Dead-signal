@@ -1318,7 +1318,7 @@ func _name_tag() -> void:
 ## host -> clients: everything needed to draw this player and fill its owner's HUD
 func net_state() -> Dictionary:
 	var hook_pos = null
-	if pulling and is_instance_valid(_hook):
+	if is_instance_valid(_hook) and (pulling or _hook.carrying):  # the rope, also while a med pack rides it back
 		hook_pos = _hook.ground
 	return {"id": peer_id, "c": char_id, "x": position.x, "y": position.y, "a": aim, "mv": _last_move,
 		"w": weapon, "hp": hp, "dd": dead, "st": stim_t, "if": iframes,

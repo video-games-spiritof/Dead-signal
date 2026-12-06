@@ -113,3 +113,5 @@ func _reap(p: Player) -> void:
 	p.shield = 0.0
 	p.hurt(9999.0, (p.global_position - global_position).normalized())
 	world.shake_area(8.0)
+	if Net.online and p.dead:  # one soul is enough: it leaves the area (the others can revive them)
+		Game.death_move_on()

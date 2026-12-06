@@ -237,6 +237,12 @@ func tick_death(delta: float) -> void:
 		death_area = links[randi() % links.size()]
 
 
+## host: the Death has taken someone; it moves on to the next station right away (so one reaping
+## doesn't chain through a whole team standing together)
+func death_move_on() -> void:
+	death_t = DEATH_HOP
+
+
 ## Hidden relics: one per area except the dormitory, in its own themed room (RoomTemplates.RELIC_ROOMS),
 ## not shown by the locator.
 ## Whoever takes it gives the whole team a permanent bonus for the rest of the run.
