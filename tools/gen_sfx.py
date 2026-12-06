@@ -166,77 +166,39 @@ write("bat", np.sin(2 * np.pi * (3200 + 1500 * np.sin(2 * np.pi * 25 * tt)) * tt
 x = np.concatenate([np.sin(2 * np.pi * f * t(0.12)) * env(int(SR * 0.12), 0.003, 0.12, 3) for f in (330, 311, 247)])
 write("summon", x, 0.4)
 
-# chainsaw: modelled on a real two-stroke saw. Firing pulses excite an exhaust resonance,
-# plus the high chain rattle (only when the chain spins fast). Three sounds, played by
-# Sfx.saw(): a pull-start when the Bruiser equips it, an idle loop, and a full-throttle cutting
-# loop it crossfades to while sawing. Loops are 4 s and seamless.
-def saw_engine(d, rpm, chain_amt, seed, skip=0.0):
-    """rpm(t) -> firing frequency (Hz) at time t; skip = chance a firing misfires (idle lope)."""
+# chainsaw: modelled on a real two-stroke saw at full throttle. Firing pulses (~130 Hz
+# with rpm jitter) excite an exhaust resonance, plus the high chain rattle and a slow
+# load wobble. Written as a seamless 1 s loop (played continuously while sawing).
+def chainsaw_loop():
+    d = 1.0
     n_s = int(SR * d)
-    r = np.random.default_rng(seed)
+    r = np.random.default_rng(42)
     out = np.zeros(n_s)
     t_pos = 0.0
     while t_pos < d:
-        f = max(8.0, rpm(t_pos) + r.normal(0, 0.025 * rpm(t_pos)))
-        period = 1.0 / f
-        if r.random() >= skip:
-            i0 = int(t_pos * SR)
-            ln = int(min(period, 0.03) * SR * 1.6)
-            k = np.arange(ln) / SR
-            pop = r.uniform(-1, 1, ln) * np.exp(-k * 260.0) * r.uniform(0.75, 1.0)
-            res = np.sin(2 * np.pi * 410.0 * k) * np.exp(-k * 90.0) * 0.7  # exhaust box ring
-            end = min(n_s, i0 + ln)
-            out[i0:end] += (pop + res)[: end - i0]
+        rpm_f = 128.0 + 10.0 * np.sin(2 * np.pi * 3.0 * t_pos) + r.normal(0, 3.0)  # 3 Hz = whole cycles in 1 s
+        period = 1.0 / rpm_f
+        i0 = int(t_pos * SR)
+        ln = int(period * SR * 1.6)
+        k = np.arange(ln) / SR
+        pop = r.uniform(-1, 1, ln) * np.exp(-k * 260.0) * r.uniform(0.75, 1.0)
+        res = np.sin(2 * np.pi * 410.0 * k) * np.exp(-k * 90.0) * 0.7  # exhaust box ring
+        burst = pop + res
+        end = min(n_s, i0 + ln)
+        out[i0:end] += burst[: end - i0]
         t_pos += period
     tt = t(d)
     chain = r.uniform(-1, 1, n_s)
     chain = chain - lowpass(chain, 0.55)  # bright rattle
-    chain *= chain_amt * (0.6 + 0.4 * np.sin(2 * np.pi * 37.0 * tt) ** 2)
-    return np.tanh(2.2 * (lowpass(out, 0.6) + chain))
-
-
-def seamless(x, fade=0.05):
-    f = int(SR * fade)
-    x = x.copy()
+    chain *= 0.25 * (0.6 + 0.4 * np.sin(2 * np.pi * 37.0 * tt) ** 2)
+    x = np.tanh(2.2 * (lowpass(out, 0.6) + chain))
+    # crossfade the edges so the loop is seamless
+    f = int(SR * 0.02)
     x[:f] = x[:f] * np.linspace(0, 1, f) + x[-f:] * np.linspace(1, 0, f)
-    return x[: len(x) - f]
+    return x[: n_s - f]
 
 
-# idle: a lumpy ~48 Hz two-stroke tick-over with the odd misfire, no chain noise
-write("saw_idle", seamless(saw_engine(4.05, lambda tp: 48.0 + 3.0 * np.sin(2 * np.pi * tp / 4.0 * 3), 0.0, 41, 0.12)), 0.32)
-# cutting: full throttle ~130 Hz, bogging a little under load, chain rattling
-write("saw_cut", seamless(saw_engine(4.05, lambda tp: 128.0 + 10.0 * np.sin(2 * np.pi * 3.0 * tp)
-                                       - 14.0 * np.sin(2 * np.pi * tp / 4.0 * 2) ** 8, 0.25, 42)), 0.5)
-
-
-# pull-start: two cord pulls (whirr + a cough), then it catches, blips the throttle and settles
-def saw_start():
-    d = 1.9
-    n = int(SR * d)
-    x = np.zeros(n)
-    own = np.random.default_rng(45)  # its own randomness: the shared rng keeps feeding later sounds
-    for at in (0.0, 0.42):  # the cord: a rising ratchety whirr
-        ln = int(0.28 * SR)
-        k = np.arange(ln) / SR
-        hiss = own.uniform(-1, 1, ln)
-        whirr = (hiss - lowpass(hiss, 0.25)) * np.sin(np.pi * k / 0.28)
-        whirr *= 0.6 + 0.4 * np.sign(np.sin(2 * np.pi * (40 + 160 * k) * k))
-        i0 = int(at * SR)
-        x[i0:i0 + ln] += 0.45 * whirr
-    cough = saw_engine(0.2, lambda tp: 20.0, 0.0, 43, 0.3)  # first pull: a few pops, no catch
-    x[int(0.2 * SR):int(0.2 * SR) + len(cough)] += 0.5 * cough * np.linspace(1, 0, len(cough))
-    run_t0 = 0.62  # second pull: it catches, revs to ~150 Hz, then settles to idle
-    def rpm(tp):
-        if tp < 0.35:
-            return 30.0 + (150.0 - 30.0) * (tp / 0.35)
-        return 48.0 + (150.0 - 48.0) * np.exp(-(tp - 0.35) * 5.0)
-    run = saw_engine(d - run_t0, rpm, 0.1, 44, 0.05)
-    run *= np.clip(np.arange(len(run)) / (0.03 * SR), 0, 1)
-    x[int(run_t0 * SR):int(run_t0 * SR) + len(run)] += run
-    return x
-
-
-write("saw_start", saw_start(), 0.5)
+write("chainsaw", chainsaw_loop(), 0.5)
 # grapple: zip out, clank on hit
 tt = t(0.2)
 write("zip", np.sin(2 * np.pi * (2000 - 6000 * tt) * tt) * 0.4 + (noise(0.2) - lowpass(noise(0.2), 0.4)) * env(len(tt), 0.002, 0.2, 2), 0.35)

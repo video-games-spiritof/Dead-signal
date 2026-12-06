@@ -76,7 +76,7 @@ After Start you pick a survivor from three cards that show only the characters. 
 | Health | 20 | 30 (×1.5) | 10 (×½) |
 | Speed | normal | normal | normal |
 | X / R | reload early (reload is automatic when empty) | — | — |
-| Lv 1 | Pistol | **Chainsaw**: heavy, steady damage (2.2 per hit, 7 hits a second), swung left-right in front of you, no knockback so enemies stay in reach. Its engine pull-starts when you take it in hand, idles, revs up while you saw, and falls silent when you switch weapons | **Cyber wolf** (instant, 1 at a time) |
+| Lv 1 | Pistol | **Chainsaw**: heavy, steady damage (2.2 per hit, 7 hits a second), swung left-right in front of you, no knockback so enemies stay in reach. with a two-stroke engine sound while it runs | **Cyber wolf** (instant, 1 at a time) |
 | Lv 2 | Shotgun | **Stim pack**: ×2 speed and attack speed, +1 HP every 1.5 s, for 10 s (20 s cooldown) | **Mine** (3 s channel, max 5) |
 | Lv 3 | **Grapple** | **Shock burst**: damage all around, then a dash backwards (away from where you aim), 3 s cooldown | **Turret** (3 s channel, max 3) |
 | Lv 4 | Grenade (tap: quick throw; hold: aim the landing spot, release to throw) | **Aspiration**: pulls every monster within a medium radius next to you and stuns them, 10 s cooldown | **Mirror** (instant, max 2) |

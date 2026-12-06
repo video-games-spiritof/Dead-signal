@@ -931,7 +931,7 @@ func _prop_blocks(t: Dictionary, sym: String) -> Array:
 	return blocks
 
 
-## a round column over a block of cells: one sprite, a round body, and a round shadow for lights
+## a round column over a block of cells: one sprite and a round body (no shadow)
 func _round_column(texture: Texture2D, origin: Vector2i, block: Array) -> void:
 	var lo: Vector2i = block[0]
 	var hi: Vector2i = block[0]
@@ -949,14 +949,6 @@ func _round_column(texture: Texture2D, origin: Vector2i, block: Array) -> void:
 	circle.radius = radius
 	shape.shape = circle
 	body.add_child(shape)
-	var occ := LightOccluder2D.new()  # the flashlight casts a round shadow behind it
-	var poly := OccluderPolygon2D.new()
-	var pts := PackedVector2Array()
-	for i in 16:
-		pts.append(Vector2.from_angle(TAU * i / 16.0) * (radius - 1.0))
-	poly.polygon = pts
-	occ.occluder = poly
-	body.add_child(occ)
 	entities.add_child(body)
 	_prop(texture, center + Vector2(0, radius), Vector2(0, -texture.get_height() / 2.0 + 4.0), true)
 

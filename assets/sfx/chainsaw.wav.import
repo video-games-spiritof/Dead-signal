@@ -2,13 +2,13 @@
 
 importer="wav"
 type="AudioStreamWAV"
-uid="uid://bj17yhxcbh21w"
-path="res://.godot/imported/saw_idle.wav-fc5dcd4069473424d2ee3c5b420f27c0.sample"
+uid="uid://dllvfsqsavcj5"
+path="res://.godot/imported/chainsaw.wav-222eb5c265088040f918acdbd4d0471b.sample"
 
 [deps]
 
-source_file="res://assets/sfx/saw_idle.wav"
-dest_files=["res://.godot/imported/saw_idle.wav-fc5dcd4069473424d2ee3c5b420f27c0.sample"]
+source_file="res://assets/sfx/chainsaw.wav"
+dest_files=["res://.godot/imported/chainsaw.wav-222eb5c265088040f918acdbd4d0471b.sample"]
 
 [params]
 

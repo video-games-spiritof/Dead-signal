@@ -918,7 +918,7 @@ func _die_visual() -> void:
 	dead = true
 	_cancel_grenade()
 	if self == world.player:
-		Sfx.saw_stop()
+		Sfx.set_loop("chainsaw", false)
 	_cancel_build()
 	_end_pull()
 	velocity = Vector2.ZERO
@@ -1090,11 +1090,9 @@ func _animate(delta: float, move: Vector2) -> void:
 	_sprite.modulate = Color(0.8, 1.4, 0.8) if stim_t > 0.0 \
 		else (Color(1.35, 1.2, 0.7) if boost_t > 0.0 else Color.WHITE)
 
-	# chainsaw: the blade sweeps left-right in front while it runs. Engine sound for my own
-	# Bruiser: starts when the chainsaw is in hand, revs up while sawing, stops when put away.
+	# chainsaw: the blade sweeps left-right in front while it runs (engine loop while held)
 	if self == world.player and world.is_displayed():
-		Sfx.saw(str(current()["kind"]) == "chainsaw" and not dead and world.state == "play",
-			_saw_t > 0.0, delta)
+		Sfx.set_loop("chainsaw", _saw_t > 0.0 and not dead, -4.0)
 	if _saw_t > 0.0:
 		_saw_t -= delta
 		_saw_phase += delta * 9.0
