@@ -89,7 +89,8 @@ func think(delta: float, to_p: Vector2, d: float) -> void:
 				_state = "swing"
 				_t = 0.3
 				world.sfx_at("swing", global_position, 2.0, -0.3)
-				if d < REACH + 10.0 and target_player and not target_player.dead:
+				if d < REACH + 10.0 and target_player and not target_player.dead \
+						and world.has_los(global_position, target_player.global_position):  # never through a wall
 					_reap(target_player)
 					_t = REAP_PAUSE  # it takes its time with the soul: the others get a chance to run
 		"swing":
@@ -104,7 +105,7 @@ func think(delta: float, to_p: Vector2, d: float) -> void:
 				desired *= 0.6  # drifting
 				return
 			desired = chase_dir(target_pos(), delta) * speed
-			if d < REACH and target_player:
+			if d < REACH and target_player and _los:
 				_state = "windup"
 				_t = WINDUP
 
