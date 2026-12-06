@@ -577,8 +577,8 @@ func _try_fire() -> void:
 			if world.melee_kills > 0 and w.has("heal_on_kill") and hp < max_hp:  # upgraded chainsaw
 				heal(int(w["heal_on_kill"]) * world.melee_kills)
 				world.spawn_spark(global_position + Vector2(0, -16))
-			_saw_t = 0.15
-			# sparks follow the sweeping blade (every hit: 7 a second)
+			_saw_t = interval + 0.15  # keeps running (and its engine sound playing) while fire is held
+			# sparks follow the sweeping blade (every hit)
 			world.fx_slash(global_position + Vector2(0, -8), aim.angle() + _saw_offset(),
 				float(w["range"]), deg_to_rad(28.0), Color(1.0, 0.6, 0.3))
 			_shake(float(w["shake"]))
@@ -912,7 +912,8 @@ func _cancel_build() -> void:
 
 
 # ------------------------------------------------------------------ fx
-## current chainsaw sweep angle around the aim direction (half its arc each way: ±70°)
+## current chainsaw sweep angle around the aim direction: left to right and back, half its arc
+## each way (±30°)
 func _saw_offset() -> float:
 	return sin(_saw_phase) * deg_to_rad(float(tool(0).get("arc", 70.0)) / 2.0) if _saw_t > 0.0 else 0.0
 

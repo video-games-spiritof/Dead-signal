@@ -44,6 +44,10 @@ var gen := MapGen.new()
 var rng := RandomNumberGenerator.new()
 var tilemap: TileMapLayer
 var astar := AStarGrid2D.new()
+## boss zones (px): the boss room and the vault's hall. Only their boss and what it brings in
+## (Enemy.zone_ok) may be inside; other monsters path around them (astar_out) and stop at the edge.
+var boss_zones: Array[Rect2] = []
+var astar_out := AStarGrid2D.new()
 var decals: Node2D
 var entities: Node2D
 var glow: CanvasLayer
@@ -131,6 +135,7 @@ func _ready() -> void:
 		vault_room = int(vst["room"])
 	_build_layers()
 	_build_tiles()
+	_build_boss_zones()
 	_build_astar()
 	_spawn_station()
 	_spawn_terminal_and_boss()
@@ -409,15 +414,43 @@ func random_room_point() -> Vector2:
 
 
 func _build_astar() -> void:
-	astar.region = Rect2i(0, 0, MapGen.W, MapGen.H)
-	astar.cell_size = Vector2(TILE, TILE)
-	astar.offset = Vector2(TILE / 2.0, TILE / 2.0)
-	astar.diagonal_mode = AStarGrid2D.DIAGONAL_MODE_ONLY_IF_NO_OBSTACLES
-	astar.update()
+	for a: AStarGrid2D in [astar, astar_out]:
+		a.region = Rect2i(0, 0, MapGen.W, MapGen.H)
+		a.cell_size = Vector2(TILE, TILE)
+		a.offset = Vector2(TILE / 2.0, TILE / 2.0)
+		a.diagonal_mode = AStarGrid2D.DIAGONAL_MODE_ONLY_IF_NO_OBSTACLES
+		a.update()
 	for y in MapGen.H:
 		for x in MapGen.W:
+			var c := Vector2i(x, y)
 			if not gen.is_floor(x, y):
-				astar.set_point_solid(Vector2i(x, y), true)
+				astar.set_point_solid(c, true)
+				astar_out.set_point_solid(c, true)
+			elif in_boss_zone(cell_center(c)):
+				astar_out.set_point_solid(c, true)
+
+
+func _build_boss_zones() -> void:
+	if str(data["boss"]) != "" and not gen.terminal_rooms.is_empty():
+		boss_zones.append(room_rect_px(gen.terminal_rooms[0]))
+	if vault_room >= 0:  # the hall inside the vault's wall ring
+		var st := gen.stamp_of("vault")
+		var rows: Array = st["rows"]
+		var origin: Vector2i = st["origin"]
+		boss_zones.append(Rect2(Vector2(origin + Vector2i(2, 2)) * TILE,
+			Vector2(str(rows[0]).length() - 4, rows.size() - 4) * TILE))
+
+
+## the boss zone holding `p`, or an empty Rect2
+func boss_zone_at(p: Vector2) -> Rect2:
+	for z in boss_zones:
+		if z.has_point(p):
+			return z
+	return Rect2()
+
+
+func in_boss_zone(p: Vector2) -> bool:
+	return boss_zone_at(p).has_area()
 
 
 func cell_center(c: Vector2i) -> Vector2:
@@ -1430,6 +1463,8 @@ func make_enemy(kind: String) -> Enemy:
 func add_enemy(e: Enemy, id: int = 0) -> void:
 	e.net_id = id if id > 0 else new_id()
 	e.puppet = puppet
+	# a boss, or brought in by one (never the roaming Death, even if it appears in there)
+	e.zone_ok = e.is_boss or (in_boss_zone(e.position) and not e.never_sleeps)
 	enemy_by_id[e.net_id] = e
 	enemies.append(e)
 	entities.add_child(e)
@@ -1501,12 +1536,13 @@ func ray_end(a: Vector2, b: Vector2) -> Vector2:
 	return b if hit.is_empty() else hit["position"]
 
 
-func find_path(from: Vector2, to: Vector2) -> PackedVector2Array:
+## `keep_out`: path around the boss zones (monsters that don't belong in them)
+func find_path(from: Vector2, to: Vector2, keep_out: bool = false) -> PackedVector2Array:
 	var a := Vector2i((from / TILE).floor())
 	var b := Vector2i((to / TILE).floor())
 	if not astar.is_in_boundsv(a) or not astar.is_in_boundsv(b):
 		return PackedVector2Array()
-	return astar.get_point_path(a, b, true)
+	return (astar_out if keep_out else astar).get_point_path(a, b, true)
 
 
 static func _seg_dist(a: Vector2, b: Vector2, p: Vector2) -> Vector2:

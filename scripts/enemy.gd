@@ -34,6 +34,7 @@ var base_tint := Color.WHITE
 var home := Rect2()  ## when leashed, the monster never leaves this rect (e.g. cantina zombies)
 var home_room := -1  ## room index: the leash breaks once the player has walked into it
 var leashed := false
+var zone_ok := false  ## may be inside a boss zone (World.boss_zones): the boss and what it brings in
 
 var dead := false
 var aggro := false
@@ -151,6 +152,8 @@ func _physics_process(delta: float) -> void:
 		wander(delta)
 	if leashed and home.has_area() and not home.has_point(global_position + desired * 0.2):
 		desired = Vector2.ZERO  # stays in its room until the player has been inside
+	if not zone_ok:
+		_keep_out_of_boss_zones()
 	if slow > 0.0:
 		desired *= 0.3  # 70% slow
 	if weaken > 0.0:
@@ -226,13 +229,28 @@ func chase_dir(target: Vector2, delta: float) -> Vector2:
 	_repath -= delta
 	if _repath <= 0.0 or _path_i >= _path.size():
 		_repath = randf_range(0.35, 0.65)
-		_path = world.find_path(global_position, target)
+		_path = world.find_path(global_position, target, not zone_ok)
 		_path_i = 1
 	while _path_i < _path.size() and global_position.distance_to(_path[_path_i]) < 6.0:
 		_path_i += 1
 	if _path_i < _path.size():
 		return (_path[_path_i] - global_position).normalized()
 	return (target - global_position).normalized()
+
+
+## monsters from outside never step into a boss zone; one that got in anyway (shoved, pulled,
+## through a mirror) walks back out by the nearest side
+func _keep_out_of_boss_zones() -> void:
+	var z := world.boss_zone_at(global_position)
+	if z.has_area():
+		var p := global_position
+		var exits := [Vector2(z.position.x - p.x, 0), Vector2(z.end.x - p.x, 0),
+			Vector2(0, z.position.y - p.y), Vector2(0, z.end.y - p.y)]
+		exits.sort_custom(func(a: Vector2, b: Vector2) -> bool: return a.length() < b.length())
+		desired = (exits[0] as Vector2).normalized() * speed
+	elif desired != Vector2.ZERO \
+			and world.in_boss_zone(global_position + desired.normalized() * (body_radius + 4.0)):
+		desired = Vector2.ZERO
 
 
 ## where to chase: the targeted shrine / snare, or the player
@@ -260,7 +278,7 @@ func path_dir(target: Vector2, delta: float) -> Vector2:
 	_repath -= delta
 	if _repath <= 0.0 or _path_i >= _path.size():
 		_repath = randf_range(0.8, 1.2)
-		_path = world.find_path(global_position, target)
+		_path = world.find_path(global_position, target, not zone_ok)
 		_path_i = 1
 	while _path_i < _path.size() and global_position.distance_to(_path[_path_i]) < 6.0:
 		_path_i += 1

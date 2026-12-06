@@ -76,7 +76,7 @@ After Start you pick a survivor from three cards that show only the characters (
 | Health | 20 | 25 (×1.25) | 15 (×0.75) |
 | Speed | normal | normal | normal |
 | X / R | reload early (reload is automatic when empty) | — | — |
-| Lv 1 | Pistol | **Chainsaw**: heavy, steady damage (4.4 per hit, 2.5 hits a second), swung left-right across a wide 140° arc in front of you, no knockback so enemies stay in reach. with a two-stroke engine sound while it runs | **Cyber wolf** (instant, 1 at a time) |
+| Lv 1 | Pistol | **Chainsaw**: heavy, steady damage (4.4 per hit, 2.5 hits a second) in a 60° arc in front of you; held down, the blade sweeps left to right and back, with one continuous engine sound, no knockback so enemies stay in reach. with a two-stroke engine sound while it runs | **Cyber wolf** (instant, 1 at a time) |
 | Lv 2 | Shotgun | **Stim pack**: ×2 speed, +1 HP every 1.5 s, for 10 s (20 s cooldown) | **Mine** (3 s channel, max 5) |
 | Lv 3 | **Grapple** | **Shock burst**: damage all around, then a dash backwards (away from where you aim), 3 s cooldown | **Turret** (3 s channel, max 3) |
 | Lv 4 | Grenade (tap: quick throw; hold: aim the landing spot, release to throw) | **Aspiration**: pulls every monster within a medium radius next to you and stuns them, 10 s cooldown | **Mirror** (instant, max 2) |
@@ -90,6 +90,7 @@ After Start you pick a survivor from three cards that show only the characters (
   - **Turret:** shoots the closest monster it can see (210 px range): 12 rounds, then 2 s to reload. Up to 3; a 4th replaces the oldest. 8 HP.
   - **Mirror:** it has 4 HP. With two placed, anything that walks into one (you or a monster, not bosses) comes out of the other. A third mirror replaces the oldest.
 - Bosses shrug off most of a stun or slow, can't be pulled, and are never knocked back: no shot, blast or shove moves them.
+- **Boss zones:** the boss room (and the vault's hall) belongs to its boss. Other monsters path around it and stop at its edge, so nothing follows you in except what the boss calls itself (the roaming Death included). One that gets shoved or pulled in walks back out.
 - A boss can't be whittled down from outside its room: while no living player is inside, it heals 20% of its health per second.
 - Med packs restore 40% of the survivor's max health. They're scarce: monsters drop them half as often as their listed chance, and bosses drop none.
 

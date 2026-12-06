@@ -27,7 +27,7 @@ const WEAPONS: Array[Dictionary] = [
 ## Green: close combat. "utility" tools (stim, aspiration) hand back the last attack tool after use.
 const GREEN_TOOLS: Array[Dictionary] = [
 	{"name": "CHAINSAW", "icon": 4, "kind": "chainsaw", "dmg": 4.4, "interval": 0.4, "range": 22.0,
-		"arc": 140.0, "knock": 0.0, "stun": 0.0, "sfx": "chainsaw", "shake": 0.6, "noise": 200.0},
+		"arc": 60.0, "knock": 0.0, "stun": 0.0, "sfx": "chainsaw", "shake": 0.6, "noise": 200.0},
 	{"name": "STIM PACK", "icon": 5, "kind": "stim", "utility": true, "interval": 20.0, "duration": 10.0,
 		"regen_every": 1.5, "sfx": "stim", "noise": 0.0},
 	{"name": "SHOCK BURST", "icon": 6, "kind": "burst", "interval": 3.0, "radius": 40.0, "dmg": 8.0,

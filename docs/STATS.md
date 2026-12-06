@@ -31,7 +31,7 @@ Each of the first 4 computers brought online gives one upgrade (one per tool).
 
 | Lv | Tool | Base stats | Upgrade |
 |---|---|---|---|
-| 1 | Chainsaw | 4.4 dmg every 0.4 s (2.5 hits/s), 22 px reach, 140° arc, no knockback | **Chainsaw+:** 8.8 dmg, 44 px reach, +1 HP per kill |
+| 1 | Chainsaw | 4.4 dmg every 0.4 s (2.5 hits/s), 22 px reach, 60° arc (the blade sweeps ±30° while held), no knockback | **Chainsaw+:** 8.8 dmg, 44 px reach, +1 HP per kill |
 | 2 | Stim pack | ×2 speed, +1 HP every 1.5 s, lasts 10 s, 20 s cooldown | **Stim+:** also 1 s of invincibility, then a shield of 25% max HP |
 | 3 | Shock burst | 8 dmg in a 40 px radius, 0.4 s stun, then a dash backwards, 3 s cooldown | **Shock+:** 3 electric bolts orbit you for 5 s, hurting and slowing |
 | 4 | Aspiration | Pulls and stuns (0.7 s) monsters within 110 px, 10 s cooldown | **Aspiration+:** leaves a ring of flames as wide as the pull for 4 s |
@@ -62,7 +62,7 @@ All of these creations can be destroyed. Monsters near them attack them instead 
 
 ### Rules for every boss
 
-- Boss rooms are 1.5× bigger than before (21×16 arena layouts), and the boss stays inside its room.
+- Boss rooms are 1.5× bigger than before (21×16 arena layouts), and the boss stays inside its room. No outside monster enters a boss room (or the vault's hall); only the boss and its own summons are inside.
 - Knockback is reduced to 10–15% (riders and Purple take none). Bosses can't be pulled and shake off most stuns and slows.
 - They heal **20% of max HP per second** while no living player is inside their room.
 - XP: 12 for an area boss, 40 for a rider or Purple. Bosses drop no med packs.
