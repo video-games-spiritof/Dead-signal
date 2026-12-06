@@ -134,5 +134,3 @@ func on_death() -> void:
 	world.spawn_gibs(global_position, 16, true)
 	for i in 6:
 		world.spawn_blood_decal(global_position + Vector2(randf_range(-28, 28), randf_range(-18, 18)), true)
-	world.spawn_medpack.call_deferred(global_position + Vector2(-14, 0))
-	world.spawn_medpack.call_deferred(global_position + Vector2(14, 0))

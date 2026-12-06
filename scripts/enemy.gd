@@ -4,6 +4,7 @@ extends CharacterBody2D
 ## takes damage, bleeds, dies and grants XP. Subclasses implement think().
 
 const SLEEP_DISTANCE := 650.0
+const MEDPACK_DROP_MULT := 0.5  ## every monster's med pack drop chance is halved
 
 var world: World
 var net_id := 0
@@ -298,6 +299,7 @@ func take_damage(amount: float, dir: Vector2, knockback: float) -> void:
 	if amount < 1000.0:
 		amount *= Game.relic_mult("dmg")  # team relic bonus (everything that hurts monsters is the team's)
 	hp -= amount
+	on_hurt()
 	if home_room >= 0:
 		leashed = false  # cantina: attacked, it comes after you
 	flash = 0.07
@@ -332,11 +334,16 @@ func die(dir: Vector2) -> void:
 	else:
 		world.spawn_gibs(global_position, 5, green_blood)
 		world.spawn_blood(global_position, dir, 10, green_blood)
-	if randf() < medpack_chance:
+	if randf() < medpack_chance * MEDPACK_DROP_MULT:
 		world.spawn_medpack.call_deferred(global_position)
 	on_death()
 	queue_free()
 
 
 func on_death() -> void:
+	pass
+
+
+## right after health drops, before the death check: a boss can still save itself here
+func on_hurt() -> void:
 	pass

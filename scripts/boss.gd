@@ -1,10 +1,13 @@
 class_name Boss
 extends Enemy
 ## Meat-bag guardian, boss of the Dormitory. Sleeps in its computer room until you walk in.
-## Attacks: bile volley from its belly maw, and a belly slam when you're close.
-## Below 40% HP it enrages (faster, wider volleys).
+## Attacks: bile volley from its belly maw (4 per glob), and a belly slam when you're close (8).
+## Below 40% HP it enrages: faster, wider volleys whose globs turn toward you after 1.5 s.
 
 const SLAM_RANGE := 58.0
+const BILE_DAMAGE := 4.0
+const SLAM_DAMAGE := 8.0
+const HOMING_AFTER := 1.5  ## enraged: the bile turns toward you after this long in the air
 
 var arena := Rect2()
 var awake := false
@@ -125,7 +128,7 @@ func _think(delta: float, to_p: Vector2) -> void:
 				world.shake_area(8.0)
 				world.spawn_blood(global_position, Vector2.ZERO, 14, true)
 				if d < SLAM_RANGE:
-					target_player.hurt(2, to_p.normalized())
+					target_player.hurt(SLAM_DAMAGE, to_p.normalized())
 				_state = "move"
 				_slam_cd = 2.4 if enraged else 3.4
 				_volley_cd = maxf(_volley_cd, 0.8)
@@ -138,7 +141,8 @@ func _fire_volley(to_p: Vector2) -> void:
 	for i in n:
 		var a := base - arc / 2.0 + arc * float(i) / float(n - 1)
 		world.spawn_bullet(global_position + Vector2.from_angle(a) * 14.0, Vector2.from_angle(a),
-			125.0 + randf_range(-10.0, 10.0), 1.0, 3.0, 1, 0.0, "bile", 20.0)
+			125.0 + randf_range(-10.0, 10.0), BILE_DAMAGE, 3.0, 1, 0.0, "bile", 20.0,
+			HOMING_AFTER if enraged else 0.0)
 
 
 func on_death() -> void:
@@ -147,5 +151,3 @@ func on_death() -> void:
 	world.spawn_gibs(global_position, 16, true)
 	for i in 6:
 		world.spawn_blood_decal(global_position + Vector2(randf_range(-28, 28), randf_range(-18, 18)), true)
-	world.spawn_medpack.call_deferred(global_position + Vector2(-14, 0))
-	world.spawn_medpack.call_deferred(global_position + Vector2(14, 0))

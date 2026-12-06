@@ -13,6 +13,7 @@ var slow_on_hit := 0.0  ## sedative darts slow the player they hit
 var knock := 30.0
 var height := 11.0
 var visual_only := false  ## client copy: no damage, just stops where the host's would
+var retarget := 0.0  ## > 0: after this many seconds of flight it turns once toward the nearest player
 
 
 func _ready() -> void:
@@ -21,6 +22,13 @@ func _ready() -> void:
 
 
 func _physics_process(delta: float) -> void:
+	if retarget > 0.0:
+		retarget -= delta
+		if retarget <= 0.0:
+			var p := world.nearest_player(ground)
+			if p:
+				vel = (p.global_position - ground).normalized() * vel.length()
+				rotation = vel.angle()
 	var from := ground
 	var to := ground + vel * delta
 	var q := PhysicsRayQueryParameters2D.create(from, to, 1)

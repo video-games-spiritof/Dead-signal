@@ -73,11 +73,11 @@ After Start you pick a survivor from three cards that show only the characters (
 
 | | Red: **Engineer** | Green: **Bruiser** | White: **Occultist** |
 |---|---|---|---|
-| Health | 20 | 30 (×1.5) | 10 (×½) |
+| Health | 20 | 25 (×1.25) | 10 (×½) |
 | Speed | normal | normal | normal |
 | X / R | reload early (reload is automatic when empty) | — | — |
-| Lv 1 | Pistol | **Chainsaw**: heavy, steady damage (2.2 per hit, 7 hits a second), swung left-right in front of you, no knockback so enemies stay in reach. with a two-stroke engine sound while it runs | **Cyber wolf** (instant, 1 at a time) |
-| Lv 2 | Shotgun | **Stim pack**: ×2 speed and attack speed, +1 HP every 1.5 s, for 10 s (20 s cooldown) | **Mine** (3 s channel, max 5) |
+| Lv 1 | Pistol | **Chainsaw**: heavy, steady damage (2.2 per hit, 5 hits a second), swung left-right in front of you, no knockback so enemies stay in reach. with a two-stroke engine sound while it runs | **Cyber wolf** (instant, 1 at a time) |
+| Lv 2 | Shotgun | **Stim pack**: ×2 speed, +1 HP every 1.5 s, for 10 s (20 s cooldown) | **Mine** (3 s channel, max 5) |
 | Lv 3 | **Grapple** | **Shock burst**: damage all around, then a dash backwards (away from where you aim), 3 s cooldown | **Turret** (3 s channel, max 3) |
 | Lv 4 | Grenade (tap: quick throw; hold: aim the landing spot, release to throw) | **Aspiration**: pulls every monster within a medium radius next to you and stuns them, 10 s cooldown | **Mirror** (instant, max 2) |
 
@@ -91,7 +91,7 @@ After Start you pick a survivor from three cards that show only the characters (
   - **Mirror:** it has 4 HP. With two placed, anything that walks into one (you or a monster, not bosses) comes out of the other. A third mirror replaces the oldest.
 - Bosses shrug off most of a stun or slow, can't be pulled, and are never knocked back: no shot, blast or shove moves them.
 - A boss can't be whittled down from outside its room: while no living player is inside, it heals 20% of its health per second.
-- Med packs restore 40% of the survivor's max health.
+- Med packs restore 40% of the survivor's max health. They're scarce: monsters drop them half as often as their listed chance, and bosses drop none.
 
 ### Purple (unlockable)
 
@@ -99,7 +99,7 @@ A masked assassin, unlocked for good by beating Purple in the Dormitory vault (s
 
 | Level | Tool | What it does |
 |---|---|---|
-| 1 | **Saber** | **Tap:** a slash in an arc in front (4). **Hold** up to 3 s, then release: he dashes toward your aim and slashes at the end. 1 s of charge = short dash (70 px), 2 s = medium (120 px), 3 s = long (170 px). A purple ring shows the charge. |
+| 1 | **Saber** | **Tap:** a slash in an arc in front (8), one per second. **Hold** up to 3 s, then release: he dashes toward your aim and slashes at the end. 1 s of charge = short dash (70 px), 2 s = medium (120 px), 3 s = long (170 px). A purple ring shows the charge. |
 | 2 | **Clone** | Summons a clone of himself and takes control of it; the body you leave stands still where it is. Press again to switch bodies. Clones have your health, damage and tools (but can't clone). 12 s cooldown. |
 | 3 | **Vanish** | Stand still for 1 s: you turn invisible and monsters lose you, until you move or get hurt. Charging the saber doesn't give you away. If a clone is out, control then passes to the next body. |
 | 4 | **Net** | Thrown in a line; the first monster it touches is stunned for 2 s (bosses shake most of it off). Enemy shots that cross it tear it apart. 5 s cooldown. |
@@ -114,7 +114,7 @@ The picker never opens in the middle of a fight. While an upgrade is waiting, th
 
 | | Tool | Upgrade |
 |---|---|---|
-| Red | Pistol | **Sniper rifle:** 20 damage (5x the pistol), 5 rounds, 0.9 s between shots. Tap to fire where you aim; hold to show a red crosshair, move it (mouse, or right stick with the tilt setting the distance, up to 320 px), and release to fire at it with perfect accuracy for 30 damage (+50%) |
+| Red | Pistol | **Eagle** (sniper rifle): 20 damage (5x the pistol), 5 rounds, 0.9 s between shots. Tap to fire where you aim; hold to show a red crosshair, move it (mouse, or right stick with the tilt setting the distance, up to 320 px), and release to fire at it with perfect accuracy for 30 damage (+50%) |
 | | Shotgun | A trail of fire down the middle of the blast, 3 s, damage over time |
 | | Grapple | A successful grapple gives 3 s of x2 speed and x2 fire rate |
 | | Grenade | **Cluster:** 3 smaller blasts go off around the first one |
@@ -126,10 +126,10 @@ The picker never opens in the middle of a fight. While an upgrade is waiting, th
 | | Mine | **Seeker mine:** hidden underground (monsters can't see or attack it); when a monster comes within ~80 px, it pops out and runs at it to explode |
 | | Turret | **Medic turret:** 24 rounds, and heals allies within 96 px (1 HP every 2 s) |
 | | Mirror | Allies going through get +50% speed and attack speed for 5 s; monsters get -50% |
-| Purple | Saber | Base damage +50% (6). A charged slash deals x3 and leaves a smoke cloud for 3 s; monsters can't see whoever stands in it |
+| Purple | Saber | Base damage +50% (12). A charged slash deals x3 and leaves a smoke cloud for 3 s; monsters can't see whoever stands in it |
 | | Clone | A second clone: up to three bodies (I, II, III) |
 | | Vanish | Once invisible, blink a short way toward your aim (still unseen); health slowly comes back (0.5 HP/s) while unseen |
-| | Net | The caught monster gets 4 mechanical spiders on it (twice an undead baby's stats): they bite it and slow it, for 10 s |
+| | Net | The caught monster gets 4 mechanical spiders on it (twice an undead baby's health and speed, 1 per bite): they bite it and slow it, for 10 s |
 
 - **Shield:** shown as a blue bar left of the health spine. It absorbs damage before health and stays until broken. A new shield refills it to 25% of max health; it never stacks above that.
 - **White's builds** take the upgrade when they're built: rebuild older mines, turrets and mirrors (or cast the wolf again) to get it.
@@ -141,10 +141,10 @@ Every area except the Dormitory hides one relic in its own themed room (see [Han
 
 | Area | Relic | Team bonus |
 |---|---|---|
-| Laboratory | **Vitality serum** in a specimen cabinet | Max health +20% (Engineer 24, Bruiser 36, Occultist 12). The extra health comes filled. |
+| Laboratory | **Vitality serum** in a specimen cabinet | Max health +20% (Engineer 24, Bruiser 30, Occultist 12). The extra health comes filled. |
 | Prison | **Red floppy disk** in a disk reader | Vault key (no bonus) |
 | Cantina | **Espresso machine** on the counter | Move speed +10% |
-| Garage | **Overclock chip** in a robot diagnostics rack | Attack speed +20% (every tool's cooldown) |
+| Junkyard | **Overclock chip** in a robot diagnostics rack | Attack speed +20% (every tool's cooldown) |
 | Bridge | **Captain's deflector**, a shield pylon | A shield of 25% of max health. It comes back after 8 s without getting hurt |
 | Asylum | **Blue floppy disk** in a disk reader | Vault key (no bonus) |
 | Crypt | **Green floppy disk** in a disk reader | Vault key (no bonus) |
@@ -195,8 +195,8 @@ Settings are saved to `user://settings.cfg`. On macOS that's `~/Library/Applicat
 
 ## Rules
 
-- **Goal:** bring the 8 area computers online (Dormitory, Laboratory, Prison, Cantina, Garage, Bridge, Asylum, Crypt), in any order. A computer is never locked, but it sits in its area's boss room, so you usually have to deal with the boss first. Hold Interact for 2.5 s to reboot it. It turns cyan when it's online.
-- **Health:** depends on the character, shown as the 5-segment bar at the bottom left and by the RIG light on the suit (green → yellow → red). Med packs heal 40% of max health. Dogs sometimes drop one, and every boss drops two.
+- **Goal:** bring the 8 area computers online (Dormitory, Laboratory, Prison, Cantina, Junkyard, Bridge, Asylum, Crypt), in any order. A computer is never locked, but it sits in its area's boss room, so you usually have to deal with the boss first. Hold Interact for 2.5 s to reboot it. It turns cyan when it's online.
+- **Health:** depends on the character, shown as the 5-segment bar at the bottom left and by the RIG light on the suit (green → yellow → red). Med packs heal 40% of max health. Some monsters (dogs most often) sometimes drop one; bosses never do.
 - **Ammo:** unlimited. Guns reload automatically when the magazine is empty, and Reload (R / X) reloads early.
 - **XP and levels:** kills give XP (zombie 1; dog, robot, drone, spitter, patient, screamer, skeleton and wraith 2; mimic 3; boss 12; rider 40). Each level unlocks the next tool. Switch to it yourself with LB/RB. The Engineer's weapons:
 
@@ -212,23 +212,24 @@ Settings are saved to `user://settings.cfg`. On macOS that's `~/Library/Applicat
 - **Shambler (zombie):** slow, with a bone blade. It telegraphs each swing (0.45 s wind-up), lurches faster when close, and groans when it notices you.
 - **Hell dogs:** roam the ship in **packs of 3**. A leader wanders between rooms and the others follow. When one notices you, the whole pack comes. Each dog sprints, crouches, then lunges in a straight line (2 damage).
 - **Mutated hound:** bigger, red, faster, tougher, and bites for 3. It only appears in the vent event (see Random events).
-- **Undead babies** (laboratory): fast and fragile, bite for half a point, give no XP. They wait in the dark until they notice you.
-- **The Banshee** (Laboratory boss, a failed experiment): floats around her room and keeps her distance. When she sees you she screams and births 3 babies every 3.5 s, with up to 8 alive at once. She never leaves her room.
-- **The Prisoner** (Prison boss): huge executioner with an iron cage over his head and a giant cleaver. He has 300 HP, walks slowly, and swings very slowly (1.2 s wind-up), but hits for 8 at arm's length. He shrugs off stuns, can't be pulled or teleported, and never leaves his room.
-- **Sentry robot** (garage): slow security bot that keeps its distance and strafes. It locks on (its eye turns amber and it whines for 0.6 s), then fires a 3-round burst of red bolts (1 each). Sparks instead of blood, and it blows up when it dies.
-- **Turret drone** (garage): fast and fragile (3 HP), comes in pairs. It circles you about 85 px away and rakes you with 6 quick shots (half a point each), then circles again. It follows corridors like everything else.
+- **Undead babies** (laboratory): fast and fragile, bite for 1, give no XP. They wait in the dark until they notice you.
+- **The Banshee** (Laboratory boss, a failed experiment): 180 HP. Floats around her room and keeps her distance. When she sees you she screams and births 3 babies every 3.5 s (up to 8 alive), and every 7 s she throws a **silk trap** in a line: whoever it catches is dazed for 1.5 s and gets 4 mechanical spiders on them (shoot it in flight to tear it). Below 40% HP she enrages: faster, she births **fury babies** (twice the health, speed and bite) that leave a pool of rot for 2 s when they die (half speed, 1 damage a second), and when the silk trap catches someone, every baby within 140 px pounces on them. She never leaves her room.
+- **The Prisoner** (Prison boss): huge executioner with an iron cage over his head and a giant cleaver. He has 300 HP, walks slowly, and swings very slowly (1.2 s wind-up), but hits for 8 at arm's length. When you keep your distance he does a **run and smash**: a 2 s wind-up (red ring), then he runs at you at twice his speed for up to 3 s; if he reaches you, his punch stuns you for 2 s (8 s cooldown). Below 40% HP he enrages: faster, and he swings the cleaver twice before recovering. Enraged, when he drops below 10% he screams and heals back to 40%, twice per fight. He shrugs off stuns, can't be pulled or teleported, and never leaves his room.
+- **Sentry robot** (junkyard): slow security bot that keeps its distance and strafes. It locks on (its eye turns amber and it whines for 0.6 s), then fires a 3-round burst of red bolts (1 each). Sparks instead of blood, and it blows up when it dies.
+- **Turret drone** (junkyard): fast and fragile (3 HP), comes in pairs. It circles you about 85 px away and rakes you with 6 quick shots (half a point each), then circles again. It follows corridors like everything else.
 - **Spitter** (bridge): purple alien that keeps its distance and lobs acid globs where you're heading. The landing spot is marked on the floor while the glob flies. Each glob leaves an acid pool for 4 s that burns players (half a point about once a second).
 - **Mimic** (bridge): looks exactly like the supply crates around it. It doesn't move, isn't on the minimap, and gunfire doesn't wake it. When someone comes within about 3 tiles, or it gets hit, it splits open, shrieks, and rushes them to bite for 1.5. Real crates block bullets; a mimic takes the hit and wakes up. Aim assist, wolves, turrets, seeker mines, mirrors and the aspiration ignore a mimic until it's revealed.
-- **The Foreman** (Garage boss): 300 HP cargo-loader mech. It sweeps an arc of bolts across you with its rotary gun, launches 2 turret drones (up to 3 alive), and stomps when you're close (watch the red ring). Below 50% HP it overheats: faster, with wider sweeps. It never leaves its room.
+- **The Foreman** (Junkyard boss): 300 HP cargo-loader mech. It sweeps an arc of bolts across you with its rotary gun, launches 2 turret drones (up to 3 alive), and stomps when you're close (watch the red ring). Below 50% HP it overheats: faster, with wider sweeps. It never leaves its room.
 - **The Brood Queen** (Bridge boss): 320 HP alien matriarch. She lobs 3 acid globs on and around you, and charges in a straight line after rearing up (red ring), slamming for 2. Below 50% HP she gets faster, lobs 5 globs, and births 2 spitters with each barrage (up to 4). She never leaves her room.
 - **Straitjacket patient** (asylum): shuffles toward you, shakes for half a second, then charges headfirst in a straight line and hits for 1.5. If it misses and slams into a wall, it's dazed for 1.4 s.
 - **Screamer** (asylum): a frail patient that never attacks and keeps its distance. When it sees you it raises its arms (yellow ring) and shrieks: everyone inside the ring who can see it is frozen for 0.8 s (no moving, no tools), and every monster within earshot comes running.
 - **Skeleton archer** (crypt): keeps its distance, draws its bow for 0.7 s and looses a bone arrow (2 damage). The first time it dies it collapses into a pile of bones and gets back up 4 s later at half health, unless any hit finishes the pile off.
 - **Wraith** (crypt): a ghost that drifts straight at you through walls and senses you through stone. In contact it drains half a point every 0.8 s and heals itself by as much. Bullets still stop at walls, so shoot it once it's in the open.
 - **The Head Doctor** (Asylum boss): 310 HP. Fires fans of 3 sedative darts (half a point, and half speed for 2 s), lunges with his orbitoclast for 2.5 when you're close (red ring), and calls 2 straitjacket patients (up to 4 alive). Below 50% HP he gets faster and fires 5 darts. He never leaves his room.
-- **The Lich** (Crypt boss): 320 HP. Fires fans of 5 bone arrows and raises 2 skeleton archers (up to 4 alive). If you crowd him or hit him hard, he vanishes in a purple flash and reappears elsewhere in his tomb (he can't be hurt while blinking). Below 50% HP he gets faster, fires rings of 10 arrows and raises 3 skeletons. He never leaves his room.
+- **Skeleton mage** (raised by the Lich): 40 HP, hooded skeleton with an ice staff. It keeps its distance and, while you're within 140 px and in its sight, drains 1 HP a second from you (a blue beam; no knockback, it ignores invincibility frames) and gives it to the Lich. Mages crumble when the Lich dies.
+- **The Lich** (Crypt boss): 320 HP. Casts a **frozen trail**: a line of ice races from his staff toward you and stays on the floor for 4 s; inside it you move at half speed and take 1 damage a second. He **raises 2 skeleton mages** (up to 4 alive). If you crowd him or hit him hard, he vanishes in a purple flash and reappears elsewhere in his tomb (he can't be hurt while blinking). Below 50% HP he gets faster, his trail turns to deep frost (1.5 damage a second, 70% slow) and ends in a big circle of ice, and he raises 4 mages at a time (up to 6 alive). He never leaves his room.
 - **The riders of the apocalypse** (the Dormitory vault): Conquest, War, Famine and Death; see [The vault and the riders](#the-vault-and-the-riders).
-- **Meat-bag guardian** (Dormitory boss): 200 HP. It sleeps until you enter its room. It fires bile volleys from its belly maw, and when you're close it does a belly slam (watch for the red ring). Below 40% HP it enrages and gets faster with wider volleys. It never leaves its room.
+- **Meat-bag guardian** (Dormitory boss): 200 HP. It sleeps until you enter its room. It fires bile volleys from its belly maw (4 per glob), and when you're close it does a belly slam for 8 (watch for the red ring). Below 40% HP it enrages: faster, wider volleys, and 1.5 s after each volley the globs turn and fly at where you are now. It never leaves its room.
 
 Noise matters: gunshots and explosions wake every monster within earshot. Melee and the grapple are quieter.
 
@@ -239,13 +240,13 @@ The ship has 8 areas. Each one is its own scene with its own procedural layout, 
 | Area | Look | Monsters | Boss (in the computer room) |
 |---|---|---|---|
 | **Dormitory** (start) | metal plates, bunk beds, lockers, warm and red lamps, a sealed vault | zombies, 2 dog packs | **Meat-bag guardian** (and a rider of the apocalypse in the vault) |
-| **Laboratory** | clinical white tiles, green-glowing specimen tanks (some shattered), operating tables, green tint | groups of undead babies, 2 mutated hounds, a few zombies | **The Banshee** (180 HP, 3 babies every 3.5 s) |
+| **Laboratory** | clinical white tiles, green-glowing specimen tanks (some shattered), operating tables, green tint | groups of undead babies, 2 mutated hounds, a few zombies | **The Banshee** (180 HP) |
 | **Prison** | stone floors, many small cells with bars, shackles, cold blue tint | inmates (zombies), 2 dog packs | **The Prisoner** (300 HP) |
 | **Cantina** | one huge checkered hall full of tables, small side rooms, warm tint | about 25 zombies in the hall, a few in the side rooms, 1 dog pack | none: the zombie mass is enough |
-| **Garage** | oil-stained concrete with painted bay lines, wrecked cars, workbenches, oil drums, sodium-orange lamps | sentry robots, pairs of turret drones, a few zombies | **The Foreman** (300 HP) |
+| **Junkyard** | packed dirt and gravel with oil puddles, rusty sheet-metal fences, dirt-track corridors, car wrecks on blocks, stacks of crushed cars, tyre piles, scrap heaps, rusty drums, sodium-orange floodlights | sentry robots, pairs of turret drones, a few zombies | **The Foreman** (300 HP) |
 | **Bridge** | dark blue deck plates crusted with alien resin, consoles, crew chairs, supply crates, blue and violet lamps | spitters, mimics hiding among the crates, a few zombies | **The Brood Queen** (320 HP) |
 | **Asylum** | cracked, grimy white tiles, many small padded cells, restraint beds, wheelchairs, sickly green lamps | straitjacket patients, screamers, a few zombies | **The Head Doctor** (310 HP) |
-| **Crypt** | old brown flagstones, sarcophagi, candles, bone piles, candle-orange and violet lamps | skeleton archers, wraiths, a few zombies | **The Lich** (320 HP) |
+| **Crypt** | old brown flagstones, sarcophagi, candles, bone piles, candle-orange and violet lamps | skeleton archers, wraiths, a few zombies | **The Lich** (320 HP, with his skeleton mages) |
 
 - **Subway:**
   - Every area starts at its subway station, a platform with a parked car and a route console.
@@ -254,14 +255,14 @@ The ship has 8 areas. Each one is its own scene with its own procedural layout, 
   - The line starts at the Dormitory, goes to the Cantina, then forks in two:
 
     ```
-                          Prison —— Bridge —— Garage
+                          Prison —— Bridge —— Junkyard
                          /
     Dormitory —— Cantina
                          \
                           Laboratory —— Asylum —— Crypt
     ```
 
-    - **Line A:** Dormitory – Cantina – Prison – Bridge – Garage
+    - **Line A:** Dormitory – Cantina – Prison – Bridge – Junkyard
     - **Line B:** Cantina – Laboratory – Asylum – Crypt
   - You can travel anytime. The network lives in `Game.SUBWAY_LINES`, and the map layout in `Game.STATION_POS`.
 - **Kept as you left it:** each area is generated the first time you visit and then stays in memory. Dead monsters stay dead, and your computer progress and the Occultist's builds stay too.
@@ -334,7 +335,7 @@ The maps are random, but each area also has rooms drawn by hand (`scripts/room_t
 | Laboratory | **Specimen Hall:** pillars that break the Banshee's line of sight | **Cryo Vault:** rows of cryo pods | **Serum Store:** shelves and lab benches |
 | Prison | **The Yard:** four thick pillars to lead the slow Prisoner around | **Solitary Wing:** a corridor of tiny cells | **Warden's Office:** lockers and a desk |
 | Cantina | — (no boss) | **The Kitchen:** long counters | **Staff Room:** tables |
-| Garage | **Loading Bay:** wrecks and pillars against the Foreman's sweeps | **Repair Pits:** inspection pits between car lifts | **Diagnostics Bay:** workbenches and drums |
+| Junkyard | **The Crusher Yard:** stacks of crushed cars and pillars against the Foreman's sweeps | **Oil Pits:** black oil slicks between tyre piles | **Scrapper's Shack:** workbenches and rusty drums |
 | Bridge | **The Hatchery:** egg pillars to make the Queen's charge slam into, ringed with acid that hurts | **Command Deck:** a ring of consoles around the captain's chair | **Captain's Quarters:** consoles and a bunk |
 | Asylum | **Operating Theatre:** a ring of pillars around the Head Doctor's table | **Padded Cells:** four tiny cells | **Pharmacy:** shelves and wheelchairs |
 | Crypt | **The Tomb:** sarcophagi around the Lich's altar | **The Ossuary:** walls of bones | **Chapel:** pews and candles |
@@ -364,7 +365,7 @@ project.godot          config, Compatibility renderer, 640×360 base resolution
 export_presets.cfg     Windows / macOS (universal) / Linux export presets
 .github/workflows/     CI: builds all three platforms on every push
 scenes/                title, charselect, lobby, subway (the ride), and one scene per area:
-                       dormitory.tscn laboratory.tscn prison.tscn cantina.tscn garage.tscn bridge.tscn
+                       dormitory.tscn laboratory.tscn prison.tscn cantina.tscn junkyard.tscn bridge.tscn
                        asylum.tscn crypt.tscn (World + `area`)
 scripts/
   game.gd   (autoload) run state, areas + subway travel (scene swapping, kept areas),
@@ -381,10 +382,10 @@ scripts/
   player.gd            twin-stick movement, aim, guns / melee / summons, abilities, flashlight
   enemy.gd             base monster AI: senses, line of sight, A* chase, damage, death
   zombie.gd dog.gd boss.gd baby.gd banshee.gd prisoner.gd
-  robot.gd drone.gd foreman.gd   Garage monsters and boss
+  robot.gd drone.gd foreman.gd   Junkyard monsters and boss
   spitter.gd mimic.gd queen.gd   Bridge monsters and boss
   patient.gd screamer.gd doctor.gd   Asylum monsters and boss
-  skeleton.gd wraith.gd lich.gd      Crypt monsters and boss
+  skeleton.gd wraith.gd lich.gd skeleton_mage.gd   Crypt monsters, boss and his mages
   glob.gd              acid glob lobbed by spitters and the Brood Queen
   reaper.gd            the Death: unkillable reaper that hops between areas
   terminal.gd medpack.gd bullet.gd grenade.gd
@@ -399,11 +400,12 @@ scripts/
   purple_body.gd purple_net.gd   Purple's clone bodies and net
   purple_boss.gd mech_spider.gd  Purple the boss (and his clones), his net's spiders
   upgrade_menu.gd      skill upgrade picker (opens once out of danger)
-  hazard.gd bolts.gd   upgrade effects: fire / poison patches, electric bolts; aliens' acid pools
+  hazard.gd bolts.gd   upgrade effects: fire / poison patches, electric bolts; hostile floors: aliens' acid,
+                       War's fire, Famine's grain, the Lich's frost, the Banshee's rot
   minimap.gd           round minimap (explored area, terminals, pings)
   charselect.gd        character select screen
   station.gd subway_menu.gd subway.gd   subway console, subway map (destination picker), ride scene
-  title.gd locator.gd ring.gd slash.gd fx.gd flicker.gd
+  title.gd locator.gd ring.gd slash.gd beam.gd fx.gd flicker.gd
 shaders/fog.gdshader   fog, vignette, grain, hurt pulse
 shaders/circle_mask.gdshader   round clip for the minimap
 assets/sprites/        generated pixel art (player, enemies, tiles, FX, lights)
@@ -416,9 +418,10 @@ tools/                 Python scripts that generate every sprite and sound
 - Relic bonuses: `Game.RELICS`. Vault keys: `Game.VAULT_KEYS`. Riders of the apocalypse: `Game.RIDERS`.
 - Character stats: `Game.CHARACTERS`. Tool stats: `Game.WEAPONS` (red), `GREEN_TOOLS`, `WHITE_TOOLS`, `PURPLE_TOOLS`. XP thresholds: `Game.XP_LEVELS`. Default bindings: `Game.DEFAULT_BINDINGS`.
 - Enemy stats: the `_init()` of each enemy script (`make_boss()` for the Banshee and Prisoner bosses). Population per area: the `_populate_*` functions in `world.gd`.
-- Area layout, floors, darkness tint, fog and lamp colours: `Game.AREAS`. Flashlight: `_cone` in `player.gd`.
+- Area layout, floors, corridor and wall tiles, darkness tint, fog and lamp colours: `Game.AREAS`. Flashlight: `_cone` in `player.gd`.
 - Boss arenas, set pieces and relic rooms: `scripts/room_templates.gd` (then run `python3 tools/check_templates.py`).
 - Camera zoom: `World.ZOOM`.
+- `docs/STATS.md` lists every character, tool and boss number in one place: keep it in sync.
 
 ## Regenerating the art and sounds
 

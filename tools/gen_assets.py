@@ -415,6 +415,25 @@ def wall_face(var):
     return im
 
 
+def junk_fence(var):
+    """Junkyard wall face: a fence of rusty corrugated sheet metal."""
+    im = Image.new("RGBA", (T, T), rgba((96, 70, 50)))
+    d = ImageDraw.Draw(im)
+    for x in range(0, 16, 3):  # corrugation
+        d.line([(x, 1), (x, 12)], fill=rgba((126, 92, 64)))
+        d.line([(x + 1, 1), (x + 1, 12)], fill=rgba((70, 50, 36)))
+    d.line([(0, 0), (15, 0)], fill=rgba((150, 116, 84)))  # top lip
+    d.rectangle([0, 13, 15, 15], fill=rgba((26, 22, 20)))  # skirting shadow
+    r = random.Random(40 + var)
+    for _ in range(10):  # rust bloom
+        d.point((r.randint(1, 14), r.randint(6, 12)), fill=rgba(RUST))
+    if var == 1:  # a patch bolted over a hole
+        d.rectangle([5, 3, 11, 8], fill=rgba((84, 92, 96)))
+        for p in [(6, 4), (10, 4), (6, 7), (10, 7)]:
+            d.point(p, fill=rgba((40, 40, 44)))
+    return im
+
+
 # ---------------------------------------------------------------- room monsters
 def baby_frame(step):
     """Undead baby crawling, side view facing right (16x16)."""
@@ -677,13 +696,40 @@ def room_floor(kind):
         d.rectangle([0, 12, 15, 13], fill=rgba((200, 160, 40)))
         for x in range(1, 16, 4):
             d.point((x, 6), fill=rgba((84, 84, 86)))
-    elif kind == "garage":  # oil-stained concrete with a painted bay line
-        im.paste(rgba((78, 78, 74)), (0, 0, 16, 16))
-        d.rectangle([0, 0, 1, 15], fill=rgba((190, 150, 40)))
-        for (x, y) in [(5, 3), (11, 9), (8, 13), (13, 4)]:
-            d.point((x, y), fill=rgba((92, 92, 88)))
-        d.ellipse([6, 6, 11, 10], fill=rgba((40, 38, 40)))
-        d.point((9, 7), fill=rgba((70, 60, 90)))
+    elif kind == "junkyard":  # packed dirt, gravel and rust flakes
+        im.paste(rgba((70, 60, 48)), (0, 0, 16, 16))
+        r = random.Random(15)
+        for _ in range(16):
+            d.point((r.randint(0, 15), r.randint(0, 15)), fill=rgba((92, 82, 66)))  # gravel
+        for _ in range(8):
+            d.point((r.randint(0, 15), r.randint(0, 15)), fill=rgba((54, 46, 36)))
+        for (x, y) in [(3, 11), (4, 11), (12, 4)]:
+            d.point((x, y), fill=rgba(RUST))                                      # rust flakes
+        d.line([(9, 12), (11, 12)], fill=rgba((120, 120, 116)))                   # a lost bolt
+    elif kind == "junk_gravel":  # coarser gravel with a puddle of oil
+        im.paste(rgba((66, 58, 48)), (0, 0, 16, 16))
+        r = random.Random(19)
+        for _ in range(26):
+            x, y = r.randint(0, 14), r.randint(0, 14)
+            d.rectangle([x, y, x + 1, y], fill=rgba(r.choice([(96, 88, 74), (82, 74, 62), (50, 44, 36)])))
+        d.ellipse([3, 5, 10, 10], fill=rgba((24, 22, 26)))                        # oil
+        d.point((5, 6), fill=rgba((70, 60, 100)))                                 # rainbow sheen
+        d.point((8, 8), fill=rgba((60, 90, 80)))
+    elif kind == "oil":  # a slick of black oil (Oil Pits)
+        im.paste(rgba((26, 24, 28)), (0, 0, 16, 16))
+        for (x, y, c) in [(3, 4, (70, 56, 100)), (4, 4, (60, 90, 90)), (11, 9, (90, 70, 60)),
+                          (12, 10, (70, 56, 100)), (7, 13, (60, 90, 90))]:
+            d.point((x, y), fill=rgba(c))
+        d.line([(1, 1), (5, 1)], fill=rgba((44, 42, 48)))
+    elif kind == "dirt_track":  # junkyard corridors: a dirt track with tyre ruts
+        im.paste(rgba((60, 50, 40)), (0, 0, 16, 16))
+        for x in (3, 4, 11, 12):
+            d.line([(x, 0), (x, 15)], fill=rgba((46, 38, 30)))
+        for y in range(1, 16, 4):
+            d.point((3, y), fill=rgba((36, 30, 24)))
+            d.point((12, y + 2), fill=rgba((36, 30, 24)))
+        d.point((8, 6), fill=rgba((84, 74, 60)))
+        d.point((7, 12), fill=rgba((84, 74, 60)))
     elif kind == "bridge":  # dark blue deck plates, crusted with alien resin
         im.paste(rgba((36, 44, 62)), (0, 0, 16, 16))
         d.rectangle([0, 0, 15, 15], outline=rgba((24, 30, 44)))
@@ -722,8 +768,10 @@ def make_tiles():
     tiles = [plate(0), plate(1), plate(2), plate(3), grating(), hazard(),
              wall_top(), wall_face(0), wall_face(1), wall_face(2), wall_face(3),
              room_floor("cantina"), room_floor("prison"), room_floor("laboratory"),
-             room_floor("platform"), room_floor("garage"), room_floor("bridge"),
-             room_floor("asylum"), room_floor("crypt")]
+             room_floor("platform"), room_floor("junkyard"), room_floor("bridge"),
+             room_floor("asylum"), room_floor("crypt"),
+             room_floor("junk_gravel"), room_floor("oil"), room_floor("dirt_track"),
+             junk_fence(0), junk_fence(1)]
     atlas = new(T * len(tiles), T)
     for i, t in enumerate(tiles):
         atlas.paste(t, (i * T, 0))
@@ -1241,7 +1289,7 @@ def espresso_machine(spent):
 
 
 def diagnostics_rack(spent):
-    """Garage: robot diagnostics rack with a glowing overclock chip in its socket (spent: empty socket)."""
+    """Junkyard: robot diagnostics rack with a glowing overclock chip in its socket (spent: empty socket)."""
     metal, metal_d, metal_l = (70, 74, 70), (40, 42, 40), (118, 124, 118)
     im = new(24, 28)
     d = ImageDraw.Draw(im)
@@ -1363,7 +1411,7 @@ def make_relics():
         frames += [draw(False), draw(True)]
     save(strip(frames), "relics.png")
 
-# ---------------------------------------------------------------- garage: robots, drones, the Foreman
+# ---------------------------------------------------------------- junkyard: robots, drones, the Foreman
 R = {"m": (150, 140, 110), "M": (190, 180, 140), "d": (80, 76, 64), "dd": (44, 42, 38),
      "eye": (255, 60, 40), "glow": (255, 200, 120), "gun": (60, 64, 70)}
 
@@ -1480,22 +1528,69 @@ def make_foreman():
     save(strip(frames), "foreman.png")
 
 
-def make_garage_props():
-    # wrecked car seen from the side (40x22)
+def make_junkyard_props():
+    # rusted car wreck on blocks, no wheels, glass gone (40x22)
     im = new(40, 22)
     d = ImageDraw.Draw(im)
-    d.rounded_rectangle([1, 8, 38, 17], 3, fill=rgba((110, 40, 34)))
-    d.polygon([(9, 8), (13, 2), (27, 2), (32, 8)], fill=rgba((96, 34, 30)))
-    d.polygon([(12, 8), (15, 4), (20, 4), (20, 8)], fill=rgba((40, 56, 64)))
-    d.polygon([(22, 8), (22, 4), (26, 4), (29, 8)], fill=rgba((40, 56, 64)))
-    d.line([(16, 5), (18, 7)], fill=rgba((150, 190, 200)))                # cracked glass
-    for cx in (9, 31):
-        d.ellipse([cx - 4, 14, cx + 4, 21], fill=rgba((24, 24, 26)))
-        d.ellipse([cx - 2, 16, cx + 2, 19], fill=rgba((90, 90, 96)))
-    d.line([(2, 12), (38, 12)], fill=rgba((140, 60, 50)))
-    d.point((35, 10), fill=rgba((255, 210, 120)))                         # headlight
-    save(outline(im), "car.png")
-    # workbench with tools (24x14)
+    d.rectangle([7, 16, 11, 21], fill=rgba((90, 88, 84)))                 # cinder blocks
+    d.rectangle([28, 16, 32, 21], fill=rgba((90, 88, 84)))
+    d.rounded_rectangle([1, 8, 38, 17], 3, fill=rgba((112, 66, 40)))
+    d.polygon([(9, 8), (13, 2), (27, 2), (32, 8)], fill=rgba((98, 58, 36)))
+    d.polygon([(12, 8), (15, 4), (20, 4), (20, 8)], fill=rgba((24, 22, 24)))   # empty windows
+    d.polygon([(22, 8), (22, 4), (26, 4), (29, 8)], fill=rgba((24, 22, 24)))
+    d.rectangle([14, 9, 21, 15], fill=rgba((30, 26, 24)))                # missing door
+    r = random.Random(3)
+    for _ in range(30):                                                   # rust and flaking paint
+        d.point((r.randint(2, 37), r.randint(9, 16)), fill=rgba(r.choice([RUST, (140, 90, 56), (70, 40, 26)])))
+    d.line([(31, 11), (37, 13)], fill=rgba((150, 150, 146)))             # a dangling bumper
+    save(outline(im), "junk_car.png")
+    # three crushed car cubes stacked up (32x30)
+    im = new(32, 30)
+    d = ImageDraw.Draw(im)
+    cubes = [((1, 18, 30, 29), (60, 76, 100)), ((3, 8, 28, 18), (120, 50, 40)), ((7, 0, 25, 8), (150, 140, 70))]
+    for (box, c) in cubes:
+        d.rectangle(box, fill=rgba(c))
+        x0, y0, x1, y1 = box
+        for y in range(y0 + 2, y1, 3):                                    # crumpled seams
+            d.line([(x0 + 1, y), (x1 - 1, y + (1 if (y // 3) % 2 else -1))], fill=rgba(tuple(v // 2 for v in c)))
+        d.line([(x0, y0), (x1, y0)], fill=rgba(tuple(min(255, v + 40) for v in c)))
+    r = random.Random(4)
+    for _ in range(26):
+        d.point((r.randint(2, 29), r.randint(1, 28)), fill=rgba(RUST))
+    d.point((24, 22), fill=rgba((220, 200, 120)))                         # a squashed headlight
+    save(outline(im), "car_stack.png")
+    # pile of old tyres (18x14)
+    im = new(18, 14)
+    d = ImageDraw.Draw(im)
+    for (x, y) in [(0, 6), (8, 6), (4, 0)]:
+        d.ellipse([x, y, x + 9, y + 7], fill=rgba((26, 26, 28)))
+        d.ellipse([x + 3, y + 2, x + 6, y + 5], fill=rgba((52, 50, 48)))
+        d.arc([x, y, x + 9, y + 7], 200, 300, fill=rgba((60, 60, 62)))
+    save(outline(im), "tires.png")
+    # heap of scrap metal: plates, a pipe, a wheel rim (26x16)
+    im = new(26, 16)
+    d = ImageDraw.Draw(im)
+    d.polygon([(0, 15), (6, 6), (12, 2), (19, 5), (25, 15)], fill=rgba((84, 80, 76)))
+    d.polygon([(3, 15), (9, 8), (15, 9), (13, 15)], fill=rgba((110, 70, 44)))
+    d.line([(6, 7), (21, 12)], fill=rgba((150, 150, 150)), width=2)        # a pipe
+    d.ellipse([16, 3, 22, 9], outline=rgba((170, 170, 176)))                # a wheel rim
+    d.polygon([(11, 3), (16, 1), (15, 6)], fill=rgba((60, 90, 110)))       # a door panel
+    r = random.Random(5)
+    for _ in range(16):
+        d.point((r.randint(2, 23), r.randint(5, 14)), fill=rgba(RUST))
+    save(outline(im), "scrap_heap.png")
+    # rusty oil drum (12x16)
+    im = new(12, 16)
+    d = ImageDraw.Draw(im)
+    d.rectangle([1, 2, 10, 15], fill=rgba((104, 62, 38)))
+    d.ellipse([1, 0, 10, 4], fill=rgba((130, 86, 56)))
+    d.ellipse([3, 1, 8, 3], fill=rgba((30, 26, 24)))                        # open top, oil inside
+    for y in (6, 11):
+        d.line([(1, y), (10, y)], fill=rgba((70, 40, 26)))
+    d.point((3, 8), fill=rgba(RUST))
+    d.point((8, 13), fill=rgba((40, 30, 24)))
+    save(outline(im), "rust_drum.png")
+    # workbench with tools (24x14): the scrapper's shack
     im = new(24, 14)
     d = ImageDraw.Draw(im)
     d.rectangle([2, 8, 3, 13], fill=rgba((60, 50, 40)))
@@ -1506,15 +1601,6 @@ def make_garage_props():
     d.rectangle([13, 2, 17, 5], fill=rgba((190, 40, 40)))                 # toolbox
     d.point((19, 6), fill=rgba((40, 40, 40)))
     save(outline(im), "workbench.png")
-    # oil drum (12x16)
-    im = new(12, 16)
-    d = ImageDraw.Draw(im)
-    d.rectangle([1, 2, 10, 15], fill=rgba((40, 70, 110)))
-    d.ellipse([1, 0, 10, 4], fill=rgba((60, 96, 140)))
-    for y in (6, 11):
-        d.line([(1, y), (10, y)], fill=rgba((28, 50, 80)))
-    d.rectangle([4, 7, 7, 9], fill=rgba((190, 150, 40)))
-    save(outline(im), "barrel.png")
 
 
 # ---------------------------------------------------------------- bridge: spitters, mimics, the Brood Queen
@@ -2043,16 +2129,6 @@ def make_room_props():
     d.rectangle([3, 0, 8, 3], fill=rgba((80, 80, 84)))            # a pot
     d.point((11, 2), fill=rgba((150, 20, 24)))                    # blood on the top
     save(outline(im), "counter.png")
-    # car lift post (14x22): yellow hydraulic column with a lifting arm
-    im = new(14, 22)
-    d = ImageDraw.Draw(im)
-    d.rectangle([4, 2, 9, 21], fill=rgba((200, 160, 40)))
-    d.line([(4, 2), (4, 21)], fill=rgba((240, 200, 80)))
-    for y in range(5, 20, 4):
-        d.line([(5, y), (8, y + 2)], fill=rgba((30, 30, 30)))     # hazard stripes
-    d.rectangle([0, 10, 13, 12], fill=rgba((90, 94, 100)))        # arm
-    d.rectangle([2, 19, 11, 21], fill=rgba((60, 64, 70)))         # foot
-    save(outline(im), "car_lift.png")
     # shelf (16x22): metal shelving with jars and boxes
     im = new(16, 22)
     d = ImageDraw.Draw(im)
@@ -2114,7 +2190,7 @@ make_relics()
 make_robot()
 make_drone()
 make_foreman()
-make_garage_props()
+make_junkyard_props()
 make_spitter()
 make_mimic()
 make_queen()
@@ -2386,4 +2462,47 @@ def make_purple_fx():
 
 
 make_purple_fx()
+
+
+# ---------------------------------------------------------------- crypt: the Lich's skeleton mages
+ICE = (150, 220, 255)
+
+
+def skeleton_mage_frame(step, cast=False):
+    """Skeleton mage: a hooded skeleton in a frost-blue robe, an ice crystal on a crooked staff
+    (24x28, facing right). cast: staff raised, crystal blazing."""
+    im = new(24, 28)
+    d = ImageDraw.Draw(im)
+    bob = [0, 1, 0, 1][step]
+    sway = [-1, 0, 1, 0][step]
+    d.polygon([(8, 11 + bob), (16, 11 + bob), (19 + sway, 26), (5 + sway, 26)], fill=rgba((40, 70, 110)))
+    d.line([(12, 12 + bob), (12, 26)], fill=rgba((26, 46, 76)))
+    for x in range(6, 19, 4):
+        d.line([(x + sway, 24), (x + 1 + sway, 26)], fill=rgba((26, 46, 76)))     # ragged hem
+    d.polygon([(7, 4 + bob), (16, 4 + bob), (18, 12 + bob), (6, 12 + bob)], fill=rgba((52, 88, 132)))  # hood
+    d.ellipse([9, 4 + bob, 15, 10 + bob], fill=rgba(K["bone"]))                  # skull in the hood
+    d.rectangle([10, 6 + bob, 11, 7 + bob], fill=rgba(K["dark"]))              # eye sockets
+    d.rectangle([13, 6 + bob, 14, 7 + bob], fill=rgba(K["dark"]))
+    d.point((11, 7 + bob), fill=rgba(ICE))
+    d.point((14, 7 + bob), fill=rgba(ICE))
+    d.line([(10, 9 + bob), (14, 9 + bob)], fill=rgba(K["bone_d"]))              # jaw
+    if cast:
+        d.line([(15, 14 + bob), (20, 6 + bob)], fill=rgba(K["bone"]))             # arm up
+        d.line([(20, 1 + bob), (20, 22 + bob)], fill=rgba(K["wood"]))
+        d.polygon([(20, -1 + bob), (23, 3 + bob), (20, 7 + bob), (17, 3 + bob)], fill=rgba((220, 245, 255)))
+        for dx, dy in ((-3, -1), (3, -1), (0, -4), (0, 5)):
+            d.point((20 + dx, 3 + bob + dy), fill=rgba(ICE))
+    else:
+        d.line([(15, 15 + bob), (19, 15 + bob)], fill=rgba(K["bone"]))
+        d.line([(19, 5 + bob), (19, 26)], fill=rgba(K["wood"]))
+        d.polygon([(19, 2 + bob), (21, 5 + bob), (19, 8 + bob), (17, 5 + bob)], fill=rgba(ICE))
+    return outline(im)
+
+
+def make_skeleton_mage():
+    frames = [skeleton_mage_frame(i) for i in range(4)] + [skeleton_mage_frame(0, cast=True)]
+    save(strip(frames), "skeleton_mage.png")
+
+
+make_skeleton_mage()
 print("sprites ok ->", OUT)

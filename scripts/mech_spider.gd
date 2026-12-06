@@ -12,6 +12,7 @@ func _init() -> void:
 	bloodless = true
 	mech = true
 	sprite_offset = Vector2(0, -5)
+	bite = 0.5  # doubled by hit_target: 1 per bite
 
 
 func _texture() -> Texture2D:

@@ -135,5 +135,3 @@ func _call_patients() -> void:
 func on_death() -> void:
 	world.shake_area(8.0)
 	world.spawn_gibs(global_position, 12, false)
-	world.spawn_medpack.call_deferred(global_position + Vector2(-14, 0))
-	world.spawn_medpack.call_deferred(global_position + Vector2(14, 0))

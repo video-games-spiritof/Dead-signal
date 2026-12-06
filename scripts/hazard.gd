@@ -4,10 +4,18 @@ extends Node2D
 ## (damage per second), optionally slowing them. Drawn unlit; client copies are visual only.
 ## kind "acid" is the aliens' poison pool instead: it hurts players (ACID_DAMAGE per tick), not monsters.
 ## "hellfire" (War) burns players for HELLFIRE_DAMAGE per tick; "grain" (Famine) halves their speed.
+## PLAYER_DOT kinds (Lich frost, the enraged Banshee's rot) slow players inside and hurt them once a
+## second (Player.dot).
 
 const TICK := 0.25
 const ACID_DAMAGE := 0.5
 const HELLFIRE_DAMAGE := 1.0
+## kind -> [damage per second, speed multiplier while inside]
+const PLAYER_DOT := {
+	"frost": [1.0, 0.5],       # the Lich's frozen trail
+	"deep_frost": [1.5, 0.3],  # the enraged Lich's: more damage, a stronger slow
+	"rot": [1.0, 0.5],         # acid left by the enraged Banshee's babies
+}
 const COLORS := {
 	"fire": Color(1.0, 0.45, 0.12),
 	"flames": Color(1.0, 0.35, 0.08),
@@ -16,6 +24,9 @@ const COLORS := {
 	"hellfire": Color(1.0, 0.2, 0.08),
 	"grain": Color(0.55, 0.45, 0.25),
 	"smoke": Color(0.5, 0.42, 0.6),
+	"frost": Color(0.6, 0.9, 1.0),
+	"deep_frost": Color(0.4, 0.7, 1.0),
+	"rot": Color(0.8, 0.9, 0.25),
 }
 
 var world: World
@@ -53,6 +64,12 @@ func _process(delta: float) -> void:
 			if p.global_position.distance_to(global_position) <= radius + 3.0:
 				p.hurt(ACID_DAMAGE if kind == "acid" else HELLFIRE_DAMAGE, Vector2.ZERO)
 		return
+	if PLAYER_DOT.has(kind):
+		var dot: Array = PLAYER_DOT[kind]
+		for p in world.alive_players():
+			if p.global_position.distance_to(global_position) <= radius + 3.0:
+				p.dot(kind, float(dot[0]), float(dot[1]))
+		return
 	if kind == "grain":  # a cloud of rotten grain: half speed while inside
 		for p in world.alive_players():
 			if p.global_position.distance_to(global_position) <= radius + 3.0:
@@ -76,6 +93,17 @@ func _draw() -> void:
 			var p := Vector2.from_angle(a) * radius * 0.55 * sqrt((i + 0.5) / 9.0)
 			draw_circle(p, radius * (0.45 + 0.1 * sin(_t * 2.0 + i)), Color(c, 0.35 * fade))
 		return
+	if kind == "frost" or kind == "deep_frost":  # a sheet of ice studded with little crystals
+		draw_circle(Vector2.ZERO, radius, Color(c, 0.3 * fade))
+		var m := clampi(int(radius * radius / 50.0), 3, 50)
+		for i in m:
+			var a := float(i) * 2.399 + _seed
+			var p := Vector2.from_angle(a) * radius * sqrt((float(i) + 0.5) / m)
+			var k := (1.5 + 0.8 * sin(_t * 3.0 + i)) * fade
+			draw_line(p - Vector2(k, 0), p + Vector2(k, 0), Color(c.lightened(0.5), 0.8 * fade), 1.0)
+			draw_line(p - Vector2(0, k), p + Vector2(0, k), Color(c.lightened(0.5), 0.8 * fade), 1.0)
+		draw_arc(Vector2.ZERO, radius, 0.0, TAU, 48, Color(c.lightened(0.3), 0.6 * fade), 1.0)
+		return
 	var flick := 0.75 + 0.25 * sin((_t + _seed) * 17.0)
 	draw_circle(Vector2.ZERO, radius, Color(c, 0.16 * fade * flick))
 	# licks of flame (or bubbles) spread over the area
@@ -86,5 +114,5 @@ func _draw() -> void:
 		var p := Vector2.from_angle(a) * r
 		var h := (2.0 + 2.5 * absf(sin((_t * 6.0 + i) * 1.3))) * fade
 		draw_line(p, p + Vector2(0, -h), Color(c.lightened(0.3), 0.8 * fade), 1.5)
-	if kind == "flames" or kind == "acid" or kind == "hellfire" or kind == "grain":
+	if kind in ["flames", "acid", "hellfire", "grain", "rot"]:
 		draw_arc(Vector2.ZERO, radius, 0.0, TAU, 48, Color(c, 0.6 * fade), 1.5)

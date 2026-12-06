@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://cvi4bks10u1gq"
-path="res://.godot/imported/barrel.png-427012dcba0bd5eea07556efdaa851e1.ctex"
+uid="uid://bq2jcgwh8wquh"
+path="res://.godot/imported/junk_car.png-deadea19d095a7e5db794b103aee3dad.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://assets/sprites/barrel.png"
-dest_files=["res://.godot/imported/barrel.png-427012dcba0bd5eea07556efdaa851e1.ctex"]
+source_file="res://assets/sprites/junk_car.png"
+dest_files=["res://.godot/imported/junk_car.png-deadea19d095a7e5db794b103aee3dad.ctex"]
 
 [params]
 

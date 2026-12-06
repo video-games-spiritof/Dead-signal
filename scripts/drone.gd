@@ -1,6 +1,6 @@
 class_name Drone
 extends Enemy
-## Garage turret drone: fast and fragile, hovers in circles around you and rakes you with
+## Junkyard turret drone: fast and fragile, hovers in circles around you and rakes you with
 ## its tiny automatic turret (6 quick shots), then circles again. Follows corridors.
 
 const ORBIT := 85.0

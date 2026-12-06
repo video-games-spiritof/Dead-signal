@@ -15,6 +15,7 @@ var stun := 2.0
 var spiders := 0
 var visual_only := false
 var hostile := false
+var on_catch: Callable  ## hostile nets: called with the caught player (host)
 var _travel := 0.0
 var _sprite: Sprite2D
 
@@ -78,6 +79,8 @@ func _catch_player(p: Player) -> void:
 			p.global_position + Vector2.from_angle(TAU * i / maxf(1.0, spiders)) * 20.0), "mech_spider")
 		if e:
 			e.alert()
+	if on_catch.is_valid():
+		on_catch.call(p)
 	queue_free()
 
 

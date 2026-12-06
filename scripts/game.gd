@@ -26,7 +26,7 @@ const WEAPONS: Array[Dictionary] = [
 
 ## Green: close combat. "utility" tools (stim, aspiration) hand back the last attack tool after use.
 const GREEN_TOOLS: Array[Dictionary] = [
-	{"name": "CHAINSAW", "icon": 4, "kind": "chainsaw", "dmg": 2.2, "interval": 0.14, "range": 22.0,
+	{"name": "CHAINSAW", "icon": 4, "kind": "chainsaw", "dmg": 2.2, "interval": 0.2, "range": 22.0,
 		"arc": 70.0, "knock": 0.0, "stun": 0.0, "sfx": "chainsaw", "shake": 0.6, "noise": 200.0},
 	{"name": "STIM PACK", "icon": 5, "kind": "stim", "utility": true, "interval": 20.0, "duration": 10.0,
 		"regen_every": 1.5, "sfx": "stim", "noise": 0.0},
@@ -58,7 +58,7 @@ const WHITE_TOOLS: Array[Dictionary] = [
 ##   if you have a clone, control passes to the next body.
 ## - Net: thrown in a line, stuns the first monster it catches for 2 s; enemy shots destroy it.
 const PURPLE_TOOLS: Array[Dictionary] = [
-	{"name": "SABER", "icon": 15, "kind": "saber", "dmg": 4.0, "interval": 0.45, "range": 32.0, "arc": 120.0,
+	{"name": "SABER", "icon": 15, "kind": "saber", "dmg": 8.0, "interval": 1.0, "range": 32.0, "arc": 120.0,
 		"knock": 60.0, "charge_max": 3.0, "dashes": [70.0, 120.0, 170.0], "charged_mult": 1.0,
 		"sfx": "swing", "shake": 1.0, "noise": 60.0},
 	{"name": "CLONE", "icon": 16, "kind": "clone", "interval": 12.0, "max": 1,
@@ -73,8 +73,8 @@ const PURPLE_TOOLS: Array[Dictionary] = [
 ## "set" overrides the tool's stats (Player.tool()); flags are read by the code using the tool.
 const UPGRADES: Dictionary = {
 	"red": [
-		{"desc": "Becomes a sniper rifle: 5x damage. Hold fire to aim a red crosshair: perfect accuracy, +50% damage.",
-			"set": {"name": "SNIPER RIFLE", "sniper": true, "dmg": 20.0, "interval": 0.9, "spread": 2.0, "mag": 5,
+		{"desc": "Becomes the Eagle, a sniper rifle: 5x damage. Hold fire to aim a red crosshair: perfect accuracy, +50% damage.",
+			"set": {"name": "EAGLE", "sniper": true, "dmg": 20.0, "interval": 0.9, "spread": 2.0, "mag": 5,
 				"reload": 1.8, "speed": 900.0, "life": 0.45, "knock": 80.0, "sfx": "sniper", "shake": 3.0,
 				"noise": 320.0}},
 		{"desc": "Leaves a trail of fire in the middle of the blast for 3 s.",
@@ -106,7 +106,7 @@ const UPGRADES: Dictionary = {
 	],
 	"purple": [
 		{"desc": "Base damage +50%. A charged slash deals x3 and leaves a smoke cloud for 3 s that hides you.",
-			"set": {"name": "SABER+", "dmg": 6.0, "charged_mult": 3.0, "smoke": 3.0}},
+			"set": {"name": "SABER+", "dmg": 12.0, "charged_mult": 3.0, "smoke": 3.0}},
 		{"desc": "A second clone: up to three bodies (I, II, III).",
 			"set": {"name": "CLONE+", "max": 2}},
 		{"desc": "Once invisible, blink a short way toward your aim; health slowly comes back while unseen.",
@@ -121,7 +121,7 @@ const CHARACTERS: Dictionary = {
 	"red": {"name": "ENGINEER", "color": Color(0.85, 0.35, 0.2), "hp": 20, "speed": 82.0,
 		"ability": "reload", "texture": "res://assets/sprites/player_red.png",
 		"blurb": "Gunner. Pistol, shotgun, grappling hook and grenades."},
-	"green": {"name": "BRUISER", "color": Color(0.4, 0.85, 0.3), "hp": 30, "speed": 82.0,
+	"green": {"name": "BRUISER", "color": Color(0.4, 0.85, 0.3), "hp": 25, "speed": 82.0,
 		"ability": "", "texture": "res://assets/sprites/player_green.png",
 		"blurb": "Close combat: chainsaw, stims, shock burst, aspiration. The most health."},
 	"white": {"name": "OCCULTIST", "color": Color(0.85, 0.8, 1.0), "hp": 10, "speed": 82.0,
@@ -142,6 +142,7 @@ func playable_characters() -> Array[String]:
 ## on the first visit and kept in memory afterwards (dead monsters stay dead).
 ## "gen" = MapGen profile, "floor" = room floor tiles, "tint" = darkness colour,
 ## "fog" = fog colour, "lamps" = lamp colours, "boss" = boss kind ("" = none).
+## Optional: "corridor" = corridor tile (default: metal grating), "walls" = wall face tiles.
 const AREAS: Dictionary = {
 	"dormitory": {"name": "DORMITORY", "scene": "res://scenes/dormitory.tscn", "boss": "meatbag",
 		"gen": {"rooms": 16, "big": 2, "big_w": [15, 19], "big_h": [11, 14], "small_w": [7, 12], "small_h": [6, 9]},
@@ -160,10 +161,11 @@ const AREAS: Dictionary = {
 		"gen": {"rooms": 9, "big": 1, "big_w": [30, 36], "big_h": [20, 24], "small_w": [7, 11], "small_h": [6, 9]},
 		"floor": [11], "tint": Color(0.075, 0.06, 0.05), "fog": Color(0.42, 0.36, 0.3),
 		"lamps": [Color(1.0, 0.75, 0.45)]},
-	"garage": {"name": "GARAGE", "scene": "res://scenes/garage.tscn", "boss": "foreman",
+	"junkyard": {"name": "JUNKYARD", "scene": "res://scenes/junkyard.tscn", "boss": "foreman",
 		"gen": {"rooms": 14, "big": 2, "big_w": [16, 20], "big_h": [12, 14], "small_w": [9, 14], "small_h": [7, 10]},
-		"floor": [15], "tint": Color(0.065, 0.06, 0.05), "fog": Color(0.36, 0.34, 0.3),
-		"lamps": [Color(1.0, 0.7, 0.35), Color(1.0, 0.25, 0.2)]},
+		"floor": [15, 15, 15, 15, 19], "corridor": 21, "walls": [22, 22, 22, 23],
+		"tint": Color(0.065, 0.058, 0.048), "fog": Color(0.4, 0.35, 0.28),
+		"lamps": [Color(1.0, 0.7, 0.35), Color(0.95, 0.85, 0.6)]},
 	"bridge": {"name": "BRIDGE", "scene": "res://scenes/bridge.tscn", "boss": "queen",
 		"gen": {"rooms": 14, "big": 2, "big_w": [16, 20], "big_h": [11, 14], "small_w": [7, 11], "small_h": [6, 9]},
 		"floor": [16], "tint": Color(0.045, 0.05, 0.08), "fog": Color(0.3, 0.28, 0.4),
@@ -177,21 +179,21 @@ const AREAS: Dictionary = {
 		"floor": [18], "tint": Color(0.05, 0.045, 0.04), "fog": Color(0.3, 0.27, 0.26),
 		"lamps": [Color(1.0, 0.6, 0.3), Color(0.6, 0.4, 1.0)]},
 }
-const AREA_ORDER: Array[String] = ["dormitory", "laboratory", "prison", "cantina", "garage", "bridge",
+const AREA_ORDER: Array[String] = ["dormitory", "laboratory", "prison", "cantina", "junkyard", "bridge",
 	"asylum", "crypt"]
 
 ## Subway network: from the Dormitory to the Cantina, where it forks in two:
-## Prison - Bridge - Garage, and Laboratory - Asylum - Crypt.
+## Prison - Bridge - Junkyard, and Laboratory - Asylum - Crypt.
 ## You can only ride to a station directly linked to the one you're at.
 const SUBWAY_LINES: Array[Dictionary] = [
 	{"name": "LINE A", "color": Color(0.95, 0.55, 0.15),
-		"stops": ["dormitory", "cantina", "prison", "bridge", "garage"]},
+		"stops": ["dormitory", "cantina", "prison", "bridge", "junkyard"]},
 	{"name": "LINE B", "color": Color(0.7, 0.4, 0.95), "stops": ["cantina", "laboratory", "asylum", "crypt"]},
 ]
 ## where each station sits on the subway map (screen pixels, 640x360)
 const STATION_POS: Dictionary = {
 	"dormitory": Vector2(110, 190), "cantina": Vector2(220, 190),
-	"prison": Vector2(310, 110), "bridge": Vector2(420, 110), "garage": Vector2(530, 110),
+	"prison": Vector2(310, 110), "bridge": Vector2(420, 110), "junkyard": Vector2(530, 110),
 	"laboratory": Vector2(310, 270), "asylum": Vector2(420, 270), "crypt": Vector2(530, 270),
 }
 
@@ -244,7 +246,7 @@ const RELICS: Dictionary = {
 	"prison": {"name": "RED FLOPPY DISK", "frame": 1, "stat": "key", "bonus": 0.0, "desc": "VAULT KEY",
 		"color": Color(1.0, 0.25, 0.25)},
 	"cantina": {"name": "ESPRESSO MACHINE", "frame": 2, "stat": "speed", "bonus": 0.1, "desc": "SPEED +10%"},
-	"garage": {"name": "OVERCLOCK CHIP", "frame": 3, "stat": "atk", "bonus": 0.2, "desc": "ATTACK SPEED +20%"},
+	"junkyard": {"name": "OVERCLOCK CHIP", "frame": 3, "stat": "atk", "bonus": 0.2, "desc": "ATTACK SPEED +20%"},
 	"bridge": {"name": "CAPTAIN'S DEFLECTOR", "frame": 4, "stat": "shield", "bonus": 0.25,
 		"desc": "SHIELD 25% OF HEALTH, REFILLS"},
 	"asylum": {"name": "BLUE FLOPPY DISK", "frame": 5, "stat": "key", "bonus": 0.0, "desc": "VAULT KEY",

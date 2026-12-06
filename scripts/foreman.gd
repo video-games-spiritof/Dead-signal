@@ -1,6 +1,6 @@
 class_name Foreman
 extends Enemy
-## The Foreman, boss of the Garage: a hulking cargo-loader mech that never leaves its room.
+## The Foreman, boss of the Junkyard: a hulking cargo-loader mech that never leaves its room.
 ## - Sweep: its rotary gun sprays an arc of bolts across you.
 ## - Drones: it launches 2 turret drones (up to 3 alive).
 ## - Stomp: when you're close, a ground stomp (watch the red ring).
@@ -133,5 +133,3 @@ func on_death() -> void:
 	world.shake_area(10.0)
 	for i in 3:
 		world.spawn_wreck(global_position + Vector2(randf_range(-20, 20), randf_range(-14, 10)))
-	world.spawn_medpack.call_deferred(global_position + Vector2(-14, 0))
-	world.spawn_medpack.call_deferred(global_position + Vector2(14, 0))

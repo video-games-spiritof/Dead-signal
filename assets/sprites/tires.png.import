@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://c483igq4lyot0"
-path="res://.godot/imported/car_lift.png-47d8a9e90d601b85ffc6d821bfd4dc30.ctex"
+uid="uid://bee4x37xbni22"
+path="res://.godot/imported/tires.png-78371b4e3dfc14e724b4a526c707dea3.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://assets/sprites/car_lift.png"
-dest_files=["res://.godot/imported/car_lift.png-47d8a9e90d601b85ffc6d821bfd4dc30.ctex"]
+source_file="res://assets/sprites/tires.png"
+dest_files=["res://.godot/imported/tires.png-78371b4e3dfc14e724b4a526c707dea3.ctex"]
 
 [params]
 

@@ -107,8 +107,6 @@ func on_death() -> void:
 	world.shake_area(12.0)
 	for i in 6:
 		world.spawn_spark(global_position + Vector2(randf_range(-24, 24), randf_range(-40, 0)))
-	world.spawn_medpack.call_deferred(global_position + Vector2(-16, 0))
-	world.spawn_medpack.call_deferred(global_position + Vector2(16, 0))
 	on_rider_down()
 	if puppet or world.state != "play":  # not when the run is already won (every monster dies)
 		return

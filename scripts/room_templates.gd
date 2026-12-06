@@ -53,7 +53,7 @@ const ARENAS: Dictionary = {
 		"..............",
 		"..............",
 	]},
-	"garage": {"name": "Loading Bay", "props": {"o": "car"}, "rows": [
+	"junkyard": {"name": "The Crusher Yard", "props": {"o": "car_stack"}, "rows": [
 		"......C.......",
 		"..............",
 		".oo........oo.",
@@ -148,7 +148,7 @@ const SET_PIECES: Dictionary = {
 		"..........",
 		"..........",
 	]},
-	"garage": {"name": "Repair Pits", "props": {"o": "car_lift"}, "hazard": "stripes", "rows": [
+	"junkyard": {"name": "Oil Pits", "props": {"o": "tires"}, "hazard": "oil", "rows": [
 		"..........",
 		".o..~~..o.",
 		"....~~....",
@@ -221,7 +221,7 @@ const RELIC_ROOMS: Dictionary = {
 		"..........",
 		"..........",
 	]},
-	"garage": {"name": "Diagnostics Bay", "props": {"o": "workbench", "p": "barrel"}, "rows": [
+	"junkyard": {"name": "Scrapper's Shack", "props": {"o": "workbench", "p": "rust_drum"}, "rows": [
 		"..........",
 		".oo.R..oo.",
 		"..........",

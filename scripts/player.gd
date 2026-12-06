@@ -34,7 +34,7 @@ var reloading := 0.0
 var reload_total := 1.0
 var iframes := 0.0
 var hurt_flash := 0.0
-var stim_t := 0.0  ## bruiser stim: x2 speed, x2 attack speed, regen
+var stim_t := 0.0  ## bruiser stim: x2 speed, regen
 var shield := 0.0  ## absorbs damage before health (upgraded stim / fountain), never above 25% max hp
 var boost_t := 0.0  ## upgraded grapple / mirror: speed and attack speed x boost_mult
 var boost_mult := 1.0
@@ -50,7 +50,9 @@ var _relics_ver := -1
 var revive_progress := 0.0  ## multiplayer: a teammate is holding Interact next to my downed body
 var _revive_ring: Ring
 var daze_t := 0.0  ## screamer: can't move or use tools
-var slowed_t := 0.0  ## sedative darts: half speed
+var slowed_t := 0.0  ## sedative darts, grain, frost: slowed while > 0
+var slowed_mult := 0.5  ## speed multiplier while slowed (the strongest slow wins)
+var _dot_next: Dictionary = {}  ## hazard kind -> msec of its next damage tick (Player.dot)
 var _calm_t := 0.0  ## seconds since last hurt (Bridge relic: the shield comes back after a while)
 var _last_attack := 0
 var _regen_t := 0.0
@@ -256,9 +258,46 @@ func daze(t: float) -> void:
 	_cancel_build()
 
 
-## sedative dart: half speed for `t` seconds
-func slow_down(t: float) -> void:
+## slowed for `t` seconds, moving at `mult` of normal speed (sedative dart: half speed)
+func slow_down(t: float, mult: float = 0.5) -> void:
+	if slowed_t <= 0.0 or mult < slowed_mult:
+		slowed_mult = mult
 	slowed_t = maxf(slowed_t, t)
+
+
+## standing in a hostile patch (Lich frost, the Banshee's rot): slowed while inside, and hurt
+## for `dps` once a second per kind of patch, however many of them overlap
+func dot(kind: String, dps: float, speed_mult: float) -> void:
+	if dead:
+		return
+	slow_down(0.3, speed_mult)
+	var now := Time.get_ticks_msec()
+	if now >= int(_dot_next.get(kind, 0)):
+		_dot_next[kind] = now + 1000
+		hurt(dps, Vector2.ZERO)
+
+
+## life drained by a skeleton mage: no knockback and no invincibility frames (a steady leak);
+## a shield soaks it first. Returns the health actually taken.
+func drain(amount: float) -> float:
+	if dead or world.state != "play":
+		return 0.0
+	if shield > 0.0:
+		var absorbed := minf(shield, amount)
+		shield -= absorbed
+		amount -= absorbed
+	var taken := minf(hp, amount)
+	if taken <= 0.0:
+		return 0.0
+	hp -= taken
+	hurt_flash = maxf(hurt_flash, 0.12)
+	_calm_t = 0.0
+	if hp <= 0.0:
+		hp = 0.0
+		if char_id == "purple" and _purple_survive():
+			return taken
+		_die()
+	return taken
 
 
 ## Asylum relic: health slowly comes back (bonus = HP per second)
@@ -292,9 +331,9 @@ func boost(seconds: float, mult: float) -> void:
 	boost_t = maxf(boost_t, seconds)
 
 
-## attack speed: stim x2, boosts, the Garage relic
+## attack speed: boosts, the Junkyard relic (the stim only doubles speed)
 func _atk_mult() -> float:
-	return (2.0 if stim_t > 0.0 else 1.0) * (boost_mult if boost_t > 0.0 else 1.0) * Game.relic_mult("atk")
+	return (boost_mult if boost_t > 0.0 else 1.0) * Game.relic_mult("atk")
 
 
 ## the person at this machine controls this player
@@ -415,6 +454,8 @@ func _physics_process(delta: float) -> void:
 	_tick_regen(delta)
 	daze_t = maxf(0.0, daze_t - delta)
 	slowed_t = maxf(0.0, slowed_t - delta)
+	if slowed_t <= 0.0:
+		slowed_mult = 0.5
 	_switch_cd = maxf(0.0, _switch_cd - delta)
 	if invisible:
 		var regen := float(tool(2).get("regen", 0.0)) if char_id == "purple" else 0.0
@@ -464,7 +505,7 @@ func _physics_process(delta: float) -> void:
 	if boost_t > 0.0:
 		mult *= boost_mult
 	if slowed_t > 0.0:
-		mult *= 0.5
+		mult *= slowed_mult
 	if building:
 		mult = 0.0
 	_last_move = move
@@ -520,7 +561,7 @@ func _try_fire() -> void:
 	var kind := str(w["kind"])
 	var interval := float(w["interval"])
 	if not w.get("utility", false):
-		interval /= _atk_mult()  # stim / boosts
+		interval /= _atk_mult()  # boosts / relic
 	match kind:
 		"gun", "grenade":
 			_set_cd(interval)

@@ -1,6 +1,6 @@
 class_name Robot
 extends Enemy
-## Garage sentry robot: keeps a firing distance, locks on (its eye turns amber and it whines),
+## Junkyard sentry robot: keeps a firing distance, locks on (its eye turns amber and it whines),
 ## then fires a 3-round burst. Slow, but it hurts from range.
 
 const AIM_TIME := 0.6

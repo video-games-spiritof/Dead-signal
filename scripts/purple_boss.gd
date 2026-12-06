@@ -212,8 +212,6 @@ func on_death() -> void:
 	world.shake_area(12.0)
 	for i in 6:
 		world.spawn_spark(global_position + Vector2(randf_range(-20, 20), randf_range(-36, 0)))
-	world.spawn_medpack.call_deferred(global_position + Vector2(-16, 0))
-	world.spawn_medpack.call_deferred(global_position + Vector2(16, 0))
 	for e in _minions:  # his clones go with him
 		if is_instance_valid(e) and not e.dead:
 			e.take_damage(1e5, Vector2.ZERO, 0.0)

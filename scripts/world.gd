@@ -1,6 +1,6 @@
 class_name World
 extends Node2D
-## One area of the ship (Dormitory, Laboratory, Prison, Cantina, Garage, Bridge, Asylum or Crypt),
+## One area of the ship (Dormitory, Laboratory, Prison, Cantina, Junkyard, Bridge, Asylum or Crypt),
 ## set by `area`.
 ## Builds its procedural map, lighting, monsters, its boss, its computer and its subway
 ## station. Areas are kept alive by Game while nobody is there.
@@ -18,7 +18,9 @@ const T_HAZARD := 5
 const T_WALL_TOP := 6
 const T_WALL_FACE: Array[int] = [7, 7, 7, 7, 7, 8, 8, 9, 10]
 const T_PLATFORM := 14
-const TILE_COUNT := 19
+const T_OIL := 20  ## Junkyard: oil slick (the Oil Pits)
+const T_JUNK_FENCE: Array[int] = [22, 22, 22, 23]  ## Junkyard: rusty sheet-metal fence (wall faces)
+const TILE_COUNT := 24
 const DOG_PACKS := 2
 
 @export var area := "dormitory"
@@ -92,9 +94,12 @@ var tex := {
 	"train": preload("res://assets/sprites/train.png"),
 	"bunk": preload("res://assets/sprites/bunk.png"),
 	"locker": preload("res://assets/sprites/locker.png"),
-	"car": preload("res://assets/sprites/car.png"),
+	"junk_car": preload("res://assets/sprites/junk_car.png"),
+	"car_stack": preload("res://assets/sprites/car_stack.png"),
+	"tires": preload("res://assets/sprites/tires.png"),
+	"scrap_heap": preload("res://assets/sprites/scrap_heap.png"),
+	"rust_drum": preload("res://assets/sprites/rust_drum.png"),
 	"workbench": preload("res://assets/sprites/workbench.png"),
-	"barrel": preload("res://assets/sprites/barrel.png"),
 	"console": preload("res://assets/sprites/console.png"),
 	"chair": preload("res://assets/sprites/chair.png"),
 	"crate": preload("res://assets/sprites/crate.png"),
@@ -105,7 +110,6 @@ var tex := {
 	"bones": preload("res://assets/sprites/bones.png"),
 	"cryo_pod": preload("res://assets/sprites/cryo_pod.png"),
 	"counter": preload("res://assets/sprites/counter.png"),
-	"car_lift": preload("res://assets/sprites/car_lift.png"),
 	"shelf": preload("res://assets/sprites/shelf.png"),
 	"pew": preload("res://assets/sprites/pew.png"),
 	"pillar": preload("res://assets/sprites/pillar.png"),
@@ -354,7 +358,7 @@ func _build_tileset() -> TileSet:
 	for i in TILE_COUNT:
 		var coords := Vector2i(i, 0)
 		src.create_tile(coords)
-		if i < T_WALL_TOP or i > 10:
+		if (i < T_WALL_TOP or i > 10) and not (i in T_JUNK_FENCE):
 			continue
 		var td := src.get_tile_data(coords, 0)
 		td.add_collision_polygon(0)
@@ -369,6 +373,8 @@ func _build_tileset() -> TileSet:
 func _build_tiles() -> void:
 	tilemap.tile_set = _build_tileset()
 	var floors: Array = data["floor"]
+	var corridor := int(data.get("corridor", T_GRATE))
+	var faces: Array = data.get("walls", T_WALL_FACE)
 	for y in MapGen.H:
 		for x in MapGen.W:
 			var c := Vector2i(x, y)
@@ -376,10 +382,10 @@ func _build_tiles() -> void:
 			if v == MapGen.ROOM:
 				tilemap.set_cell(c, 0, Vector2i(int(floors[rng.randi() % floors.size()]), 0))
 			elif v == MapGen.CORR:
-				tilemap.set_cell(c, 0, Vector2i(T_GRATE, 0))
+				tilemap.set_cell(c, 0, Vector2i(corridor, 0))
 			elif gen.is_wall(x, y):
 				if gen.is_floor(x, y + 1):
-					tilemap.set_cell(c, 0, Vector2i(T_WALL_FACE[rng.randi() % T_WALL_FACE.size()], 0))
+					tilemap.set_cell(c, 0, Vector2i(int(faces[rng.randi() % faces.size()]), 0))
 				else:
 					tilemap.set_cell(c, 0, Vector2i(T_WALL_TOP, 0))
 	# the cantina's side rooms (kitchens, storage) keep metal plates; only the hall is checkered
@@ -566,8 +572,8 @@ func _spawn_population() -> void:
 			_populate_prison()
 		"cantina":
 			_populate_cantina()
-		"garage":
-			_populate_garage()
+		"junkyard":
+			_populate_junkyard()
 		"bridge":
 			_populate_bridge()
 		"asylum":
@@ -702,11 +708,11 @@ func _populate_cantina() -> void:
 	_spawn_packs(1)
 
 
-## Garage: parked wrecks, workbenches and oil drums. Sentry robots stand guard,
-## turret drones patrol in pairs.
-func _populate_garage() -> void:
+## Junkyard: car wrecks, stacks of crushed cars, tyre piles, scrap heaps and rusty drums behind
+## sheet-metal fences. Sentry robots stand guard, turret drones patrol in pairs.
+func _populate_junkyard() -> void:
 	for i in _free_rooms() + _plain_boss_room():
-		_garage_dressing(i)
+		_junkyard_dressing(i)
 	for i in _free_rooms():
 		var roll := rng.randf()
 		if roll < 0.55:
@@ -720,18 +726,23 @@ func _populate_garage() -> void:
 			_spawn_enemy_at_cell(random_cell_in_room(i), "robot")
 
 
-func _garage_dressing(i: int) -> void:
+func _junkyard_dressing(i: int) -> void:
+	var r := gen.rooms[i]
 	var boss_room := i == gen.terminal_rooms[0]
 	for k in rng.randi_range(1, 2):
-		_solid_prop(tex["car"], cell_center(random_cell_in_room(i, 2)), Vector2(0, -8), Vector2(34, 8))
+		_solid_prop(tex["junk_car"], cell_center(random_cell_in_room(i, 2)), Vector2(0, -8), Vector2(34, 8))
 	if boss_room:
 		return
+	for k in rng.randi_range(0, 2):  # stacks of crushed cars against the north fence
+		_solid_prop(tex["car_stack"], cell_center(Vector2i(rng.randi_range(r.position.x + 1, r.end.x - 2),
+			r.position.y)) + Vector2(0, 6), Vector2(0, -13), Vector2(28, 8))
 	for k in rng.randi_range(0, 2):
-		_solid_prop(tex["workbench"], cell_center(Vector2i(rng.randi_range(gen.rooms[i].position.x + 1,
-			gen.rooms[i].end.x - 2), gen.rooms[i].position.y)) + Vector2(0, 4), Vector2(0, -5), Vector2(20, 6))
-	for k in rng.randi_range(0, 3):
-		_solid_prop(tex["barrel"], cell_center(random_cell_in_room(i, 1)), Vector2(0, -6), Vector2(9, 5))
+		_solid_prop(tex["scrap_heap"], cell_center(random_cell_in_room(i, 2)), Vector2(0, -6), Vector2(22, 6))
 	for k in rng.randi_range(0, 2):
+		_solid_prop(tex["tires"], cell_center(random_cell_in_room(i, 1)), Vector2(0, -5), Vector2(14, 6))
+	for k in rng.randi_range(0, 2):
+		_solid_prop(tex["rust_drum"], cell_center(random_cell_in_room(i, 1)), Vector2(0, -6), Vector2(9, 5))
+	if rng.randf() < 0.3:
 		spawn_blood_decal(cell_center(random_cell_in_room(i, 1)), false)
 
 
@@ -893,7 +904,7 @@ func throw_net(p: Player, w: Dictionary) -> void:
 
 
 func _net_local(p: Player, from: Vector2, dir: Vector2, spd: float, reach: float, stun: float,
-		spiders: int, visual: bool, hostile: bool = false) -> void:
+		spiders: int, visual: bool, hostile: bool = false) -> PurpleNet:
 	var n := PurpleNet.new()
 	n.hostile = hostile
 	n.world = self
@@ -906,12 +917,17 @@ func _net_local(p: Player, from: Vector2, dir: Vector2, spd: float, reach: float
 	n.visual_only = visual
 	n.global_position = from
 	glow.add_child(n)
+	return n
 
 
-## Purple the boss throws his net at the players
-func throw_hostile_net(from: Vector2, dir: Vector2) -> void:
-	emit(["net", from, dir, 240.0, 220.0])
-	_net_local(null, from, dir, 240.0, 220.0, 1.5, 4, puppet, true)
+## a boss throws a net at the players (Purple's net, the Banshee's silk trap): whoever it catches
+## is dazed for 1.5 s and gets 4 mechanical spiders on them. `on_catch(player)` runs on the host.
+func throw_hostile_net(from: Vector2, dir: Vector2, tint: Color = Color.WHITE,
+		on_catch: Callable = Callable()) -> void:
+	emit(["net", from, dir, 240.0, 220.0, tint])
+	var n := _net_local(null, from, dir, 240.0, 220.0, 1.5, 4, puppet, true)
+	n.modulate = tint
+	n.on_catch = on_catch
 
 
 ## upgraded net: mechanical spiders (twice an undead baby's stats) pin the caught monster
@@ -972,7 +988,7 @@ func _spawn_vault() -> void:
 ## the monsters that keep a designed room (set piece, relic room) busy, per area
 const ROOM_GUARDS: Dictionary = {
 	"dormitory": "zombie", "laboratory": "baby", "prison": "zombie", "cantina": "zombie",
-	"garage": "robot", "bridge": "spitter", "asylum": "patient", "crypt": "skeleton",
+	"junkyard": "robot", "bridge": "spitter", "asylum": "patient", "crypt": "skeleton",
 }
 
 
@@ -1019,7 +1035,9 @@ func _apply_stamps() -> void:
 			match str(t.get("hazard", "")):
 				"acid":  # alien acid that never dries: hurts players standing in it
 					_hazard_local(cell_center(at), 9.0, 1e9, 0.0, false, "acid", puppet)
-				_:  # warning stripes (inspection pits)
+				"oil":  # a black slick of oil (just the look of it)
+					tilemap.set_cell(at, 0, Vector2i(T_OIL, 0))
+				_:  # warning stripes
 					tilemap.set_cell(at, 0, Vector2i(T_HAZARD, 0))
 		if str(t.get("decor", "")) == "bones":
 			for c in RoomTemplates.cells(t, "#"):
@@ -1337,6 +1355,10 @@ func make_enemy(kind: String) -> Enemy:
 			e = d
 		"baby":
 			e = Baby.new()
+		"fury_baby":
+			var fb := Baby.new()
+			fb.make_fury()
+			e = fb
 		"banshee":
 			e = Banshee.new()
 		"prisoner":
@@ -1363,6 +1385,8 @@ func make_enemy(kind: String) -> Enemy:
 			e = Skeleton.new()
 		"wraith":
 			e = Wraith.new()
+		"skeleton_mage":
+			e = SkeletonMage.new()
 		"lich":
 			e = Lich.new()
 		"conquest":
@@ -1509,13 +1533,15 @@ func make_noise(pos: Vector2, radius: float) -> void:
 
 # ------------------------------------------------------------------ spawns used by actors
 func spawn_bullet(ground_pos: Vector2, dir: Vector2, speed: float, dmg: float, life: float,
-		team: int, knock: float = 30.0, texture_name: String = "bullet", height: float = 11.0) -> void:
-	emit(["bullet", ground_pos, dir * speed, life, team, texture_name, height])
-	_bullet_local(ground_pos, dir * speed, life, team, texture_name, height, dmg, knock, puppet)
+		team: int, knock: float = 30.0, texture_name: String = "bullet", height: float = 11.0,
+		retarget: float = 0.0) -> void:
+	emit(["bullet", ground_pos, dir * speed, life, team, texture_name, height, retarget])
+	_bullet_local(ground_pos, dir * speed, life, team, texture_name, height, dmg, knock, puppet, retarget)
 
 
+## `retarget` > 0: the shot turns once toward the nearest player after that many seconds
 func _bullet_local(ground_pos: Vector2, vel: Vector2, life: float, team: int, texture_name: String,
-		height: float, dmg: float, knock: float, visual: bool) -> void:
+		height: float, dmg: float, knock: float, visual: bool, retarget: float = 0.0) -> void:
 	var b := Bullet.new()
 	b.world = self
 	b.ground = ground_pos
@@ -1526,6 +1552,7 @@ func _bullet_local(ground_pos: Vector2, vel: Vector2, life: float, team: int, te
 	b.knock = knock
 	b.height = height
 	b.visual_only = visual
+	b.retarget = retarget
 	b.slow_on_hit = 2.0 if texture_name == "dart" else 0.0
 	b.texture = load("res://assets/sprites/%s.png" % texture_name)
 	glow.add_child(b)
@@ -1678,6 +1705,21 @@ func fx_slash(pos: Vector2, rot: float, reach: float, arc: float, color: Color) 
 	s.global_position = pos
 	s.rotation = rot
 	glow.add_child(s)
+
+
+## a draining beam from `a` to `b` (ground positions; drawn at chest height), fading over `duration`
+func fx_beam(a: Vector2, b: Vector2, duration: float, color: Color) -> void:
+	emit(["beam", a, b, duration, color])
+	_beam_local(a, b, duration, color)
+
+
+func _beam_local(a: Vector2, b: Vector2, duration: float, color: Color) -> void:
+	var bm := Beam.new()
+	bm.a = a + Vector2(0, -14)
+	bm.b = b + Vector2(0, -10)
+	bm.duration = duration
+	bm.color = color
+	glow.add_child(bm)
 
 
 ## expanding (or shrinking) ring, optionally following a node on this machine
@@ -2501,7 +2543,8 @@ func apply_event(ev: Array) -> void:
 		"glob":
 			_glob_local(ev[1], ev[2], true)
 		"bullet":
-			_bullet_local(ev[1], ev[2], float(ev[3]), int(ev[4]), str(ev[5]), float(ev[6]), 0.0, 0.0, true)
+			_bullet_local(ev[1], ev[2], float(ev[3]), int(ev[4]), str(ev[5]), float(ev[6]), 0.0, 0.0, true,
+				float(ev[7]) if ev.size() > 7 else 0.0)
 		"grenade":
 			_grenade_local(ev[1], ev[2], float(ev[3]), float(ev[4]), 0.0, true)
 		"slash":
@@ -2520,6 +2563,8 @@ func apply_event(ev: Array) -> void:
 			r.color = ev[4]
 			r.inward = bool(ev[5])
 			glow.add_child(r)
+		"beam":
+			_beam_local(ev[1], ev[2], float(ev[3]), ev[4])
 		"shake":
 			add_shake(float(ev[1]))
 		"shake_p":
@@ -2546,7 +2591,9 @@ func apply_event(ev: Array) -> void:
 			if not struct_by_id.has(int(ev[1])):
 				_structure_local(int(ev[1]), str(ev[2]), ev[3], ev[4])
 		"net":
-			_net_local(null, ev[1], ev[2], float(ev[3]), float(ev[4]), 0.0, 0, true)
+			var vn := _net_local(null, ev[1], ev[2], float(ev[3]), float(ev[4]), 0.0, 0, true)
+			if ev.size() > 5:
+				vn.modulate = ev[5]
 		"bat_add":
 			if not bat_by_id.has(int(ev[1])):
 				_bat_local(int(ev[1]), ev[2], int(ev[3]))

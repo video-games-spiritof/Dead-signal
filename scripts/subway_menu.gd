@@ -12,7 +12,7 @@ const ONLINE := Color(0.4, 0.95, 1.0)
 const R := 8.0  ## station dot radius
 ## which side of the dot each name goes on (keeps names off the lines)
 const LABEL_SIDE: Dictionary = {
-	"dormitory": "down", "cantina": "upleft", "prison": "up", "bridge": "up", "garage": "up",
+	"dormitory": "down", "cantina": "upleft", "prison": "up", "bridge": "up", "junkyard": "up",
 	"laboratory": "down", "asylum": "down", "crypt": "down",
 }
 
