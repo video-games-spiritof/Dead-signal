@@ -308,8 +308,8 @@ func show_end(won: bool) -> void:
 	var actions := "%s  New ship        %s  Title" % [Game.btn("A", "ENTER"), Game.btn("B", "BACKSPACE")]
 	if Net.online and not Net.is_host():
 		actions = "Waiting for the host to start a new ship…        %s  Leave" % Game.btn("B", "BACKSPACE")
-	_panel_body.text = "Time %d:%02d    Kills %d    Level %d    Computers %d/4\n\n%s" % [
-		t / 60, t % 60, Game.kills, Game.level, Game.online_count(), actions]
+	_panel_body.text = "Time %d:%02d    Kills %d    Level %d    Computers %d/%d\n\n%s" % [
+		t / 60, t % 60, Game.kills, Game.level, Game.online_count(), Game.AREA_ORDER.size(), actions]
 
 
 func _set_pause(on: bool) -> void:
