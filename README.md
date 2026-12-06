@@ -270,7 +270,7 @@ Scripted scares on a timer. The first comes after about 50 s, then one every 70â
 The game targets old integrated GPUs (Intel Macs):
 
 - **Lighting:** only the flashlight casts shadows, without filtering. Lamps, terminals and the player's aura are unshadowed.
-- **Fog:** the fog shader uses 3 noise octaves plus one detail layer.
+- **Fog:** the fog reads a precomputed, tileable noise texture (`fog_noise.png`: 3-octave fog, a detail layer and film grain) instead of computing noise for every pixel. That's 3 texture reads per pixel instead of 17 `sin`-based hashes.
 - **Monsters:** monsters more than 650 px away are paused, even when hunting. Line of sight is cached and refreshed about 5 times a second, and mines scan for monsters every 0.1 s.
 - **Effects:** rapid hits such as the chainsaw share one blood splash and sound per monster every 0.12 s, blood bursts are capped per frame, and floor decals are capped at 250.
 

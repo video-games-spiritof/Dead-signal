@@ -1926,6 +1926,39 @@ def death_frame(i):
 def make_death():
     save(strip([death_frame(i) for i in range(7)]), "death.png")
 
+# ---------------------------------------------------------------- fog noise (read by shaders/fog.gdshader)
+def tile_vnoise(size, cells, seed):
+    import numpy as np
+    """Seamless value noise: `cells` x `cells` random lattice, smoothstep-interpolated, wraps around."""
+    g = np.random.default_rng(seed).random((cells, cells))
+    x = np.arange(size) * cells / size
+    i0 = np.floor(x).astype(int)
+    f = x - i0
+    u = f * f * (3 - 2 * f)
+    i1 = (i0 + 1) % cells
+    a = g[np.ix_(i0, i0)]
+    b = g[np.ix_(i0, i1)]
+    c = g[np.ix_(i1, i0)]
+    d = g[np.ix_(i1, i1)]
+    ux = u[None, :]
+    uy = u[:, None]
+    return (a * (1 - ux) + b * ux) * (1 - uy) + (c * (1 - ux) + d * ux) * uy
+
+
+def make_fog_noise():
+    """256x256, tileable. R: 3-octave fbm (0.5 / 0.25 / 0.125, cells 8 / 16 / 32), the same sum the
+    shader used to compute per pixel. G: one detail layer (8 cells). B: white noise for the film grain."""
+    import numpy as np
+    size = 256
+    fbm = 0.5 * tile_vnoise(size, 8, 11) + 0.25 * tile_vnoise(size, 16, 12) + 0.125 * tile_vnoise(size, 32, 13)
+    detail = tile_vnoise(size, 8, 14)
+    img = np.zeros((size, size, 4), dtype=np.uint8)
+    img[..., 0] = np.clip(fbm * 255.0 + 0.5, 0, 255)
+    img[..., 1] = np.clip(detail * 255.0 + 0.5, 0, 255)
+    img[..., 2] = np.random.default_rng(15).integers(0, 256, (size, size))  # B: white noise (film grain)
+    img[..., 3] = 255
+    save(Image.fromarray(img, "RGBA"), "fog_noise.png")
+
 
 make_player()
 make_occult()
@@ -1963,4 +1996,5 @@ make_lich()
 make_crypt_props()
 make_crypt_fx()
 make_death()
+make_fog_noise()
 print("sprites ok ->", OUT)

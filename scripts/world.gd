@@ -292,6 +292,7 @@ func _build_layers() -> void:
 	fog.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	fog_mat = ShaderMaterial.new()
 	fog_mat.shader = preload("res://shaders/fog.gdshader")
+	fog_mat.set_shader_parameter("noise_tex", preload("res://assets/sprites/fog_noise.png"))
 	var fc: Color = data["fog"]
 	fog_mat.set_shader_parameter("fog_color", Vector3(fc.r, fc.g, fc.b))
 	fog.material = fog_mat
