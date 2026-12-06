@@ -2,7 +2,7 @@ class_name Reaper
 extends Enemy
 ## The Death: an unkillable grim reaper roaming the ship (Game.death_area). Every Game.DEATH_HOP
 ## seconds it moves on to a station next to its own. It drifts around until it sees a player, then
-## runs at them; if it lands its scythe (0.35 s wind-up), that player dies instantly.
+## runs at them; if it lands its scythe (0.35 s wind-up), that player drops at once.
 ## Enough damage (STUN_HP) only stuns it for STUN_TIME seconds; then it gets up and hunts again.
 ## It gives no XP, isn't a kill, and is never knocked back, pulled or teleported.
 
@@ -109,7 +109,7 @@ func think(delta: float, to_p: Vector2, d: float) -> void:
 				_t = WINDUP
 
 
-## instant death: no shield, armor or invincibility saves you
+## drops the player at once: no shield, armor or invincibility saves you (online: down, revivable)
 func _reap(p: Player) -> void:
 	p.iframes = 0.0
 	p.shield = 0.0

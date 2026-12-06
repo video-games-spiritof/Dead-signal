@@ -7,9 +7,10 @@ extends Node
 ##   - snapshots (20 Hz, unreliable): players, monsters, bats, computer, boss
 ##   - events (reliable, per area): spawns / deaths / pickups / effects / sounds / messages
 ##   - a full dump when they start viewing an area (dead monsters stay dead, etc.)
-## Players can roam freely: each has an `area` and a `view` (what they look at; a dead
-## player spectates a friend and comes back with half health when that friend rides
-## the subway). Every RPC goes through this node (same path on every machine).
+## Players can roam freely: each has an `area` and a `view` (what they look at). A player who
+## drops is *down*: teammates have BLEED_TIME s to hold Interact next to them for REVIVE_TIME s
+## (World._tick_revives), which brings them back at half health. Otherwise they die for good and
+## spectate a living friend for the rest of the run (riding the subway no longer brings them back).
 ## Offline (solo), everything here is a no-op and Net.is_host() is true.
 
 signal lobby_changed
@@ -21,7 +22,9 @@ const SNAP_RATE := 0.05
 
 var online := false
 var my_id := 1
-## peer -> {"name", "char", "area", "view", "dead", "spectate", "hp", "mhp"}
+## peer -> {"name", "char", "area", "view", "dead", "down", "gone", "spectate", "hp", "mhp"}
+## dead: not standing (down or gone); down: seconds left to be revived (0 = not down);
+## gone: died for good this run
 var players: Dictionary = {}
 var my_name := "Player"
 var _snap_t := 0.0
@@ -119,7 +122,7 @@ func update_me(player_name: String, char_id: String) -> void:
 
 func _new_player(player_name: String, char_id: String) -> Dictionary:
 	return {"name": player_name, "char": char_id, "area": "dormitory", "view": "dormitory",
-		"dead": false, "spectate": 0, "hp": 0.0, "mhp": 0.0}
+		"dead": false, "down": 0.0, "gone": false, "spectate": 0, "hp": 0.0, "mhp": 0.0}
 
 
 func _on_connected() -> void:
@@ -214,6 +217,8 @@ func on_run_started() -> void:
 		players[id]["area"] = "dormitory"
 		players[id]["view"] = "dormitory"
 		players[id]["dead"] = false
+		players[id]["down"] = 0.0
+		players[id]["gone"] = false
 		players[id]["spectate"] = 0
 
 
@@ -262,7 +267,7 @@ func host_travel(peer: int, dest: String) -> void:
 		var w := Game.host_area(dest)
 		w.add_player(peer, char_of(peer), state)
 		_h_goto.rpc_id(peer, dest, true, peer)
-		_bring_spectators(peer, dest)
+		_follow_leader(peer)
 		Game.refresh_hosting()
 		mark_global_dirty()
 
@@ -273,39 +278,18 @@ func host_arrived(dest: String) -> void:
 	var w := Game.areas[dest] as World
 	w.add_player(my_id, char_of(my_id), Game.player_state)
 	w.view_player(my_id)
-	_bring_spectators(my_id, dest)
+	_follow_leader(my_id)
 	Game.refresh_hosting()
 	mark_global_dirty()
 
 
-## dead friends watching `leader` come back to life with them in `dest`
-func _bring_spectators(leader: int, dest: String) -> void:
+## the friends who died for good and watch `leader` follow them to their new area (as spectators)
+func _follow_leader(leader: int) -> void:
 	if not online:
 		return
 	for id in players:
-		var p: Dictionary = players[id]
-		if not bool(p["dead"]) or int(p["spectate"]) != leader:
-			continue
-		var old := Game.areas.get(str(p["area"])) as World
-		var state := {}
-		if old:
-			var body := old.player_by_peer(id)
-			if body:
-				state = body.export_state()
-			old.remove_player(id)
-		state["hp"] = float(Game.char_data_for(char_of(id))["hp"]) * 0.5
-		p["dead"] = false
-		p["spectate"] = 0
-		p["area"] = dest
-		p["view"] = dest
-		var w := Game.host_area(dest)
-		w.add_player(id, char_of(id), state)
-		if id == my_id:
-			Game.show_area(dest)
-			w.view_player(my_id)
-		else:
-			_h_goto.rpc_id(id, dest, true, id)
-		_area_say(dest, "%s IS BACK" % name_of(id), Color(0.5, 1.0, 0.6))
+		if id != leader and bool(players[id]["gone"]) and int(players[id]["spectate"]) == leader:
+			_set_spectate(id, leader)
 
 
 ## client: switch the displayed area (after a ride, or to spectate someone)
@@ -359,6 +343,7 @@ func _physics_process(delta: float) -> void:
 
 
 func _host_tick(delta: float) -> void:
+	_tick_down(delta)
 	# events: reliable, every frame, to everyone looking at that area
 	for area in Game.areas:
 		var w := Game.areas[area] as World
@@ -434,7 +419,7 @@ func _c_input(d: Dictionary) -> void:
 func _c_press(list: Array) -> void:
 	var id := multiplayer.get_remote_sender_id()
 	if players.has(id) and bool(players[id]["dead"]):
-		for a in list:  # dead: LB / RB switch who you spectate
+		for a in list:  # gone: LB / RB switch who you spectate (down: nothing to do but wait)
 			if a == "next_weapon" or a == "prev_weapon":
 				cycle_spectate(id, 1 if a == "next_weapon" else -1)
 		return
@@ -523,20 +508,70 @@ func _area_say(area: String, text: String, color: Color) -> void:
 		w.say(text, color)
 
 
-# ------------------------------------------------------------------ death, spectating, end
-## host: a player died. Solo: game over. Multiplayer: spectate a living friend.
+# ------------------------------------------------------------------ down, revive, death, spectating, end
+const BLEED_TIME := 30.0  ## seconds a downed player can wait for a revive
+const REVIVE_TIME := 2.0  ## seconds a teammate holds Interact next to them
+const REVIVE_HP := 0.5  ## fraction of max health they get back up with
+
+
+## host: a player dropped. Solo: game over. Multiplayer: down, waiting for a teammate.
+## The run is lost when nobody is left standing.
 func on_player_died(peer: int) -> void:
 	if not online:
 		return
 	players[peer]["dead"] = true
+	players[peer]["down"] = BLEED_TIME
+	players[peer]["spectate"] = peer  # a downed player keeps watching their own body
 	mark_global_dirty()
 	if _alive_ids().is_empty():
 		end_game(false)
 		return
+	global_say("%s IS DOWN — %d S TO REVIVE THEM" % [name_of(peer), int(BLEED_TIME)], Color(1.0, 0.45, 0.3))
+
+
+## host: a teammate finished reviving `peer`
+func revive(peer: int) -> void:
+	if not players.has(peer) or float(players[peer]["down"]) <= 0.0:
+		return
+	var w := Game.areas.get(str(players[peer]["area"])) as World
+	var body := w.player_by_peer(peer) if w else null
+	if body == null:
+		return
+	body.revive(REVIVE_HP)
+	players[peer]["dead"] = false
+	players[peer]["down"] = 0.0
+	players[peer]["spectate"] = 0
+	mark_global_dirty()
+	_area_say(str(players[peer]["area"]), "%s IS BACK UP" % name_of(peer), Color(0.5, 1.0, 0.6))
+
+
+## host: nobody came in time — dead for good, spectating a living friend until the run ends
+func _bleed_out(peer: int) -> void:
+	players[peer]["down"] = 0.0
+	players[peer]["gone"] = true
+	var w := Game.areas.get(str(players[peer]["area"])) as World
+	var body := w.player_by_peer(peer) if w else null
+	if body:
+		body.bleed_out()
+	global_say("%s DIED" % name_of(peer), Color(1.0, 0.25, 0.2))
+	mark_global_dirty()
 	_retarget_spectator(peer)
-	for id in players:  # whoever was watching the dead player switches too
-		if int(players[id]["spectate"]) == peer and id != peer:
+	for id in players:  # whoever was watching them switches too
+		if int(players[id]["spectate"]) == peer and id != peer and bool(players[id]["gone"]):
 			_retarget_spectator(id)
+
+
+## host: downed players bleed out
+func _tick_down(delta: float) -> void:
+	for id in players.keys():
+		var left := float(players[id]["down"])
+		if left <= 0.0:
+			continue
+		players[id]["down"] = left - delta
+		if int(left) != int(left - delta):
+			mark_global_dirty()  # clients show the countdown
+		if left - delta <= 0.0:
+			_bleed_out(id)
 
 
 func _alive_ids() -> Array:
@@ -558,10 +593,10 @@ func _retarget_spectator(peer: int) -> void:
 	_set_spectate(peer, target)
 
 
-## host: dead player `peer` cycles through the living players
+## host: a player who died for good cycles through the living players
 func cycle_spectate(peer: int, dir: int) -> void:
 	var alive := _alive_ids()
-	if alive.is_empty():
+	if alive.is_empty() or not bool(players[peer]["gone"]):
 		return
 	var i := alive.find(int(players[peer]["spectate"]))
 	_set_spectate(peer, alive[wrapi(i + dir, 0, alive.size())])

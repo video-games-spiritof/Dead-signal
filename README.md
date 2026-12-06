@@ -58,7 +58,12 @@ The **Code or IP** field also accepts a plain address: the host's local IP on th
 - **Host-authoritative:** the host runs the game; friends send their inputs and receive the world. Expect a little delay on clients with a slow connection.
 - **Free roaming:** each player can ride the subway alone, so the team can be in different areas at once. The top of the HUD lists friends with their health and area; teammates show as light-blue dots on the minimap.
 - **Shared progress:** XP, level, kills, computers and relics are shared by the team.
-- **Death:** a dead player spectates a living friend (LB/RB or Q/E to switch). When the friend they watch rides the subway, they come back with them at half health. The run is lost when everyone is down.
+- **Down, revive, death:**
+  - A player who loses all their health is **down**: they lie on the floor and monsters ignore them. Everyone is told, and the team list shows a countdown.
+  - A teammate has **30 s** to stand next to the body and **hold Interact (F / A) for 2 s**. A green ring shows the progress; letting go drains it, and getting hit while reviving starts it over. The player gets back up at **half health**.
+  - If nobody makes it in time, the player **dies for good**: they spectate a living friend (LB/RB or Q/E to switch) for the rest of the run. Riding the subway no longer brings anyone back.
+  - The run is lost when nobody is left standing.
+  - In solo, losing all your health still ends the run.
 - **Pause** doesn't stop the game online. At the end screen, only the host can start a new ship.
 - Monsters don't scale with the number of players.
 
@@ -250,7 +255,7 @@ A grim reaper roams the ship. It can't be killed, and its only job is to make yo
 
 - **Where it is:** it starts somewhere away from the Dormitory and the Cantina. Every 30 s it moves on to one of the stations next to its own on the subway map, wherever the players are.
 - **Arriving:** when it reaches your area, it appears in a room away from everyone (never the station) and the message *A cold presence… the Death is here* warns you. *The Death has moved on* tells you when it leaves.
-- **Hunting:** it drifts around the area, even far from you, until it sees someone. Then it runs at them at speed 70, a little slower than a survivor (82), so you can outrun it. If it reaches you, it raises its scythe for 0.35 s and swings: **instant death**, whatever your health, shield or invincibility.
+- **Hunting:** it drifts around the area, even far from you, until it sees someone. Then it runs at them at speed 70, a little slower than a survivor (82), so you can outrun it. If it reaches you, it raises its scythe for 0.35 s and swings: whatever your health, shield or invincibility, you drop at once (down in multiplayer, where a teammate can still revive you; the end of the run in solo).
 - **Fighting back:** 100 damage knocks it down for 5 s (it slumps, scythe on the floor). Then it gets up at full strength and hunts again. It's never knocked back, pulled or teleported, and gives no XP.
 - The hop timer is `Game.DEATH_HOP`, and its behaviour lives in `scripts/reaper.gd`.
 
@@ -301,7 +306,8 @@ scripts/
   game.gd   (autoload) run state, areas + subway travel (scene swapping, kept areas),
                        characters + tool tables, XP, settings, input map, UI theme
   sfx.gd    (autoload) sound pool, distance attenuation, ambient loop
-  net.gd    (autoload) multiplayer: lobby, ENet host/join, inputs, snapshots, events, spectating
+  net.gd    (autoload) multiplayer: lobby, ENet host/join, inputs, snapshots, events,
+                       down / revive / death, spectating
   player_input.gd      one player's inputs (read locally or received from the network)
   lobby.gd             host / join screen (invite code, copy / paste)
   invite.gd            invite codes: UPnP port opening + noray relay (punch-through, relay)

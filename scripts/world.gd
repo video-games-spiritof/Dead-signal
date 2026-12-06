@@ -778,6 +778,59 @@ func _populate_crypt() -> void:
 		_spawn_enemy_at_cell(random_cell_in_room(rooms[rng.randi() % rooms.size()]), "wraith")
 
 
+## ------------------------------------------------------------------ multiplayer revives
+const REVIVE_RANGE := 26.0
+
+
+## host: a living teammate holding Interact next to a downed body fills its revive ring
+## (Net.REVIVE_TIME s). Letting go drains it; getting hurt while reviving resets it.
+func _tick_revives(delta: float) -> void:
+	for body in players:
+		if not is_instance_valid(body) or not body.dead:
+			continue
+		if float(Net.players.get(body.peer_id, {}).get("down", 0.0)) <= 0.0:
+			body.revive_progress = 0.0
+			continue
+		var helper: Player = null
+		for p in alive_players():
+			if p.inp.interact and p.global_position.distance_to(body.global_position) < REVIVE_RANGE:
+				helper = p
+				break
+		if helper == null:
+			body.revive_progress = maxf(0.0, body.revive_progress - delta)
+			continue
+		var health := helper.hp + helper.shield
+		if health < float(body.get_meta("rv_health", health)):
+			body.revive_progress = 0.0  # hit while reviving: start over
+		body.set_meta("rv_health", health)
+		body.revive_progress += delta / Net.REVIVE_TIME
+		if int(body.revive_progress * 6.0) != int((body.revive_progress - delta / Net.REVIVE_TIME) * 6.0):
+			sfx_at("beep", body.global_position, -8.0, 0.1)
+		if body.revive_progress >= 1.0:
+			Net.revive(body.peer_id)
+
+
+## what this machine's player is told: down and waiting, or next to a teammate to revive
+func _revive_prompts() -> void:
+	var me := player
+	if me == null or not is_instance_valid(me):
+		return
+	var info: Dictionary = Net.players.get(me.peer_id, {})
+	if me.dead:
+		if float(info.get("down", 0.0)) > 0.0:
+			hud.prompt = "YOU'RE DOWN  ·  %d S  ·  A TEAMMATE CAN HOLD %s NEXT TO YOU TO REVIVE YOU" % [
+				ceili(float(info["down"])), Game.btn_for("interact")]
+		return
+	for body in players:
+		if not is_instance_valid(body) or body == me or not body.dead:
+			continue
+		var left := float(Net.players.get(body.peer_id, {}).get("down", 0.0))
+		if left > 0.0 and me.global_position.distance_to(body.global_position) < REVIVE_RANGE:
+			hud.prompt = "HOLD %s: REVIVE %s  ·  %d S" % [Game.btn_for("interact"), Net.name_of(body.peer_id),
+				ceili(left)]
+			return
+
+
 ## host: the Death shows up here when Game.death_area says so, and leaves when it moves on
 var death: Reaper = null
 
@@ -1751,6 +1804,10 @@ func _process(delta: float) -> void:
 		Game.tick_death(delta)
 	if not puppet and _built and state == "play":
 		_sync_death()
+		if Net.online:
+			_tick_revives(delta)
+	if Net.online and is_displayed() and state == "play":
+		_revive_prompts()
 	if is_displayed():
 		_local_buttons()
 	if player and not is_instance_valid(player):

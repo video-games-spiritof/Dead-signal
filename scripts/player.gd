@@ -47,6 +47,8 @@ var _data: Dictionary
 var _tools: Array[Dictionary] = []  ## this player's tools with their upgrades applied
 var _tools_ver := -1
 var _relics_ver := -1
+var revive_progress := 0.0  ## multiplayer: a teammate is holding Interact next to my downed body
+var _revive_ring: Ring
 var daze_t := 0.0  ## screamer: can't move or use tools
 var slowed_t := 0.0  ## sedative darts: half speed
 var _calm_t := 0.0  ## seconds since last hurt (Bridge relic: the shield comes back after a while)
@@ -358,6 +360,23 @@ func _use_ability() -> void:
 
 
 # ------------------------------------------------------------------ frame
+## revive progress ring over a downed body (every machine)
+func _process(_delta: float) -> void:
+	if dead and revive_progress > 0.0:
+		if not is_instance_valid(_revive_ring):
+			_revive_ring = Ring.new()
+			_revive_ring.radius = 12.0
+			_revive_ring.color = Color(0.5, 1.0, 0.6)
+			_revive_ring.manual = true
+			world.glow.add_child(_revive_ring)
+		_revive_ring.global_position = global_position + Vector2(0, -26)
+		_revive_ring.progress = revive_progress
+		_revive_ring.queue_redraw()
+	elif is_instance_valid(_revive_ring):
+		_revive_ring.queue_free()
+		_revive_ring = null
+
+
 func _physics_process(delta: float) -> void:
 	_sync_relics()
 	if puppet:
@@ -867,8 +886,34 @@ func heal(amount: int) -> void:
 func _die() -> void:
 	dead = true
 	_die_visual()
-	world.spawn_gibs(global_position, 6)
+	if not Net.online:
+		world.spawn_gibs(global_position, 6)  # online you're only down: the gibs come if nobody revives you
 	world.on_player_dead(self)
+
+
+## host: a teammate got me back up
+func revive(hp_frac: float) -> void:
+	hp = maxf(1.0, max_hp * hp_frac)
+	shield = 0.0
+	iframes = 1.5
+	revive_progress = 0.0
+	_revive_visual()
+	_sfx("heal", 0.0, 0.0)
+
+
+func _revive_visual() -> void:
+	dead = false
+	_sprite.rotation = 0.0
+	_sprite.offset = Vector2(0, -14)
+	_gun_pivot.visible = true
+	_cone.energy = 1.25
+
+
+## host: nobody revived me in time
+func bleed_out() -> void:
+	revive_progress = 0.0
+	world.spawn_gibs(global_position, 6)
+	world.spawn_blood(global_position, Vector2.ZERO, 12, false)
 
 
 func _die_visual() -> void:
@@ -888,7 +933,7 @@ func _die_visual() -> void:
 ## visuals living in the shared glow layer go with the player
 func _notification(what: int) -> void:
 	if what == NOTIFICATION_PREDELETE:
-		for n in [_laser, _muzzle, _rope, _build_ring, _g_reticle, _g_cross]:
+		for n in [_laser, _muzzle, _rope, _build_ring, _g_reticle, _g_cross, _revive_ring]:
 			if is_instance_valid(n):
 				n.queue_free()
 
@@ -936,7 +981,7 @@ func net_state() -> Dictionary:
 		"sw": _saw_t, "bd": building, "bp": build_progress, "bx": _build_pos, "am": ammo,
 		"rl": reloading, "rlt": reload_total, "cd": tool_cd, "cdt": tool_cd_total,
 		"hk": hook_pos, "hf": hurt_flash,
-		"sh": shield, "bt": boost_t}
+		"sh": shield, "bt": boost_t, "rv": revive_progress}
 
 
 func apply_net_state(d: Dictionary) -> void:
@@ -970,8 +1015,11 @@ func apply_net_state(d: Dictionary) -> void:
 	shield = float(d["sh"])
 	boost_t = float(d["bt"])
 	_net_hook = d["hk"]
+	revive_progress = float(d.get("rv", 0.0))
 	if bool(d["dd"]) and not dead:
 		_die_visual()
+	elif not bool(d["dd"]) and dead:
+		_revive_visual()
 
 
 ## client: follow the host's copy smoothly and redraw from the synced state

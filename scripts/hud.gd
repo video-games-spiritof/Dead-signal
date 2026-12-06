@@ -221,13 +221,17 @@ func _update_team() -> void:
 		if id == Net.my_id:
 			continue
 		var d: Dictionary = Net.players[id]
-		var status := "DOWN" if bool(d["dead"]) else "%d/%d" % [ceili(float(d["hp"])), int(d["mhp"])]
+		var status := "%d/%d" % [ceili(float(d["hp"])), int(d["mhp"])]
+		if bool(d.get("gone", false)):
+			status = "DEAD"
+		elif float(d.get("down", 0.0)) > 0.0:
+			status = "DOWN %ds" % ceili(float(d["down"]))
 		lines.append("%s   %s   %s" % [str(d["name"]), status, str(Game.AREAS[str(d["area"])]["name"])])
 	_team.text = "\n".join(lines)
-	var me_dead := bool(Net.players.get(Net.my_id, {}).get("dead", false))
+	var me_dead := bool(Net.players.get(Net.my_id, {}).get("gone", false))  # down: still your own view
 	_spect.visible = me_dead and world.state == "play"
 	if _spect.visible:
-		_spect.text = "SPECTATING %s   ·   %s / %s to switch   ·   back when they ride the subway" % [
+		_spect.text = "YOU DIED   ·   SPECTATING %s   ·   %s / %s to switch" % [
 			Net.spectating_name(), Game.btn_for("prev_weapon"), Game.btn_for("next_weapon")]
 
 
