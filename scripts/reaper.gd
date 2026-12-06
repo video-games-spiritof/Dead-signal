@@ -49,7 +49,6 @@ func _texture() -> Texture2D:
 
 func on_alert() -> void:
 	world.sfx_at("wail", global_position, 0.0, -0.5)
-	world.say("THE DEATH HAS SEEN YOU. RUN.", Color(1.0, 0.2, 0.15))
 
 
 ## it can't die: enough damage only knocks it down for a while
@@ -70,7 +69,6 @@ func take_damage(amount: float, _dir: Vector2, _knockback: float) -> void:
 		_t = STUN_TIME
 		desired = Vector2.ZERO
 		world.sfx_at("rattle", global_position, 2.0, -0.4)
-		world.say("THE DEATH FALTERS…", Color(0.8, 0.8, 0.9))
 
 
 func think(delta: float, to_p: Vector2, d: float) -> void:
@@ -115,5 +113,3 @@ func _reap(p: Player) -> void:
 	p.shield = 0.0
 	p.hurt(9999.0, (p.global_position - global_position).normalized())
 	world.shake_area(8.0)
-	var who := Net.name_of(p.peer_id).to_upper() if Net.online else "YOU"
-	world.say("%s %s REAPED" % [who, "WERE" if who == "YOU" else "WAS"], Color(1.0, 0.2, 0.15))
