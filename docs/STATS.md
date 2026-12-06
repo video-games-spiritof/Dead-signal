@@ -62,7 +62,7 @@ All of these creations can be destroyed. Monsters near them attack them instead 
 
 ### Rules for every boss
 
-- Boss rooms are 1.5× bigger than before (21×16 arena layouts), and the boss stays inside its room. No outside monster enters a boss room (or the vault's hall); only the boss and its own summons are inside.
+- Boss rooms are 1.5× bigger than before (21×16 arena layouts), and the boss stays inside its room. Its entrances have shutters: they lock 3 s after a player walks in (if still inside and nobody stands in a doorway), keeping everything else out, and open once the boss is dead or nobody living is inside.
 - Knockback is reduced to 10–15% (riders and Purple take none). Bosses can't be pulled and shake off most stuns and slows.
 - They heal **20% of max HP per second** while no living player is inside their room.
 - XP: 12 for an area boss, 40 for a rider or Purple. Bosses drop no med packs.
@@ -211,4 +211,4 @@ All of these creations can be destroyed. Monsters near them attack them instead 
 
 ### Not a boss: the roaming Death
 
-It can't be killed. It moves at speed 70 (players move at 82) and kills on contact after a 0.35 s wind-up. Dealing it 100 dmg knocks it down for 5 s. It moves to a neighbouring station every 60 s.
+It can't be killed. It moves at speed 70 (players move at 82) and kills on contact after a 0.35 s wind-up. Dealing it 100 dmg knocks it down for 5 s. It moves to a neighbouring station every 60 s, never straight back to the one it just left unless it's at the end of a line.

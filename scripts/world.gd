@@ -44,10 +44,6 @@ var gen := MapGen.new()
 var rng := RandomNumberGenerator.new()
 var tilemap: TileMapLayer
 var astar := AStarGrid2D.new()
-## boss zones (px): the boss room and the vault's hall. Only their boss and what it brings in
-## (Enemy.zone_ok) may be inside; other monsters path around them (astar_out) and stop at the edge.
-var boss_zones: Array[Rect2] = []
-var astar_out := AStarGrid2D.new()
 var decals: Node2D
 var entities: Node2D
 var glow: CanvasLayer
@@ -67,6 +63,15 @@ var vault_door: VaultDoor = null
 var dark := false  ## the pale rider put the lights out (synced): only flashlights are left
 var _cm: CanvasModulate
 var active_boss: Enemy = null
+## the boss of this area's boss room and the shutters on that room's entrances (BossDoor): they
+## lock DOOR_LOCK_DELAY s after a player walks in (if still inside) and open again once nobody
+## living is inside or the boss is dead
+const DOOR_LOCK_DELAY := 3.0
+var room_boss: Enemy = null
+var boss_doors: Array[BossDoor] = []
+var boss_room_rect := Rect2()
+var doors_locked := false
+var _inside_t := 0.0
 var boss_name := ""
 var state := "play"  # play | dead | won
 var shake := 0.0
@@ -135,7 +140,6 @@ func _ready() -> void:
 		vault_room = int(vst["room"])
 	_build_layers()
 	_build_tiles()
-	_build_boss_zones()
 	_build_astar()
 	_spawn_station()
 	_spawn_terminal_and_boss()
@@ -414,43 +418,15 @@ func random_room_point() -> Vector2:
 
 
 func _build_astar() -> void:
-	for a: AStarGrid2D in [astar, astar_out]:
-		a.region = Rect2i(0, 0, MapGen.W, MapGen.H)
-		a.cell_size = Vector2(TILE, TILE)
-		a.offset = Vector2(TILE / 2.0, TILE / 2.0)
-		a.diagonal_mode = AStarGrid2D.DIAGONAL_MODE_ONLY_IF_NO_OBSTACLES
-		a.update()
+	astar.region = Rect2i(0, 0, MapGen.W, MapGen.H)
+	astar.cell_size = Vector2(TILE, TILE)
+	astar.offset = Vector2(TILE / 2.0, TILE / 2.0)
+	astar.diagonal_mode = AStarGrid2D.DIAGONAL_MODE_ONLY_IF_NO_OBSTACLES
+	astar.update()
 	for y in MapGen.H:
 		for x in MapGen.W:
-			var c := Vector2i(x, y)
 			if not gen.is_floor(x, y):
-				astar.set_point_solid(c, true)
-				astar_out.set_point_solid(c, true)
-			elif in_boss_zone(cell_center(c)):
-				astar_out.set_point_solid(c, true)
-
-
-func _build_boss_zones() -> void:
-	if str(data["boss"]) != "" and not gen.terminal_rooms.is_empty():
-		boss_zones.append(room_rect_px(gen.terminal_rooms[0]))
-	if vault_room >= 0:  # the hall inside the vault's wall ring
-		var st := gen.stamp_of("vault")
-		var rows: Array = st["rows"]
-		var origin: Vector2i = st["origin"]
-		boss_zones.append(Rect2(Vector2(origin + Vector2i(2, 2)) * TILE,
-			Vector2(str(rows[0]).length() - 4, rows.size() - 4) * TILE))
-
-
-## the boss zone holding `p`, or an empty Rect2
-func boss_zone_at(p: Vector2) -> Rect2:
-	for z in boss_zones:
-		if z.has_point(p):
-			return z
-	return Rect2()
-
-
-func in_boss_zone(p: Vector2) -> bool:
-	return boss_zone_at(p).has_area()
+				astar.set_point_solid(Vector2i(x, y), true)
 
 
 func cell_center(c: Vector2i) -> Vector2:
@@ -521,6 +497,7 @@ func _spawn_terminal_and_boss() -> void:
 			b.arena = arena
 			b.position = at
 			add_enemy(b)
+			room_boss = b
 		"banshee":
 			var b := Banshee.new()
 			b.make_boss()
@@ -530,6 +507,7 @@ func _spawn_terminal_and_boss() -> void:
 			b.leashed = true
 			b.home = arena
 			add_enemy(b)
+			room_boss = b
 		"prisoner":
 			var b := Prisoner.new()
 			b.make_boss()
@@ -539,6 +517,7 @@ func _spawn_terminal_and_boss() -> void:
 			b.leashed = true
 			b.home = arena
 			add_enemy(b)
+			room_boss = b
 		"foreman", "queen", "doctor", "lich":
 			var b := make_enemy(str(data["boss"]))
 			b.world = self
@@ -546,8 +525,82 @@ func _spawn_terminal_and_boss() -> void:
 			b.leashed = true
 			b.home = arena
 			add_enemy(b)
+			room_boss = b
 		_:
 			hall_room = ri
+	if room_boss:
+		_build_boss_doors(ri)
+
+
+## a shutter on every corridor mouth of the boss room (the floor cells just outside its edges)
+func _build_boss_doors(ri: int) -> void:
+	var r := gen.rooms[ri]
+	boss_room_rect = room_rect_px(ri)
+	var sides := []  # [cells along the side, true if the side is horizontal]
+	for y in [r.position.y - 1, r.end.y]:
+		var row: Array[Vector2i] = []
+		for x in range(r.position.x, r.end.x):
+			row.append(Vector2i(x, y))
+		sides.append([row, true])
+	for x in [r.position.x - 1, r.end.x]:
+		var col: Array[Vector2i] = []
+		for y in range(r.position.y, r.end.y):
+			col.append(Vector2i(x, y))
+		sides.append([col, false])
+	for side in sides:
+		var run: Array[Vector2i] = []
+		for c: Vector2i in side[0] + [Vector2i(-99, -99)]:  # a sentinel closes the last run
+			if c.x >= 0 and gen.is_floor(c.x, c.y):
+				run.append(c)
+			elif not run.is_empty():
+				_add_boss_door(run)
+				run = []
+
+
+func _add_boss_door(cells: Array[Vector2i]) -> void:
+	var lo := cells[0]
+	var hi := cells[cells.size() - 1]
+	var d := BossDoor.new()
+	d.size = Vector2(hi - lo + Vector2i.ONE) * TILE
+	d.position = (Vector2(lo) * TILE + Vector2(hi + Vector2i.ONE) * TILE) / 2.0
+	entities.add_child(d)
+	boss_doors.append(d)
+
+
+## host: lock the boss room once a player has stayed inside for a moment, open it when it's over
+func _tick_boss_doors(delta: float) -> void:
+	if boss_doors.is_empty():
+		return
+	var boss_alive := is_instance_valid(room_boss) and not room_boss.dead
+	var inside := false
+	var in_doorway := false
+	for p in alive_players():
+		if boss_room_rect.has_point(p.global_position):
+			inside = true
+		for d in boss_doors:
+			if Rect2(d.position - d.size / 2.0, d.size).grow(6.0).has_point(p.global_position):
+				in_doorway = true
+	_inside_t = _inside_t + delta if inside else 0.0
+	var lock := doors_locked
+	if not boss_alive or not inside:
+		lock = false
+	elif _inside_t >= DOOR_LOCK_DELAY and not in_doorway:
+		lock = true
+	if lock != doors_locked:
+		_set_doors_locked(lock)
+		if lock:
+			sfx("slam", 2.0, -0.2)
+			say("THE DOORS SEAL BEHIND YOU", Color(1.0, 0.45, 0.3))
+		else:
+			sfx("servo", 0.0, 0.1)
+			if not boss_alive:
+				say("THE DOORS OPEN", Color(0.6, 1.0, 0.7))
+
+
+func _set_doors_locked(on: bool) -> void:
+	doors_locked = on
+	for d in boss_doors:
+		d.set_locked(on)
 
 
 ## The relic stands in the area's hand-designed relic room. Fallback (no room for it on this map):
@@ -1463,8 +1516,6 @@ func make_enemy(kind: String) -> Enemy:
 func add_enemy(e: Enemy, id: int = 0) -> void:
 	e.net_id = id if id > 0 else new_id()
 	e.puppet = puppet
-	# a boss, or brought in by one (never the roaming Death, even if it appears in there)
-	e.zone_ok = e.is_boss or (in_boss_zone(e.position) and not e.never_sleeps)
 	enemy_by_id[e.net_id] = e
 	enemies.append(e)
 	entities.add_child(e)
@@ -1536,13 +1587,12 @@ func ray_end(a: Vector2, b: Vector2) -> Vector2:
 	return b if hit.is_empty() else hit["position"]
 
 
-## `keep_out`: path around the boss zones (monsters that don't belong in them)
-func find_path(from: Vector2, to: Vector2, keep_out: bool = false) -> PackedVector2Array:
+func find_path(from: Vector2, to: Vector2) -> PackedVector2Array:
 	var a := Vector2i((from / TILE).floor())
 	var b := Vector2i((to / TILE).floor())
 	if not astar.is_in_boundsv(a) or not astar.is_in_boundsv(b):
 		return PackedVector2Array()
-	return (astar_out if keep_out else astar).get_point_path(a, b, true)
+	return astar.get_point_path(a, b, true)
 
 
 static func _seg_dist(a: Vector2, b: Vector2, p: Vector2) -> Vector2:
@@ -2287,6 +2337,7 @@ func _process(delta: float) -> void:
 	if not puppet and _built and state == "play":
 		_sync_death()
 		_tick_boss_regen(delta)
+		_tick_boss_doors(delta)
 		if Net.online:
 			_tick_revives(delta)
 	if Net.online and is_displayed() and state == "play":
@@ -2386,7 +2437,7 @@ func build_snapshot() -> Dictionary:
 	if is_instance_valid(active_boss) and not active_boss.dead:
 		boss = [active_boss.net_id, boss_name, active_boss.hp / active_boss.max_hp]
 	return {"p": ps, "e": es, "b": bs, "md": meds, "st": sts, "t": [t.state, t.progress], "boss": boss,
-		"hall": hall_room, "tr": crawlers, "rl": relic.progress if relic else 0.0, "dk": dark}
+		"hall": hall_room, "dl": doors_locked, "tr": crawlers, "rl": relic.progress if relic else 0.0, "dk": dark}
 
 
 ## client: apply a snapshot (`view_peer` = whose eyes this client looks through)
@@ -2466,6 +2517,8 @@ func apply_snapshot(snap: Dictionary, view_peer: int) -> void:
 			boss_name = str(boss[1])
 			be.hp = float(boss[2]) * be.max_hp
 	hall_room = int(snap["hall"])
+	if bool(snap.get("dl", false)) != doors_locked:
+		_set_doors_locked(bool(snap.get("dl", false)))
 	if relic:
 		relic.progress = float(snap.get("rl", 0.0))
 	set_dark(bool(snap.get("dk", false)))

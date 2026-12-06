@@ -216,6 +216,7 @@ func subway_links(id: String) -> Array[String]:
 ## Cantina, and every DEATH_HOP seconds it moves on to a station next to its own (host-owned).
 const DEATH_HOP := 60.0
 var death_area := ""
+var death_prev := ""  ## the area it just left: it doesn't turn straight back unless it must
 var death_t := 0.0
 var death_suspended := false  ## the pale rider's fight is on: the roaming Death is away
 
@@ -229,7 +230,10 @@ func tick_death(delta: float) -> void:
 		return
 	death_t = 0.0
 	var links := subway_links(death_area)
+	if links.size() > 1:
+		links.erase(death_prev)  # it moves on along the line instead of bouncing back
 	if not links.is_empty():
+		death_prev = death_area
 		death_area = links[randi() % links.size()]
 
 
@@ -369,6 +373,7 @@ func reset_run() -> void:
 	death_suspended = false
 	var far := AREA_ORDER.filter(func(a: String) -> bool: return a != "dormitory" and a != "cantina")
 	death_area = far[randi() % far.size()]
+	death_prev = ""
 	death_t = 0.0
 
 

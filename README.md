@@ -90,7 +90,7 @@ After Start you pick a survivor from three cards that show only the characters (
   - **Turret:** shoots the closest monster it can see (210 px range): 12 rounds, then 2 s to reload. Up to 3; a 4th replaces the oldest. 8 HP.
   - **Mirror:** it has 4 HP. With two placed, anything that walks into one (you or a monster, not bosses) comes out of the other. A third mirror replaces the oldest.
 - Bosses shrug off most of a stun or slow, can't be pulled, and are never knocked back: no shot, blast or shove moves them.
-- **Boss zones:** the boss room (and the vault's hall) belongs to its boss. Other monsters path around it and stop at its edge, so nothing follows you in except what the boss calls itself (the roaming Death included). One that gets shoved or pulled in walks back out.
+- **Boss room doors:** every entrance of a boss room has a shutter. Once a player has stood inside for 3 s (and nobody is in a doorway), they all slam shut: nothing gets in or out, shots included, so only what followed you in the first 3 s (and what the boss calls) fights you there. They open again as soon as the boss is dead or nobody living is inside (online: if everyone inside is down, so the others can come and help).
 - **Bosses pace themselves:** after any attack or summon, a boss waits 4 s before starting the next one (it still moves). Riders and Purple too.
 - A boss can't be whittled down from outside its room: while no living player is inside, it heals 20% of its health per second.
 - Med packs restore 40% of the survivor's max health. They're scarce: monsters drop them half as often as their listed chance, and bosses drop none.
@@ -277,7 +277,7 @@ The ship has 8 areas. Each one is its own scene with its own procedural layout, 
 
 A grim reaper roams the ship. It can't be killed, and its only job is to make you afraid of meeting it.
 
-- **Where it is:** it starts somewhere away from the Dormitory and the Cantina. Every 60 s it moves on to one of the stations next to its own on the subway map, wherever the players are.
+- **Where it is:** it starts somewhere away from the Dormitory and the Cantina. Every 60 s it moves on to one of the stations next to its own on the subway map, wherever the players are. It keeps going along the line rather than turning straight back to the area it just left (except at the end of a line), so leaving an area it's in really leaves it behind for a while.
 - **Arriving:** when it reaches your area (or you ride into its area), it appears in a room away from everyone (never the station). The Death never shows a message: you hear a sharp **gasp**, then slow, tense music fades in and keeps playing until it leaves.
 - **Hunting:** it drifts around the area, even far from you, until it sees someone. Then it runs at them at speed 70, a little slower than a survivor (82), so you can outrun it. If it reaches you, it raises its scythe for 0.35 s and swings: whatever your health, shield or invincibility, you drop at once (down in multiplayer, where a teammate can still revive you; the end of the run in solo).
 - **Fighting back:** 100 damage knocks it down for 5 s (it slumps, scythe on the floor). Then it gets up at full strength and hunts again. It's never knocked back, pulled or teleported, and gives no XP.
