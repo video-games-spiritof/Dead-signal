@@ -10,6 +10,7 @@ const REACH := 18.0
 const WINDUP := 0.35
 const STUN_HP := 100.0
 const STUN_TIME := 5.0
+const REAP_PAUSE := 4.0  ## after dropping someone it stands over them this long before hunting again
 
 var _state := "hunt"  # hunt | windup | swing | stunned
 var _t := 0.0
@@ -90,6 +91,7 @@ func think(delta: float, to_p: Vector2, d: float) -> void:
 				world.sfx_at("swing", global_position, 2.0, -0.3)
 				if d < REACH + 10.0 and target_player and not target_player.dead:
 					_reap(target_player)
+					_t = REAP_PAUSE  # it takes its time with the soul: the others get a chance to run
 		"swing":
 			sprite.frame = 5
 			if _t <= 0.0:
