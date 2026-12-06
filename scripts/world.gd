@@ -845,14 +845,20 @@ func _sync_death() -> void:
 		death.position = at
 		add_enemy(death)
 		spark_burst(at)
-		say("A COLD PRESENCE… THE DEATH IS HERE", Color(0.85, 0.2, 0.2))
 	elif not here and present:
 		spark_burst(death.global_position)
 		sfx_at("wail", death.global_position, -6.0, 0.4)
 		on_enemy_died(death)
 		death.queue_free()
 		death = null
-		say("THE DEATH HAS MOVED ON", Color(0.7, 0.75, 0.85))
+
+
+## is the Death in this area right now? (every machine: clients see it as a replicated monster)
+func _death_here() -> bool:
+	for e in enemies:
+		if is_instance_valid(e) and e.kind == "death" and not e.dead:
+			return true
+	return false
 
 
 ## a room away from every player (and never the station), so it doesn't land on someone's head
@@ -1810,6 +1816,7 @@ func _process(delta: float) -> void:
 		_revive_prompts()
 	if is_displayed():
 		_local_buttons()
+		Sfx.set_tension(state == "play" and _death_here())
 	if player and not is_instance_valid(player):
 		player = null
 	if player and is_displayed():

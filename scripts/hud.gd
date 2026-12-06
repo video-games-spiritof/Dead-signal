@@ -52,11 +52,14 @@ func _ready() -> void:
 	_minimap.position = Vector2(8, 8)
 	add_child(_minimap)
 	_full_map = Control.new()  # full-screen map (M / Back), drawn by the minimap
-	_full_map.set_anchors_preset(Control.PRESET_FULL_RECT)
+	_full_map.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	_full_map.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_full_map.visible = false
 	_full_map.draw.connect(func() -> void: _minimap.draw_full(_full_map, Rect2(40, 24, 560, 312)))
-	add_child(_full_map)
+	var map_layer := CanvasLayer.new()  # above the world's own layers (lights, glow)
+	map_layer.layer = 90
+	add_child(map_layer)
+	map_layer.add_child(_full_map)
 
 	_level = _label(Vector2(100, 8), 12, Color(1.0, 0.85, 0.45))
 	_terms = _label(Vector2(400, 8), 11, Color(0.55, 0.95, 1.0))
@@ -302,6 +305,7 @@ func _draw_boss(c: Control) -> void:
 
 # ------------------------------------------------------------------ panels
 func show_end(won: bool) -> void:
+	Sfx.set_tension(false)  # the Death's music never follows you out of an area
 	_panel_kind = "won" if won else "dead"
 	_panel.visible = true
 	_panel_body.visible = true

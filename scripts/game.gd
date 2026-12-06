@@ -174,7 +174,7 @@ func subway_links(id: String) -> Array[String]:
 
 ## The Death: one unkillable reaper roaming the ship. It starts away from the Dormitory and the
 ## Cantina, and every DEATH_HOP seconds it moves on to a station next to its own (host-owned).
-const DEATH_HOP := 30.0
+const DEATH_HOP := 60.0
 var death_area := ""
 var death_t := 0.0
 
@@ -224,6 +224,8 @@ const ACTIONS: Array = [
 ## Default bindings: one keyboard/mouse input and one controller input per action.
 ## Encoded as small dictionaries so they can be saved in a ConfigFile:
 ##   {"t":"key","c":keycode} {"t":"mouse","b":button} {"t":"btn","b":button} {"t":"axis","a":axis,"v":+-1}
+## Keys are matched by position (WASD stays under your fingers on AZERTY), except when "label" is
+## true: then by the letter printed on the key (the map is on M whatever the layout).
 const DEFAULT_BINDINGS: Dictionary = {
 	"move_up": [{"t": "key", "c": KEY_W}, {"t": "axis", "a": JOY_AXIS_LEFT_Y, "v": -1.0}],
 	"move_down": [{"t": "key", "c": KEY_S}, {"t": "axis", "a": JOY_AXIS_LEFT_Y, "v": 1.0}],
@@ -239,7 +241,7 @@ const DEFAULT_BINDINGS: Dictionary = {
 	"next_weapon": [{"t": "key", "c": KEY_E}, {"t": "btn", "b": JOY_BUTTON_RIGHT_SHOULDER}],
 	"interact": [{"t": "key", "c": KEY_F}, {"t": "btn", "b": JOY_BUTTON_A}],
 	"locator": [{"t": "key", "c": KEY_TAB}, {"t": "btn", "b": JOY_BUTTON_Y}],
-	"map": [{"t": "key", "c": KEY_M}, {"t": "btn", "b": JOY_BUTTON_BACK}],
+	"map": [{"t": "key", "c": KEY_M, "label": true}, {"t": "btn", "b": JOY_BUTTON_BACK}],
 	"pause": [{"t": "key", "c": KEY_P}, {"t": "btn", "b": JOY_BUTTON_START}],
 }
 
@@ -597,7 +599,10 @@ static func binding_to_event(d: Dictionary) -> InputEvent:
 	match str(d.get("t", "")):
 		"key":
 			var k := InputEventKey.new()
-			k.physical_keycode = int(d["c"]) as Key
+			if d.get("label", false):
+				k.keycode = int(d["c"]) as Key
+			else:
+				k.physical_keycode = int(d["c"]) as Key
 			k.device = -1
 			return k
 		"mouse":
@@ -643,6 +648,8 @@ static func event_to_binding(event: InputEvent, pad: bool) -> Dictionary:
 static func binding_name(d: Dictionary) -> String:
 	match str(d.get("t", "")):
 		"key":
+			if d.get("label", false):
+				return OS.get_keycode_string(int(d["c"]) as Key)
 			# show the label printed on the user's keyboard (AZERTY, QWERTZ...)
 			return OS.get_keycode_string(DisplayServer.keyboard_get_label_from_physical(int(d["c"]) as Key))
 		"mouse":
@@ -714,6 +721,10 @@ func load_settings() -> void:
 			var saved: Variant = cfg.get_value("bindings", spec[0], null)
 			if saved is Array and saved.size() == 2 and saved[0] is Dictionary and saved[1] is Dictionary:
 				bindings[spec[0]] = saved
+	# older saves bound the map to the *position* of M (the comma key on AZERTY): use the letter
+	var old_map := {"t": "key", "c": KEY_M}
+	if bindings["map"].size() > 0 and bindings["map"][0] == old_map:
+		bindings["map"][0] = DEFAULT_BINDINGS["map"][0].duplicate()
 	apply_bindings()
 
 

@@ -144,7 +144,7 @@ A round minimap sits in the top-left corner:
 - You're the blue arrow. Mines are small green boxes, wolves small cyan boxes, and turrets and mirrors have their own colours.
 - Monsters are red dots, shown only while you can see them (your light plus line of sight) or for 5 s after a mine hits them or they destroy one of White's creations.
 - Pings flash when a mine goes off (green) or one of White's creations gets destroyed (red).
-- **Full-screen map:** press **M** (controller: **Back**) to show the whole explored area with the same markers; press again to close. The game keeps running.
+- **Full-screen map:** press **M** (controller: **Back**) to show the whole explored area with the same markers, in solo or online; press again to close. The game keeps running.
 
 ## Controls (defaults, all rebindable)
 
@@ -160,7 +160,7 @@ A round minimap sits in the top-left corner:
 | Locator: trail to this area's computer (or the subway once it's online) | Y | Tab |
 | Pause | Start | P / Esc |
 
-On AZERTY and other layouts, keys are bound by **position**: WASD is ZQSD on an AZERTY keyboard, and menus show the key printed on your keyboard.
+On AZERTY and other layouts, keys are bound by **position**: WASD is ZQSD on an AZERTY keyboard, and menus show the key printed on your keyboard. The map is the exception: it follows the **letter M** on any layout.
 
 ### Options menu
 
@@ -253,8 +253,8 @@ The ship has 8 areas. Each one is its own scene with its own procedural layout, 
 
 A grim reaper roams the ship. It can't be killed, and its only job is to make you afraid of meeting it.
 
-- **Where it is:** it starts somewhere away from the Dormitory and the Cantina. Every 30 s it moves on to one of the stations next to its own on the subway map, wherever the players are.
-- **Arriving:** when it reaches your area, it appears in a room away from everyone (never the station) and the message *A cold presence… the Death is here* warns you. *The Death has moved on* tells you when it leaves.
+- **Where it is:** it starts somewhere away from the Dormitory and the Cantina. Every 60 s it moves on to one of the stations next to its own on the subway map, wherever the players are.
+- **Arriving:** when it reaches your area (or you ride into its area), it appears in a room away from everyone (never the station). There is no message: you hear a sharp **gasp**, then slow, tense music fades in and keeps playing until it leaves.
 - **Hunting:** it drifts around the area, even far from you, until it sees someone. Then it runs at them at speed 70, a little slower than a survivor (82), so you can outrun it. If it reaches you, it raises its scythe for 0.35 s and swings: whatever your health, shield or invincibility, you drop at once (down in multiplayer, where a teammate can still revive you; the end of the run in solo).
 - **Fighting back:** 100 damage knocks it down for 5 s (it slumps, scythe on the floor). Then it gets up at full strength and hunts again. It's never knocked back, pulled or teleported, and gives no XP.
 - The hop timer is `Game.DEATH_HOP`, and its behaviour lives in `scripts/reaper.gd`.

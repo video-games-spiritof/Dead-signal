@@ -303,4 +303,32 @@ x = (noise(d) - lowpass(noise(d), 0.5)) * env(int(SR * d), 0.0005, 0.06, 30)
 x += 1.2 * lowpass(noise(d), 0.06) * env(int(SR * d), 0.002, 0.9, 4)
 x += 0.6 * np.sin(2 * np.pi * 70 * t(d)) * env(int(SR * d), 0.001, 0.4, 7)
 write("sniper", x, 0.7)
+# gasp: a sharp, shaky intake of breath (the Death has arrived)
+d = 0.75
+n = int(SR * d)
+air = noise(d) - lowpass(noise(d), 0.35)            # breathy hiss
+air = lowpass(air, 0.5)
+shape = np.clip(np.arange(n) / (0.08 * SR), 0, 1) * np.exp(-2.6 * np.arange(n) / n)
+shake = 1.0 + 0.35 * np.sin(2 * np.pi * 11 * t(d))   # trembling
+voice = np.sin(2 * np.pi * np.cumsum(420 + 260 * np.arange(n) / n) / SR) * 0.12  # a rising squeak in the throat
+write("gasp", (air * shake + voice) * shape, 0.7)
+
+# tension: slow, uneasy music bed for while the Death is in your area (seamless 16 s loop:
+# every partial does a whole number of cycles over the loop, every pulse repeats with it)
+L = 16.0
+tt = t(L)
+n = len(tt)
+loop = lambda f: np.sin(2 * np.pi * (round(f * L) / L) * tt)  # frequency snapped to the loop
+drone = 0.5 * loop(55.0) + 0.35 * loop(55.6) + 0.25 * loop(110.3) + 0.12 * loop(77.8)  # low A, beating, tritone-ish
+drone *= 0.75 + 0.25 * np.sin(2 * np.pi * tt / L)        # slow breathing swell
+strings = 0.10 * loop(622.0) + 0.08 * loop(880.0) + 0.06 * loop(659.0)  # high, clashing
+strings *= np.clip(np.sin(2 * np.pi * tt / L - 1.2), 0, 1) ** 2         # swells once per loop
+beat = np.zeros(n)
+for k in range(13):  # a slow heartbeat: lub-dub every ~1.23 s
+    for off, amp in ((0.0, 1.0), (0.22, 0.6)):
+        at = int((k * L / 13 + off) * SR) % n
+        m = int(0.18 * SR)
+        idx = (at + np.arange(m)) % n
+        beat[idx] += amp * np.sin(2 * np.pi * 48 * np.arange(m) / SR) * np.exp(-14 * np.arange(m) / m)
+write("tension", drone * 0.6 + strings + beat * 0.9, 0.6)
 print("sfx ok ->", OUT)

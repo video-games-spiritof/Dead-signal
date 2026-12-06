@@ -11,6 +11,7 @@ var _left := false
 
 
 func _ready() -> void:
+	Sfx.set_tension(false)  # the Death's music never follows you out of an area
 	set_anchors_preset(Control.PRESET_FULL_RECT)
 	Sfx.play("zip", -8.0, 0.0)
 	var label := Label.new()

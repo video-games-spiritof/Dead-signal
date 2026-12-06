@@ -7,7 +7,7 @@ const NAMES: Array[String] = [
 	"levelup", "heal", "denied", "step", "ambient",
 	"swing", "thud", "place", "snap", "bat", "summon",
 	"chainsaw", "zip", "clank", "stim", "vacuum", "portal", "ping", "channel",
-	"scream", "drag", "laser", "servo", "screech", "splat", "wail", "bow", "rattle", "sniper",
+	"scream", "drag", "laser", "servo", "screech", "splat", "wail", "bow", "rattle", "sniper", "gasp", "tension",
 ]
 const POOL_SIZE := 20
 const HEAR_RANGE := 520.0
@@ -56,6 +56,31 @@ func set_loop(sound: String, on: bool, volume_db: float = 0.0) -> void:
 		p.play()
 	elif not on and p.playing:
 		p.stop()
+
+
+## The Death is in your area: a gasp, then a slow tense loop fading in; it fades out when it leaves.
+var _tension_on := false
+var _tension_tween: Tween
+
+
+func set_tension(on: bool) -> void:
+	if on == _tension_on:
+		return
+	_tension_on = on
+	if on:
+		play("gasp", 0.0, 0.03)
+		set_loop("tension", true, -40.0)
+	var p: AudioStreamPlayer = _loops.get("tension")
+	if p == null:
+		return
+	if _tension_tween:
+		_tension_tween.kill()
+	_tension_tween = create_tween()
+	_tension_tween.tween_property(p, "volume_db", -6.0 if on else -40.0, 2.5 if on else 2.0)
+	if not on:
+		_tension_tween.tween_callback(func() -> void:
+			if not _tension_on:
+				set_loop("tension", false))
 
 
 func ambient(on: bool) -> void:

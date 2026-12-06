@@ -9,6 +9,7 @@ var _t := 0.0
 
 
 func _ready() -> void:
+	Sfx.set_tension(false)  # the Death's music never follows you out of an area
 	get_tree().paused = false
 	theme = Game.ui_theme()
 	var bg := ColorRect.new()
