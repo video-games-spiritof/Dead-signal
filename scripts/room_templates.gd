@@ -7,22 +7,23 @@ extends RefCounted
 ## Legend:  . floor   # pillar / wall (solid, casts shadows)   o p  themed props (solid cover, see
 ##          "props")   ~ hazard floor (see "hazard")   C computer (north wall, arena)
 ##          B boss start (arena)   R relic (relic room)
+## "round": true makes each block of props one round column (round collision and shadow).
 ## Rules every layout follows (tools/check_templates.py): the outer ring stays clear (corridors can
 ## enter anywhere) and every floor cell is reachable; MapGen also undoes a stamp that would cut
 ## the map. Keep gaps of 3+ cells around arena pillars so the big bosses fit through. Prop runs: a run of the same symbol is one solid block, with
 ## sprites spread along it.
 
 const ARENAS: Dictionary = {
-	"dormitory": {"name": "The Barracks", "props": {"o": "bunk"}, "rows": [
+	"dormitory": {"name": "The Barracks", "props": {"o": "pillar"}, "round": true, "rows": [
 		"......C.......",
 		"..............",
-		".oo...oo...oo.",
 		"..............",
-		"..............",
+		"..oo......oo..",
+		"..oo......oo..",
 		"......B.......",
 		"..............",
-		"..............",
-		".oo...oo...oo.",
+		"..oo......oo..",
+		"..oo......oo..",
 		"..............",
 		"..............",
 	]},

@@ -76,7 +76,7 @@ After Start you pick a survivor from three cards that show only the characters. 
 | Health | 20 | 30 (×1.5) | 10 (×½) |
 | Speed | normal | normal | normal |
 | X / R | reload early (reload is automatic when empty) | — | — |
-| Lv 1 | Pistol | **Chainsaw**: continuous damage, swung left-right in front of you with a continuous two-stroke engine sound (no knockback, enemies stay in reach) | **Cyber wolf** (instant, 1 at a time) |
+| Lv 1 | Pistol | **Chainsaw**: heavy, steady damage (2.2 per hit, 7 hits a second), swung left-right in front of you, no knockback so enemies stay in reach. Its engine pull-starts when you take it in hand, idles, revs up while you saw, and falls silent when you switch weapons | **Cyber wolf** (instant, 1 at a time) |
 | Lv 2 | Shotgun | **Stim pack**: ×2 speed and attack speed, +1 HP every 1.5 s, for 10 s (20 s cooldown) | **Mine** (3 s channel, max 5) |
 | Lv 3 | **Grapple** | **Shock burst**: damage all around, then a dash backwards (away from where you aim), 3 s cooldown | **Turret** (3 s channel, max 3) |
 | Lv 4 | Grenade (tap: quick throw; hold: aim the landing spot, release to throw) | **Aspiration**: pulls every monster within a medium radius next to you and stuns them, 10 s cooldown | **Mirror** (instant, max 2) |
@@ -90,6 +90,7 @@ After Start you pick a survivor from three cards that show only the characters. 
   - **Turret:** shoots the closest monster it can see (210 px range): 12 rounds, then 2 s to reload. Up to 3; a 4th replaces the oldest. 8 HP.
   - **Mirror:** it has 4 HP. With two placed, anything that walks into one (you or a monster, not bosses) comes out of the other. A third mirror replaces the oldest.
 - Bosses shrug off most of a stun or slow, can't be pulled, and are never knocked back: no shot, blast or shove moves them.
+- A boss can't be whittled down from outside its room: while no living player is inside, it heals 20% of its health per second.
 - Med packs restore 40% of the survivor's max health.
 
 ## Skill upgrades
@@ -287,7 +288,7 @@ The maps are random, but each area also has rooms drawn by hand (`scripts/room_t
 
 | Area | Boss arena (14×11) | Set piece (10×8) | Relic room (10×8) |
 |---|---|---|---|
-| Dormitory | **The Barracks:** rows of bunks as cover from the Meat-bag's bile | **Shower Block:** rows of stalls, narrow lanes | — |
+| Dormitory | **The Barracks:** four round stone pillars as cover from the Meat-bag's bile | **Shower Block:** rows of stalls, narrow lanes | — |
 | Laboratory | **Specimen Hall:** pillars that break the Banshee's line of sight | **Cryo Vault:** rows of cryo pods | **Serum Store:** shelves and lab benches |
 | Prison | **The Yard:** four thick pillars to lead the slow Prisoner around | **Solitary Wing:** a corridor of tiny cells | **Warden's Office:** lockers and a desk |
 | Cantina | — (no boss) | **The Kitchen:** long counters | **Staff Room:** tables |

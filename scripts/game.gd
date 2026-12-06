@@ -26,8 +26,8 @@ const WEAPONS: Array[Dictionary] = [
 
 ## Green: close combat. "utility" tools (stim, aspiration) hand back the last attack tool after use.
 const GREEN_TOOLS: Array[Dictionary] = [
-	{"name": "CHAINSAW", "icon": 4, "kind": "chainsaw", "dmg": 1.1, "interval": 0.07, "range": 22.0,
-		"arc": 70.0, "knock": 0.0, "stun": 0.0, "sfx": "chainsaw", "shake": 0.6, "noise": 200.0},
+	{"name": "CHAINSAW", "icon": 4, "kind": "chainsaw", "dmg": 2.2, "interval": 0.14, "range": 22.0,
+		"arc": 70.0, "knock": 0.0, "stun": 0.0, "sfx": "saw_cut", "shake": 0.6, "noise": 200.0},
 	{"name": "STIM PACK", "icon": 5, "kind": "stim", "utility": true, "interval": 20.0, "duration": 10.0,
 		"regen_every": 1.5, "sfx": "stim", "noise": 0.0},
 	{"name": "SHOCK BURST", "icon": 6, "kind": "burst", "interval": 3.0, "radius": 40.0, "dmg": 8.0,
@@ -66,7 +66,7 @@ const UPGRADES: Dictionary = {
 	],
 	"green": [
 		{"desc": "Twice the reach and damage, and each kill heals you a little.",
-			"set": {"name": "CHAINSAW+", "range": 44.0, "dmg": 2.2, "heal_on_kill": 1}},
+			"set": {"name": "CHAINSAW+", "range": 44.0, "dmg": 4.4, "heal_on_kill": 1}},
 		{"desc": "Also 1 s of invincibility, then a shield of 25% of your health.",
 			"set": {"name": "STIM PACK+", "invuln": 1.0, "shield": 0.25}},
 		{"desc": "3 electric bolts circle you for 5 s, hurting and slowing monsters.",
@@ -354,7 +354,7 @@ func start_run(seed_value: int = 0) -> void:
 func quit_to_title() -> void:
 	get_tree().paused = false
 	Sfx.ambient(false)
-	Sfx.set_loop("chainsaw", false)
+	Sfx.saw_stop()
 	Net.leave()
 	_drop_areas()
 	_swap_scene(load("res://scenes/title.tscn").instantiate())

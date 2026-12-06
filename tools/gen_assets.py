@@ -2013,6 +2013,23 @@ def make_room_props():
     d.line([(1, 9), (1, 11)], fill=rgba((60, 40, 24)))
     d.line([(14, 9), (14, 11)], fill=rgba((60, 40, 24)))
     save(outline(im), "pew.png")
+    # round stone pillar (32x48): a column on a round base, lit from the upper left
+    im = new(32, 48)
+    d = ImageDraw.Draw(im)
+    stone, stone_d, stone_l, stone_dd = (128, 124, 118), (86, 82, 78), (170, 166, 158), (58, 56, 54)
+    d.ellipse([1, 36, 30, 47], fill=rgba(stone_dd))            # base, seen from above
+    d.ellipse([3, 35, 28, 44], fill=rgba(stone_d))
+    d.rectangle([6, 8, 25, 40], fill=rgba(stone))              # shaft
+    d.rectangle([6, 8, 10, 40], fill=rgba(stone_l))            # lit side
+    d.rectangle([21, 8, 25, 40], fill=rgba(stone_d))           # shaded side
+    for x in (13, 17):
+        d.line([(x, 9), (x, 39)], fill=rgba((112, 108, 102)))  # fluting
+    d.ellipse([6, 36, 25, 43], fill=rgba(stone))               # shaft foot
+    d.rectangle([3, 3, 28, 9], fill=rgba(stone_d))             # capital
+    d.ellipse([3, 0, 28, 6], fill=rgba(stone_l))               # its top
+    d.line([(12, 18), (14, 24), (13, 30)], fill=rgba(stone_dd))  # a crack
+    d.point((20, 26), fill=rgba((150, 20, 24)))                 # old blood
+    save(outline(im), "pillar.png")
 
 
 make_player()

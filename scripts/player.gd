@@ -67,7 +67,6 @@ var _g_reticle: Ring
 var _g_cross: Crosshair  ## sniper: red crosshair while fire is held
 var _saw_t := 0.0  ## > 0 while the chainsaw is running
 var _saw_phase := 0.0
-var _saw_tick := 0
 var _sprite: Sprite2D
 var _gun_pivot: Node2D
 var _gun: Sprite2D
@@ -501,10 +500,9 @@ func _try_fire() -> void:
 				heal(int(w["heal_on_kill"]) * world.melee_kills)
 				world.spawn_spark(global_position + Vector2(0, -16))
 			_saw_t = 0.15
-			_saw_tick += 1
-			if _saw_tick % 2 == 0:  # sparks follow the sweeping blade
-				world.fx_slash(global_position + Vector2(0, -8), aim.angle() + _saw_offset(),
-					float(w["range"]), deg_to_rad(28.0), Color(1.0, 0.6, 0.3))
+			# sparks follow the sweeping blade (every hit: 7 a second)
+			world.fx_slash(global_position + Vector2(0, -8), aim.angle() + _saw_offset(),
+				float(w["range"]), deg_to_rad(28.0), Color(1.0, 0.6, 0.3))
 			_shake(float(w["shake"]))
 			world.make_noise(global_position, float(w["noise"]))
 			return
@@ -920,7 +918,7 @@ func _die_visual() -> void:
 	dead = true
 	_cancel_grenade()
 	if self == world.player:
-		Sfx.set_loop("chainsaw", false)
+		Sfx.saw_stop()
 	_cancel_build()
 	_end_pull()
 	velocity = Vector2.ZERO
@@ -1092,9 +1090,11 @@ func _animate(delta: float, move: Vector2) -> void:
 	_sprite.modulate = Color(0.8, 1.4, 0.8) if stim_t > 0.0 \
 		else (Color(1.35, 1.2, 0.7) if boost_t > 0.0 else Color.WHITE)
 
-	# chainsaw: the blade sweeps left-right in front while it runs (engine loop while held)
+	# chainsaw: the blade sweeps left-right in front while it runs. Engine sound for my own
+	# Bruiser: starts when the chainsaw is in hand, revs up while sawing, stops when put away.
 	if self == world.player and world.is_displayed():
-		Sfx.set_loop("chainsaw", _saw_t > 0.0 and not dead, -4.0)
+		Sfx.saw(str(current()["kind"]) == "chainsaw" and not dead and world.state == "play",
+			_saw_t > 0.0, delta)
 	if _saw_t > 0.0:
 		_saw_t -= delta
 		_saw_phase += delta * 9.0

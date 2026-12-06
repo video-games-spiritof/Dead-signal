@@ -104,6 +104,7 @@ var tex := {
 	"car_lift": preload("res://assets/sprites/car_lift.png"),
 	"shelf": preload("res://assets/sprites/shelf.png"),
 	"pew": preload("res://assets/sprites/pew.png"),
+	"pillar": preload("res://assets/sprites/pillar.png"),
 }
 
 
@@ -800,6 +801,26 @@ func _populate_crypt() -> void:
 		_spawn_enemy_at_cell(random_cell_in_room(rooms[rng.randi() % rooms.size()]), "wraith")
 
 
+## ------------------------------------------------------------------ boss regeneration
+const BOSS_REGEN := 0.2  ## fraction of max health per second while nobody is in the boss room
+
+
+## host: a boss that nobody is fighting (no living player inside its room) heals back quickly,
+## so it can't be whittled down from a doorway or a corridor
+func _tick_boss_regen(delta: float) -> void:
+	var room := room_rect_px(gen.terminal_rooms[0])
+	var anyone_in := false
+	for p in alive_players():
+		if room.has_point(p.global_position):
+			anyone_in = true
+			break
+	if anyone_in:
+		return
+	for e in enemies:
+		if e.is_boss and not e.dead and e.kind != "death" and e.hp < e.max_hp:
+			e.hp = minf(e.max_hp, e.hp + e.max_hp * BOSS_REGEN * delta)
+
+
 ## ------------------------------------------------------------------ hand-designed rooms
 ## the monsters that keep a designed room (set piece, relic room) busy, per area
 const ROOM_GUARDS: Dictionary = {
@@ -839,6 +860,10 @@ func _apply_stamps() -> void:
 		var origin: Vector2i = st["origin"]
 		var props: Dictionary = t.get("props", {})
 		for sym in props:
+			if t.get("round", false):
+				for block in _prop_blocks(t, sym):
+					_round_column(tex[props[sym]], origin, block)
+				continue
 			for group in _prop_groups(t, sym):
 				_prop_group(tex[props[sym]], origin, group)
 		for c in RoomTemplates.cells(t, "~"):
@@ -881,6 +906,59 @@ func _prop_groups(t: Dictionary, sym: String) -> Array:
 			taken[r] = true
 		groups.append(run)
 	return groups
+
+
+## a template's cells of one symbol, as connected blocks (4-neighbour)
+func _prop_blocks(t: Dictionary, sym: String) -> Array:
+	var cells := RoomTemplates.cells(t, sym)
+	var seen := {}
+	var blocks := []
+	for c in cells:
+		if seen.has(c):
+			continue
+		var block: Array[Vector2i] = []
+		var todo: Array[Vector2i] = [c]
+		seen[c] = true
+		while not todo.is_empty():
+			var p: Vector2i = todo.pop_back()
+			block.append(p)
+			for o in [Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, 1), Vector2i(0, -1)]:
+				var n: Vector2i = p + o
+				if n in cells and not seen.has(n):
+					seen[n] = true
+					todo.append(n)
+		blocks.append(block)
+	return blocks
+
+
+## a round column over a block of cells: one sprite, a round body, and a round shadow for lights
+func _round_column(texture: Texture2D, origin: Vector2i, block: Array) -> void:
+	var lo: Vector2i = block[0]
+	var hi: Vector2i = block[0]
+	for c: Vector2i in block:
+		lo = Vector2i(mini(lo.x, c.x), mini(lo.y, c.y))
+		hi = Vector2i(maxi(hi.x, c.x), maxi(hi.y, c.y))
+	var size := Vector2(hi - lo + Vector2i.ONE) * TILE
+	var center := Vector2(origin + lo) * TILE + size / 2.0
+	var radius := minf(size.x, size.y) / 2.0 - 3.0
+	var body := StaticBody2D.new()
+	body.collision_layer = 1
+	body.position = center
+	var shape := CollisionShape2D.new()
+	var circle := CircleShape2D.new()
+	circle.radius = radius
+	shape.shape = circle
+	body.add_child(shape)
+	var occ := LightOccluder2D.new()  # the flashlight casts a round shadow behind it
+	var poly := OccluderPolygon2D.new()
+	var pts := PackedVector2Array()
+	for i in 16:
+		pts.append(Vector2.from_angle(TAU * i / 16.0) * (radius - 1.0))
+	poly.polygon = pts
+	occ.occluder = poly
+	body.add_child(occ)
+	entities.add_child(body)
+	_prop(texture, center + Vector2(0, radius), Vector2(0, -texture.get_height() / 2.0 + 4.0), true)
 
 
 ## one solid block over the group's cells, with the prop's sprite spread along it
@@ -1944,6 +2022,7 @@ func _process(delta: float) -> void:
 		Game.tick_death(delta)
 	if not puppet and _built and state == "play":
 		_sync_death()
+		_tick_boss_regen(delta)
 		if Net.online:
 			_tick_revives(delta)
 	if Net.online and is_displayed() and state == "play":
