@@ -168,7 +168,9 @@ func _process(delta: float) -> void:
 	if p:
 		var w := p.current()
 		_weapon.text = str(w["name"]) + ("  RELOADING" if p.reloading > 0.0 else "")
-		if w.has("what"):
+		if str(w.get("what", "")) == "wolf":  # your pack: the wolf, plus its pups once upgraded
+			_weapon.text += "  %d/%d" % [p.wolf_count(), 1 + int(w.get("pups", 0))]
+		elif w.has("what"):
 			var n := world.structure_count(str(w["what"]))
 			_weapon.text += ("  %d/%d" % [n, int(w["max"])]) if int(w["max"]) > 0 else ("  x%d" % n)
 		if p.stim_t > 0.0:

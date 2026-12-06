@@ -10,6 +10,7 @@ Damage is in player health points. Speeds are in px/s. Cooldowns are in seconds.
 All characters use the same XP levels: **0 / 8 / 24 / 50 XP** unlock tools 1 to 4.
 Med packs heal 40% of max health. Monsters drop them half as often as their listed chance, and bosses drop none.
 Each of the first 4 computers brought online gives one upgrade (one per tool).
+Everyone can sprint (hold Shift / L3): ×1.5 speed, no stamina.
 
 | | Red: Engineer | Green: Bruiser | White: Occultist | Purple (unlockable) |
 |---|---|---|---|---|
@@ -67,6 +68,7 @@ All of these creations can be destroyed. Monsters near them attack them instead 
 - They heal **20% of max HP per second** while no living player is inside their room.
 - XP: 12 for an area boss, 40 for a rider or Purple. Bosses drop no med packs.
 - Every boss has an enraged mode.
+- Online, every boss (riders and Purple included) has +100% max HP per extra player in the lobby: ×2 with two players, ×3 with three. The HP below are solo values.
 - **4 s pause between two attacks:** after any attack or summon ends, a boss (riders and Purple included) waits 4 s before starting another. Cooldowns below still apply on top of it.
 
 ### Area bosses

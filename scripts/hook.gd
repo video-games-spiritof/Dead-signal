@@ -39,7 +39,7 @@ func _physics_process(delta: float) -> void:
 			var q := PhysicsRayQueryParameters2D.create(from, to, 1)
 			var hit := world.space().intersect_ray(q)
 			var end: Vector2 = to if hit.is_empty() else hit["position"]
-			var e := world.enemy_on_segment(from, end)
+			var e := world.enemy_on_segment(from, end, HEIGHT)
 			var med := world.medpack_on_segment(from, end)
 			if med and (e == null or from.distance_to(med.global_position) < from.distance_to(e.global_position)):
 				_attach(med.global_position)  # reel in to the med pack (picked up on arrival if hurt)

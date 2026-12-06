@@ -35,14 +35,14 @@ func _physics_process(delta: float) -> void:
 	var hit := world.space().intersect_ray(q)
 	var end: Vector2 = to if hit.is_empty() else hit["position"]
 	if team == 0:
-		var e := world.enemy_on_segment(from, end)
+		var e := world.enemy_on_segment(from, end, height)
 		if e:
 			if not visual_only:
 				e.take_damage(dmg, vel.normalized(), knock)
 			queue_free()
 			return
 	else:
-		var hit_p := world.player_on_segment(from, end, 7.0)
+		var hit_p := world.player_on_segment(from, end, height)
 		if hit_p:
 			if not visual_only:
 				hit_p.hurt(dmg, vel.normalized())

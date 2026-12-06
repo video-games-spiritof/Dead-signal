@@ -65,7 +65,7 @@ The **Code or IP** field also accepts a plain address: the host's local IP on th
   - The run is lost when nobody is left standing.
   - In solo, losing all your health still ends the run.
 - **Pause** doesn't stop the game online. At the end screen, only the host can start a new ship.
-- Monsters don't scale with the number of players.
+- Monsters don't scale with the number of players, except bosses: a boss (riders and Purple included) has +100% health per extra player in the lobby (×2 with two players, ×3 with three).
 
 ## Characters
 
@@ -173,6 +173,7 @@ A round minimap sits in the top-left corner:
 | Action | Controller | Keyboard / mouse |
 |---|---|---|
 | Move | Left stick | WASD |
+| Sprint (hold, ×1.5 speed) | L3 (click the left stick) | Shift |
 | Aim | Right stick (light aim assist) | Mouse |
 | Attack / use tool | RT | Left click |
 | Previous / next tool | LB / RB | Q / E, mouse wheel |
@@ -199,7 +200,9 @@ Settings are saved to `user://settings.cfg`. On macOS that's `~/Library/Applicat
 
 - **Goal:** bring the 8 area computers online (Dormitory, Laboratory, Prison, Cantina, Junkyard, Bridge, Asylum, Crypt), in any order. A computer is never locked, but it sits in its area's boss room, so you usually have to deal with the boss first. Hold Interact for 2.5 s to reboot it. It turns cyan when it's online.
 - **Health:** depends on the character, shown as the 5-segment bar at the bottom left and by the RIG light on the suit (green → yellow → red). Med packs heal 40% of max health. Some monsters (dogs most often) sometimes drop one; bosses never do.
-- **Ammo:** unlimited. Guns reload automatically when the magazine is empty, and Reload (R / X) reloads early.
+- **Ammo:** unlimited. Guns reload automatically when the magazine is empty (even one you switched away from mid-reload), and Reload (R / X) reloads early.
+- **Sprint:** hold Shift (L3 on a controller) to run 1.5× faster. No stamina: it's always there.
+- **Hitboxes:** shots hit what they look like they hit: a shot counts where it's drawn, against the opaque pixels of the frame the monster (or player) is showing. Melee reach is measured to the sprite too.
 - **XP and levels:** kills give XP (zombie 1; dog, robot, drone, spitter, patient, screamer, skeleton and wraith 2; mimic 3; boss 12; rider 40). Each level unlocks the next tool. Switch to it yourself with LB/RB. The Engineer's weapons:
 
 | Level | XP | New weapon |

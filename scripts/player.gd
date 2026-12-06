@@ -13,6 +13,7 @@ const GUN_HEIGHT := 11.0
 const PULL_TIMEOUT := 0.9
 const GRENADE_TAP := 0.2  ## shorter press = quick throw; hold longer to aim the landing spot
 const GRENADE_MAX_RANGE := 220.0
+const SPRINT_MULT := 1.5  ## holding Sprint (Shift / L3)
 const SNIPER_MAX_RANGE := 320.0  ## how far the sniper crosshair goes
 const AIMED_BONUS := 1.5  ## sniper: damage multiplier of a shot aimed with the crosshair
 
@@ -345,6 +346,25 @@ func uses_ammo() -> bool:
 	return current().has("mag")
 
 
+## White's wolves alive (leader and pups); on a client, from the host's snapshot
+var _net_wolves := 0
+
+
+func wolf_count() -> int:
+	if puppet:
+		return _net_wolves
+	var n := 0
+	for wf in world.structure_list("wolf"):
+		if (wf as Wolf).owner_player == self and not (wf as Wolf).dead:
+			n += 1
+	return n
+
+
+## the body sprite monster shots are tested against (Hitbox)
+func body_sprite() -> Sprite2D:
+	return _sprite
+
+
 ## 0 = just used, 1 = ready (for the HUD)
 func readiness() -> float:
 	return 1.0 - tool_cd[weapon] / maxf(tool_cd_total[weapon], 0.01)
@@ -466,6 +486,8 @@ func _physics_process(delta: float) -> void:
 		reloading -= delta
 		if reloading <= 0.0:
 			ammo[weapon] = int(current()["mag"])
+	elif current().has("mag") and ammo[weapon] <= 0:
+		start_reload()  # an empty gun always reloads, even after switching away mid-reload
 
 	var playing := world.state == "play"
 	# --- aim
@@ -506,6 +528,8 @@ func _physics_process(delta: float) -> void:
 		mult *= boost_mult
 	if slowed_t > 0.0:
 		mult *= slowed_mult
+	if inp.sprint and move.length() > 0.1:
+		mult *= SPRINT_MULT
 	if building:
 		mult = 0.0
 	_last_move = move
@@ -1300,7 +1324,7 @@ func net_state() -> Dictionary:
 		"w": weapon, "hp": hp, "dd": dead, "st": stim_t, "if": iframes,
 		"sw": _saw_t, "bd": building, "bp": build_progress, "bx": _build_pos, "am": ammo,
 		"rl": reloading, "rlt": reload_total, "cd": tool_cd, "cdt": tool_cd_total,
-		"hk": hook_pos, "hf": hurt_flash,
+		"hk": hook_pos, "hf": hurt_flash, "wf": wolf_count(),
 		"sh": shield, "bt": boost_t, "rv": revive_progress, "iv": invisible, "bn": body_no, "ch": chan}
 
 
@@ -1311,6 +1335,7 @@ func apply_net_state(d: Dictionary) -> void:
 	_has_net = true
 	aim = d["a"]
 	_net_move = d["mv"]
+	_net_wolves = int(d.get("wf", 0))
 	if int(d["w"]) != weapon and int(d["w"]) < Game.level:
 		weapon = int(d["w"])
 		_gun.region_rect = Rect2(int(current()["icon"]) * 20, 0, 20, 10)
@@ -1396,7 +1421,7 @@ func _animate(delta: float, move: Vector2) -> void:
 		flip = true
 	var moving := move.length() > 0.1 and not building
 	if moving:
-		var rate := 16.0 if stim_t > 0.0 or boost_t > 0.0 else 10.0
+		var rate := 16.0 if stim_t > 0.0 or boost_t > 0.0 or inp.sprint else 10.0
 		_anim_t += delta * rate
 		_step_t -= delta
 		if _step_t <= 0.0:

@@ -1516,6 +1516,8 @@ func make_enemy(kind: String) -> Enemy:
 func add_enemy(e: Enemy, id: int = 0) -> void:
 	e.net_id = id if id > 0 else new_id()
 	e.puppet = puppet
+	if e.is_boss and not puppet and Net.online:  # +100% health per extra player in the lobby
+		e.max_hp *= maxf(1.0, float(Net.player_ids().size()))
 	enemy_by_id[e.net_id] = e
 	enemies.append(e)
 	entities.add_child(e)
@@ -1603,23 +1605,28 @@ static func _seg_dist(a: Vector2, b: Vector2, p: Vector2) -> Vector2:
 	return Vector2((a + ab * t).distance_to(p), t)
 
 
-func enemy_on_segment(a: Vector2, b: Vector2) -> Enemy:
+## a shot moving a -> b on the ground, drawn `height` px above it, hits the first monster whose
+## sprite it crosses on screen (Hitbox: the opaque pixels of the frame being shown)
+func enemy_on_segment(a: Vector2, b: Vector2, height: float = 0.0) -> Enemy:
+	var lift := Vector2(0, -height)
 	var best: Enemy = null
-	var best_t := 2.0
+	var best_d := INF
 	for e: Enemy in enemies:
 		if not is_instance_valid(e) or e.dead:
 			continue
-		var r := _seg_dist(a, b, e.global_position)
-		if r.x <= e.hurt_radius and r.y < best_t:
-			best_t = r.y
-			best = e
+		if Hitbox.segment_hits(e.sprite, a + lift, b + lift):
+			var d := a.distance_squared_to(e.global_position)
+			if d < best_d:
+				best_d = d
+				best = e
 	return best
 
 
-## first living player crossed by a segment (monster projectiles)
-func player_on_segment(a: Vector2, b: Vector2, radius: float) -> Player:
+## first living player whose sprite a monster shot crosses (drawn `height` px above the ground)
+func player_on_segment(a: Vector2, b: Vector2, height: float = 0.0) -> Player:
+	var lift := Vector2(0, -height)
 	for p in players:
-		if is_instance_valid(p) and not p.dead and _seg_dist(a, b, p.global_position).x <= radius:
+		if is_instance_valid(p) and not p.dead and Hitbox.segment_hits(p.body_sprite(), a + lift, b + lift):
 			return p
 	return null
 
@@ -1864,12 +1871,17 @@ func melee(origin: Vector2, dir: Vector2, reach: float, arc_deg: float, dmg: flo
 	for e: Enemy in enemies.duplicate():
 		if e.dead:
 			continue
-		var to := e.global_position - origin
+		# reach and arc are measured to the monster's sprite as drawn, from the swing's height
+		var swing := origin + Vector2(0, -8)
+		var rect := Hitbox.screen_rect(e.sprite)
+		var near := Vector2(clampf(swing.x, rect.position.x, rect.end.x), clampf(swing.y, rect.position.y, rect.end.y))
+		var to := near - swing
 		var d := to.length()
-		if d > reach + e.hurt_radius:
+		if d > reach:
 			continue
 		if arc_deg < 360.0 and d > 4.0 and absf(dir.angle_to(to)) > half:
 			continue
+		to = e.global_position - origin
 		if not has_los(origin, e.global_position):
 			continue
 		if stun > 0.0:

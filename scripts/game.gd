@@ -286,7 +286,7 @@ const ACTIONS: Array = [
 	["fire", "Attack", 0.3], ["reload", "Reload", 0.5],
 	["prev_weapon", "Previous tool", 0.5], ["next_weapon", "Next tool", 0.5],
 	["interact", "Interact", 0.5], ["locator", "Locator", 0.5], ["map", "Full map", 0.5],
-	["pause", "Pause", 0.5],
+	["sprint", "Sprint (hold)", 0.5], ["pause", "Pause", 0.5],
 ]
 
 ## Default bindings: one keyboard/mouse input and one controller input per action.
@@ -310,6 +310,7 @@ const DEFAULT_BINDINGS: Dictionary = {
 	"interact": [{"t": "key", "c": KEY_F}, {"t": "btn", "b": JOY_BUTTON_A}],
 	"locator": [{"t": "key", "c": KEY_TAB}, {"t": "btn", "b": JOY_BUTTON_Y}],
 	"map": [{"t": "key", "c": KEY_M, "label": true}, {"t": "btn", "b": JOY_BUTTON_BACK}],
+	"sprint": [{"t": "key", "c": KEY_SHIFT}, {"t": "btn", "b": JOY_BUTTON_LEFT_STICK}],
 	"pause": [{"t": "key", "c": KEY_P}, {"t": "btn", "b": JOY_BUTTON_START}],
 }
 
