@@ -84,7 +84,7 @@ After Start you pick a survivor from three cards that show only the characters. 
   - **Mine:** explodes when a monster steps on it: small damage (2), slows everything in the blast by 70% for 4 s and shows them on the minimap for 5 s. Up to 5; a 6th replaces the oldest. 3 HP.
   - **Turret:** shoots the closest monster it can see (210 px range): 12 rounds, then 2 s to reload. Up to 3; a 4th replaces the oldest. 8 HP.
   - **Mirror:** it has 4 HP. With two placed, anything that walks into one (you or a monster, not bosses) comes out of the other. A third mirror replaces the oldest.
-- Bosses shrug off most of a stun or slow and can't be pulled.
+- Bosses shrug off most of a stun or slow, can't be pulled, and are never knocked back: no shot, blast or shove moves them.
 - Med packs restore 40% of the survivor's max health.
 
 ## Skill upgrades

@@ -27,6 +27,7 @@ func _init() -> void:
 	sense_range = 220.0
 	medpack_chance = 0.0
 	heavy = true
+	is_boss = true
 	bloodless = true
 	frames = 6
 	sprite_offset = Vector2(0, -24)

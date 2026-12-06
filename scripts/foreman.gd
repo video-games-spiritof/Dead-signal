@@ -30,6 +30,7 @@ func _init() -> void:
 	sense_range = 220.0
 	medpack_chance = 0.0
 	heavy = true
+	is_boss = true
 	mech = true
 	frames = 6
 	sprite_offset = Vector2(0, -26)

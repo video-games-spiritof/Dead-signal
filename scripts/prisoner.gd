@@ -28,9 +28,6 @@ func _init() -> void:
 	sprite_offset = Vector2(0, -22)
 
 
-var is_boss := false
-
-
 ## Prison boss version: even more health, a bit bigger.
 func make_boss() -> void:
 	is_boss = true

@@ -24,6 +24,7 @@ var green_blood := false
 var sprite_offset := Vector2(0, -14)
 var frames := 4
 var heavy := false  ## bosses / prisoner: resist stuns, can't be pulled or teleported
+var is_boss := false  ## area bosses: nothing the players do ever moves them (no knockback)
 var mech := false  ## robots and drones: sparks instead of blood, blow up when they die
 var bloodless := false  ## skeletons, wraiths, the Lich: sparks instead of blood, no gibs
 var disguised := false  ## disguised (mimic): ignored by aim assist, builds, pulls and the minimap
@@ -299,7 +300,8 @@ func take_damage(amount: float, dir: Vector2, knockback: float) -> void:
 	if home_room >= 0:
 		leashed = false  # cantina: attacked, it comes after you
 	flash = 0.07
-	knock += dir * knockback
+	if not is_boss:  # a boss is never pushed around
+		knock += dir * knockback
 	alert()
 	if amount < 1000.0 and Time.get_ticks_msec() >= _next_hit_fx:
 		_next_hit_fx = Time.get_ticks_msec() + 120  # rapid hits (chainsaw) share one splash/sound

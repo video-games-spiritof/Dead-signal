@@ -10,7 +10,6 @@ var _spawn := 1.5
 var _scream_t := 0.0
 var _babies: Array[Baby] = []
 var _float := 0.0
-var is_boss := false
 var spawn_every := SPAWN_EVERY
 var max_babies := MAX_BABIES
 

@@ -24,6 +24,7 @@ func _init() -> void:
 	medpack_chance = 0.0
 	green_blood = true
 	heavy = true
+	is_boss = true
 	frames = 6
 	sprite_offset = Vector2(0, -29)
 
