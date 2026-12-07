@@ -482,7 +482,12 @@ func _physics_process(delta: float) -> void:
 	else:
 		_step(delta, delta)
 	if _vision_state == "recording" and _vision_rel.size() < _vision_frames.size():
-		_vision_rel.append(global_position - _vision_origin)
+		var rel := global_position - _vision_origin
+		if not _vision_rel.is_empty() and rel.distance_to(_vision_rel[-1]) > 60.0:
+			# switched bodies (or teleported): the path carries on from the new body
+			_vision_origin += rel - _vision_rel[-1]
+			rel = _vision_rel[-1]
+		_vision_rel.append(rel)
 
 
 ## one frame of play; `delta` runs fast during a Vision replay, `real` is the frame's own time
@@ -1067,6 +1072,7 @@ func _vision_input(real: float) -> void:
 		"recording":
 			var f := inp.to_dict()
 			f["v"] = false
+			f["mw"] = inp.mouse_world - global_position  # aim point, relative to the body
 			if is_vision_tool:
 				f["f"] = false  # the Vision button itself isn't part of the vision
 			var pr: Array = []
@@ -1086,7 +1092,7 @@ func _vision_input(real: float) -> void:
 			var b := _vision_frames[mini(_vision_i + 1, _vision_frames.size() - 1)]
 			inp.from_dict(b)
 			inp.fire = bool(a.get("f", false)) or bool(b.get("f", false))
-			inp.mouse_world += _vision_replay_from - _vision_origin
+			inp.mouse_world = global_position + (b["mw"] as Vector2)
 			inp.presses.clear()
 			for p in (a["p"] as Array) + (b["p"] as Array):
 				inp.presses.append(str(p))
@@ -1124,11 +1130,14 @@ func _vision_start_replay() -> void:
 func _vision_follow(before: Vector2) -> void:
 	if _vision_state != "replay":
 		return
-	if global_position.distance_to(before) > 60.0:  # switched bodies or teleported: the vision breaks
-		_vision_state = "idle"
-		return
 	var k := mini(_vision_i - 1, _vision_rel.size() - 1)
 	if k < 0:
+		return
+	if global_position.distance_to(before) > 60.0:
+		# switched bodies (or teleported), as recorded: the path carries on from the new body
+		_vision_replay_from = global_position - _vision_rel[k]
+		if _vision_i >= _vision_frames.size():
+			_vision_state = "idle"
 		return
 	move_and_collide(_vision_replay_from + _vision_rel[k] - global_position)
 	if _vision_i >= _vision_frames.size():
