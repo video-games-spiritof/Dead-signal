@@ -1,6 +1,6 @@
-# Dead Signal: Characters and Bosses Stats
+# Dead Signal: Characters, Monsters and Bosses Stats
 
-Matches the code (`scripts/game.gd` and the boss scripts). Update it when the numbers change.
+Matches the code (`scripts/game.gd`, the monster and boss scripts). Update it when the numbers change.
 Damage is in player health points. Speeds are in px/s. Cooldowns are in seconds.
 
 ---
@@ -10,7 +10,7 @@ Damage is in player health points. Speeds are in px/s. Cooldowns are in seconds.
 All characters use the same XP levels: **0 / 8 / 24 / 50 XP** unlock tools 1 to 4.
 Med packs heal 40% of max health. Monsters drop them half as often as their listed chance, and bosses drop none.
 Each of the first 4 computers brought online gives one upgrade (one per tool).
-Everyone can sprint (hold Shift / L3): ×1.5 speed, no stamina.
+Everyone can sprint (hold Shift / L3): ×1.5 speed, no stamina. Keys 1–4 (D-pad) pick a tool directly.
 
 | | Red: Engineer | Green: Bruiser | White: Occultist | Purple (unlockable) |
 |---|---|---|---|---|
@@ -59,11 +59,39 @@ All of these creations can be destroyed. Monsters near them attack them instead 
 
 ---
 
-## 2. Bosses
+## 2. Monsters
+
+Drop = chance to drop a med pack when killed (already halved: every monster drops them half as often as its own chance).
+
+| Monster | Where | HP | Speed | XP | Attack | Drop |
+|---|---|---|---|---|---|---|
+| Shambler (zombie) | everywhere | 12 | 27 | 1 | Bone blade: 0.45 s wind-up, 1 dmg at 20 px, 0.9 s recovery | 3% |
+| Hell dog | packs of 3 | 6 | 105 (lunge 250) | 2 | Sprint, 0.32 s crouch, straight lunge for 2 | 5% |
+| Mutated hound | vent bursts | 9 | 135 (lunge 300) | 2 | Same lunge, 3 dmg | 5% |
+| Undead baby | Laboratory | 2 | 72 | 0 | Bite: 1 dmg, once a second | 0% |
+| Fury baby | the enraged Banshee | 4 | 144 | 0 | Bite: 2 dmg, once a second; leaves rot for 2 s when it dies (½ speed, 1 dmg/s) | 0% |
+| Sentry robot | Junkyard | 10 | 22 | 2 | 0.6 s lock-on, then a 3-bolt burst (1 dmg each, 170 px range), 1.8 s cooldown | 4% |
+| Turret drone | Junkyard (pairs) | 5 | 58 | 2 | Circles at 85 px, 6 quick shots (0.5 each, 150 px range), 1.8 s cooldown | 2.5% |
+| Spitter | Bridge | 6 | 30 | 2 | 0.5 s wind-up, acid glob (190 px range) leaving a pool for 4 s (0.5 dmg per tick) | 3.5% |
+| Mimic | Bridge | 8 | 72 | 3 | Wakes within 46 px or when hit, then bites for 1.5 (0.25 s wind-up, 0.6 s recovery) | 5% |
+| Straitjacket patient | Asylum | 8 | 26 (charge 170) | 2 | Charges headfirst for 1.5; dazed 1.4 s if it hits a wall | 4% |
+| Screamer | Asylum | 6 | 28 | 2 | Never attacks: 0.6 s wind-up, then everyone in a 110 px ring who sees it is frozen for 0.8 s, and monsters come running | 3% |
+| Skeleton archer | Crypt | 7 | 26 | 2 | 0.7 s draw, bone arrow for 2. First death: a bone pile that gets up 4 s later at half health | 3.5% |
+| Wraith | Crypt | 6 | 32 | 2 | Through walls; drains 0.5 every 0.8 s in contact and heals itself by as much | 2.5% |
+| Skeleton mage | raised by the Lich | 40 | 22 | 2 | Drains 1 HP/s within 140 px in sight (no knockback, ignores invincibility frames), heals the Lich by as much | 0% |
+| Mechanical spider | Purple's / the Banshee's net | 4 | 144 | 0 | Bites for 1 | 0% |
+
+### The Death (roaming, not a boss)
+
+It can't be killed. HP 100 (enough damage only knocks it down for 5 s), speed 70 (players 82, sprinting 123). After a 3 s wind-up (a ring closes in) it hits one player still within 18 px and in its sight for 200 dmg, through shield and invincibility frames, then stands still for 4 s. It moves to a neighbouring station every 60 s, never straight back to the one it just left unless it's at the end of a line; for the 3 s before, it stops and black smoke gathers around it.
+
+---
+
+## 3. Bosses
 
 ### Rules for every boss
 
-- Boss rooms are 1.5× bigger than before (21×16 arena layouts), and the boss stays inside its room. Its entrances have shutters: they lock 3 s after a player walks in (if still inside and nobody stands in a doorway), keeping everything else out, and open once the boss is dead or nobody living is inside.
+- Boss rooms are 1.5× bigger than before (21×16 arena layouts), and the boss stays inside its room. Its entrances have shutters: they lock 3 s after a player walks in (if still inside and nobody stands in a doorway), keeping everything else out. A teammate waiting 1 s in front of one gets it opened until they're through. They all open once the boss is dead or nobody living is inside.
 - Knockback is reduced to 10–15% (riders and Purple take none). Bosses can't be pulled and shake off most stuns and slows.
 - They heal **20% of max HP per second** while no living player is inside their room.
 - XP: 12 for an area boss, 40 for a rider or Purple. Bosses drop no med packs.
@@ -210,7 +238,3 @@ All of these creations can be destroyed. Monsters near them attack them instead 
 | Net | 240 speed, 220 px range. Dazes the player it catches for 1.5 s and puts 4 mechanical spiders on them (4 HP, speed 144, 1 dmg per bite). Shooting the net destroys it. Every 6 s |
 
 **Enraged:** speed 74. Dashes twice in a row, every 2.2 s. Clones every 9 s. Vanish every 7 s. Net every 4.5 s.
-
-### Not a boss: the roaming Death
-
-It can't be killed. It moves at speed 70 (players move at 82) and, after a 3 s wind-up, hits one player still within 18 px and in its sight for 200 dmg (through shield and invincibility frames), then stands still for 4 s before hunting again. Dealing it 100 dmg knocks it down for 5 s. It moves to a neighbouring station every 60 s (3 s before, it stops and black smoke gathers around it), never straight back to the one it just left unless it's at the end of a line.
