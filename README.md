@@ -101,7 +101,7 @@ A masked assassin, unlocked for good by beating Purple in the Dormitory vault (s
 
 | Level | Tool | What it does |
 |---|---|---|
-| 1 | **Saber** | **Tap:** a slash in an arc in front (8), one per second. **Hold** up to 3 s, then release: he dashes toward your aim and slashes at the end. 1 s of charge = short dash (70 px), 2 s = medium (120 px), 3 s = long (170 px). A purple ring shows the charge. |
+| 1 | **Saber** | **Tap:** a slash in an arc in front (8), one per second. **Hold** up to 3 s, then release: he dashes toward your aim and slashes at the end, or at the first monster in the way (the dash stops there). The charge ring only shows once the button is really held, not on a quick tap. 1 s of charge = short dash (70 px), 2 s = medium (120 px), 3 s = long (170 px). A purple ring shows the charge. |
 | 2 | **Clone** | Summons a clone of himself and takes control of it; the body you leave stands still where it is. Press again to switch bodies. Clones have your health, damage and tools (but can't clone). 12 s cooldown. |
 | 3 | **Vanish** | Stand still for 1 s: you turn invisible and monsters lose you, until you move or get hurt. Charging the saber doesn't give you away. If a clone is out, control then passes to the next body. |
 | 4 | **Net** | Thrown in a line; the first monster it touches is stunned for 2 s (bosses shake most of it off). Enemy shots that cross it tear it apart. 5 s cooldown. |

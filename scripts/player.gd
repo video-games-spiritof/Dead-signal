@@ -74,6 +74,7 @@ var invisible := false  ## vanish: monsters can't see him until he moves or gets
 var body_no := 1  ## which of his bodies he's in (I = the original, II / III = clones)
 var chan := 0.0  ## 0..1: saber charge or vanish channel, drawn as a ring
 var _saber_hold := -1.0  ## seconds the saber has been held (-1: not charging)
+const SABER_TAP := 0.2  ## held shorter than this: a tap (no charge ring)
 var _saber_pending := false  ## a charged dash is on: slash when it ends
 var _vanish_t := -1.0  ## seconds into the vanish channel (-1: not channelling)
 var _switch_cd := 0.0
@@ -517,6 +518,8 @@ func _physics_process(delta: float) -> void:
 		_dash_t -= delta
 		velocity = _dash_vel
 		move_and_slide()
+		if _saber_pending and _dash_blocked_by_enemy():  # the first monster in the way takes the slash
+			_dash_t = 0.0
 		if _dash_t <= 0.0 and _saber_pending:  # Purple's charged dash ends in a slash
 			_saber_pending = false
 			_saber_slash(true)
@@ -968,7 +971,8 @@ func _tick_saber(delta: float, firing: bool) -> void:
 		_saber_hold = minf(_saber_hold + delta, float(w["charge_max"]))
 		if int(_saber_hold) > before:  # each charge level clicks in
 			_sfx("beep", -8.0 + 2.0 * int(_saber_hold), 0.0)
-		chan = _saber_hold / float(w["charge_max"])
+		# the charge ring only shows once the button is really held, not on a quick tap
+		chan = _saber_hold / float(w["charge_max"]) if _saber_hold >= SABER_TAP else 0.0
 		return
 	if _saber_hold < 0.0:
 		return
@@ -991,6 +995,21 @@ func _tick_saber(delta: float, firing: bool) -> void:
 		_saber_slash(true)
 	else:
 		_saber_pending = true
+
+
+## Purple's charged dash: is a living monster right in front of him (or did he bump into one)?
+func _dash_blocked_by_enemy() -> bool:
+	for i in get_slide_collision_count():
+		if get_slide_collision(i).get_collider() is Enemy:
+			return true
+	var dir := _dash_vel.normalized()
+	for e: Enemy in world.enemies:
+		if e.dead or e.disguised:
+			continue
+		var to := e.global_position - global_position
+		if to.length() < e.hurt_radius + 12.0 and dir.dot(to.normalized()) > 0.3:
+			return true
+	return false
 
 
 func _saber_slash(charged: bool) -> void:
