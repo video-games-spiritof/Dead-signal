@@ -356,6 +356,7 @@ var purple_won := false  ## Purple was beaten this run (synced: every player unl
 var mask_this_run := false  ## the team took this run's rider's piece (kept only if the run is won)
 var vault_open := false  ## the Dormitory vault door has been opened this run (host-owned, synced)
 var res_stone_used := false  ## the Crypt's resurrection stone has been used this run (synced)
+var save_area := ""  ## host: where this run's save resumes ("" = not saved yet)
 var using_mouse := false
 
 ## settings
@@ -384,6 +385,7 @@ func reset_run() -> void:
 	purple_won = false
 	vault_open = false
 	res_stone_used = false
+	save_area = ""
 	death_suspended = false
 	var far := AREA_ORDER.filter(func(a: String) -> bool: return a != "dormitory" and a != "cantina")
 	death_area = far[randi() % far.size()]
@@ -548,9 +550,11 @@ func save_run(area: String) -> void:
 	var cfg := ConfigFile.new()
 	cfg.set_value("run", "data", data)
 	cfg.save(save_path())
+	save_area = area
 
 
 func _apply_save(s: Dictionary) -> void:
+	save_area = str(s.get("area", ""))
 	xp = int(s.get("xp", 0))  # quietly: no level-up announcements
 	while level < MAX_LEVEL and xp >= XP_LEVELS[level]:
 		level += 1
@@ -762,6 +766,8 @@ func choose_upgrade(peer: int, tool_i: int) -> void:
 		var p := w.player_by_peer(peer)
 		if p:
 			p.on_upgrade(tool_i)
+	if Net.is_host() and save_area != "":
+		save_run(save_area)  # the pick is kept too, not just the computers
 
 
 func tools_for(char_id: String) -> Array[Dictionary]:
