@@ -87,6 +87,7 @@ var _vision_rec_t := 0.0
 var _vision_i := 0
 var _vision_replay_from := Vector2.ZERO
 const SABER_TAP := 0.2  ## held shorter than this: a tap (no charge ring)
+const STANCE_TIME := 2.0  ## Purple's defensive stance: the first 2 s of a saber charge
 var _saber_pending := false  ## a charged dash is on: slash when it ends
 var _vanish_t := -1.0  ## seconds into the vanish channel (-1: not channelling)
 var _switch_cd := 0.0
@@ -1033,9 +1034,9 @@ func _tick_saber(delta: float, firing: bool) -> void:
 		_saber_pending = true
 
 
-## Purple's defensive stance: while the saber is charged (held), nothing but the Death hurts him
+## Purple's defensive stance: for the first 2 s of a saber charge, nothing but the Death hurts him
 func _in_stance() -> bool:
-	return char_id == "purple" and _saber_hold >= SABER_TAP and not dead
+	return char_id == "purple" and _saber_hold >= 0.0 and _saber_hold < STANCE_TIME and not dead
 
 
 # ------------------------------------------------------------------ Purple's Vision
@@ -1198,9 +1199,7 @@ func _tick_vanish(delta: float, firing: bool, move: Vector2) -> void:
 	_set_invisible(true)
 	if w.has("blink"):  # upgrade: a short blink toward the aim (still unseen)
 		global_position = world.ray_end(global_position, global_position + aim * float(w["blink"]))
-	if not purple_bodies().is_empty():
-		_switch_to(_next_body())
-	select_weapon(_last_attack)
+	select_weapon(_last_attack)  # vanishing never switches bodies: only the clone skill does
 
 
 func _set_invisible(on: bool) -> void:
@@ -1645,7 +1644,9 @@ func _animate(delta: float, move: Vector2) -> void:
 	if _gun_pivot.get_index() != gun_index:
 		move_child(_gun_pivot, gun_index)
 	# Purple's defensive stance: the katana held flat above his head
-	if char_id == "purple" and str(current()["kind"]) == "saber" and (_in_stance() or (puppet and chan > 0.0)):
+	var held := _saber_hold if not puppet else chan * float(current().get("charge_max", 3.0))
+	if char_id == "purple" and str(current()["kind"]) == "saber" and held >= SABER_TAP and held < STANCE_TIME \
+			and not dead and (not puppet or chan > 0.0):
 		_gun_pivot.position = Vector2(-8.0, -27.0)
 		_gun_pivot.rotation = 0.0
 		_gun.flip_v = false

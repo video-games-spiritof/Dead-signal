@@ -52,7 +52,7 @@ All of these creations can be destroyed. Monsters near them attack them instead 
 
 | Lv | Tool | Base stats | Upgrade |
 |---|---|---|---|
-| 1 | Saber | 8 dmg, 120° arc, 32 px reach, one slash per second. Hold to charge (up to 3 s) for a dash of 70, 120 or 170 px that stops at the first monster in the way to slash it. While charging: defensive stance (half speed, immune to everything but the Death) | **Saber+:** 12 dmg; a charged slash does ×3 and leaves smoke for 3 s that hides you |
+| 1 | Saber | 8 dmg, 120° arc, 32 px reach, one slash per second. Hold to charge (up to 3 s) for a dash of 70, 120 or 170 px that stops at the first monster in the way to slash it. For the first 2 s of a charge: defensive stance (half speed, immune to everything but the Death) | **Saber+:** 12 dmg; a charged slash does ×3 and leaves smoke for 3 s that hides you |
 | 2 | Clone | 1 clone (bodies I and II), 12 s cooldown. If body I dies, every clone dies too | **Clone+:** 2 clones (bodies I, II and III) |
 | 3 | Vanish | Stand still for 1 s to turn invisible until you move or get hit. 4 s cooldown | **Vanish+:** a 72 px blink toward your aim, and +0.5 HP/s while unseen |
 | 4 | Vision | Hold 3 s to record (up to 10 s of moves, saber, tools and knockbacks), tap to stop. Tap to replay it on the body you control, from where it stands, 2× faster. Holding 3 s again erases it | **Mastery:** +1% saber attack speed per monster killed during a replay, for the rest of the run, no limit |
