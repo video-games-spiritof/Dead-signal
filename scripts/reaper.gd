@@ -13,7 +13,7 @@ const STUN_HP := 100.0
 const STUN_TIME := 5.0
 const REAP_PAUSE := 4.0  ## after dropping someone it stands over them this long before hunting again
 
-var _state := "hunt"  # hunt | windup | swing | stunned
+var _state := "hunt"  # hunt | windup | swing | stunned | depart
 var _t := 0.0
 var _hurt_fx := 0
 
@@ -80,7 +80,15 @@ func take_damage(amount: float, _dir: Vector2, _knockback: float) -> void:
 
 func think(delta: float, to_p: Vector2, d: float) -> void:
 	_t -= delta
+	if _state != "depart" and Game.death_leaving_soon():
+		# about to move on: it stops where it is and black smoke gathers around it for 3 s
+		_state = "depart"
+		world.spawn_hazard(global_position, 26.0, Game.DEATH_WARN + 0.3, 0.0, false, "death_smoke")
+		world.sfx_at("wail", global_position, -2.0, -0.7)
 	match _state:
+		"depart":
+			sprite.frame = 4
+			desired = Vector2.ZERO
 		"stunned":
 			sprite.frame = 6
 			desired = Vector2.ZERO

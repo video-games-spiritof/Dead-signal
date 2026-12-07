@@ -215,10 +215,16 @@ func subway_links(id: String) -> Array[String]:
 ## The Death: one unkillable reaper roaming the ship. It starts away from the Dormitory and the
 ## Cantina, and every DEATH_HOP seconds it moves on to a station next to its own (host-owned).
 const DEATH_HOP := 60.0
+const DEATH_WARN := 3.0  ## it gathers black smoke this long before it leaves an area
 var death_area := ""
 var death_prev := ""  ## the area it just left: it doesn't turn straight back unless it must
 var death_t := 0.0
 var death_suspended := false  ## the pale rider's fight is on: the roaming Death is away
+
+
+## host: the Death is about to move on (it shows it: World / Reaper)
+func death_leaving_soon() -> bool:
+	return not death_suspended and death_t >= DEATH_HOP - DEATH_WARN
 
 
 ## host: called once per frame while a run is being played

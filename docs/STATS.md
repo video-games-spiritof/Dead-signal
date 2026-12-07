@@ -213,4 +213,4 @@ All of these creations can be destroyed. Monsters near them attack them instead 
 
 ### Not a boss: the roaming Death
 
-It can't be killed. It moves at speed 70 (players move at 82) and, after a 3 s wind-up, hits one player still within 18 px and in its sight for 200 dmg (through shield and invincibility frames), then stands still for 4 s before hunting again. Dealing it 100 dmg knocks it down for 5 s. It moves to a neighbouring station every 60 s, never straight back to the one it just left unless it's at the end of a line.
+It can't be killed. It moves at speed 70 (players move at 82) and, after a 3 s wind-up, hits one player still within 18 px and in its sight for 200 dmg (through shield and invincibility frames), then stands still for 4 s before hunting again. Dealing it 100 dmg knocks it down for 5 s. It moves to a neighbouring station every 60 s (3 s before, it stops and black smoke gathers around it), never straight back to the one it just left unless it's at the end of a line.

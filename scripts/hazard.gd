@@ -27,6 +27,7 @@ const COLORS := {
 	"frost": Color(0.6, 0.9, 1.0),
 	"deep_frost": Color(0.4, 0.7, 1.0),
 	"rot": Color(0.8, 0.9, 0.25),
+	"death_smoke": Color(0.05, 0.04, 0.07),  # the Death about to leave (looks only)
 }
 
 var world: World
@@ -53,8 +54,8 @@ func _process(delta: float) -> void:
 	queue_redraw()
 	if visual_only:
 		return
-	if kind == "smoke":
-		return  # Purple's smoke only hides him (World.is_smoked)
+	if kind == "smoke" or kind == "death_smoke":
+		return  # Purple's smoke only hides him (World.is_smoked); the Death's is just a warning
 	_tick -= delta
 	if _tick > 0.0:
 		return
@@ -92,6 +93,14 @@ func _draw() -> void:
 			var a := float(i) * 2.399 + _seed + _t * 0.4
 			var p := Vector2.from_angle(a) * radius * 0.55 * sqrt((i + 0.5) / 9.0)
 			draw_circle(p, radius * (0.45 + 0.1 * sin(_t * 2.0 + i)), Color(c, 0.35 * fade))
+		return
+	if kind == "death_smoke":  # black smoke swirling up and thickening until it leaves
+		var k := clampf(_t / maxf(0.1, life - 0.3), 0.0, 1.0)
+		for i in 14:
+			var a := float(i) * 2.399 + _t * (1.5 + 0.1 * i)
+			var rr := radius * (0.35 + 0.6 * fmod(float(i) * 0.37 + _t * 0.4, 1.0))
+			var p := Vector2.from_angle(a) * rr * Vector2(1.0, 0.6) + Vector2(0, -14.0 - 10.0 * k * sin(a * 0.5 + _t))
+			draw_circle(p, 5.0 + 5.0 * k, Color(c, (0.35 + 0.45 * k) * fade))
 		return
 	if kind == "frost" or kind == "deep_frost":  # a sheet of ice studded with little crystals
 		draw_circle(Vector2.ZERO, radius, Color(c, 0.3 * fade))
