@@ -74,6 +74,18 @@ var invisible := false  ## vanish: monsters can't see him until he moves or gets
 var body_no := 1  ## which of his bodies he's in (I = the original, II / III = clones)
 var chan := 0.0  ## 0..1: saber charge or vanish channel, drawn as a ring
 var _saber_hold := -1.0  ## seconds the saber has been held (-1: not charging)
+var pierce_stance := false  ## the Death's scythe: goes through Purple's defensive stance
+# Purple's Vision: hold its button 3 s to record up to 10 s of play, tap to stop; tap again to
+# replay it (Purple's own body, from where he stands, twice as fast). Recording again erases it.
+var _vision_state := "idle"  # idle | recording | replay
+var _vision_hold := 0.0
+var _vision_armed := false  ## this hold already started a recording
+var _vision_frames: Array[Dictionary] = []  ## recorded inputs, one per frame
+var _vision_rel: Array[Vector2] = []  ## where the body was each frame, from the recording's start
+var _vision_origin := Vector2.ZERO
+var _vision_rec_t := 0.0
+var _vision_i := 0
+var _vision_replay_from := Vector2.ZERO
 const SABER_TAP := 0.2  ## held shorter than this: a tap (no charge ring)
 var _saber_pending := false  ## a charged dash is on: slash when it ends
 var _vanish_t := -1.0  ## seconds into the vanish channel (-1: not channelling)
@@ -282,7 +294,7 @@ func dot(kind: String, dps: float, speed_mult: float) -> void:
 ## life drained by a skeleton mage: no knockback and no invincibility frames (a steady leak);
 ## a shield soaks it first. Returns the health actually taken.
 func drain(amount: float) -> float:
-	if dead or world.state != "play":
+	if dead or world.state != "play" or _in_stance():
 		return 0.0
 	if shield > 0.0:
 		var absorbed := minf(shield, amount)
@@ -429,6 +441,8 @@ func _handle_presses() -> void:
 				_use_ability()
 			"tool_1", "tool_2", "tool_3", "tool_4":  # straight to a tool (1-4), if it's unlocked
 				var i := int(a.right(1)) - 1
+				if i == 3 and char_id == "purple":
+					continue  # Purple's 4 key is the Vision button (_vision_input)
 				if i < Game.level and i != weapon:
 					select_weapon(i)
 					_sfx("empty", -6.0, 0.0)
@@ -461,6 +475,18 @@ func _process(_delta: float) -> void:
 
 
 func _physics_process(delta: float) -> void:
+	if _vision_state == "replay" and not puppet and not dead:
+		var before := global_position
+		_step(delta * float(tool(3).get("replay_speed", 2.0)), delta)
+		_vision_follow(before)
+	else:
+		_step(delta, delta)
+	if _vision_state == "recording" and _vision_rel.size() < _vision_frames.size():
+		_vision_rel.append(global_position - _vision_origin)
+
+
+## one frame of play; `delta` runs fast during a Vision replay, `real` is the frame's own time
+func _step(delta: float, real: float) -> void:
 	_sync_relics()
 	if puppet:
 		_puppet_tick(delta)
@@ -470,6 +496,7 @@ func _physics_process(delta: float) -> void:
 		return
 	if is_local():
 		inp.read_local(self)
+	_vision_input(real)
 	_handle_presses()
 	iframes = maxf(0.0, iframes - delta)
 	hurt_flash = maxf(0.0, hurt_flash - delta)
@@ -538,6 +565,8 @@ func _physics_process(delta: float) -> void:
 		mult *= slowed_mult
 	if inp.sprint and move.length() > 0.1:
 		mult *= SPRINT_MULT
+	if _in_stance():
+		mult *= 0.5  # Purple's defensive stance
 	if building:
 		mult = 0.0
 	_last_move = move
@@ -559,6 +588,8 @@ func _physics_process(delta: float) -> void:
 		_tick_saber(delta, firing)
 	elif str(current()["kind"]) == "vanish":
 		_tick_vanish(delta, firing, move)
+	elif str(current()["kind"]) == "vision":
+		pass  # its button is read in _vision_input
 	elif str(current()["kind"]) == "clone":
 		if firing and not _clone_held:  # once per press; switching bodies ignores the summon cooldown
 			_clone_press(current())
@@ -979,7 +1010,7 @@ func _tick_saber(delta: float, firing: bool) -> void:
 	var level := int(_saber_hold)  # 0 = a plain slash
 	_saber_hold = -1.0
 	chan = 0.0
-	_set_cd(float(w["interval"]) / _atk_mult())
+	_set_cd(float(w["interval"]) / (_atk_mult() * Game.mastery_mult(peer_id)))
 	if level <= 0:
 		_saber_slash(false)
 		return
@@ -995,6 +1026,113 @@ func _tick_saber(delta: float, firing: bool) -> void:
 		_saber_slash(true)
 	else:
 		_saber_pending = true
+
+
+## Purple's defensive stance: while the saber is charged (held), nothing but the Death hurts him
+func _in_stance() -> bool:
+	return char_id == "purple" and _saber_hold >= SABER_TAP and not dead
+
+
+# ------------------------------------------------------------------ Purple's Vision
+## reads the Vision button (the 4 key, or Attack while Vision is the selected tool), records the
+## frame while recording, and feeds the recorded inputs back in while replaying
+func _vision_input(real: float) -> void:
+	if char_id != "purple":
+		return
+	var vt := tool(3)
+	var is_vision_tool := str(current()["kind"]) == "vision"
+	var btn := Game.level >= 4 and (inp.vision or (is_vision_tool and inp.fire))
+	if btn:
+		_vision_hold += real
+		if not _vision_armed and _vision_hold >= float(vt["hold"]):
+			_vision_armed = true
+			chan = 0.0
+			_vision_start_recording()
+		elif not _vision_armed and _vision_hold >= SABER_TAP:
+			chan = _vision_hold / float(vt["hold"])
+	elif _vision_hold > 0.0:  # released
+		if not _vision_armed:
+			chan = 0.0
+			match _vision_state:
+				"recording":
+					_vision_stop_recording()
+				"replay":
+					_vision_state = "idle"
+					world.say_to(self, "VISION STOPPED", Color(0.7, 0.6, 0.85))
+				_:
+					_vision_start_replay()
+		_vision_hold = 0.0
+		_vision_armed = false
+	match _vision_state:
+		"recording":
+			var f := inp.to_dict()
+			f["v"] = false
+			if is_vision_tool:
+				f["f"] = false  # the Vision button itself isn't part of the vision
+			var pr: Array = []
+			for a in inp.presses:
+				if a != "tool_4":
+					pr.append(a)
+			f["p"] = pr
+			_vision_frames.append(f)
+			_vision_rec_t += real
+			if _vision_rec_t >= float(vt["max_time"]):
+				_vision_stop_recording()  # 10 s: it stops on its own
+		"replay":
+			if dead or _vision_i >= _vision_frames.size():
+				_vision_state = "idle"
+				return
+			var a := _vision_frames[_vision_i]
+			var b := _vision_frames[mini(_vision_i + 1, _vision_frames.size() - 1)]
+			inp.from_dict(b)
+			inp.fire = bool(a.get("f", false)) or bool(b.get("f", false))
+			inp.mouse_world += _vision_replay_from - _vision_origin
+			inp.presses.clear()
+			for p in (a["p"] as Array) + (b["p"] as Array):
+				inp.presses.append(str(p))
+			_vision_i += 2
+
+
+func _vision_start_recording() -> void:
+	_vision_frames.clear()
+	_vision_rel.clear()
+	_vision_origin = global_position
+	_vision_rec_t = 0.0
+	_vision_state = "recording"
+	_sfx("beep", -2.0, 0.3)
+	world.say_to(self, "VISION: RECORDING (TAP TO STOP)", Color(1.0, 0.4, 0.5))
+
+
+func _vision_stop_recording() -> void:
+	_vision_state = "idle"
+	_sfx("beep", -2.0, -0.2)
+	world.say_to(self, "VISION RECORDED (%.1f s)" % _vision_rec_t, Color(0.85, 0.6, 1.0))
+
+
+func _vision_start_replay() -> void:
+	if _vision_frames.is_empty():
+		world.say_to(self, "NO VISION YET: HOLD 3 S TO RECORD ONE", Color(0.7, 0.6, 0.85))
+		return
+	_vision_state = "replay"
+	_vision_i = 0
+	_vision_replay_from = global_position
+	_sfx("portal", -2.0, 0.4)
+	world.fx_ring(global_position, 16.0, 0.4, Color(0.85, 0.6, 1.0), false, self)
+
+
+## the replayed body follows the recorded path (knockbacks included), from where it started
+func _vision_follow(before: Vector2) -> void:
+	if _vision_state != "replay":
+		return
+	if global_position.distance_to(before) > 60.0:  # switched bodies or teleported: the vision breaks
+		_vision_state = "idle"
+		return
+	var k := mini(_vision_i - 1, _vision_rel.size() - 1)
+	if k < 0:
+		return
+	move_and_collide(_vision_replay_from + _vision_rel[k] - global_position)
+	if _vision_i >= _vision_frames.size():
+		_vision_state = "idle"
 
 
 ## Purple's charged dash: is a living monster right in front of him (or did he bump into one)?
@@ -1017,6 +1155,9 @@ func _saber_slash(charged: bool) -> void:
 	var dmg := float(w["dmg"]) * (float(w["charged_mult"]) if charged else 1.0)
 	var reach := float(w["range"]) + (8.0 if charged else 0.0)
 	world.melee(global_position, aim, reach, float(w["arc"]), dmg, float(w["knock"]), 0.0)
+	if world.melee_kills > 0 and _vision_state == "replay" and tool(3).get("mastery", false):
+		Game.mastery[peer_id] = int(Game.mastery.get(peer_id, 0)) + world.melee_kills
+		world.say_to(self, "MASTERY: SABER +%d%% SPEED" % int(Game.mastery[peer_id]), Color(0.85, 0.6, 1.0))
 	world.fx_slash(global_position + Vector2(0, -8), aim.angle(), reach, deg_to_rad(float(w["arc"])),
 		Color(0.85, 0.45, 1.0) if charged else Color(0.9, 0.8, 1.0))
 	_sfx(str(w["sfx"]), -2.0 if charged else -4.0)
@@ -1211,6 +1352,9 @@ func _purple_visuals() -> void:
 
 func hurt(amount: float, from_dir: Vector2) -> void:
 	if dead or iframes > 0.0 or world.state != "play":
+		return
+	if _in_stance() and not pierce_stance:
+		world.spawn_spark(global_position + Vector2(0, -28))  # the blade turns it aside
 		return
 	_cancel_build()
 	_calm_t = 0.0
@@ -1491,6 +1635,13 @@ func _animate(delta: float, move: Vector2) -> void:
 	var gun_index := 0 if row == 1 else get_child_count() - 1
 	if _gun_pivot.get_index() != gun_index:
 		move_child(_gun_pivot, gun_index)
+	# Purple's defensive stance: the katana held flat above his head
+	if char_id == "purple" and str(current()["kind"]) == "saber" and (_in_stance() or (puppet and chan > 0.0)):
+		_gun_pivot.position = Vector2(-8.0, -27.0)
+		_gun_pivot.rotation = 0.0
+		_gun.flip_v = false
+		if _gun_pivot.get_index() != get_child_count() - 1:
+			move_child(_gun_pivot, get_child_count() - 1)
 
 	_cone.rotation = a
 	var hpf := hp / max_hp

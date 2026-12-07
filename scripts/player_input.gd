@@ -12,6 +12,7 @@ var using_mouse := false
 var fire := false
 var interact := false  ## held
 var sprint := false  ## held: run faster
+var vision := false  ## held: the tool 4 key (Purple's Vision button)
 var presses: Array[String] = []  ## one-shot buttons since last frame
 
 
@@ -24,6 +25,7 @@ func read_local(node: Node2D) -> void:
 	fire = Input.is_action_pressed("fire")
 	interact = Input.is_action_pressed("interact")
 	sprint = Input.is_action_pressed("sprint")
+	vision = Input.is_action_pressed("tool_4")
 	for a in PRESS_ACTIONS:
 		if Input.is_action_just_pressed(a):
 			presses.append(a)
@@ -37,7 +39,7 @@ func take_presses() -> Array[String]:
 
 func to_dict() -> Dictionary:
 	return {"m": move, "s": stick, "mw": mouse_world, "um": using_mouse,
-		"f": fire, "i": interact, "r": sprint}
+		"f": fire, "i": interact, "r": sprint, "v": vision}
 
 
 func from_dict(d: Dictionary) -> void:
@@ -48,3 +50,4 @@ func from_dict(d: Dictionary) -> void:
 	fire = bool(d.get("f", false))
 	interact = bool(d.get("i", false))
 	sprint = bool(d.get("r", false))
+	vision = bool(d.get("v", false))

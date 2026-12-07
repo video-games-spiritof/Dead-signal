@@ -834,7 +834,7 @@ def make_props():
 def make_weapons():
     G1, G2, G3 = (70, 74, 82), (110, 116, 126), (36, 38, 44)
     acc = (230, 160, 50)
-    sheet = new(20 * 19, 10)
+    sheet = new(20 * 20, 10)
     # pistol
     im = new(20, 10)
     d = ImageDraw.Draw(im)
@@ -993,6 +993,16 @@ def make_weapons():
         d.line([(4 + k, 1), (4 + k, 9)], fill=rgba((180, 170, 140)))
         d.line([(4, 1 + k), (13, 1 + k)], fill=rgba((180, 170, 140)))
     d.point((13, 9), fill=rgba(magenta))
+    icons.append(im)
+    # 19 vision: a ghostly afterimage trailing a mask, and a replay arrow
+    im = new(20, 10)
+    d = ImageDraw.Draw(im)
+    d.ellipse([2, 2, 8, 8], fill=rgba(violet, 110))
+    d.ellipse([6, 2, 12, 8], fill=rgba(violet_l, 170))
+    d.point((8, 4), fill=rgba(magenta))
+    d.point((10, 4), fill=rgba(magenta))
+    d.arc([12, 1, 19, 9], 200, 520, fill=rgba(magenta))
+    d.polygon([(17, 0), (19, 2), (16, 3)], fill=rgba(magenta))
     icons.append(im)
     for i, im in enumerate(icons):
         sheet.paste(outline(im), (80 + i * 20, 0))

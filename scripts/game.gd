@@ -65,8 +65,8 @@ const PURPLE_TOOLS: Array[Dictionary] = [
 		"sfx": "portal", "noise": 0.0},
 	{"name": "VANISH", "icon": 17, "kind": "vanish", "utility": true, "interval": 4.0, "channel": 1.0,
 		"sfx": "zip", "noise": 0.0},
-	{"name": "NET", "icon": 18, "kind": "net", "interval": 5.0, "speed": 260.0, "range": 200.0, "stun": 2.0,
-		"sfx": "throw", "shake": 0.5, "noise": 40.0},
+	{"name": "VISION", "icon": 19, "kind": "vision", "interval": 0.0, "hold": 3.0, "max_time": 10.0,
+		"replay_speed": 2.0, "noise": 0.0},
 ]
 
 ## Skill upgrades: each computer brought online gives every player one pick, one per tool.
@@ -111,8 +111,8 @@ const UPGRADES: Dictionary = {
 			"set": {"name": "CLONE+", "max": 2}},
 		{"desc": "Once invisible, blink a short way toward your aim; health slowly comes back while unseen.",
 			"set": {"name": "VANISH+", "blink": 72.0, "regen": 0.5}},
-		{"desc": "A caught monster is pinned by 4 mechanical spiders.",
-			"set": {"name": "NET+", "spiders": 4}},
+		{"desc": "Mastery: each monster killed during a Vision replay gives +1% saber attack speed for the rest of the run (no limit).",
+			"set": {"name": "VISION+", "mastery": true}},
 	],
 }
 
@@ -357,6 +357,7 @@ var mask_this_run := false  ## the team took this run's rider's piece (kept only
 var vault_open := false  ## the Dormitory vault door has been opened this run (host-owned, synced)
 var res_stone_used := false  ## the Crypt's resurrection stone has been used this run (synced)
 var save_area := ""  ## host: where this run's save resumes ("" = not saved yet)
+var mastery: Dictionary = {}  ## peer -> Purple's Mastery stacks this run (+1% saber attack speed each)
 var using_mouse := false
 
 ## settings
@@ -386,6 +387,7 @@ func reset_run() -> void:
 	vault_open = false
 	res_stone_used = false
 	save_area = ""
+	mastery = {}
 	death_suspended = false
 	var far := AREA_ORDER.filter(func(a: String) -> bool: return a != "dormitory" and a != "cantina")
 	death_area = far[randi() % far.size()]
@@ -542,7 +544,7 @@ func save_run(area: String) -> void:
 		if p:
 			st = {"hp": p.hp, "ammo": p.ammo.duplicate(), "weapon": p.weapon}
 		people[_save_key(peer)] = {"char": Net.char_of(peer), "state": st,
-			"ups": upgrades.get(peer, []), "picks": picks.get(peer, 0)}
+			"ups": upgrades.get(peer, []), "picks": picks.get(peer, 0), "mastery": mastery.get(peer, 0)}
 	var data := {"seed": run_seed, "area": area, "xp": xp, "kills": kills, "time": run_time,
 		"online": terminals_online.keys(), "relics": relics.keys(), "vault": vault_open,
 		"mask": mask_this_run, "pw": purple_won, "rs": res_stone_used,
@@ -580,6 +582,7 @@ func _apply_save(s: Dictionary) -> void:
 			continue  # someone new: starts without upgrades
 		upgrades[peer] = (who.get("ups", []) as Array).duplicate()
 		picks[peer] = int(who.get("picks", 0))
+		mastery[peer] = int(who.get("mastery", 0))
 	upgrades_version += 1
 
 
@@ -752,6 +755,11 @@ func grant_picks() -> void:
 
 
 ## host: apply a player's choice
+## Purple's Mastery: saber attack speed multiplier (+1% per Vision kill, no limit)
+func mastery_mult(peer: int) -> float:
+	return 1.0 + 0.01 * int(mastery.get(peer, 0))
+
+
 func choose_upgrade(peer: int, tool_i: int) -> void:
 	if picks_left(peer) <= 0 or tool_i < 0 or tool_i > 3 or has_upgrade(peer, tool_i):
 		return

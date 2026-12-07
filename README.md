@@ -101,10 +101,10 @@ A masked assassin, unlocked for good by beating Purple in the Dormitory vault (s
 
 | Level | Tool | What it does |
 |---|---|---|
-| 1 | **Saber** | **Tap:** a slash in an arc in front (8), one per second. **Hold** up to 3 s, then release: he dashes toward your aim and slashes at the end, or at the first monster in the way (the dash stops there). The charge ring only shows once the button is really held, not on a quick tap. 1 s of charge = short dash (70 px), 2 s = medium (120 px), 3 s = long (170 px). A purple ring shows the charge. |
+| 1 | **Saber** | **Tap:** a slash in an arc in front (8), one per second. **Hold** up to 3 s, then release: he dashes toward your aim and slashes at the end, or at the first monster in the way (the dash stops there). The charge ring only shows once the button is really held, not on a quick tap. While charging, Purple holds the katana flat above his head in a **defensive stance**: he walks at half speed and nothing hurts him except the Death. 1 s of charge = short dash (70 px), 2 s = medium (120 px), 3 s = long (170 px). A purple ring shows the charge. |
 | 2 | **Clone** | Summons a clone of himself and takes control of it; the body you leave stands still where it is. Press again to switch bodies. Clones have your health, damage and tools (but can't clone). 12 s cooldown. |
 | 3 | **Vanish** | Stand still for 1 s: you turn invisible and monsters lose you, until you move or get hurt. Charging the saber doesn't give you away. If a clone is out, control then passes to the next body. |
-| 4 | **Net** | Thrown in a line; the first monster it touches is stunned for 2 s (bosses shake most of it off). Enemy shots that cross it tear it apart. 5 s cooldown. |
+| 4 | **Vision** | Purple records himself and plays it back. **Hold** the Vision button (the 4 key / D-pad left, or Attack with Vision selected) for 3 s: recording starts (holding it again later erases the old one). Play normally (moves, saber, every tool; knockbacks too) and **tap** it to stop, or it stops on its own at 10 s. **Tap** it again: whichever body you control replays the whole sequence from where it stands, twice as fast (tap again to stop it early). |
 
 - **Bodies:** you're **I** (the original), your clones are **II** and **III**. Only you see the numbers. Switching (or vanishing) moves you to the next number. If the body you control dies, control passes to the next body; if **I** dies, every clone dies with him. Monsters attack bodies that stand near them (unless they're invisible). Clones don't ride the subway.
 
@@ -131,7 +131,7 @@ The picker never opens in the middle of a fight. While an upgrade is waiting, th
 | Purple | Saber | Base damage +50% (12). A charged slash deals x3 and leaves a smoke cloud for 3 s; monsters can't see whoever stands in it |
 | | Clone | A second clone: up to three bodies (I, II, III) |
 | | Vanish | Once invisible, blink a short way toward your aim (still unseen); health slowly comes back (0.5 HP/s) while unseen |
-| | Net | The caught monster gets 4 mechanical spiders on it (twice an undead baby's health and speed, 1 per bite): they bite it and slow it, for 10 s |
+| | Vision | **Mastery:** every monster killed during a Vision replay gives +1% saber attack speed for the rest of the run, with no limit (kept in the save) |
 
 - **Shield:** shown as a blue bar left of the health spine. It absorbs damage before health and stays until broken. A new shield refills it to 25% of max health; it never stacks above that.
 - **White's builds** take the upgrade when they're built: rebuild older mines, turrets and mirrors (or cast the wolf again) to get it.
@@ -409,7 +409,7 @@ scripts/
   options.gd           options menu: rebinding (keyboard + controller)
   hook.gd              Engineer grapple
   wolf.gd mine.gd turret.gd mirror.gd   Occultist creations (wolf.gd also makes Purple's spiders)
-  purple_body.gd purple_net.gd   Purple's clone bodies and net
+  purple_body.gd purple_net.gd   Purple's clone bodies; the net thrown by Purple the boss and the Banshee
   purple_boss.gd mech_spider.gd  Purple the boss (and his clones), his net's spiders
   upgrade_menu.gd      skill upgrade picker (opens once out of danger)
   hazard.gd bolts.gd   upgrade effects: fire / poison patches, electric bolts; hostile floors: aliens' acid,

@@ -133,5 +133,7 @@ const REAP_DAMAGE := 200.0  ## far more than anyone's health: one hit drops you
 func _reap(p: Player) -> void:
 	p.iframes = 0.0
 	p.shield = 0.0
+	p.pierce_stance = true  # not even Purple's defensive stance stops it
 	p.hurt(REAP_DAMAGE, (p.global_position - global_position).normalized())
+	p.pierce_stance = false
 	world.shake_area(8.0)
