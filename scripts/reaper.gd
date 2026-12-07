@@ -2,12 +2,13 @@ class_name Reaper
 extends Enemy
 ## The Death: an unkillable grim reaper roaming the ship (Game.death_area). Every Game.DEATH_HOP
 ## seconds it moves on to a station next to its own. It drifts around until it sees a player, then
-## runs at them; if it lands its scythe (0.35 s wind-up), that player drops at once.
+## runs at them, then raises its scythe for 3 s (a ring closes in); whoever is still within REACH,
+## in its sight, when the blade comes down takes REAP_DAMAGE and drops.
 ## Enough damage (STUN_HP) only stuns it for STUN_TIME seconds; then it gets up and hunts again.
 ## It gives no XP, isn't a kill, and is never knocked back, pulled or teleported.
 
 const REACH := 18.0
-const WINDUP := 0.35
+const WINDUP := 3.0
 const STUN_HP := 100.0
 const STUN_TIME := 5.0
 const REAP_PAUSE := 4.0  ## after dropping someone it stands over them this long before hunting again
@@ -53,6 +54,11 @@ func on_alert() -> void:
 
 
 ## it can't die: enough damage only knocks it down for a while
+## it never dies: only World._sync_death takes it away
+func die(_dir: Vector2) -> void:
+	pass
+
+
 func take_damage(amount: float, _dir: Vector2, _knockback: float) -> void:
 	if dead or _state == "stunned":
 		return
@@ -89,7 +95,7 @@ func think(delta: float, to_p: Vector2, d: float) -> void:
 				_state = "swing"
 				_t = 0.3
 				world.sfx_at("swing", global_position, 2.0, -0.3)
-				if d < REACH + 10.0 and target_player and not target_player.dead \
+				if d < REACH and target_player and not target_player.dead \
 						and world.has_los(global_position, target_player.global_position):  # never through a wall
 					_reap(target_player)
 					_t = REAP_PAUSE  # it takes its time with the soul: the others get a chance to run
@@ -108,6 +114,8 @@ func think(delta: float, to_p: Vector2, d: float) -> void:
 			if d < REACH and target_player and _los:
 				_state = "windup"
 				_t = WINDUP
+				world.fx_ring(global_position, 30.0, WINDUP, Color(0.75, 0.85, 1.0), true, self)
+				world.sfx_at("wail", global_position, -4.0, -0.6)
 
 
 const REAP_DAMAGE := 200.0  ## far more than anyone's health: one hit drops you

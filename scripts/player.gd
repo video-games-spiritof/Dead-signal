@@ -426,6 +426,11 @@ func _handle_presses() -> void:
 				_cycle(-1)
 			"reload":
 				_use_ability()
+			"tool_1", "tool_2", "tool_3", "tool_4":  # straight to a tool (1-4), if it's unlocked
+				var i := int(a.right(1)) - 1
+				if i < Game.level and i != weapon:
+					select_weapon(i)
+					_sfx("empty", -6.0, 0.0)
 
 
 ## Reload button: only the gunner reloads early (everything else is the 4 tools)
@@ -647,7 +652,7 @@ func _try_fire() -> void:
 				_set_cd(0.6)
 				return
 			_set_cd(interval)
-			world.place_structure(w, _place_pos())
+			world.place_structure(w, _place_pos(), peer_id)
 		"build":
 			if not world.can_place(w):
 				_set_cd(0.6)
@@ -923,7 +928,7 @@ func _tick_build(delta: float, firing: bool, move: Vector2) -> void:
 		var pos := _build_pos
 		_cancel_build()
 		_set_cd(float(w["interval"]))
-		world.place_structure(w, pos)
+		world.place_structure(w, pos, peer_id)
 		_sfx(str(w["sfx"]), -2.0)
 
 
@@ -1222,6 +1227,10 @@ func heal_amount() -> int:
 
 
 func heal(amount: int) -> void:
+	heal_f(float(amount))
+
+
+func heal_f(amount: float) -> void:
 	hp = minf(max_hp, hp + amount * world.heal_mult_at(global_position))  # Famine halves it
 
 

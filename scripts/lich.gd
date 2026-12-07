@@ -6,7 +6,7 @@ extends Enemy
 ## - Raise mages: 2 skeleton mages climb out beside him (up to 4 alive). They drain the health of
 ##   anyone within range and give it to him.
 ## - Blink: when you stay close or hit him hard, he vanishes in a purple flash and reappears
-##   elsewhere in the room (a ring marks the spot).
+##   elsewhere in the room (a ring marks the spot). At most once every 6 s.
 ## Below 50% health he enrages: faster, the trail is deep frost (more damage, a stronger slow) and
 ## ends in a big circle of ice, and he raises 4 mages at a time (up to 6 alive).
 
@@ -16,12 +16,14 @@ const TRAIL_STEP := 10.0  ## a patch of ice every this many px
 const TRAIL_RADIUS := 11.0
 const TRAIL_LIFE := 4.0
 const TIP_RADIUS := 40.0  ## enraged: the circle of ice at the end of the trail
+const BLINK_COOLDOWN := 6.0  ## at least this long between two teleports
 
 var _state := "move"  # move | cast_trail | cast_raise | vanish | appear
 var _t := 0.0
 var _trail_cd := 2.0
 var _raise_cd := 3.0
 var _close_t := 0.0
+var _blink_cd := 0.0
 var _hurt_since := 0.0
 var _mad := false
 var _risen: Array[Enemy] = []
@@ -80,6 +82,7 @@ func think(delta: float, to_p: Vector2, d: float) -> void:
 	_t -= delta
 	_trail_cd -= delta
 	_raise_cd -= delta
+	_blink_cd -= delta
 	# crowding him (he backs off, so this only fades slowly when you step away)
 	_close_t = _close_t + delta if d < 75.0 else maxf(0.0, _close_t - delta * 0.5)
 	anim_t += delta * 4.0
@@ -90,7 +93,8 @@ func think(delta: float, to_p: Vector2, d: float) -> void:
 				desired = chase_dir(target_pos(), delta) * speed
 			elif d < 60.0:
 				desired = -to_p.normalized() * speed
-			if _close_t > 1.5 or _hurt_since >= 30.0:
+			if _blink_cd <= 0.0 and (_close_t > 1.5 or _hurt_since >= 30.0):
+				_blink_cd = BLINK_COOLDOWN
 				_state = "vanish"
 				_t = 0.4
 				_hurt_since = 0.0

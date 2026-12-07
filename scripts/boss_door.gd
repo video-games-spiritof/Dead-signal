@@ -6,6 +6,8 @@ extends StaticBody2D
 
 var size := Vector2(48, 16)
 var locked := false
+var wait_t := 0.0  ## host: how long a teammate has been waiting outside it
+var for_ally := false  ## host: held open for a teammate coming in
 var _shape: CollisionShape2D
 var _k := 0.0  ## 0 open .. 1 shut (animated)
 

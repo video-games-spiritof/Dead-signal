@@ -328,6 +328,8 @@ func _draw_boss(c: Control) -> void:
 
 # ------------------------------------------------------------------ panels
 func show_end(won: bool, mask_piece: bool = false) -> void:
+	if Net.is_host():
+		Game.clear_save()  # the run is over: nothing to resume
 	Sfx.set_tension(false)  # the Death's music never follows you out of an area
 	_panel_kind = "won" if won else "dead"
 	_panel.visible = true
@@ -369,7 +371,10 @@ func _open_options() -> void:
 func _unhandled_input(event: InputEvent) -> void:
 	if is_instance_valid(_options) or is_instance_valid(_subway):
 		return
-	if _panel_kind == "" and event.is_action_pressed("pause") and world.state == "play":
+	if _panel_kind == "" and _full_map.visible and event.is_action_pressed("pause"):
+		toggle_map()  # Esc (or Start) closes the full map before it would pause
+		get_viewport().set_input_as_handled()
+	elif _panel_kind == "" and event.is_action_pressed("pause") and world.state == "play":
 		_set_pause(true)
 		get_viewport().set_input_as_handled()
 	elif _panel_kind == "pause":

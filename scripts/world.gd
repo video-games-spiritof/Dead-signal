@@ -56,6 +56,7 @@ var station: Station
 var enemies: Array[Enemy] = []
 var terminals: Array[Terminal] = []
 var relic: Relic = null  ## hidden team bonus (every area but the dormitory)
+var res_stone: ResStone = null  ## Crypt only: brings a dead teammate back, once
 var relic_room := -1
 var set_room := -1  ## the area's hand-designed landmark room (RoomTemplates.SET_PIECES)
 var vault_room := -1  ## the Dormitory vault (RoomTemplates.VAULTS), sealed until the disks open it
@@ -67,6 +68,7 @@ var active_boss: Enemy = null
 ## lock DOOR_LOCK_DELAY s after a player walks in (if still inside) and open again once nobody
 ## living is inside or the boss is dead
 const DOOR_LOCK_DELAY := 3.0
+const DOOR_ALLY_WAIT := 1.0  ## a teammate waiting this long outside a locked shutter gets it opened
 var room_boss: Enemy = null
 var boss_doors: Array[BossDoor] = []
 var boss_room_rect := Rect2()
@@ -201,10 +203,23 @@ func remove_player(peer: int) -> void:
 	var p := player_by_peer(peer)
 	if p == null:
 		return
+	if not puppet:
+		_remove_builds_of(p)
 	players.erase(p)
 	if p == player:
 		player = null
 	p.queue_free()
+
+
+## White's mines, turrets, mirrors and wolves don't stay behind when White leaves the area
+func _remove_builds_of(p: Player) -> void:
+	for what in ["mine", "turret", "mirror"]:
+		for n in structure_list(what):
+			if int(n.get_meta("owner", 0)) == p.peer_id:
+				n.queue_free()
+	for wf in structure_list("wolf"):
+		if (wf as Wolf).owner_player == p:
+			wf.queue_free()
 
 
 func player_by_peer(peer: int) -> Player:
@@ -479,6 +494,9 @@ func _spawn_terminal_and_boss() -> void:
 			tilemap.set_cell(c + Vector2i(dx, dy), 0, Vector2i(T_HAZARD, 0))
 	var t := Terminal.new()
 	t.world = self
+	var done := Game.terminals_online.has(area)  # a resumed run: already rebooted, its boss gone
+	if done:
+		t.state = Terminal.ONLINE
 	t.position = cell_center(c) + Vector2(0, 6)
 	entities.add_child(t)
 	terminals.append(t)
@@ -489,7 +507,7 @@ func _spawn_terminal_and_boss() -> void:
 		var b_cells := RoomTemplates.cells({"rows": st["rows"]}, "B")
 		if not b_cells.is_empty():
 			at = cell_center(Vector2i(st["origin"]) + b_cells[0])
-	match str(data["boss"]):
+	match "" if done else str(data["boss"]):
 		"meatbag":
 			var b := Boss.new()
 			b.kind = "boss"
@@ -595,12 +613,30 @@ func _tick_boss_doors(delta: float) -> void:
 			sfx("servo", 0.0, 0.1)
 			if not boss_alive:
 				say("THE DOORS OPEN", Color(0.6, 1.0, 0.7))
+	_update_door_shutters(delta)
 
 
 func _set_doors_locked(on: bool) -> void:
 	doors_locked = on
+	_update_door_shutters(0.0)
+
+
+## each shutter follows the lock, except that it opens for a teammate waiting outside it
+## (DOOR_ALLY_WAIT s) and stays open until they're through
+func _update_door_shutters(delta: float) -> void:
 	for d in boss_doors:
-		d.set_locked(on)
+		var rect := Rect2(d.position - d.size / 2.0, d.size)
+		var waiting := false
+		var in_way := false
+		for p in alive_players():
+			var at := p.global_position
+			if rect.grow(6.0).has_point(at):
+				in_way = true
+			if not boss_room_rect.has_point(at) and rect.grow(30.0).has_point(at):
+				waiting = true
+		d.wait_t = d.wait_t + delta if waiting and doors_locked else 0.0
+		d.for_ally = doors_locked and (d.wait_t >= DOOR_ALLY_WAIT or (d.for_ally and (waiting or in_way)))
+		d.set_locked(doors_locked and not d.for_ally)
 
 
 ## The relic stands in the area's hand-designed relic room. Fallback (no room for it on this map):
@@ -645,6 +681,14 @@ func _spawn_relic() -> void:
 	relic.world = self
 	relic.position = cell_center(spot) + Vector2(0, 6)
 	entities.add_child(relic)
+	if area == "crypt":  # the resurrection stone stands in the Chapel too, near the back
+		var at := spot + Vector2i(0, 5)
+		if not gen.is_floor(at.x, at.y) or not r.has_point(at):
+			at = random_cell_in_room(relic_room, 2)
+		res_stone = ResStone.new()
+		res_stone.world = self
+		res_stone.position = cell_center(at) + Vector2(0, 6)
+		entities.add_child(res_stone)
 	for k in rng.randi_range(1, 2):
 		_spawn_enemy_at_cell(random_cell_in_room(relic_room, 2), str(ROOM_GUARDS.get(area, "zombie")))
 
@@ -1064,6 +1108,8 @@ func _spawn_vault() -> void:
 	var inner := Rect2(Vector2(origin + Vector2i(2, 2)) * TILE,
 		Vector2(str(rows[0]).length() - 4, rows.size() - 4) * TILE)
 	var b_cells := RoomTemplates.cells(t, "B")
+	if Game.mask_this_run or Game.purple_won:
+		return  # a resumed run whose rider was already beaten
 	var rider := make_enemy(str(Game.RIDERS[Game.vault_rider()]["kind"]))
 	rider.world = self
 	rider.position = cell_center(origin + b_cells[0])
@@ -1516,7 +1562,7 @@ func make_enemy(kind: String) -> Enemy:
 func add_enemy(e: Enemy, id: int = 0) -> void:
 	e.net_id = id if id > 0 else new_id()
 	e.puppet = puppet
-	if e.is_boss and not puppet and Net.online:  # +100% health per extra player in the lobby
+	if e.is_boss and e.kind != "death" and not puppet and Net.online:  # +100% health per extra player in the lobby
 		e.max_hp *= maxf(1.0, float(Net.player_ids().size()))
 	enemy_by_id[e.net_id] = e
 	enemies.append(e)
@@ -1916,8 +1962,8 @@ func can_place(w: Dictionary) -> bool:
 	return false
 
 
-## Occultist: build a mine / turret / mirror at pos.
-func place_structure(w: Dictionary, pos: Vector2) -> void:
+## Occultist (`owner_peer`): build a mine / turret / mirror at pos.
+func place_structure(w: Dictionary, pos: Vector2, owner_peer: int = 0) -> void:
 	var what := str(w["what"])
 	var list := structure_list(what)
 	var cap := int(w.get("max", 0))
@@ -1928,7 +1974,7 @@ func place_structure(w: Dictionary, pos: Vector2) -> void:
 		"slow_time": w.get("slow_time", 0.0),
 		"haste": w.get("haste", false), "blast": w.get("blast", 0.0), "seek": w.get("seek", false),
 		"rounds": w.get("rounds", 0), "reload_time": w.get("reload_time", 0.0),
-		"heal_radius": w.get("heal_radius", 0.0)}
+		"heal_radius": w.get("heal_radius", 0.0), "owner": owner_peer}
 	var id := new_id()
 	emit(["st_add", id, what, pos, params])
 	_structure_local(id, what, pos, params)
@@ -1979,6 +2025,7 @@ func _structure_local(id: int, what: String, pos: Vector2, w: Dictionary) -> voi
 		n.set("puppet", puppet)
 		n.set_meta("net_id", id)
 		n.set_meta("what", what)
+		n.set_meta("owner", int(w.get("owner", 0)))
 		n.set_meta("params", w)
 		n.global_position = pos
 		list.append(n)
@@ -2216,8 +2263,11 @@ func on_terminal_online() -> void:
 	Net.mark_global_dirty()
 	var n := Game.online_count()
 	if n >= Game.AREA_ORDER.size():
+		Game.clear_save()
 		_win()
 	else:
+		Game.save_run(area)
+		Game.say("PROGRESS SAVED", Color(0.6, 0.8, 1.0))
 		Net.global_say("%s COMPUTER ONLINE  %d / %d" % [str(data["name"]), n, Game.AREA_ORDER.size()],
 			Color(0.5, 1.0, 0.8))
 
@@ -2449,7 +2499,7 @@ func build_snapshot() -> Dictionary:
 	if is_instance_valid(active_boss) and not active_boss.dead:
 		boss = [active_boss.net_id, boss_name, active_boss.hp / active_boss.max_hp]
 	return {"p": ps, "e": es, "b": bs, "md": meds, "st": sts, "t": [t.state, t.progress], "boss": boss,
-		"hall": hall_room, "dl": doors_locked, "tr": crawlers, "rl": relic.progress if relic else 0.0, "dk": dark}
+		"hall": hall_room, "dl": boss_doors.map(func(d: BossDoor) -> bool: return d.locked), "tr": crawlers, "rl": relic.progress if relic else 0.0, "dk": dark}
 
 
 ## client: apply a snapshot (`view_peer` = whose eyes this client looks through)
@@ -2529,8 +2579,9 @@ func apply_snapshot(snap: Dictionary, view_peer: int) -> void:
 			boss_name = str(boss[1])
 			be.hp = float(boss[2]) * be.max_hp
 	hall_room = int(snap["hall"])
-	if bool(snap.get("dl", false)) != doors_locked:
-		_set_doors_locked(bool(snap.get("dl", false)))
+	var dl: Array = snap.get("dl", [])
+	for i in mini(dl.size(), boss_doors.size()):
+		boss_doors[i].set_locked(bool(dl[i]))
 	if relic:
 		relic.progress = float(snap.get("rl", 0.0))
 	set_dark(bool(snap.get("dk", false)))

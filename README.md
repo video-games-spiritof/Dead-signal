@@ -61,7 +61,7 @@ The **Code or IP** field also accepts a plain address: the host's local IP on th
 - **Down, revive, death:**
   - A player who loses all their health is **down**: they lie on the floor and monsters ignore them. Everyone is told, and the team list shows a countdown.
   - A teammate has **30 s** to stand next to the body and **hold Interact (F / A) for 2 s**. A green ring shows the progress; letting go drains it, and getting hit while reviving starts it over. The player gets back up at **half health**.
-  - If nobody makes it in time, the player **dies for good**: they spectate a living friend (LB/RB or Q/E to switch) for the rest of the run. Riding the subway no longer brings anyone back.
+  - If nobody makes it in time, the player **dies for good**: they spectate a living friend (LB/RB or Q/E to switch) for the rest of the run. Riding the subway no longer brings anyone back; only the Crypt's **resurrection stone** can (see below).
   - The run is lost when nobody is left standing.
   - In solo, losing all your health still ends the run.
 - **Pause** doesn't stop the game online. At the end screen, only the host can start a new ship.
@@ -90,7 +90,7 @@ After Start you pick a survivor from three cards that show only the characters (
   - **Turret:** shoots the closest monster it can see (210 px range): 12 rounds, then 2 s to reload. Up to 3; a 4th replaces the oldest. 8 HP.
   - **Mirror:** it has 4 HP. With two placed, anything that walks into one (you or a monster, not bosses) comes out of the other. A third mirror replaces the oldest.
 - Bosses shrug off most of a stun or slow, can't be pulled, and are never knocked back: no shot, blast or shove moves them.
-- **Boss room doors:** every entrance of a boss room has a shutter. Once a player has stood inside for 3 s (and nobody is in a doorway), they all slam shut: nothing gets in or out, shots included, so only what followed you in the first 3 s (and what the boss calls) fights you there. They open again as soon as the boss is dead or nobody living is inside (online: if everyone inside is down, so the others can come and help).
+- **Boss room doors:** every entrance of a boss room has a shutter. Once a player has stood inside for 3 s (and nobody is in a doorway), they all slam shut: nothing gets in or out, shots included, so only what followed you in the first 3 s (and what the boss calls) fights you there. A teammate who waits in front of a shut door for 1 s gets it opened; it closes again once they're through. They all open as soon as the boss is dead or nobody living is inside (online: if everyone inside is down, so the others can come and help).
 - **Bosses pace themselves:** after any attack or summon, a boss waits 4 s before starting the next one (it still moves). Riders and Purple too.
 - A boss can't be whittled down from outside its room: while no living player is inside, it heals 20% of its health per second.
 - Med packs restore 40% of the survivor's max health. They're scarce: monsters drop them half as often as their listed chance, and bosses drop none.
@@ -126,7 +126,7 @@ The picker never opens in the middle of a fight. While an upgrade is waiting, th
 | | Aspiration | Leaves a circle of flames as wide as the pull, 4 s |
 | White | Cyber wolf | **Wolf pack:** the wolf gets your full health and bites for 4, and 2 small wolves (base stats) follow it |
 | | Mine | **Seeker mine:** hidden underground (monsters can't see or attack it); when a monster comes within ~80 px, it pops out and runs at it to explode |
-| | Turret | **Medic turret:** 24 rounds, and heals allies within 96 px (1 HP every 2 s) |
+| | Turret | **Medic turret:** 24 rounds, and heals allies within 96 px (1 HP every 2 s; 0.67 each when several medic turrets heal the same ally) |
 | | Mirror | Allies going through get +50% speed and attack speed for 5 s; monsters get -50% |
 | Purple | Saber | Base damage +50% (12). A charged slash deals x3 and leaves a smoke cloud for 3 s; monsters can't see whoever stands in it |
 | | Clone | A second clone: up to three bodies (I, II, III) |
@@ -166,7 +166,7 @@ A round minimap sits in the top-left corner:
 - Monsters are red dots, shown only while you can see them (your light plus line of sight) or for 5 s after a mine hits them or they destroy one of White's creations.
 - Pings flash when a mine goes off (green) or one of White's creations gets destroyed (red).
 - The Dormitory vault door (a purple bar) shows once you've explored it, brighter once it's open.
-- **Full-screen map:** press **M** (controller: **Back**) to show the whole explored area with the same markers, in solo or online; press again to close. The game keeps running.
+- **Full-screen map:** press **M** (controller: **Back**) to show the whole explored area with the same markers, in solo or online; press again (or Esc / Start) to close. The game keeps running.
 
 ## Controls (defaults, all rebindable)
 
@@ -177,8 +177,9 @@ A round minimap sits in the top-left corner:
 | Aim | Right stick (light aim assist) | Mouse |
 | Attack / use tool | RT | Left click |
 | Previous / next tool | LB / RB | Q / E, mouse wheel |
+| Tool 1 / 2 / 3 / 4 (if unlocked) | D-pad up / right / down / left | 1 / 2 / 3 / 4 |
 | Reload early (Engineer only) | X | R |
-| Full-screen map (press again to close) | Back | M |
+| Full-screen map (press again, or Esc, to close) | Back | M |
 | Interact (hold on a computer or a relic, use the subway console) | A | F |
 | Locator: trail to this area's computer (or the subway once it's online) | Y | Tab |
 | Pause | Start | P / Esc |
@@ -197,6 +198,9 @@ Open Options from the title screen or the pause menu:
 Settings are saved to `user://settings.cfg`. On macOS that's `~/Library/Application Support/Godot/app_userdata/Dead Signal/`.
 
 ## Rules
+
+- **Autosave:** every time a computer comes online the run is saved (solo and online keep separate saves). After a crash, **CONTINUE SOLO** on the title screen, or **CONTINUE SAVED RUN** in the host's lobby, picks it up at that area's station: computers stay online and their bosses gone, relics taken, the vault open (its rider gone if beaten), the resurrection stone used or not, and everyone keeps their character, health, ammo, XP and upgrades (online, players are matched by name). Monsters, med packs and White's builds start fresh. The save is deleted when the run ends or a new one starts.
+- **Resurrection stone** (Crypt, in the Chapel): online, hold Interact next to it for 2 s to bring back a teammate who died for good (or, if nobody has, one who's down anywhere). They rise at its feet at half health. It cracks after one use.
 
 - **Goal:** bring the 8 area computers online (Dormitory, Laboratory, Prison, Cantina, Junkyard, Bridge, Asylum, Crypt), in any order. A computer is never locked, but it sits in its area's boss room, so you usually have to deal with the boss first. Hold Interact for 2.5 s to reboot it. It turns cyan when it's online.
 - **Health:** depends on the character, shown as the 5-segment bar at the bottom left and by the RIG light on the suit (green → yellow → red). Med packs heal 40% of max health. Some monsters (dogs most often) sometimes drop one; bosses never do.
@@ -232,7 +236,7 @@ Settings are saved to `user://settings.cfg`. On macOS that's `~/Library/Applicat
 - **Wraith** (crypt): a ghost that drifts straight at you through walls and senses you through stone. In contact it drains half a point every 0.8 s and heals itself by as much. Bullets still stop at walls, so shoot it once it's in the open.
 - **The Head Doctor** (Asylum boss): 310 HP. Fires fans of 3 sedative darts (half a point, and half speed for 2 s), lunges with his orbitoclast for 2.5 when you're close (red ring), and calls 2 straitjacket patients (up to 4 alive). Below 50% HP he gets faster and fires 5 darts. He never leaves his room.
 - **Skeleton mage** (raised by the Lich): 40 HP, hooded skeleton with an ice staff. It keeps its distance and, while you're within 140 px and in its sight, drains 1 HP a second from you (a blue beam; no knockback, it ignores invincibility frames) and gives it to the Lich. Mages crumble when the Lich dies.
-- **The Lich** (Crypt boss): 320 HP. Casts a **frozen trail**: a line of ice races from his staff toward you and stays on the floor for 4 s; inside it you move at half speed and take 1 damage a second. He **raises 2 skeleton mages** (up to 4 alive). If you crowd him or hit him hard, he vanishes in a purple flash and reappears elsewhere in his tomb (he can't be hurt while blinking). Below 50% HP he gets faster, his trail turns to deep frost (1.5 damage a second, 70% slow) and ends in a big circle of ice, and he raises 4 mages at a time (up to 6 alive). He never leaves his room.
+- **The Lich** (Crypt boss): 320 HP. Casts a **frozen trail**: a line of ice races from his staff toward you and stays on the floor for 4 s; inside it you move at half speed and take 1 damage a second. He **raises 2 skeleton mages** (up to 4 alive). If you crowd him or hit him hard, he vanishes in a purple flash and reappears elsewhere in his tomb, at most once every 6 s (he can't be hurt while blinking). Below 50% HP he gets faster, his trail turns to deep frost (1.5 damage a second, 70% slow) and ends in a big circle of ice, and he raises 4 mages at a time (up to 6 alive). He never leaves his room.
 - **The riders of the apocalypse** (the Dormitory vault): Conquest, War, Famine and Death; see [The vault and the riders](#the-vault-and-the-riders).
 - **Meat-bag guardian** (Dormitory boss): 200 HP. It sleeps until you enter its room. Its belly maw swells for 3 s (a green ring closing in), then fires a bile volley (5 globs, 4 each), at most every 8 s. When you're close it does a belly slam for 8 (watch for the red ring), at most every 10 s. Below 40% HP it enrages: faster, cooldowns cut by a quarter (volley 6 s, slam 7.5 s), wider volleys (8 globs), and 1.5 s after each volley the globs turn and fly at where you are now. It never leaves its room.
 
@@ -270,7 +274,7 @@ The ship has 8 areas. Each one is its own scene with its own procedural layout, 
     - **Line A:** Dormitory – Cantina – Prison – Bridge – Junkyard
     - **Line B:** Cantina – Laboratory – Asylum – Crypt
   - You can travel anytime. The network lives in `Game.SUBWAY_LINES`, and the map layout in `Game.STATION_POS`.
-- **Kept as you left it:** each area is generated the first time you visit and then stays in memory. Dead monsters stay dead, and your computer progress and the Occultist's builds stay too.
+- **Kept as you left it:** each area is generated the first time you visit and then stays in memory. Dead monsters stay dead and your computer progress stays. White's builds (mines, turrets, mirrors, wolves) don't: they vanish when White leaves the area.
 - **Carried between areas:** your health, ammo, XP and level.
 - **Cantina hall:** a hall zombie only leaves the hall once it has seen you or been hit; gunshots alone only make it stir. The hall also holds 3 med packs.
 - **Locator** (Y / Tab): shows the way to this area's computer, or to the subway once it's online. It never shows the relic.
@@ -282,7 +286,7 @@ A grim reaper roams the ship. It can't be killed, and its only job is to make yo
 
 - **Where it is:** it starts somewhere away from the Dormitory and the Cantina. Every 60 s it moves on to one of the stations next to its own on the subway map, wherever the players are. It keeps going along the line rather than turning straight back to the area it just left (except at the end of a line), so leaving an area it's in really leaves it behind for a while.
 - **Arriving:** when it reaches your area (or you ride into its area), it appears in a room away from everyone (never the station). The Death never shows a message: you hear a sharp **gasp**, then slow, tense music fades in and keeps playing until it leaves.
-- **Hunting:** it drifts around the area, even far from you, until it sees someone. Then it runs at them at speed 70, a little slower than a survivor (82), so you can outrun it. If it reaches you, it raises its scythe for 0.35 s and swings for 200 damage, through shield and invincibility: you drop at once. Then it stands over its victim for 4 s before hunting again, so a team standing together gets time to scatter instead of dropping one after another (down in multiplayer, where a teammate can still revive you; the end of the run in solo).
+- **Hunting:** it drifts around the area, even far from you, until it sees someone. Then it runs at them at speed 70, a little slower than a survivor (82), so you can outrun it. If it reaches you, it raises its scythe for 3 s (a ring closes in) and swings: anyone still within 18 px, in its sight, takes 200 damage, through shield and invincibility: you drop at once. Then it stands over its victim for 4 s before hunting again, so a team standing together gets time to scatter instead of dropping one after another (down in multiplayer, where a teammate can still revive you; the end of the run in solo).
 - **Fighting back:** 100 damage knocks it down for 5 s (it slumps, scythe on the floor). Then it gets up at full strength and hunts again. It's never knocked back, pulled or teleported, and gives no XP.
 - The hop timer is `Game.DEATH_HOP`, and its behaviour lives in `scripts/reaper.gd`.
 
@@ -343,7 +347,7 @@ The maps are random, but each area also has rooms drawn by hand (`scripts/room_t
 | Junkyard | **The Crusher Yard:** stacks of crushed cars and pillars against the Foreman's sweeps | **Oil Pits:** black oil slicks between tyre piles | **Scrapper's Shack:** workbenches and rusty drums |
 | Bridge | **The Hatchery:** egg pillars to make the Queen's charge slam into, ringed with acid that hurts | **Command Deck:** a ring of consoles around the captain's chair | **Captain's Quarters:** consoles and a bunk |
 | Asylum | **Operating Theatre:** a ring of pillars around the Head Doctor's table | **Padded Cells:** four tiny cells | **Pharmacy:** shelves and wheelchairs |
-| Crypt | **The Tomb:** sarcophagi around the Lich's altar | **The Ossuary:** walls of bones | **Chapel:** pews and candles |
+| Crypt | **The Tomb:** sarcophagi around the Lich's altar | **The Ossuary:** walls of bones | **Chapel:** pews and candles, and the resurrection stone |
 
 The Dormitory also gets **the Vault** (22×16): a ring of wall with a 3-tile door (`D`) on its south side, four round pillars inside, and the rider's start (`B`). It's placed on every map, before the other designed rooms.
 
@@ -395,6 +399,9 @@ scripts/
   reaper.gd            the Death: unkillable reaper that hops between areas
   terminal.gd medpack.gd bullet.gd grenade.gd
   relic.gd             hidden relic: hold Interact for a permanent team bonus (or a vault key)
+  res_stone.gd         the Crypt's resurrection stone (one use)
+  boss_door.gd         boss room shutters
+  hitbox.gd            pixel hitboxes (shots against the frame on screen)
   vault_door.gd        the Dormitory vault door: three disk slots, opens with all three
   rider.gd             base of the riders of the apocalypse (vault bosses)
   conquest.gd war.gd famine.gd pale_rider.gd   the four riders

@@ -39,13 +39,13 @@ Everyone can sprint (hold Shift / L3): ×1.5 speed, no stamina.
 
 ### White: Occultist
 
-All of these creations can be destroyed. Monsters near them attack them instead of you.
+All of these creations can be destroyed. Monsters near them attack them instead of you. They vanish when White leaves the area.
 
 | Lv | Tool | Base stats | Upgrade |
 |---|---|---|---|
 | 1 | Cyber wolf | Instant, 1 at a time. Half your HP, twice your speed, bites for 2 per second. 6 s cooldown | **Wolf pack:** full HP, bites for 4, plus 2 small wolves with base stats |
 | 2 | Mine | 3 s channel, up to 5. Deals 2 dmg in a 30 px blast, slows by 70% for 4 s, reveals targets for 5 s. 3 HP | **Seeker mine:** hidden underground; runs at monsters within ~80 px |
-| 3 | Turret | 3 s channel, up to 3. 8 HP, 210 px range, 1 dmg per shot, 12 rounds, 2 s reload | **Medic turret:** 24 rounds, heals allies within 96 px for 1 HP every 2 s |
+| 3 | Turret | 3 s channel, up to 3. 8 HP, 210 px range, 1 dmg per shot, 12 rounds, 2 s reload | **Medic turret:** 24 rounds, heals allies within 96 px for 1 HP every 2 s (0.67 each when several heal the same ally) |
 | 4 | Mirror | Instant, up to 2, 4 HP. Teleports anything except bosses between the pair. 1.5 s cooldown | **Mirror+:** allies get +50% speed and attack speed for 5 s; monsters get −50% |
 
 ### Purple (unlocked by beating Purple in the vault)
@@ -146,7 +146,7 @@ All of these creations can be destroyed. Monsters near them attack them instead 
 |---|---|
 | Frozen trail | 0.6 s cast, then a line of ice races from him toward you (190 px/s, ends 50 px past you, 240 px max, stops at walls). Each patch stays 4 s: 1 dmg per second and −50% speed inside. Every 3.4 s |
 | Raise mages | 2 skeleton mages (max 4 alive), every 12 s |
-| Blink | Teleports if you stay within 75 px for 1.5 s or deal him 30 dmg. Invulnerable for 0.8 s while blinking |
+| Blink | Teleports if you stay within 75 px for 1.5 s or deal him 30 dmg, at most once every 6 s. Invulnerable for 0.8 s while blinking |
 
 **Skeleton mage:** 40 HP, speed 22. Drains 1 HP per second from a player within 140 px and in sight (no knockback, ignores invincibility frames; a shield soaks it first), and heals the Lich by the same amount. Mages die with the Lich.
 
@@ -213,4 +213,4 @@ All of these creations can be destroyed. Monsters near them attack them instead 
 
 ### Not a boss: the roaming Death
 
-It can't be killed. It moves at speed 70 (players move at 82) and hits one player for 200 dmg (through shield and invincibility frames) after a 0.35 s wind-up, then stands still for 4 s before hunting again. Dealing it 100 dmg knocks it down for 5 s. It moves to a neighbouring station every 60 s, never straight back to the one it just left unless it's at the end of a line.
+It can't be killed. It moves at speed 70 (players move at 82) and, after a 3 s wind-up, hits one player still within 18 px and in its sight for 200 dmg (through shield and invincibility frames), then stands still for 4 s before hunting again. Dealing it 100 dmg knocks it down for 5 s. It moves to a neighbouring station every 60 s, never straight back to the one it just left unless it's at the end of a line.

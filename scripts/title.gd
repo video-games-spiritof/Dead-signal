@@ -35,6 +35,10 @@ func _ready() -> void:
 	_menu.add_theme_constant_override("separation", 5)
 	add_child(_menu)
 	var start := _button("SOLO", _on_start)
+	if Game.has_save(false):  # a solo run saved at its last computer
+		start = _button("CONTINUE SOLO", _on_continue)
+		_menu.move_child(start, 0)
+		_menu.position.y -= 14
 	_button("HOST GAME", _on_lobby.bind("host"))
 	_button("JOIN GAME", _on_lobby.bind("join"))
 	_options_btn = _button("OPTIONS", _on_options)
@@ -80,6 +84,17 @@ func _label(text: String, pos: Vector2, font_size: int, color: Color) -> Label:
 func _on_start() -> void:
 	Sfx.play("beep", -4.0, 0.0)
 	get_tree().change_scene_to_file("res://scenes/charselect.tscn")
+
+
+func _on_continue() -> void:
+	Sfx.play("beep", -4.0, 0.0)
+	var save := Game.load_save(false)
+	if save.is_empty():
+		return
+	var c := Game.saved_char(save, "solo")
+	if c != "":
+		Game.character = c
+	Game.start_run(int(save["seed"]), str(save["area"]), save)
 
 
 func _on_lobby(mode: String) -> void:

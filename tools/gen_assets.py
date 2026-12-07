@@ -2505,4 +2505,35 @@ def make_skeleton_mage():
 
 
 make_skeleton_mage()
+
+
+# ---------------------------------------------------------------- crypt: the resurrection stone
+def res_stone_frame(broken):
+    """A standing rune stone on a little plinth (16x26). Intact: glowing blue runes; broken: split in
+    two, runes dark."""
+    im = new(16, 26)
+    d = ImageDraw.Draw(im)
+    d.rectangle([1, 21, 14, 25], fill=rgba((70, 66, 72)))                       # plinth
+    d.line([(1, 21), (14, 21)], fill=rgba((104, 100, 108)))
+    stone, light = (96, 98, 112), (128, 130, 146)
+    if not broken:
+        d.polygon([(4, 21), (3, 6), (6, 1), (10, 1), (13, 6), (12, 21)], fill=rgba(stone))
+        d.line([(4, 7), (6, 2)], fill=rgba(light))
+        for (x, y) in [(8, 5), (7, 8), (9, 8), (8, 11), (6, 14), (10, 14), (8, 17)]:  # runes
+            d.point((x, y), fill=rgba((150, 220, 255)))
+        d.line([(7, 11), (9, 11)], fill=rgba((110, 190, 255)))
+    else:
+        d.polygon([(4, 21), (3, 12), (7, 10), (8, 14), (8, 21)], fill=rgba(stone))     # standing half
+        d.polygon([(9, 21), (9, 15), (12, 13), (14, 17), (13, 21)], fill=rgba((84, 86, 98)))
+        d.polygon([(10, 24), (15, 22), (15, 25)], fill=rgba((84, 86, 98)))             # a fallen shard
+        for (x, y) in [(5, 14), (6, 17), (11, 17)]:
+            d.point((x, y), fill=rgba((60, 64, 80)))
+    return outline(im)
+
+
+def make_res_stone():
+    save(strip([res_stone_frame(False), res_stone_frame(True)]), "res_stone.png")
+
+
+make_res_stone()
 print("sprites ok ->", OUT)

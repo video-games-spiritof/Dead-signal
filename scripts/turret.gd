@@ -7,6 +7,7 @@ extends Node2D
 const RANGE := 210.0
 const FIRE_EVERY := 0.3
 const HEAL_EVERY := 2.0
+const STACKED_HEAL := 0.67  ## per turret, when more than one medic turret heals the same ally
 
 var world: World
 var puppet := false  ## client copy: aims at the nearest monster for show, the host fires
@@ -97,9 +98,19 @@ func _tick_heal(delta: float) -> void:
 	_heal_t = HEAL_EVERY
 	for p in world.alive_players():
 		if p.hp < p.max_hp and p.global_position.distance_to(global_position) <= heal_radius:
-			p.heal(1)
+			p.heal_f(STACKED_HEAL if _healers_of(p) > 1 else 1.0)
 			world.sfx_from(p, "heal", -8.0, 0.0)
 			world.spawn_spark(p.global_position + Vector2(0, -16))
+
+
+## how many medic turrets have `p` in range (several healing one ally each heal 33% less)
+func _healers_of(p: Player) -> int:
+	var n := 0
+	for t in world.structure_list("turret"):
+		var tu := t as Turret
+		if tu.heal_radius > 0.0 and p.global_position.distance_to(tu.global_position) <= tu.heal_radius:
+			n += 1
+	return n
 
 
 func _gun_pos() -> Vector2:

@@ -286,7 +286,8 @@ const ACTIONS: Array = [
 	["fire", "Attack", 0.3], ["reload", "Reload", 0.5],
 	["prev_weapon", "Previous tool", 0.5], ["next_weapon", "Next tool", 0.5],
 	["interact", "Interact", 0.5], ["locator", "Locator", 0.5], ["map", "Full map", 0.5],
-	["sprint", "Sprint (hold)", 0.5], ["pause", "Pause", 0.5],
+	["sprint", "Sprint (hold)", 0.5], ["tool_1", "Tool 1", 0.5], ["tool_2", "Tool 2", 0.5],
+	["tool_3", "Tool 3", 0.5], ["tool_4", "Tool 4", 0.5], ["pause", "Pause", 0.5],
 ]
 
 ## Default bindings: one keyboard/mouse input and one controller input per action.
@@ -311,6 +312,10 @@ const DEFAULT_BINDINGS: Dictionary = {
 	"locator": [{"t": "key", "c": KEY_TAB}, {"t": "btn", "b": JOY_BUTTON_Y}],
 	"map": [{"t": "key", "c": KEY_M, "label": true}, {"t": "btn", "b": JOY_BUTTON_BACK}],
 	"sprint": [{"t": "key", "c": KEY_SHIFT}, {"t": "btn", "b": JOY_BUTTON_LEFT_STICK}],
+	"tool_1": [{"t": "key", "c": KEY_1}, {"t": "btn", "b": JOY_BUTTON_DPAD_UP}],
+	"tool_2": [{"t": "key", "c": KEY_2}, {"t": "btn", "b": JOY_BUTTON_DPAD_RIGHT}],
+	"tool_3": [{"t": "key", "c": KEY_3}, {"t": "btn", "b": JOY_BUTTON_DPAD_DOWN}],
+	"tool_4": [{"t": "key", "c": KEY_4}, {"t": "btn", "b": JOY_BUTTON_DPAD_LEFT}],
 	"pause": [{"t": "key", "c": KEY_P}, {"t": "btn", "b": JOY_BUTTON_START}],
 }
 
@@ -344,6 +349,7 @@ var purple_unlocked := false  ## Purple beaten in the vault: playable (this mach
 var purple_won := false  ## Purple was beaten this run (synced: every player unlocks him)
 var mask_this_run := false  ## the team took this run's rider's piece (kept only if the run is won)
 var vault_open := false  ## the Dormitory vault door has been opened this run (host-owned, synced)
+var res_stone_used := false  ## the Crypt's resurrection stone has been used this run (synced)
 var using_mouse := false
 
 ## settings
@@ -371,6 +377,7 @@ func reset_run() -> void:
 	mask_this_run = false
 	purple_won = false
 	vault_open = false
+	res_stone_used = false
 	death_suspended = false
 	var far := AREA_ORDER.filter(func(a: String) -> bool: return a != "dormitory" and a != "cantina")
 	death_area = far[randi() % far.size()]
@@ -456,24 +463,125 @@ var _bg_ports: Dictionary = {}  ## area id -> SubViewport
 
 
 ## New run (solo from the character select, or for everybody when the host starts).
-func start_run(seed_value: int = 0) -> void:
+## A new run, or (host, `save` from load_save()) a saved one resumed at `start_area`'s station.
+func start_run(seed_value: int = 0, start_area: String = "dormitory", save: Dictionary = {}) -> void:
 	get_tree().paused = false
 	reset_run()
 	if seed_value != 0:
 		run_seed = seed_value
 	terminals_online = {}
 	player_state = {}
+	if not save.is_empty():
+		_apply_save(save)
+	elif Net.is_host():
+		clear_save()  # a new run replaces the old save
 	_drop_areas()
-	Net.on_run_started()
-	show_area("dormitory")
+	Net.on_run_started(start_area)
+	show_area(start_area)
 	if Net.is_host():
-		var w := areas["dormitory"] as World
+		var w := areas[start_area] as World
 		for peer in Net.player_ids():
-			w.add_player(peer, Net.char_of(peer), {})
+			var p := w.add_player(peer, Net.char_of(peer), _saved_player(save, peer).get("state", {}))
+			if p.hp <= 0.0:
+				p.hp = p.max_hp * 0.5  # down when the game was saved: back up at half health
 		w.view_player(Net.my_id)
 		refresh_hosting()
+		Net.mark_global_dirty()
 	else:
-		Net.client_ready("dormitory")
+		Net.client_ready(start_area)
+
+
+# ------------------------------------------------------------------ autosave
+## The host saves the run each time a computer comes online (one file for solo, one for online),
+## so a crash costs at most one area. Resuming rebuilds every area from the run's seed: computers
+## stay online and their bosses gone, relics stay taken, the vault stays open (its rider beaten if
+## he was), and everyone starts at the station of the area whose computer was rebooted last, with
+## their health, ammo, XP and upgrades. Monsters, med packs and White's builds start fresh.
+## The save is deleted when the run ends (won or lost) or a new one starts.
+func save_path(online: bool = Net.online) -> String:
+	return "user://savegame_online.cfg" if online else "user://savegame_solo.cfg"
+
+
+func has_save(online: bool) -> bool:
+	return FileAccess.file_exists(save_path(online))
+
+
+func clear_save() -> void:
+	if FileAccess.file_exists(save_path()):
+		DirAccess.remove_absolute(ProjectSettings.globalize_path(save_path()))
+
+
+func load_save(online: bool) -> Dictionary:
+	var cfg := ConfigFile.new()
+	if cfg.load(save_path(online)) != OK:
+		return {}
+	return cfg.get_value("run", "data", {})
+
+
+## the key a player's saved data is filed under: their name online, "solo" offline
+func _save_key(peer: int) -> String:
+	return Net.name_of(peer) if Net.online else "solo"
+
+
+## host: write the run as it stands; `area` is where it will resume
+func save_run(area: String) -> void:
+	var people := {}
+	for peer in Net.player_ids():
+		var w := areas.get(str(Net.players.get(peer, {}).get("area", current_area)) if Net.online
+			else current_area) as World
+		var p: Player = w.player_by_peer(peer) if w else null
+		var st := {}
+		if p:
+			st = {"hp": p.hp, "ammo": p.ammo.duplicate(), "weapon": p.weapon}
+		people[_save_key(peer)] = {"char": Net.char_of(peer), "state": st,
+			"ups": upgrades.get(peer, []), "picks": picks.get(peer, 0)}
+	var data := {"seed": run_seed, "area": area, "xp": xp, "kills": kills, "time": run_time,
+		"online": terminals_online.keys(), "relics": relics.keys(), "vault": vault_open,
+		"mask": mask_this_run, "pw": purple_won, "rs": res_stone_used,
+		"death": [death_area, death_prev, death_t], "people": people}
+	var cfg := ConfigFile.new()
+	cfg.set_value("run", "data", data)
+	cfg.save(save_path())
+
+
+func _apply_save(s: Dictionary) -> void:
+	xp = int(s.get("xp", 0))  # quietly: no level-up announcements
+	while level < MAX_LEVEL and xp >= XP_LEVELS[level]:
+		level += 1
+	kills = int(s.get("kills", 0))
+	run_time = float(s.get("time", 0.0))
+	for a in s.get("online", []):
+		terminals_online[str(a)] = true
+	for a in s.get("relics", []):
+		relics[str(a)] = true
+	relics_version += 1
+	vault_open = bool(s.get("vault", false))
+	mask_this_run = bool(s.get("mask", false))
+	purple_won = bool(s.get("pw", false))
+	res_stone_used = bool(s.get("rs", false))
+	var d: Array = s.get("death", [])
+	if d.size() == 3:
+		death_area = str(d[0])
+		death_prev = str(d[1])
+		death_t = float(d[2])
+	for peer in Net.player_ids():
+		var who := _saved_player(s, peer)
+		if who.is_empty():
+			continue  # someone new: starts without upgrades
+		upgrades[peer] = (who.get("ups", []) as Array).duplicate()
+		picks[peer] = int(who.get("picks", 0))
+	upgrades_version += 1
+
+
+func _saved_player(s: Dictionary, peer: int) -> Dictionary:
+	if s.is_empty():
+		return {}
+	return (s.get("people", {}) as Dictionary).get(_save_key(peer), {})
+
+
+## the character a saved player had (solo: the save's; else "")
+func saved_char(s: Dictionary, key: String) -> String:
+	return str(((s.get("people", {}) as Dictionary).get(key, {}) as Dictionary).get("char", ""))
 
 
 func quit_to_title() -> void:

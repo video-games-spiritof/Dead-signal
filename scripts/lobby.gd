@@ -9,6 +9,7 @@ var _lan := ""
 var _status: Label
 var _list: Label
 var _start: Button
+var _continue: Button
 var _connect: Button
 var _char_buttons: Dictionary = {}
 var _hosting := false
@@ -55,6 +56,13 @@ func _ready() -> void:
 		_start.size = Vector2(140, 22)
 		_start.pressed.connect(func() -> void: Net.start_game())
 		add_child(_start)
+		if Game.has_save(true):  # an online run saved at its last computer
+			_continue = Button.new()
+			_continue.text = "CONTINUE SAVED RUN"
+			_continue.position = Vector2(230, 316)
+			_continue.size = Vector2(180, 22)
+			_continue.pressed.connect(func() -> void: Net.resume_game())
+			add_child(_continue)
 		_label("Invite code", Vector2(120, 176), 11, Color(0.7, 0.75, 0.8), 110)
 		_code = LineEdit.new()
 		_code.editable = false
@@ -182,6 +190,8 @@ func _refresh() -> void:
 	_list.text = "\n".join(lines) + ("\n\nWaiting for the host to start…" if not Net.is_host() and Net.online else "")
 	if _start:
 		_start.disabled = not _hosting
+	if _continue:
+		_continue.disabled = not _hosting
 
 
 func _back() -> void:

@@ -195,6 +195,27 @@ func _h_start(seed_value: int) -> void:
 	Game.start_run(seed_value)
 
 
+## host: resume the online save (Game.save_run): everyone starts at its area's station
+func resume_game() -> void:
+	if not is_host():
+		return
+	var save := Game.load_save(true)
+	if save.is_empty():
+		return
+	for id in players:  # whoever was in the saved run gets their character back
+		var c := Game.saved_char(save, name_of(id))
+		if c != "":
+			players[id]["char"] = c
+	_h_lobby.rpc(players)
+	_h_resume.rpc(int(save["seed"]), str(save["area"]))
+	Game.start_run(int(save["seed"]), str(save["area"]), save)
+
+
+@rpc("authority", "reliable")
+func _h_resume(seed_value: int, area: String) -> void:
+	Game.start_run(seed_value, area)
+
+
 func player_ids() -> Array:
 	return players.keys() if online else [1]
 
@@ -211,11 +232,11 @@ func name_of(peer: int) -> String:
 	return str(players.get(peer, {}).get("name", "?"))
 
 
-func on_run_started() -> void:
+func on_run_started(start_area: String = "dormitory") -> void:
 	_client_area_ready = ""
 	for id in players:
-		players[id]["area"] = "dormitory"
-		players[id]["view"] = "dormitory"
+		players[id]["area"] = start_area
+		players[id]["view"] = start_area
 		players[id]["dead"] = false
 		players[id]["down"] = 0.0
 		players[id]["gone"] = false
@@ -378,7 +399,8 @@ func _host_tick(delta: float) -> void:
 		_refresh_player_health()
 		_h_global.rpc({"xp": Game.xp, "kills": Game.kills, "time": Game.run_time,
 			"online": Game.terminals_online, "players": players, "ups": Game.upgrades, "picks": Game.picks,
-			"relics": Game.relics, "mask": Game.mask_this_run, "vault": Game.vault_open, "pw": Game.purple_won})
+			"relics": Game.relics, "mask": Game.mask_this_run, "vault": Game.vault_open, "pw": Game.purple_won,
+			"rs": Game.res_stone_used})
 
 
 func _refresh_player_health() -> void:
@@ -472,6 +494,7 @@ func _h_global(d: Dictionary) -> void:
 	Game.upgrades_version += 1
 	Game.mask_this_run = bool(d.get("mask", false))
 	Game.vault_open = bool(d.get("vault", false))
+	Game.res_stone_used = bool(d.get("rs", false))
 	if bool(d.get("pw", false)) and not Game.purple_won:
 		Game.purple_won = true
 		Game.unlock_purple()  # everyone who was there gets Purple
@@ -548,6 +571,53 @@ func revive(peer: int) -> void:
 	players[peer]["spectate"] = 0
 	mark_global_dirty()
 	_area_say(str(players[peer]["area"]), "%s IS BACK UP" % name_of(peer), Color(0.5, 1.0, 0.6))
+
+
+## host: who the Crypt's resurrection stone would bring back: someone dead for good first, else
+## someone who's down anywhere; 0 = nobody
+func resurrection_target() -> int:
+	for id in players:
+		if bool(players[id]["gone"]):
+			return id
+	for id in players:
+		if bool(players[id]["dead"]) and float(players[id]["down"]) > 0.0:
+			return id
+	return 0
+
+
+## host: `peer` rises again in `area` at `at`, at half health (the resurrection stone)
+func resurrect(peer: int, area: String, at: Vector2) -> void:
+	if not players.has(peer):
+		return
+	var old := Game.areas.get(str(players[peer]["area"])) as World
+	var state := {}
+	if old:
+		var body := old.player_by_peer(peer)
+		if body:
+			state = body.export_state()
+		old.remove_player(peer)
+	var w := Game.host_area(area)
+	var p := w.add_player(peer, char_of(peer), state)
+	p.position = at
+	p.revive(REVIVE_HP)
+	players[peer]["dead"] = false
+	players[peer]["gone"] = false
+	players[peer]["down"] = 0.0
+	players[peer]["spectate"] = 0
+	players[peer]["area"] = area
+	players[peer]["view"] = area
+	if peer == my_id:
+		if Game.current_area != area:
+			Game.show_area(area)
+		w.view_player(my_id)
+	else:
+		_h_goto.rpc_id(peer, area, false, peer)
+	for id in players:  # whoever was watching them keeps watching from the right area
+		if id != peer and bool(players[id]["gone"]) and int(players[id]["spectate"]) == peer:
+			_set_spectate(id, peer)
+	Game.refresh_hosting()
+	mark_global_dirty()
+	global_say("%s RISES FROM THE STONE" % name_of(peer), Color(0.6, 0.85, 1.0))
 
 
 ## host: nobody came in time — dead for good, spectating a living friend until the run ends
