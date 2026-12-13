@@ -1480,7 +1480,17 @@ func spawn_enemy(pos: Vector2, kind: String) -> Enemy:
 
 
 ## monster of a given kind (also used by clients to mirror the host's monsters)
+## damage multiplier of the monster acting right now (Enemy sets it around think(); 1 otherwise):
+## player hits, shots, globs and floor hazards it creates are scaled by it
+var hostile_mult := 1.0
+
+
 func make_enemy(kind: String) -> Enemy:
+	return create_enemy(kind)
+
+
+## a fresh monster of a given kind, outside any world (also read by the stats menu for its defaults)
+static func create_enemy(kind: String) -> Enemy:
 	var e: Enemy
 	match kind:
 		"boss":
@@ -1562,6 +1572,7 @@ func make_enemy(kind: String) -> Enemy:
 func add_enemy(e: Enemy, id: int = 0) -> void:
 	e.net_id = id if id > 0 else new_id()
 	e.puppet = puppet
+	Balance.apply_monster(e)  # stats menu overrides (user://balance.cfg)
 	if e.is_boss and e.kind != "death" and not puppet and Net.online:  # +100% health per extra player in the lobby
 		e.max_hp *= maxf(1.0, float(Net.player_ids().size()))
 	enemy_by_id[e.net_id] = e
@@ -1688,6 +1699,7 @@ func make_noise(pos: Vector2, radius: float) -> void:
 func spawn_bullet(ground_pos: Vector2, dir: Vector2, speed: float, dmg: float, life: float,
 		team: int, knock: float = 30.0, texture_name: String = "bullet", height: float = 11.0,
 		retarget: float = 0.0) -> void:
+	dmg *= hostile_mult  # fired by a monster: its stats-menu damage multiplier
 	emit(["bullet", ground_pos, dir * speed, life, team, texture_name, height, retarget])
 	_bullet_local(ground_pos, dir * speed, life, team, texture_name, height, dmg, knock, puppet, retarget)
 
@@ -1776,6 +1788,7 @@ func _glob_local(from: Vector2, to: Vector2, visual: bool) -> void:
 	g.world = self
 	g.from = from
 	g.to = to
+	g.dmg_mult = hostile_mult
 	g.visual_only = visual
 	glow.add_child(g)
 
@@ -1803,6 +1816,7 @@ func _hazard_local(pos: Vector2, radius: float, life: float, dps: float, slows: 
 	h.dps = dps
 	h.slows = slows
 	h.kind = kind
+	h.dmg_mult = hostile_mult  # left by a monster: its stats-menu damage multiplier
 	h.visual_only = visual
 	h.global_position = pos
 	glow.add_child(h)

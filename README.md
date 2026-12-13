@@ -197,6 +197,17 @@ Open Options from the title screen or the pause menu:
 
 Settings are saved to `user://settings.cfg`. On macOS that's `~/Library/Application Support/Godot/app_userdata/Dead Signal/`.
 
+### Stats menu (balance testing)
+
+Open **Stats** from the title screen to change the stats of every character, monster and boss:
+
+- **Characters:** HP, speed, damage (% of every tool's damage) and attack speed (%).
+- **Monsters and bosses:** HP, speed (% of all their movement), damage (% of everything they deal: hits, shots, globs, pools, trails, drains), XP and med pack drop chance.
+- Pick an entry on the left, then LEFT / RIGHT on a stat (or the − / + buttons). Hold Shift, or use LB / RB, for steps ×10.
+- Changed entries are marked with `*`, and a changed value shows the game's own value next to it. **Reset this one** / **Reset everything** go back to the code's values.
+
+Changes are saved right away to `user://balance.cfg` (same folder as above) and stay after restarting the game: delete that file to clear them all. Online, the host's values rule the monsters; each player's own file rules their character.
+
 ## Rules
 
 - **Autosave:** every time a computer comes online the run is saved (solo and online keep separate saves), and again whenever someone picks a skill upgrade. After a crash, **CONTINUE SOLO** on the title screen, or **CONTINUE SAVED RUN** in the host's lobby, picks it up at that area's station: computers stay online and their bosses gone, relics taken, the vault open (its rider gone if beaten), the resurrection stone used or not, and everyone keeps their character, health, ammo, XP and upgrades (online, players are matched by name). Monsters, med packs and White's builds start fresh. The save is deleted when the run ends or a new one starts.
@@ -380,6 +391,7 @@ scripts/
   game.gd   (autoload) run state, areas + subway travel (scene swapping, kept areas),
                        characters + tool tables, XP, settings, input map, UI theme
   sfx.gd    (autoload) sound pool, distance attenuation, ambient loop
+  balance.gd (autoload) stats menu overrides (user://balance.cfg), applied to players and monsters
   net.gd    (autoload) multiplayer: lobby, ENet host/join, inputs, snapshots, events,
                        down / revive / death, spectating
   player_input.gd      one player's inputs (read locally or received from the network)
@@ -407,6 +419,7 @@ scripts/
   conquest.gd war.gd famine.gd pale_rider.gd   the four riders
   hud.gd               health, ammo, XP, terminals, boss bar, pause menu, end screens
   options.gd           options menu: rebinding (keyboard + controller)
+  stats_menu.gd        stats menu: edit any character's / monster's stats (balance testing)
   hook.gd              Engineer grapple
   wolf.gd mine.gd turret.gd mirror.gd   Occultist creations (wolf.gd also makes Purple's spiders)
   purple_body.gd purple_net.gd   Purple's clone bodies; the net thrown by Purple the boss and the Banshee
@@ -434,6 +447,7 @@ tools/                 Python scripts that generate every sprite and sound
 - Boss arenas, set pieces and relic rooms: `scripts/room_templates.gd` (then run `python3 tools/check_templates.py`).
 - Camera zoom: `World.ZOOM`.
 - `docs/STATS.md` lists every character, tool and boss number in one place: keep it in sync.
+- To try numbers without touching the code, use the in-game **Stats** menu (overrides in `user://balance.cfg`, not in the code or `docs/STATS.md`).
 
 ## Regenerating the art and sounds
 

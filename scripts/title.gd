@@ -1,10 +1,12 @@
 extends Control
-## Title screen: Start / Options / Quit.
+## Title screen: Start / Host / Join / Stats / Options / Quit.
 
 var _title: Label
 var _menu: VBoxContainer
 var _options: OptionsMenu
 var _options_btn: Button
+var _stats: StatsMenu
+var _stats_btn: Button
 var _t := 0.0
 
 
@@ -30,7 +32,7 @@ func _ready() -> void:
 			Color(0.75, 0.45, 1.0))
 
 	_menu = VBoxContainer.new()
-	_menu.position = Vector2(250, 206)
+	_menu.position = Vector2(250, 172)
 	_menu.size = Vector2(140, 120)
 	_menu.add_theme_constant_override("separation", 5)
 	add_child(_menu)
@@ -38,9 +40,10 @@ func _ready() -> void:
 	if Game.has_save(false):  # a solo run saved at its last computer
 		start = _button("CONTINUE SOLO", _on_continue)
 		_menu.move_child(start, 0)
-		_menu.position.y -= 14
+		_menu.position.y -= 28  # one more button: keep QUIT on screen
 	_button("HOST GAME", _on_lobby.bind("host"))
 	_button("JOIN GAME", _on_lobby.bind("join"))
+	_stats_btn = _button("STATS", _on_stats)
 	_options_btn = _button("OPTIONS", _on_options)
 	_button("QUIT", func() -> void: get_tree().quit())
 	start.grab_focus()
@@ -107,6 +110,14 @@ func _on_options() -> void:
 	_options = OptionsMenu.new()
 	add_child(_options)
 	_options.closed.connect(_options_btn.grab_focus)
+
+
+## balance testing: every character's and monster's stats, kept across restarts (Balance)
+func _on_stats() -> void:
+	Sfx.play("beep", -4.0, 0.0)
+	_stats = StatsMenu.new()
+	add_child(_stats)
+	_stats.closed.connect(_stats_btn.grab_focus)
 
 
 func _process(delta: float) -> void:

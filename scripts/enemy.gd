@@ -22,6 +22,8 @@ var body_radius := 6.0
 var xp_value := 1
 var sense_range := 190.0
 var medpack_chance := 0.06
+var dmg_mult := 1.0  ## stats menu: everything this monster deals is scaled by it (World.hostile_mult)
+var speed_mult := 1.0  ## stats menu: scales all of its movement
 var green_blood := false
 var sprite_offset := Vector2(0, -14)
 var frames := 4
@@ -149,11 +151,14 @@ func _physics_process(delta: float) -> void:
 	if stun > 0.0:
 		pass
 	elif world.state == "play" and not p.dead:
+		world.hostile_mult = dmg_mult
 		think(delta * (0.5 if weaken > 0.0 else 1.0), to_p, d)  # weakened: attacks wind up twice as slow
+		world.hostile_mult = 1.0
 	elif not aggro or p.dead:
 		wander(delta)
 	if leashed and home.has_area() and not home.has_point(global_position + desired * 0.2):
 		desired = Vector2.ZERO  # stays in its room until the player has been inside
+	desired *= speed_mult
 	if slow > 0.0:
 		desired *= 0.3  # 70% slow
 	if weaken > 0.0:
@@ -253,7 +258,7 @@ func can_see_target() -> bool:
 ## land an attack on the current target
 func hit_target(amount: float, dir: Vector2) -> void:
 	if _struct_alive():
-		_struct.call("take_damage", amount, self)
+		_struct.call("take_damage", amount * dmg_mult, self)
 	elif target_player:
 		target_player.hurt(amount, dir)
 
@@ -350,7 +355,10 @@ func die(dir: Vector2) -> void:
 		world.spawn_blood(global_position, dir, 10, green_blood)
 	if randf() < medpack_chance * MEDPACK_DROP_MULT:
 		world.spawn_medpack.call_deferred(global_position)
+	var prev_mult := world.hostile_mult  # can die during another monster's turn (the Lich's mages)
+	world.hostile_mult = dmg_mult  # e.g. the fury baby's rot
 	on_death()
+	world.hostile_mult = prev_mult
 	queue_free()
 
 

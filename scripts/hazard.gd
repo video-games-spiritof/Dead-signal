@@ -36,6 +36,7 @@ var life := 3.0
 var dps := 2.0
 var slows := false
 var kind := "fire"
+var dmg_mult := 1.0  ## player-hurting kinds: the stats-menu damage multiplier of the monster that left it
 var visual_only := false
 var _t := 0.0
 var _tick := 0.0
@@ -63,13 +64,13 @@ func _process(delta: float) -> void:
 	if kind == "acid" or kind == "hellfire":  # player hurt has its own i-frames: about once a second
 		for p in world.alive_players():
 			if p.global_position.distance_to(global_position) <= radius + 3.0:
-				p.hurt(ACID_DAMAGE if kind == "acid" else HELLFIRE_DAMAGE, Vector2.ZERO)
+				p.hurt((ACID_DAMAGE if kind == "acid" else HELLFIRE_DAMAGE) * dmg_mult, Vector2.ZERO)
 		return
 	if PLAYER_DOT.has(kind):
 		var dot: Array = PLAYER_DOT[kind]
 		for p in world.alive_players():
 			if p.global_position.distance_to(global_position) <= radius + 3.0:
-				p.dot(kind, float(dot[0]), float(dot[1]))
+				p.dot(kind, float(dot[0]) * dmg_mult, float(dot[1]))
 		return
 	if kind == "grain":  # a cloud of rotten grain: half speed while inside
 		for p in world.alive_players():

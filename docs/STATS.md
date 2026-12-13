@@ -1,6 +1,7 @@
 # Dead Signal: Characters, Monsters and Bosses Stats
 
 Matches the code (`scripts/game.gd`, the monster and boss scripts). Update it when the numbers change.
+These are the code's values: the in-game Stats menu can override them locally for testing (`user://balance.cfg`).
 Damage is in player health points. Speeds are in px/s. Cooldowns are in seconds.
 
 ---

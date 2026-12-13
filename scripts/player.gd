@@ -230,8 +230,12 @@ func tool(i: int) -> Dictionary:
 		_tools.clear()
 		var ups: Array = Game.UPGRADES[char_id]
 		var base := Game.tools_for(char_id)
+		var dmg_mult := Balance.char_stat(char_id, "dmg") / 100.0  # stats menu
 		for k in base.size():
-			_tools.append(base[k].merged(ups[k]["set"], true) if has_up(k) else base[k])
+			var t: Dictionary = base[k].merged(ups[k]["set"], true) if has_up(k) else base[k].duplicate()
+			if t.has("dmg"):
+				t["dmg"] = float(t["dmg"]) * dmg_mult
+			_tools.append(t)
 	return _tools[i]
 
 
@@ -259,8 +263,8 @@ func _sync_relics() -> void:
 	var first := _relics_ver < 0
 	_relics_ver = Game.relics_version
 	var old_max := max_hp
-	max_hp = int(round(float(_data["hp"]) * Game.relic_mult("hp")))
-	speed = float(_data["speed"]) * Game.relic_mult("speed")
+	max_hp = int(round(Balance.char_stat(char_id, "hp") * Game.relic_mult("hp")))
+	speed = Balance.char_stat(char_id, "speed") * Game.relic_mult("speed")
 	if not first and not puppet and not dead and max_hp > old_max:
 		hp += max_hp - old_max  # the extra health comes filled
 
@@ -297,6 +301,7 @@ func dot(kind: String, dps: float, speed_mult: float) -> void:
 func drain(amount: float) -> float:
 	if dead or world.state != "play" or _in_stance():
 		return 0.0
+	amount *= world.hostile_mult  # the draining monster's stats-menu damage multiplier
 	if shield > 0.0:
 		var absorbed := minf(shield, amount)
 		shield -= absorbed
@@ -348,7 +353,8 @@ func boost(seconds: float, mult: float) -> void:
 
 ## attack speed: boosts, the Junkyard relic (the stim only doubles speed)
 func _atk_mult() -> float:
-	return (boost_mult if boost_t > 0.0 else 1.0) * Game.relic_mult("atk")
+	return (boost_mult if boost_t > 0.0 else 1.0) * Game.relic_mult("atk") \
+		* Balance.char_stat(char_id, "atk") / 100.0  # stats menu
 
 
 ## the person at this machine controls this player
@@ -1368,6 +1374,7 @@ func hurt(amount: float, from_dir: Vector2) -> void:
 	_calm_t = 0.0
 	if invisible:
 		_set_invisible(false)  # getting hurt gives Purple away
+	amount *= world.hostile_mult  # hit by a monster during its turn: its stats-menu damage multiplier
 	amount *= maxf(0.2, 2.0 - Game.relic_mult("armor"))  # relic "armor" bonus (none in the game right now)
 	if shield > 0.0:
 		var absorbed := minf(shield, amount)

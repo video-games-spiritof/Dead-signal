@@ -10,6 +10,7 @@ var world: World
 var from := Vector2.ZERO
 var to := Vector2.ZERO
 var flight := 0.75
+var dmg_mult := 1.0  ## the spitter's stats-menu damage multiplier, passed on to the pool
 var visual_only := false
 var _t := 0.0
 
@@ -26,7 +27,9 @@ func _process(delta: float) -> void:
 	if k >= 1.0:
 		if not visual_only:
 			world.sfx_at("splat", to, -2.0, 0.15)
+			world.hostile_mult = dmg_mult
 			world.spawn_hazard(to, POOL_RADIUS, POOL_LIFE, 0.0, false, "acid")
+			world.hostile_mult = 1.0
 		queue_free()
 
 
