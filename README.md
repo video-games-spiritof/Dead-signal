@@ -325,9 +325,9 @@ The Dormitory holds a sealed **vault**: a big hall walled off inside its room, w
 
 ## Credits and the shop
 
-Each run pays **credits**, kept between runs and shown at the end screen and in the **SHOP** (title screen). The shop doesn't sell anything yet.
+Each **won** run pays **credits** (a lost run pays nothing), kept between runs and shown at the end screen and in the **SHOP** (title screen). The shop doesn't sell anything yet.
 
-| Run time (won runs only) | Credits |
+| Run time | Credits |
 |---|---|
 | Under 2 min | 800 |
 | Under 5 min | 250 |
@@ -335,11 +335,11 @@ Each run pays **credits**, kept between runs and shown at the end screen and in 
 | Under 15 min | 50 |
 | 15 min or more | 30 |
 
-- **Bosses:** +20 per boss killed, kept even if the run is lost. A won run with **every area boss killed** (7: the Cantina has none) multiplies the boss credits by 1.5.
+- **Bosses:** +20 per boss killed. Killing **every area boss** (7: the Cantina has none) multiplies the boss credits by 1.5.
 - The vault's boss (a rider or Purple) is optional: not needed for the ×1.5, but he pays 20 too, and the ×1.5 applies to him.
 - Rebooting a computer without killing its boss pays nothing for that boss, nor do bosses that die in the final evacuation.
 - In multiplayer, every player still connected at the end gets the full amount, on their own machine.
-- Quitting to the title pays nothing: a saved run pays when it ends. Credits live in `user://progress.cfg`, the amounts in `Game.CREDITS_*`.
+- Quitting to the title pays nothing: a saved run pays when it is won. Credits live in `user://progress.cfg`, the amounts in `Game.CREDITS_*`.
 
 ## Random events
 

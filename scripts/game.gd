@@ -281,10 +281,10 @@ const RIDERS: Array[Dictionary] = [
 const MASK_PIECES := 4
 const PROGRESS_PATH := "user://progress.cfg"
 
-## Credits, the money kept between runs (spent in the shop). Paid once, at the end of the run:
-## - a won run pays for its time: the first line whose limit (in seconds) it beat, else CREDITS_SLOW;
-## - every boss killed pays CREDITS_BOSS, even if the run is lost (vault bosses are optional but pay too);
-## - a won run with every area boss killed multiplies the boss credits by CREDITS_ALL_BOSSES.
+## Credits, the money kept between runs (spent in the shop). Paid once, at the end of a won run (a lost one pays nothing):
+## - its time: the first line whose limit (in seconds) it beat, else CREDITS_SLOW;
+## - every boss killed pays CREDITS_BOSS (vault bosses are optional but pay too);
+## - every area boss killed multiplies the boss credits by CREDITS_ALL_BOSSES.
 const CREDITS_TIME: Array = [[120.0, 800], [300.0, 250], [600.0, 100], [900.0, 50]]
 const CREDITS_SLOW := 30
 const CREDITS_BOSS := 20
@@ -482,14 +482,14 @@ func all_bosses_killed() -> bool:
 
 ## what this run is worth: {"time", "bosses" (credits, bonus included), "all" (bonus applied), "total"}
 func run_credits(won: bool) -> Dictionary:
-	var for_time := 0
-	if won:
-		for_time = CREDITS_SLOW
-		for line in CREDITS_TIME:
-			if run_time < float(line[0]):
-				for_time = int(line[1])
-				break
-	var all := won and all_bosses_killed()
+	if not won:
+		return {"time": 0, "bosses": 0, "all": false, "total": 0}
+	var for_time := CREDITS_SLOW
+	for line in CREDITS_TIME:
+		if run_time < float(line[0]):
+			for_time = int(line[1])
+			break
+	var all := all_bosses_killed()
 	var for_bosses := bosses_killed.size() * CREDITS_BOSS
 	if all:
 		for_bosses = roundi(for_bosses * CREDITS_ALL_BOSSES)

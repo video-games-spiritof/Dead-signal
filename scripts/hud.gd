@@ -346,12 +346,11 @@ func show_end(won: bool, mask_piece: bool, pay: Dictionary) -> void:
 		mask = "MASK PIECE SAVED  %d / %d\n\n" % [Game.mask_pieces, Game.MASK_PIECES]
 	elif Game.mask_this_run:
 		mask = "The mask piece is lost with the ship\n\n"
-	var parts: Array[String] = []
+	var money := "No credits for a lost ship    (total %d)\n\n" % Game.credits
 	if won:
-		parts.append("Time +%d" % pay["time"])
-	parts.append("Bosses (%d) +%d%s" % [Game.bosses_killed.size(), pay["bosses"],
-		"  (all killed: x%s)" % Game.CREDITS_ALL_BOSSES if pay["all"] else ""])
-	var money := "CREDITS  +%d    (total %d)\n%s\n\n" % [pay["total"], Game.credits, "    ".join(parts)]
+		money = "CREDITS  +%d    (total %d)\nTime +%d    Bosses (%d) +%d%s\n\n" % [pay["total"], Game.credits,
+			pay["time"], Game.bosses_killed.size(), pay["bosses"],
+			"  (all killed: x%s)" % Game.CREDITS_ALL_BOSSES if pay["all"] else ""]
 	_panel_body.text = "Time %d:%02d    Kills %d    Level %d    Computers %d/%d\n\n%s%s%s" % [
 		t / 60, t % 60, Game.kills, Game.level, Game.online_count(), Game.AREA_ORDER.size(), money, mask, actions]
 
