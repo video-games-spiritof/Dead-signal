@@ -1,10 +1,11 @@
 extends Control
-## Title screen: Start / Host / Join / Stats / Options / Quit.
+## Title screen: Start / Host / Join / Shop / Stats / Options / Quit.
 
 var _title: Label
 var _menu: VBoxContainer
 var _options: OptionsMenu
 var _options_btn: Button
+var _shop_btn: Button
 var _stats: StatsMenu
 var _stats_btn: Button
 var _t := 0.0
@@ -32,17 +33,18 @@ func _ready() -> void:
 			Color(0.75, 0.45, 1.0))
 
 	_menu = VBoxContainer.new()
-	_menu.position = Vector2(250, 172)
+	_menu.position = Vector2(250, 152)
 	_menu.size = Vector2(140, 120)
-	_menu.add_theme_constant_override("separation", 5)
+	_menu.add_theme_constant_override("separation", 3)
 	add_child(_menu)
 	var start := _button("SOLO", _on_start)
 	if Game.has_save(false):  # a solo run saved at its last computer
 		start = _button("CONTINUE SOLO", _on_continue)
 		_menu.move_child(start, 0)
-		_menu.position.y -= 28  # one more button: keep QUIT on screen
+		_menu.position.y -= 24  # one more button: keep QUIT on screen
 	_button("HOST GAME", _on_lobby.bind("host"))
 	_button("JOIN GAME", _on_lobby.bind("join"))
+	_shop_btn = _button("SHOP", _on_shop)
 	_stats_btn = _button("STATS", _on_stats)
 	_options_btn = _button("OPTIONS", _on_options)
 	_button("QUIT", func() -> void: get_tree().quit())
@@ -66,7 +68,7 @@ func _sprite(path: String, region: Rect2, pos: Vector2, size_px: float, flip: bo
 func _button(text: String, cb: Callable) -> Button:
 	var b := Button.new()
 	b.text = text
-	b.add_theme_font_size_override("font_size", 13)
+	b.add_theme_font_size_override("font_size", 12)
 	b.pressed.connect(cb)
 	_menu.add_child(b)
 	return b
@@ -110,6 +112,13 @@ func _on_options() -> void:
 	_options = OptionsMenu.new()
 	add_child(_options)
 	_options.closed.connect(_options_btn.grab_focus)
+
+
+func _on_shop() -> void:
+	Sfx.play("beep", -4.0, 0.0)
+	var shop := ShopMenu.new()
+	add_child(shop)
+	shop.closed.connect(_shop_btn.grab_focus)
 
 
 ## balance testing: every character's and monster's stats, kept across restarts (Balance)

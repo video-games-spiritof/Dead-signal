@@ -281,6 +281,15 @@ const RIDERS: Array[Dictionary] = [
 const MASK_PIECES := 4
 const PROGRESS_PATH := "user://progress.cfg"
 
+## Credits, the money kept between runs (spent in the shop). Paid once, at the end of the run:
+## - a won run pays for its time: the first line whose limit (in seconds) it beat, else CREDITS_SLOW;
+## - every boss killed pays CREDITS_BOSS, even if the run is lost (vault bosses are optional but pay too);
+## - a won run with every area boss killed multiplies the boss credits by CREDITS_ALL_BOSSES.
+const CREDITS_TIME: Array = [[120.0, 800], [300.0, 250], [600.0, 100], [900.0, 50]]
+const CREDITS_SLOW := 30
+const CREDITS_BOSS := 20
+const CREDITS_ALL_BOSSES := 1.5
+
 const SETTINGS_PATH := "user://settings.cfg"
 
 ## Rebindable actions, in options-menu order: [action, label, deadzone]
@@ -354,6 +363,9 @@ var mask_pieces := 0  ## pieces of the purple mask saved by won runs (this machi
 var purple_unlocked := false  ## Purple beaten in the vault: playable (this machine's progress)
 var purple_won := false  ## Purple was beaten this run (synced: every player unlocks him)
 var mask_this_run := false  ## the team took this run's rider's piece (kept only if the run is won)
+var credits := 0  ## money saved for the shop (this machine's progress)
+var bosses_killed: Dictionary = {}  ## area id (or "vault") -> true, this run (host-owned, synced)
+var credits_paid := false  ## this run's credits have been paid
 var vault_open := false  ## the Dormitory vault door has been opened this run (host-owned, synced)
 var res_stone_used := false  ## the Crypt's resurrection stone has been used this run (synced)
 var save_area := ""  ## host: where this run's save resumes ("" = not saved yet)
@@ -384,6 +396,8 @@ func reset_run() -> void:
 	relics_version += 1
 	mask_this_run = false
 	purple_won = false
+	bosses_killed = {}
+	credits_paid = false
 	vault_open = false
 	res_stone_used = false
 	save_area = ""
@@ -427,6 +441,7 @@ func load_progress() -> void:
 	if cfg.load(PROGRESS_PATH) == OK:
 		mask_pieces = clampi(int(cfg.get_value("mask", "pieces", 0)), 0, MASK_PIECES)
 		purple_unlocked = bool(cfg.get_value("purple", "unlocked", false))
+		credits = maxi(0, int(cfg.get_value("shop", "credits", 0)))
 
 
 ## Purple was beaten: playable from now on, on this machine
@@ -450,6 +465,49 @@ func bank_mask_piece() -> void:
 	cfg.load(PROGRESS_PATH)
 	cfg.set_value("mask", "pieces", mask_pieces)
 	cfg.save(PROGRESS_PATH)
+
+
+## host: a boss died in `area` (killed by the players, not by the evacuation)
+func on_boss_killed(area: String, kind: String) -> void:
+	var in_vault := RIDERS.any(func(r: Dictionary) -> bool: return r["kind"] == kind)
+	bosses_killed["vault" if in_vault else area] = true
+	Net.mark_global_dirty()
+
+
+## every area boss killed this run (the vault's are optional)
+func all_bosses_killed() -> bool:
+	return AREA_ORDER.all(func(a: String) -> bool:
+		return str(AREAS[a]["boss"]) == "" or bosses_killed.has(a))
+
+
+## what this run is worth: {"time", "bosses" (credits, bonus included), "all" (bonus applied), "total"}
+func run_credits(won: bool) -> Dictionary:
+	var for_time := 0
+	if won:
+		for_time = CREDITS_SLOW
+		for line in CREDITS_TIME:
+			if run_time < float(line[0]):
+				for_time = int(line[1])
+				break
+	var all := won and all_bosses_killed()
+	var for_bosses := bosses_killed.size() * CREDITS_BOSS
+	if all:
+		for_bosses = roundi(for_bosses * CREDITS_ALL_BOSSES)
+	return {"time": for_time, "bosses": for_bosses, "all": all, "total": for_time + for_bosses}
+
+
+## end of the run: pay its credits, once. In multiplayer every player gets the full amount.
+func pay_credits(won: bool) -> Dictionary:
+	var pay := run_credits(won)
+	if credits_paid:
+		return pay
+	credits_paid = true
+	credits += int(pay["total"])
+	var cfg := ConfigFile.new()
+	cfg.load(PROGRESS_PATH)
+	cfg.set_value("shop", "credits", credits)
+	cfg.save(PROGRESS_PATH)
+	return pay
 
 
 ## host: the relic of `area` was taken
@@ -548,7 +606,7 @@ func save_run(area: String) -> void:
 	var data := {"seed": run_seed, "area": area, "xp": xp, "kills": kills, "time": run_time,
 		"online": terminals_online.keys(), "relics": relics.keys(), "vault": vault_open,
 		"mask": mask_this_run, "pw": purple_won, "rs": res_stone_used,
-		"death": [death_area, death_prev, death_t], "people": people}
+		"bosses": bosses_killed.keys(), "death": [death_area, death_prev, death_t], "people": people}
 	var cfg := ConfigFile.new()
 	cfg.set_value("run", "data", data)
 	cfg.save(save_path())
@@ -571,6 +629,8 @@ func _apply_save(s: Dictionary) -> void:
 	mask_this_run = bool(s.get("mask", false))
 	purple_won = bool(s.get("pw", false))
 	res_stone_used = bool(s.get("rs", false))
+	for a in s.get("bosses", []):
+		bosses_killed[str(a)] = true
 	var d: Array = s.get("death", [])
 	if d.size() == 3:
 		death_area = str(d[0])

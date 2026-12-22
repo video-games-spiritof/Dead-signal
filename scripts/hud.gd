@@ -327,7 +327,7 @@ func _draw_boss(c: Control) -> void:
 
 
 # ------------------------------------------------------------------ panels
-func show_end(won: bool, mask_piece: bool = false) -> void:
+func show_end(won: bool, mask_piece: bool, pay: Dictionary) -> void:
 	if Net.is_host():
 		Game.clear_save()  # the run is over: nothing to resume
 	Sfx.set_tension(false)  # the Death's music never follows you out of an area
@@ -346,8 +346,14 @@ func show_end(won: bool, mask_piece: bool = false) -> void:
 		mask = "MASK PIECE SAVED  %d / %d\n\n" % [Game.mask_pieces, Game.MASK_PIECES]
 	elif Game.mask_this_run:
 		mask = "The mask piece is lost with the ship\n\n"
-	_panel_body.text = "Time %d:%02d    Kills %d    Level %d    Computers %d/%d\n\n%s%s" % [
-		t / 60, t % 60, Game.kills, Game.level, Game.online_count(), Game.AREA_ORDER.size(), mask, actions]
+	var parts: Array[String] = []
+	if won:
+		parts.append("Time +%d" % pay["time"])
+	parts.append("Bosses (%d) +%d%s" % [Game.bosses_killed.size(), pay["bosses"],
+		"  (all killed: x%s)" % Game.CREDITS_ALL_BOSSES if pay["all"] else ""])
+	var money := "CREDITS  +%d    (total %d)\n%s\n\n" % [pay["total"], Game.credits, "    ".join(parts)]
+	_panel_body.text = "Time %d:%02d    Kills %d    Level %d    Computers %d/%d\n\n%s%s%s" % [
+		t / 60, t % 60, Game.kills, Game.level, Game.online_count(), Game.AREA_ORDER.size(), money, mask, actions]
 
 
 func _set_pause(on: bool) -> void:

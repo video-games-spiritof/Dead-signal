@@ -2264,6 +2264,8 @@ func on_enemy_died(e: Enemy) -> void:
 	enemy_by_id.erase(e.net_id)
 	if e == active_boss:
 		active_boss = null
+	if e.is_boss and e.kind != "death" and not puppet and state == "play":
+		Game.on_boss_killed(area, e.kind)
 
 
 func on_boss_awake(b: Enemy, display_name: String) -> void:
@@ -2311,7 +2313,7 @@ func on_player_dead(p: Player) -> void:
 	state = "dead"
 	await get_tree().create_timer(1.6).timeout
 	if is_inside_tree():
-		hud.show_end(false)
+		end_screen(false)
 
 
 func _win() -> void:
@@ -2334,7 +2336,7 @@ func end_screen(won: bool) -> void:
 	var piece := won and Game.mask_this_run
 	if won:
 		Game.bank_mask_piece()  # a rider's mask piece is only kept by a won run
-	hud.show_end(won, piece)
+	hud.show_end(won, piece, Game.pay_credits(won))
 
 
 func _on_level_up(lv: int) -> void:

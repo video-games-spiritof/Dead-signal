@@ -323,6 +323,24 @@ The Dormitory holds a sealed **vault**: a big hall walled off inside its room, w
   - Beating him **unlocks Purple as a playable character** right away, for everyone who was in the run (saved in `user://progress.cfg`). After that the vault keeps Purple, with no new reward.
 - The riders live in `Game.RIDERS`, the keys in `Game.VAULT_KEYS`. Shared rider code is `scripts/rider.gd`; each rider has his own script.
 
+## Credits and the shop
+
+Each run pays **credits**, kept between runs and shown at the end screen and in the **SHOP** (title screen). The shop doesn't sell anything yet.
+
+| Run time (won runs only) | Credits |
+|---|---|
+| Under 2 min | 800 |
+| Under 5 min | 250 |
+| Under 10 min | 100 |
+| Under 15 min | 50 |
+| 15 min or more | 30 |
+
+- **Bosses:** +20 per boss killed, kept even if the run is lost. A won run with **every area boss killed** (7: the Cantina has none) multiplies the boss credits by 1.5.
+- The vault's boss (a rider or Purple) is optional: not needed for the ×1.5, but he pays 20 too, and the ×1.5 applies to him.
+- Rebooting a computer without killing its boss pays nothing for that boss, nor do bosses that die in the final evacuation.
+- In multiplayer, every player still connected at the end gets the full amount, on their own machine.
+- Quitting to the title pays nothing: a saved run pays when it ends. Credits live in `user://progress.cfg`, the amounts in `Game.CREDITS_*`.
+
 ## Random events
 
 Scripted scares on a timer. The first comes after about 50 s, then one every 70–120 s:
@@ -419,6 +437,7 @@ scripts/
   conquest.gd war.gd famine.gd pale_rider.gd   the four riders
   hud.gd               health, ammo, XP, terminals, boss bar, pause menu, end screens
   options.gd           options menu: rebinding (keyboard + controller)
+  shop_menu.gd         shop (title screen): shows the credits, nothing for sale yet
   stats_menu.gd        stats menu: edit any character's / monster's stats (balance testing)
   hook.gd              Engineer grapple
   wolf.gd mine.gd turret.gd mirror.gd   Occultist creations (wolf.gd also makes Purple's spiders)

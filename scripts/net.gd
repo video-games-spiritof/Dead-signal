@@ -400,7 +400,7 @@ func _host_tick(delta: float) -> void:
 		_h_global.rpc({"xp": Game.xp, "kills": Game.kills, "time": Game.run_time,
 			"online": Game.terminals_online, "players": players, "ups": Game.upgrades, "picks": Game.picks,
 			"relics": Game.relics, "mask": Game.mask_this_run, "vault": Game.vault_open, "pw": Game.purple_won,
-			"rs": Game.res_stone_used})
+			"rs": Game.res_stone_used, "bosses": Game.bosses_killed})
 
 
 func _refresh_player_health() -> void:
@@ -495,6 +495,7 @@ func _h_global(d: Dictionary) -> void:
 	Game.mask_this_run = bool(d.get("mask", false))
 	Game.vault_open = bool(d.get("vault", false))
 	Game.res_stone_used = bool(d.get("rs", false))
+	Game.bosses_killed = d.get("bosses", {})
 	if bool(d.get("pw", false)) and not Game.purple_won:
 		Game.purple_won = true
 		Game.unlock_purple()  # everyone who was there gets Purple
