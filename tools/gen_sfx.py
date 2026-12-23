@@ -56,6 +56,7 @@ def shot(d, k, body_hz, curve, gain=0.8):
 
 
 write("pistol", shot(0.22, 0.45, 160, 5))
+write("machinegun", shot(0.13, 0.5, 185, 7, 0.6))
 write("shotgun", shot(0.5, 0.3, 90, 4) + 0.3 * shot(0.5, 0.8, 60, 6), 0.95)
 write("throw", lowpass(noise(0.18), 0.15) * np.sin(np.linspace(0, np.pi, int(SR * 0.18))), 0.5)
 

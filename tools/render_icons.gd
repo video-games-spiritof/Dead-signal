@@ -83,14 +83,14 @@ func _heroes() -> void:
 
 ## one column per tool, in the order of their "icon"
 func _tools() -> void:
-	var sheet := Image.create(160 * 20, 80, false, Image.FORMAT_RGBA8)
-	for i in 20:
+	var sheet := Image.create(160 * 21, 80, false, Image.FORMAT_RGBA8)
+	for i in 21:
 		var n := Node3D.new()
 		_stage.add_child(n)
 		var look := Vector3.ZERO
 		var wide := 1.0
 		match i:
-			0, 1, 2, 3, 4, 5, 6, 7, 15, 18:
+			0, 1, 2, 3, 4, 5, 6, 7, 15, 18, 20:
 				var t := Models.tool(i)
 				Models.tool_mesh(n, t)
 				n.rotation = Vector3(0, PI / 2 - .25, .12)

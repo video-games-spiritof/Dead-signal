@@ -141,7 +141,7 @@ func tick(delta: float) -> void:
 func _player(delta: float, p: Player, mine: bool) -> void:
 	_aim = p.aim
 	var tool := p.current()
-	_hold(18 if tool.get("sniper", false) else int(tool["icon"]))
+	_hold(int(tool["icon"]))
 	var cd := p.tool_cd[p.weapon]
 	if cd > _cd + .15 and _cd < .1:
 		_swing = 1.0

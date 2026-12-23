@@ -116,6 +116,24 @@ const UPGRADES: Dictionary = {
 	],
 }
 
+## Side-grades: the other version of an upgrade, bought for good in the shop (`sides`). When a computer gives a
+## pick, a tool whose side-grade you own offers the upgrade above or this one. Same order and format as UPGRADES.
+## In `upgrades`, tool i with its side-grade is written i + SIDE.
+const SIDE := 4
+const SIDE_GRADES: Dictionary = {
+	"red": [
+		{"desc": "Fast automatic fire. Light bullets that spread with distance.",
+			"set": {"name": "MACHINE GUN", "icon": 20, "dmg": 2.0, "interval": 0.09, "spread": 6.0, "mag": 30,
+				"reload": 1.5, "knock": 12.0, "sfx": "machinegun", "shake": 0.5, "noise": 260.0}},
+		{"desc": "Blows monsters away. Thrown against a wall: 6 damage and stunned for 1.5 s.",
+			"set": {"name": "BREACHER", "knock": 130.0, "slam": true}},
+		{"desc": "Pulls the monster to you, stunned for 1 s. You still fly to walls, objects and bosses.",
+			"set": {"name": "HARPOON", "harpoon": true, "stun": 1.0}},
+		{"desc": "Sticks to the first monster or boss it touches: 25 damage, small radius.",
+			"set": {"name": "STICKY GRENADE", "sticky": true, "dmg": 25.0, "radius": 30.0}},
+	],
+}
+
 ## Playable characters. "ability" is what the Reload button does ("reload" for the gunner, nothing otherwise).
 const CHARACTERS: Dictionary = {
 	"red": {"name": "ENGINEER", "color": Color(0.85, 0.35, 0.2), "hp": 20, "speed": 82.0,
@@ -508,7 +526,9 @@ const RIVALS: Dictionary = {
 	"green": {"kind": "green_boss", "cell": "prison", "half": "crypt", "color": Color(0.35, 0.95, 0.4)},
 	"white": {"kind": "white_boss", "cell": "laboratory", "half": "junkyard", "color": Color(0.92, 0.92, 1.0)},
 }
-const HALF_PRICE := 2000
+## prices in the shop (the Stats menu can override them: Balance.price)
+const PRICES: Dictionary = {"half": 2000, "side": 5000, "chest": 10000}
+const CHEST_ITEMS := 5
 ## what a player has of a rival (bit flags, `rivals`)
 const HALF_SHOP := 1
 const HALF_SHIP := 2
@@ -606,6 +626,7 @@ var rivals_beaten: Dictionary = {}  ## rival -> true: beaten this run (synced: e
 var cells: Dictionary = {"open": {}, "keys": {}, "halves": {}}
 var purple_won := false  ## Purple was beaten this run (synced: every player unlocks him)
 var mask_this_run := false  ## the team took this run's rider's piece (kept only if the run is won)
+var sides: Dictionary = {}  ## character -> Array of tool indices whose side-grade is owned (this machine's progress)
 var credits := 0  ## money saved for the shop (this machine's progress)
 var bosses_killed: Dictionary = {}  ## area id (or "vault") -> true, this run (host-owned, synced)
 var credits_paid := false  ## this run's credits have been paid
@@ -698,6 +719,8 @@ func load_progress() -> void:
 		credits = maxi(0, int(cfg.get_value("shop", "credits", 0)))
 		for id in rivals:
 			rivals[id] = int(cfg.get_value("rivals", id, 0))
+		for c in SIDE_GRADES:
+			sides[c] = cfg.get_value("sides", c, [])
 
 
 ## options menu: back to a fresh install, for tests. Progress and saved runs go; settings and the
@@ -707,6 +730,7 @@ func erase_progress() -> void:
 		if FileAccess.file_exists(path):
 			DirAccess.remove_absolute(ProjectSettings.globalize_path(path))
 	credits = 0
+	sides = {}
 	mask_pieces = 0
 	purple_unlocked = false
 	for id in rivals:
@@ -714,30 +738,93 @@ func erase_progress() -> void:
 	character = "red"
 
 
-func _save_rivals() -> void:
+func _save_progress() -> void:
 	var cfg := ConfigFile.new()
 	cfg.load(PROGRESS_PATH)
 	cfg.set_value("shop", "credits", credits)
 	for id in rivals:
 		cfg.set_value("rivals", id, rivals[id])
+	for c in sides:
+		cfg.set_value("sides", c, sides[c])
 	cfg.save(PROGRESS_PATH)
 
 
-## shop: the first half of a cell key. False if it's already owned or too expensive.
-func buy_half(id: String) -> bool:
-	if rivals[id] & HALF_SHOP or credits < HALF_PRICE:
+## ------------------------------------------------------------------ shop
+## everything the shop can sell on this machine, owned or not: "half:green", "side:red:0" (a tool's
+## side-grade, only for the characters already unlocked)
+func shop_items() -> Array[String]:
+	var list: Array[String] = []
+	for id in RIVALS:
+		list.append("half:" + id)
+	for c: String in SIDE_GRADES:
+		if is_unlocked(c):
+			for i in (SIDE_GRADES[c] as Array).size():
+				list.append("side:%s:%d" % [c, i])
+	return list
+
+
+func item_owned(item: String) -> bool:
+	var q := item.split(":")
+	if q[0] == "half":
+		return rivals[q[1]] & HALF_SHOP != 0
+	return int(q[2]) in (sides.get(q[1], []) as Array)
+
+
+func item_name(item: String) -> String:
+	var q := item.split(":")
+	if q[0] == "half":
+		return "%s CELL KEY, FIRST HALF" % q[1].to_upper()
+	return str(SIDE_GRADES[q[1]][int(q[2])]["set"]["name"])
+
+
+func item_price(item: String) -> int:
+	return Balance.price(item.get_slice(":", 0))
+
+
+func _give_item(item: String) -> void:
+	var q := item.split(":")
+	if q[0] == "half":
+		rivals[q[1]] |= HALF_SHOP
+	else:
+		var list: Array = sides.get(q[1], [])
+		list.append(int(q[2]))
+		sides[q[1]] = list
+
+
+## False if it's already owned or too expensive
+func buy_item(item: String) -> bool:
+	if item_owned(item) or credits < item_price(item):
 		return false
-	credits -= HALF_PRICE
-	rivals[id] |= HALF_SHOP
-	_save_rivals()
+	credits -= item_price(item)
+	_give_item(item)
+	_save_progress()
 	return true
+
+
+## what a chest can still give
+func chest_pool() -> Array[String]:
+	return shop_items().filter(func(i: String) -> bool: return not item_owned(i))
+
+
+## the chest: CHEST_ITEMS different things you don't have, at random. Empty if it can't be bought.
+func open_chest() -> Array[String]:
+	var pool := chest_pool()
+	if pool.size() < CHEST_ITEMS or credits < Balance.price("chest"):
+		return []
+	credits -= Balance.price("chest")
+	pool.shuffle()
+	pool.resize(CHEST_ITEMS)
+	for i in pool:
+		_give_item(i)
+	_save_progress()
+	return pool
 
 
 ## this machine keeps a key half or a victory for good
 func _keep_rival(id: String, flag: int) -> void:
 	if rivals[id] & flag == 0:
 		rivals[id] |= flag
-		_save_rivals()
+		_save_progress()
 
 
 ## every machine: what the host says was found and beaten this run is ours too
@@ -1185,8 +1272,21 @@ func tools() -> Array[Dictionary]:
 
 
 ## ------------------------------------------------------------------ skill upgrades
+## upgraded, one way or the other
 func has_upgrade(peer: int, tool_i: int) -> bool:
-	return tool_i in (upgrades.get(peer, []) as Array)
+	return tool_i in (upgrades.get(peer, []) as Array) or has_side(peer, tool_i)
+
+
+## upgraded with its side-grade
+func has_side(peer: int, tool_i: int) -> bool:
+	return tool_i + SIDE in (upgrades.get(peer, []) as Array)
+
+
+## the upgrade (or side-grade) a player picked for a tool: {"desc", "set"}, empty if none
+func upgrade_of(peer: int, char_id: String, tool_i: int) -> Dictionary:
+	if has_side(peer, tool_i):
+		return SIDE_GRADES[char_id][tool_i]
+	return UPGRADES[char_id][tool_i] if has_upgrade(peer, tool_i) else {}
 
 
 func picks_left(peer: int) -> int:
@@ -1209,11 +1309,15 @@ func mastery_mult(peer: int) -> float:
 	return 1.0 + 0.01 * int(mastery.get(peer, 0))
 
 
-func choose_upgrade(peer: int, tool_i: int) -> void:
-	if picks_left(peer) <= 0 or tool_i < 0 or tool_i > 3 or has_upgrade(peer, tool_i):
+## `pick`: a tool (0-3), + SIDE for its side-grade
+func choose_upgrade(peer: int, pick: int) -> void:
+	var tool_i := pick % SIDE
+	if picks_left(peer) <= 0 or pick < 0 or pick >= SIDE * 2 or has_upgrade(peer, tool_i):
+		return
+	if pick >= SIDE and not SIDE_GRADES.has(Net.char_of(peer)):
 		return
 	var list: Array = upgrades.get(peer, [])
-	list.append(tool_i)
+	list.append(pick)
 	upgrades[peer] = list
 	picks[peer] = picks_left(peer) - 1
 	upgrades_version += 1

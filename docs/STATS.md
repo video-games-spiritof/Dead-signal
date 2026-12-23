@@ -29,6 +29,15 @@ Everyone can sprint (hold Shift / L3): ×1.5 speed, no stamina. Keys 1–4 (D-pa
 | 3 | Grapple | 230 px range, 0.9 s cooldown, 2 dmg and 0.5 s stun on a monster, pull speed 430 | **Grapple+:** 3 s of ×2 speed and ×2 fire rate after a hit |
 | 4 | Grenade | 10 dmg, 56 px radius, 1 s fuse, 130 px tap throw (220 px aimed), reload 2.2 s | **Cluster:** 3 smaller blasts around the first |
 
+**Side-grades** (bought in the shop, 5,000 credits each; picked instead of the upgrade):
+
+| Tool | Side-grade |
+|---|---|
+| Pistol | **Machine gun:** 2 dmg every 0.09 s, ±6° spread, mag 30, reload 1.5 s |
+| Shotgun | **Breacher:** same damage, knockback up to 560 px/s; against a wall: 6 dmg and 1.5 s stun |
+| Grapple | **Harpoon:** same range and damage, reels the monster in, then a 1 s stun |
+| Grenade | **Sticky grenade:** 25 dmg, 30 px radius, 1 s fuse once stuck |
+
 ### Green: Bruiser
 
 | Lv | Tool | Base stats | Upgrade |

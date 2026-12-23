@@ -67,8 +67,8 @@ func _ready() -> void:
 	_terms = _label(Vector2(400, 8), 11, Color(0.55, 0.95, 1.0))
 	_terms.size = Vector2(228, 16)
 	_terms.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
-	_weapon = _label(Vector2(470, 296), 12, Color(0.9, 0.92, 0.95))
-	_weapon.size = Vector2(158, 16)
+	_weapon = _label(Vector2(408, 296), 12, Color(0.9, 0.92, 0.95))
+	_weapon.size = Vector2(220, 16)
 	_weapon.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	_msg = _label(Vector2(0, 58), 15, Color.WHITE)
 	_msg.size = Vector2(640, 20)

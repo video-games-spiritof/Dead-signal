@@ -198,6 +198,8 @@ static func tool(icon: int) -> Dictionary:
 			return {"id": "net", "at": Vector3(0, .02, .30), "l": Vector3(.12, 0, .28), "r": Vector3(-.12, 0, .26), "tip": .4}
 		18:
 			return {"id": "eagle", "at": Vector3(0, .04, .42), "l": Vector3(.02, -.04, .60), "r": Vector3(-.01, -.03, .02), "tip": 1.35}
+		20:
+			return {"id": "machinegun", "at": Vector3(0, .02, .36), "l": Vector3(.03, -.05, .46), "r": Vector3(-.02, -.10, .02), "tip": .95}
 		15:
 			return {"id": "saber", "at": Vector3(0, .02, .16), "l": Vector3(.02, 0, .02), "r": Vector3(-.02, 0, .16), "tip": 1.2}
 	return {"id": "none", "at": Vector3.ZERO, "l": Vector3(.22, -.10, .22), "r": Vector3(-.26, -.10, .22), "tip": .3}  # bare hands
@@ -217,6 +219,14 @@ static func tool_mesh(root: Node3D, t: Dictionary) -> void:
 				b.box(Vector3(.07, .09, .85), gray, Vector3(0, .04, .10))
 				b.box(Vector3(.095, .09, .28), wood, Vector3(0, -.04, .22))
 				b.box(Vector3(.075, .14, .36), wood, Vector3(0, -.04, -.40))
+			"machinegun":
+				b.box(Vector3(.10, .15, .52), gray, Vector3(0, .02, -.02))
+				b.cyl(.045, .045, .46, dark, Vector3(0, .04, .44), Vector3(90, 0, 0), 7)
+				b.cyl(.06, .06, .12, gray, Vector3(0, .04, .64), Vector3(90, 0, 0), 7)
+				b.cyl(.13, .13, .11, dark, Vector3(0, -.13, .10), Vector3(0, 0, 90), 9)
+				b.box(Vector3(.065, .17, .09), dark, Vector3(0, -.12, -.16))
+				b.box(Vector3(.05, .05, .22), dark, Vector3(0, .13, -.02))
+				b.box(Vector3(.07, .13, .28), dark, Vector3(0, -.02, -.40))
 			"eagle":
 				b.box(Vector3(.07, .10, .7), gray, Vector3(0, 0, -.1))
 				b.cyl(.03, .03, .8, dark, Vector3(0, .02, .55), Vector3(90, 0, 0), 6)

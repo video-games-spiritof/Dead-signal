@@ -3,7 +3,8 @@ extends Node2D
 ## Red's grapple. Flies out fast; when it bites a wall, object (terminal) or monster, the player is
 ## reeled in to it. A monster that gets hooked takes damage and is stunned. A med pack is the other
 ## way round: the hook snatches it and brings it back to Red (used at once if hurt, else dropped
-## at his feet).
+## at his feet). As a harpoon (side-grade), it reels the monster in to Red instead; bosses and anything
+## bolted down still pull him to them.
 
 var world: World
 var player: Player
@@ -15,6 +16,8 @@ var dmg := 2.0
 var stun := 0.5
 var pull_speed := 430.0
 var target_enemy: Enemy
+var harpoon := false
+var _reel_t := 0.0
 var carrying := false  ## bringing a med pack back
 var _state := "fly"  # fly | attached | retract
 var _travelled := 0.0
@@ -45,7 +48,12 @@ func _physics_process(delta: float) -> void:
 				world.attacker = player.peer_id
 				e.take_damage(dmg, dir, 0.0)
 				world.attacker = 0
-				_attach(e.global_position)
+				if harpoon and not e.heavy:
+					_state = "retract" if e.dead else "reel"
+					ground = e.global_position
+					world.sfx_at("clank", ground, 0.0, 0.1)
+				else:
+					_attach(e.global_position)
 			elif not hit.is_empty():
 				_attach(end - dir * 6.0)
 			else:
@@ -59,6 +67,8 @@ func _physics_process(delta: float) -> void:
 			if not player.pulling:
 				queue_free()
 				return
+		"reel":
+			_reel(delta)
 		"retract":
 			ground = ground.move_toward(player.global_position, speed * 1.5 * delta)
 			if ground.distance_to(player.global_position) < 8.0:
@@ -69,6 +79,27 @@ func _physics_process(delta: float) -> void:
 	global_position = ground
 
 
+func reeling() -> bool:
+	return _state == "reel"
+
+
+## harpoon: drag the monster to Red's feet
+func _reel(delta: float) -> void:
+	if not is_instance_valid(target_enemy) or target_enemy.dead:
+		_state = "retract"
+		return
+	_reel_t += delta
+	ground = target_enemy.global_position
+	var to := player.global_position - ground
+	if to.length() <= 14.0 + target_enemy.body_radius or _reel_t > 0.9:
+		target_enemy.knock = Vector2.ZERO
+		target_enemy.stun_for(stun)
+		queue_free()
+		return
+	target_enemy.knock = to.normalized() * pull_speed
+	target_enemy.stun_for(0.2)
+
+
 ## snatch a med pack: it rides the hook back
 func _grab_med(med: Node2D) -> void:
 	carrying = true
@@ -76,7 +107,7 @@ func _grab_med(med: Node2D) -> void:
 	ground = med.global_position
 	med.queue_free()  # clients drop it with the next snapshot
 	world.sfx_at("clank", ground, 0.0, 0.3)
-	if player.has_up(2):  # upgraded grapple: a catch counts as a successful grapple
+	if player.tool(2).has("haste"):  # upgraded grapple: a catch counts as a successful grapple
 		player.boost(float(player.tool(2)["haste"]) + 0.3, 2.0)
 
 

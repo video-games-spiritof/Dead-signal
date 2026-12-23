@@ -60,6 +60,8 @@ func _ready() -> void:
 	_header(list, "CHARACTERS")
 	for c in Game.CHARACTER_ORDER:
 		_entry(list, c, str(Game.CHARACTERS[c]["name"]).capitalize())
+	_header(list, "SHOP")
+	_entry(list, "shop", "Prices")
 	_header(list, "MONSTERS")
 	for m in Balance.MONSTERS:
 		_entry(list, m[0], m[1])

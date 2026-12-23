@@ -3,6 +3,7 @@ extends Node
 ## Saved to user://balance.cfg as soon as they change, so they survive a restart.
 ## Only changed values are stored: a value set back to its default is removed.
 ##
+## Shop: what each kind of thing costs (0 = free, to try everything).
 ## Characters: HP and speed (absolute), damage and attack speed (% of normal).
 ## Monsters and bosses: HP and XP (absolute), speed and damage (% of normal).
 ## Monster damage covers everything a monster deals: hits, shots, globs, the pools and trails it
@@ -22,6 +23,12 @@ const MONSTER_STATS := {
 	"speed": ["SPEED", 5.0, 0.0, 1000.0, 0, " %"],
 	"dmg": ["DAMAGE", 5.0, 0.0, 1000.0, 0, " %"],
 	"xp": ["XP", 1.0, 0.0, 999.0, 0, ""],
+}
+
+const SHOP_STATS := {
+	"side": ["SIDE-GRADE", 100.0, 0.0, 999999.0, 0, " credits"],
+	"half": ["KEY HALF", 100.0, 0.0, 999999.0, 0, " credits"],
+	"chest": ["CHEST", 100.0, 0.0, 999999.0, 0, " credits"],
 }
 
 ## [kind, name] in menu order (kinds are World.create_enemy's)
@@ -69,6 +76,8 @@ func is_character(id: String) -> bool:
 
 
 func stats_of(id: String) -> Dictionary:
+	if id == "shop":
+		return SHOP_STATS
 	return CHAR_STATS if is_character(id) else MONSTER_STATS
 
 
@@ -79,7 +88,14 @@ func default_value(id: String, stat: String) -> float:
 	return float(_defaults[id].get(stat, 0.0))
 
 
+## a price in the shop: "side", "half" or "chest"
+func price(what: String) -> int:
+	return int(value("shop", what))
+
+
 func _read_defaults(id: String) -> Dictionary:
+	if id == "shop":
+		return Game.PRICES
 	if is_character(id):
 		var c: Dictionary = Game.CHARACTERS[id]
 		return {"hp": float(c["hp"]), "speed": float(c["speed"]), "dmg": 100.0, "atk": 100.0}

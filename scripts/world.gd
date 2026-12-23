@@ -1743,15 +1743,15 @@ func make_noise(pos: Vector2, radius: float) -> void:
 # ------------------------------------------------------------------ spawns used by actors
 func spawn_bullet(ground_pos: Vector2, dir: Vector2, speed: float, dmg: float, life: float,
 		team: int, knock: float = 30.0, texture_name: String = "bullet", height: float = 11.0,
-		retarget: float = 0.0) -> void:
+		retarget: float = 0.0) -> Bullet:
 	dmg *= hostile_mult  # fired by a monster: its stats-menu damage multiplier
 	emit(["bullet", ground_pos, dir * speed, life, team, texture_name, height, retarget])
-	_bullet_local(ground_pos, dir * speed, life, team, texture_name, height, dmg, knock, puppet, retarget)
+	return _bullet_local(ground_pos, dir * speed, life, team, texture_name, height, dmg, knock, puppet, retarget)
 
 
 ## `retarget` > 0: the shot turns once toward the nearest player after that many seconds
 func _bullet_local(ground_pos: Vector2, vel: Vector2, life: float, team: int, texture_name: String,
-		height: float, dmg: float, knock: float, visual: bool, retarget: float = 0.0) -> void:
+		height: float, dmg: float, knock: float, visual: bool, retarget: float = 0.0) -> Bullet:
 	var b := Bullet.new()
 	b.world = self
 	b.ground = ground_pos
@@ -1767,6 +1767,7 @@ func _bullet_local(ground_pos: Vector2, vel: Vector2, life: float, team: int, te
 	b.slow_on_hit = 2.0 if texture_name == "dart" else 0.0
 	b.look = texture_name
 	glow.add_child(b)
+	return b
 
 
 func spawn_grenade(ground_pos: Vector2, dir: Vector2, w: Dictionary) -> void:
@@ -1777,14 +1778,15 @@ func spawn_grenade(ground_pos: Vector2, dir: Vector2, w: Dictionary) -> void:
 func spawn_grenade_at(ground_pos: Vector2, target: Vector2, w: Dictionary) -> void:
 	var dir := (target - ground_pos).normalized()
 	var to := ray_end(ground_pos, target) - dir * 6.0
-	emit(["grenade", ground_pos, to, float(w["fuse"]), float(w["radius"])])
+	emit(["grenade", ground_pos, to, float(w["fuse"]), float(w["radius"]), w.has("sticky")])
 	_grenade_local(ground_pos, to, float(w["fuse"]), float(w["radius"]), float(w["dmg"]), puppet,
-		bool(w.get("cluster", false)))
+		bool(w.get("cluster", false)), w.has("sticky"))
 
 
 func _grenade_local(from: Vector2, to: Vector2, fuse: float, radius: float, dmg: float, visual: bool,
-		cluster: bool = false) -> void:
+		cluster: bool = false, sticky: bool = false) -> void:
 	var g := Grenade.new()
+	g.sticky = sticky
 	g.cluster = cluster
 	g.world = self
 	g.from = from
@@ -2747,7 +2749,7 @@ func apply_event(ev: Array) -> void:
 			_bullet_local(ev[1], ev[2], float(ev[3]), int(ev[4]), str(ev[5]), float(ev[6]), 0.0, 0.0, true,
 				float(ev[7]) if ev.size() > 7 else 0.0)
 		"grenade":
-			_grenade_local(ev[1], ev[2], float(ev[3]), float(ev[4]), 0.0, true)
+			_grenade_local(ev[1], ev[2], float(ev[3]), float(ev[4]), 0.0, true, false, bool(ev[5]))
 		"slash":
 			var s := Slash.new()
 			s.global_position = ev[1]

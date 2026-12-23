@@ -161,11 +161,10 @@ func tool(i: int) -> Dictionary:
 	if _tools_ver != Game.upgrades_version:
 		_tools_ver = Game.upgrades_version
 		_tools.clear()
-		var ups: Array = Game.UPGRADES[char_id]
 		var base := Game.tools_for(char_id)
 		var dmg_mult := Balance.char_stat(char_id, "dmg") / 100.0  # stats menu
 		for k in base.size():
-			var t: Dictionary = base[k].merged(ups[k]["set"], true) if has_up(k) else base[k].duplicate()
+			var t: Dictionary = base[k].merged(Game.upgrade_of(peer_id, char_id, k).get("set", {}), true)
 			if t.has("dmg"):
 				t["dmg"] = float(t["dmg"]) * dmg_mult
 			_tools.append(t)
@@ -685,7 +684,7 @@ func _fire_gun(w: Dictionary) -> bool:
 			var ang := aim.angle() + deg_to_rad(randf_range(-spread, spread))
 			var spd := float(w["speed"]) * randf_range(0.9, 1.1)
 			world.spawn_bullet(origin, Vector2.from_angle(ang), spd, float(w["dmg"]), float(w["life"]),
-				0, float(w["knock"]))
+				0, float(w["knock"])).slam = w.has("slam")
 		if w.get("fire_trail", false):  # fire down the middle of the blast cone
 			for k in [18.0, 36.0, 54.0]:
 				var at := world.ray_end(origin, origin + aim * k)
@@ -837,6 +836,7 @@ func _fire_hook(w: Dictionary) -> void:
 	_hook.dmg = float(w["dmg"])
 	_hook.stun = float(w["stun"])
 	_hook.pull_speed = float(w["pull"])
+	_hook.harpoon = w.has("harpoon")
 	world.glow.add_child(_hook)
 
 
@@ -846,7 +846,7 @@ func start_pull(hook: GrappleHook) -> void:
 	_hook = hook
 	pulling = true
 	_pull_t = 0.0
-	if has_up(2):
+	if tool(2).has("haste"):
 		boost(float(tool(2)["haste"]) + 0.3, 2.0)
 
 
@@ -1447,7 +1447,7 @@ func flash_muzzle() -> void:
 ## host -> clients: everything needed to draw this player and fill its owner's HUD
 func net_state() -> Dictionary:
 	var hook_pos = null
-	if is_instance_valid(_hook) and (pulling or _hook.carrying):  # the rope, also while a med pack rides it back
+	if is_instance_valid(_hook) and (pulling or _hook.carrying or _hook.reeling()):  # the rope, also while a med pack rides it back
 		hook_pos = _hook.ground
 	return {"id": peer_id, "c": char_id, "x": position.x, "y": position.y, "a": aim, "mv": _last_move,
 		"w": weapon, "hp": hp, "dd": dead, "st": stim_t, "if": iframes,

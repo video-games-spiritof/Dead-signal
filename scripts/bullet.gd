@@ -14,6 +14,7 @@ var peer := 0  ## the player it belongs to (World.attacker)
 var slow_on_hit := 0.0  ## sedative darts slow the player they hit
 var knock := 30.0
 var height := 11.0
+var slam := false  ## breacher: what it hits is hurt if it flies into a wall
 var visual_only := false  ## client copy: no damage, just stops where the host's would
 var retarget := 0.0  ## > 0: after this many seconds of flight it turns once toward the nearest player
 
@@ -41,6 +42,8 @@ func _physics_process(delta: float) -> void:
 				world.attacker = peer
 				e.take_damage(dmg, vel.normalized(), knock)
 				world.attacker = 0
+				if slam:
+					e.thrown(peer)
 			queue_free()
 			return
 	else:

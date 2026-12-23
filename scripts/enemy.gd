@@ -5,6 +5,9 @@ extends CharacterBody2D
 
 const RADAR_RANGE := 220.0  ## Blind Faith's bonus: always on the map this close
 const SLEEP_DISTANCE := 650.0
+const SLAM_DMG := 6.0  ## breacher: thrown against a wall
+const SLAM_STUN := 1.5
+const THROWN_MAX := 560.0  ## px/s: how fast the breacher can send it flying
 const BOSS_ATTACK_PAUSE := 4.0  ## bosses wait this long after an attack before starting the next
 
 var world: World
@@ -45,6 +48,8 @@ var knock := Vector2.ZERO
 var flash := 0.0
 var stun := 0.0  ## cannot act while > 0
 var slow := 0.0  ## moves at 30% speed while > 0
+var slam_t := 0.0  ## breacher: hurt and stunned if it hits a wall while > 0
+var _slam_peer := 0
 var weaken := 0.0  ## upgraded mirror: half speed and half attack speed while > 0
 var attack_pause := 0.0  ## bosses: no new attack (or summon) until this runs out
 var sprite: Pose
@@ -176,9 +181,15 @@ func _physics_process(delta: float) -> void:
 	if collision_mask & 1:  # lunges and charges leap over chairs and candles
 		var leap := desired.length() > speed * 1.5 * speed_mult
 		collision_mask = collision_mask & ~World.LAYER_LOW if leap else collision_mask | World.LAYER_LOW
+	var thrown_by := knock
 	velocity = desired + knock
 	knock = knock.move_toward(Vector2.ZERO, 700.0 * delta)
 	move_and_slide()
+	if slam_t > 0.0:
+		slam_t -= delta
+		_check_slam(thrown_by)
+		if dead:
+			return
 	# it can see its target through a gap it doesn't fit in: go around
 	_detour_t = maxf(0.0, _detour_t - delta)
 	if desired.length() > 4.0 and get_slide_collision_count() > 0 and get_real_velocity().length() < desired.length() * 0.3:
@@ -317,6 +328,33 @@ func ready_to_attack() -> bool:
 func attack_done() -> void:
 	if is_boss:
 		attack_pause = BOSS_ATTACK_PAUSE
+
+
+## breacher: sent flying by `peer`; hitting a wall soon after hurts
+func thrown(peer: int) -> void:
+	if dead or heavy:
+		return
+	knock = knock.limit_length(THROWN_MAX)
+	slam_t = 0.5
+	_slam_peer = peer
+
+
+func _check_slam(push: Vector2) -> void:
+	if push.length() < 160.0:
+		return
+	for i in get_slide_collision_count():
+		var c := get_slide_collision(i)
+		var wall := c.get_collider() as CollisionObject2D
+		if wall and wall.collision_layer & 1 and c.get_normal().dot(push.normalized()) < -0.5:
+			slam_t = 0.0
+			knock = Vector2.ZERO
+			stun_for(SLAM_STUN)
+			world.sfx_at("thud", global_position, 0.0, 0.1)
+			world.fx_ring(global_position, 16.0, 0.2, Color(1.0, 0.85, 0.5))
+			world.attacker = _slam_peer
+			take_damage(SLAM_DMG, c.get_normal(), 0.0)
+			world.attacker = 0
+			return
 
 
 func stun_for(t: float) -> void:

@@ -14,6 +14,8 @@ var dmg := 10.0
 var peer := 0  ## who threw it (World.attacker)
 var visual_only := false  ## client copy: the host sends the explosion
 var cluster := false  ## upgrade: 3 smaller blasts follow
+var sticky := false  ## side-grade: sticks to the first monster it touches
+var stuck: Enemy
 var _t := 0.0
 var _landed := false
 var _ring: Ring
@@ -27,21 +29,30 @@ func _ready() -> void:
 
 func _physics_process(delta: float) -> void:
 	_t += delta
+	if stuck == null and sticky:
+		var before := position
+		if not _landed:
+			before = from.lerp(to, clampf((_t - delta) / FLIGHT, 0.0, 1.0))
+		var e := world.enemy_on_segment(before, position)
+		if e:
+			stuck = e
+			world.sfx_at("clank", e.global_position, -4.0)
+			if not _landed:
+				_land()
+	if is_instance_valid(stuck) and not stuck.dead:
+		position = stuck.global_position
+		to = position
+		lift = 13.0
+	elif sticky and _landed:
+		lift = maxf(3.0, lift - 60.0 * delta)
 	if not _landed:
 		var k := clampf(_t / FLIGHT, 0.0, 1.0)
 		position = from.lerp(to, k)
 		lift = 3.0 + sin(k * PI) * ARC + 8.0 * (1.0 - k)
 		if k >= 1.0:
-			_landed = true
-			_t = 0.0
 			if not visual_only:
 				world.sfx_at("empty", to, 0.0, 0.0)
-			_ring = Ring.new()
-			_ring.radius = radius
-			_ring.duration = fuse
-			_ring.color = Color(1.0, 0.6, 0.2)
-			_ring.target = self
-			get_parent().add_child(_ring)
+			_land()
 		return
 	blink = int(_t * 10.0) % 2 == 0
 	if _t >= fuse:
@@ -52,3 +63,15 @@ func _physics_process(delta: float) -> void:
 				world.cluster_explode(to, radius, dmg)
 			world.attacker = 0
 		queue_free()
+
+
+## the fuse starts burning
+func _land() -> void:
+	_landed = true
+	_t = 0.0
+	_ring = Ring.new()
+	_ring.radius = radius
+	_ring.duration = fuse
+	_ring.color = Color(1.0, 0.6, 0.2)
+	_ring.target = self
+	get_parent().add_child(_ring)

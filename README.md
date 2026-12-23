@@ -135,33 +135,33 @@ The picker never opens in the middle of a fight. While an upgrade is waiting, th
 
 - **Shield:** shown as a blue bar left of the health spine. It absorbs damage before health and stays until broken. A new shield refills it to 25% of max health; it never stacks above that.
 - **White's builds** take the upgrade when they're built: rebuild older mines, turrets and mirrors (or cast the wolf again) to get it.
+- Some tools can take another upgrade instead: see [Side-grades](#side-grades).
 - Upgrade stats live in `Game.UPGRADES`.
 
 ## Side-grades
 
-> **Planned, not in the game yet.** The rules and the list are decided; the numbers are starting points, to be balanced once they can be played.
+A side-grade is a second version of a skill upgrade: another way to play the tool, not a stronger one. **Red's four are in the game.** Those of Green, White and Purple are planned: the list is decided, the numbers are starting points.
 
-A side-grade is a second version of a skill upgrade: another way to play the tool, not a stronger one.
-
-- **Buying:** each one costs **5,000 credits** in the [shop](#credits-and-the-shop) and is unlocked for good.
+- **Buying:** each one costs **5,000 credits** in the [shop](#the-shop), or comes out of a chest, and is yours for good. The shop only offers those of the characters you've unlocked.
 - **Using it:** when a computer gives you an upgrade, a tool whose side-grade you own offers two choices: **A**, the [upgrade everyone has](#skill-upgrades), or **B**, the side-grade. One or the other for the rest of the run, never both.
-- There are 16, one per tool: 80,000 credits for all of them.
+- **Multiplayer:** everyone picks among the side-grades they own themselves.
+- They live in `Game.SIDE_GRADES`.
 
-| | Tool | A: upgrade (in the game) | B: side-grade (planned) |
+| | Tool | A: upgrade | B: side-grade |
 |---|---|---|---|
-| Red | Pistol | Eagle | **Machine gun:** fast automatic fire, light bullets that spread with distance |
-| | Shotgun | Trail of fire | **Breacher:** heavy knockback; a monster thrown against a wall is stunned for 1.5 s and takes 6 damage |
-| | Grapple | ×2 speed and fire rate for 3 s | **Harpoon:** pulls the monster to you instead of you to it, stunned for 1 s |
-| | Grenade | 3 smaller blasts | **Sticky:** sticks to a monster or a boss, 25 damage in a small radius |
-| Green | Chainsaw | ×2 reach and damage, heals on kill | **Cleave waves:** each swing throws a cutting wave ahead |
+| Red | Pistol | Eagle | **Machine gun:** 2 damage every 0.09 s, 30 rounds, 1.5 s reload. ±6°, so it misses more with distance |
+| | Shotgun | Trail of fire | **Breacher:** same damage, but it sends monsters flying. One thrown against a wall or a tall object takes 6 more and is stunned for 1.5 s. Bosses don't move |
+| | Grapple | ×2 speed and fire rate for 3 s | **Harpoon:** pulls the monster to you instead of you to it, stunned for 1 s. You still fly to walls, objects and bosses |
+| | Grenade | 3 smaller blasts | **Sticky grenade:** sticks to the first monster or boss it touches, in flight or on the floor, and goes off 1 s later: 25 damage, 30 px radius |
+| Green (planned) | Chainsaw | ×2 reach and damage, heals on kill | **Cleave waves:** each swing throws a cutting wave ahead |
 | | Stim pack | 1 s of invincibility, then a shield | **Rage:** bonus damage and attack speed while it lasts |
 | | Shock burst | 3 electric bolts circle you | **Ram:** the dash goes forward, through monsters, 8 damage to each |
 | | Aspiration | Circle of flames | **Exposed:** everything in the pull's radius, bosses included, takes +30% damage from the whole team for 4 s |
-| White | Cyber wolf | Stronger wolf and 2 small ones | **Alpha:** a single big wolf with twice your health, slow, that draws monsters to it |
+| White (planned) | Cyber wolf | Stronger wolf and 2 small ones | **Alpha:** a single big wolf with twice your health, slow, that draws monsters to it |
 | | Mine | Runs at monsters and explodes | **Pact:** a monster killed while slowed by the mine gets up and fights for you for 15 s (3 at most) |
 | | Turret | Heals allies | **Shoulder turret:** only one, on your shoulder: it follows you and shoots |
 | | Mirror | Buffs allies, weakens monsters | **Three mirrors:** they make a loop, 1 → 2 → 3 → 1 |
-| Purple | Saber | Stronger charge that leaves smoke | **Parry:** a hit blocked in the defensive stance is sent back, and your next slash does ×3 |
+| Purple (planned) | Saber | Stronger charge that leaves smoke | **Parry:** a hit blocked in the defensive stance is sent back, and your next slash does ×3 |
 | | Clone | 2 clones | **Decoy:** the clone draws monsters and explodes when it dies (12 damage) |
 | | Vanish | Blink and slow healing | **Ambush:** you can walk unseen at half speed, and the first hit out of it does ×3 |
 | | Vision | Attack speed that grows with kills | **Echo:** a ghost replays the recording next to you while you keep playing, at 50% damage |
@@ -253,15 +253,16 @@ Open Options from the title screen or the pause menu:
   - Esc cancels the capture, and Delete clears a keyboard binding.
   - If you assign an input that another action already uses, it's removed from that other action.
 - **Reset to defaults** (bindings only).
-- **Erase all progress** (title screen only; press twice): unlocked characters, credits, key halves, mask pieces and saved runs. Bindings and the Stats menu's values stay. Handy for tests.
+- **Erase all progress** (title screen only; press twice): unlocked characters, credits, key halves, side-grades, mask pieces and saved runs. Bindings and the Stats menu's values stay. Handy for tests.
 
 Settings are saved to `user://settings.cfg`. On macOS that's `~/Library/Application Support/Godot/app_userdata/Dead Signal/`.
 
 ### Stats menu (balance testing)
 
-Open **Stats** from the title screen to change the stats of every character, monster and boss:
+Open **Stats** from the title screen to change the stats of every character, monster and boss, and the prices of the shop:
 
 - **Characters:** HP, speed, damage (% of every tool's damage) and attack speed (%).
+- **Shop:** the price of a side-grade, a key half and a chest (0 = free).
 - **Monsters and bosses:** HP, speed (% of all their movement), damage (% of everything they deal: hits, shots, globs, pools, trails, drains) and XP.
 - Pick an entry on the left, then LEFT / RIGHT on a stat (or the − / + buttons). Hold Shift, or use LB / RB, for steps ×10.
 - Changed entries are marked with `*`, and a changed value shows the game's own value next to it. **Reset this one** / **Reset everything** go back to the code's values.
@@ -425,9 +426,9 @@ The Dormitory holds a sealed **vault**, south of its west corridor: a big hall w
   - Beating him **unlocks Purple as a playable character** right away, for everyone who was in the run (saved in `user://progress.cfg`). After that the vault keeps Purple, with no new reward.
 - The riders live in `Game.RIDERS`, the keys in `Game.VAULT_KEYS`. Shared rider code is `scripts/rider.gd`; each rider has his own script.
 
-## Credits and the shop
+## Credits
 
-Each **won** run pays **credits** (a lost run pays nothing), kept between runs and shown at the end screen and in the **SHOP** (title screen). It sells the first half of Green's and White's cell keys, 2,000 credits each (see [Green and White](#green-and-white)). The [side-grades](#side-grades) will be sold there too, 5,000 credits each (planned).
+Each **won** run pays **credits** (a lost run pays nothing), kept between runs and shown at the end screen and in [the shop](#the-shop), where they're spent.
 
 | Run time | Credits |
 |---|---|
@@ -443,6 +444,21 @@ Each **won** run pays **credits** (a lost run pays nothing), kept between runs a
 - Rebooting a computer without killing the area's boss pays nothing for that boss, nor do bosses that die in the final evacuation.
 - In multiplayer, every player still connected at the end gets the full amount, on their own machine.
 - Quitting to the title pays nothing: a saved run pays when it is won. Credits live in `user://progress.cfg`, the amounts in `Game.CREDITS_*`.
+
+## The shop
+
+Open **SHOP** from the title screen. Everything bought there is yours for good, on this machine.
+
+| For sale | Price | What it does |
+|---|---|---|
+| **Side-grade** | 5,000 | The other version of a tool's upgrade, for a character you've unlocked (see [Side-grades](#side-grades)). Red's 4 for now |
+| **First half of a cell key** | 2,000 | Green's or White's. With the half lying on the ship, it opens his cell (see [Green and White](#green-and-white)) |
+| **Chest** | 10,000 | 5 different things from this shop, at random |
+
+- **The chest** never gives something you already own. It needs at least 5 things left to buy: with only Red unlocked, that's 6 in all (his 4 side-grades and the 2 key halves).
+- **Trying other prices:** the [Stats menu](#stats-menu-balance-testing) has a **Shop** entry with the three prices. At 0, everything is free. What you buy that way stays bought: **Erase all progress** in the options takes it back, with everything else.
+- **Planned:** the side-grades of the other characters, character skins, and items that open hidden rooms.
+- What's for sale is in `Game.shop_items()`, the prices in `Game.PRICES`, the screen in `scripts/shop_menu.gd`.
 
 ## Vent bursts
 
@@ -614,7 +630,7 @@ scripts/
   conquest.gd war.gd famine.gd pale_rider.gd   the four riders
   hud.gd               health, ammo, XP, terminals, boss bar, pause menu, end screens
   options.gd           options menu: rebinding (keyboard + controller)
-  shop_menu.gd         shop (title screen): spends the credits: halves of the cell keys
+  shop_menu.gd         shop (title screen): spends the credits: side-grades, halves of the cell keys, the chest
   stats_menu.gd        stats menu: edit any character's / monster's stats (balance testing)
   hook.gd              Engineer grapple
   wolf.gd mine.gd turret.gd mirror.gd   Occultist creations (wolf.gd also makes Purple's spiders)
@@ -636,7 +652,7 @@ tools/                 map checks and plans, sounds, menu pictures, automated st
 
 ## Tweaking
 
-- Relic bonuses: `Game.RELICS`. Devil deals: `Game.DEALS`. Vault keys: `Game.VAULT_KEYS`. Riders of the apocalypse: `Game.RIDERS`.
+- Side-grades: `Game.SIDE_GRADES`. Shop prices: `Game.PRICES`. Relic bonuses: `Game.RELICS`. Devil deals: `Game.DEALS`. Vault keys: `Game.VAULT_KEYS`. Riders of the apocalypse: `Game.RIDERS`.
 - Character stats: `Game.CHARACTERS`. Tool stats: `Game.WEAPONS` (red), `GREEN_TOOLS`, `WHITE_TOOLS`, `PURPLE_TOOLS`. XP thresholds: `Game.XP_LEVELS`. Default bindings: `Game.DEFAULT_BINDINGS`.
 - Enemy stats: the `_init()` of each enemy script (`make_boss()` for the Banshee and Prisoner bosses). Monsters per room: `ShipMaps.MAPS`.
 - Rooms, corridors, doors, keys and vents: `scripts/ship_maps.gd` (then run `python3 tools/check_maps.py`, and `python3 tools/draw_maps.py` to redraw the plans).

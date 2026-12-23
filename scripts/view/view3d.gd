@@ -810,7 +810,7 @@ func _prepare() -> void:
 		Models.hero(who).free()
 	for made in [Models.turret(false), Models.mine(false), Models.mirror()]:
 		(made as Node).free()
-	for icon in [0, 1, 2, 3, 4, 5, 6, 7, 10, 15, 18]:
+	for icon in [0, 1, 2, 3, 4, 5, 6, 7, 10, 15, 18, 20]:
 		var n := Node3D.new()
 		Models.tool_mesh(n, Models.tool(icon))
 		n.free()

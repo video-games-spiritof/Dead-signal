@@ -2,7 +2,7 @@ extends Node
 ## Tiny sound manager: a pool of players, distance attenuation toward the player.
 
 const NAMES: Array[String] = [
-	"pistol", "shotgun", "throw", "explosion", "reload", "empty", "hit",
+	"pistol", "machinegun", "shotgun", "throw", "explosion", "reload", "empty", "hit",
 	"groan1", "groan2", "bark", "roar", "spit", "slam", "hurt", "beep", "online",
 	"levelup", "heal", "denied", "step", "ambient",
 	"swing", "thud", "place", "snap", "bat", "summon",
