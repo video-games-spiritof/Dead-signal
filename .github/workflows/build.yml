@@ -61,14 +61,17 @@ jobs:
           ls -lR export
 
       - uses: actions/upload-artifact@v4
+        continue-on-error: true  # storage quota full: the release below still goes out
         with:
           name: DeadSignal-windows
           path: export/windows/
       - uses: actions/upload-artifact@v4
+        continue-on-error: true  # storage quota full: the release below still goes out
         with:
           name: DeadSignal-macos
           path: export/macos/DeadSignal.zip
       - uses: actions/upload-artifact@v4
+        continue-on-error: true  # storage quota full: the release below still goes out
         with:
           name: DeadSignal-linux
           path: export/DeadSignal-linux.tar.gz
