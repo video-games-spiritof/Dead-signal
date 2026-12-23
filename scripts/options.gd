@@ -6,11 +6,16 @@ extends Control
 
 signal closed
 
+var from_title := false  ## the title screen's copy also offers to erase the progress
+var erased := false
+
 const LISTEN_TIMEOUT := 6.0
 
 var _rows: Dictionary = {}  # action -> [kb Button, pad Button]
 var _back: Button
 var _hint: Label
+var _erase: Button
+var _erase_armed := false
 var _listen_action := ""
 var _listen_slot := -1
 var _listen_t := 0.0
@@ -85,6 +90,12 @@ func _ready() -> void:
 	reset.text = "Reset to defaults"
 	reset.pressed.connect(_on_reset)
 	bottom.add_child(reset)
+	if from_title:
+		_erase = Button.new()
+		_erase.text = "Erase all progress"
+		_erase.pressed.connect(_on_erase)
+		_erase.focus_exited.connect(_disarm_erase)
+		bottom.add_child(_erase)
 	_back = Button.new()
 	_back.text = "Back"
 	_back.pressed.connect(close)
@@ -113,6 +124,32 @@ func _refresh() -> void:
 
 func _on_reset() -> void:
 	Game.reset_bindings()
+	_refresh()
+
+
+## asks twice; looking elsewhere cancels
+func _on_erase() -> void:
+	if not _erase_armed:
+		_erase_armed = true
+		_erase.text = "Press again to erase"
+		_erase.add_theme_color_override("font_color", Color(1.0, 0.35, 0.3))
+		_erase.add_theme_color_override("font_focus_color", Color(1.0, 0.35, 0.3))
+		_hint.text = "Unlocked characters, credits, key halves, mask pieces and saved runs. No way back."
+		return
+	Game.erase_progress()
+	erased = true
+	Sfx.play("explosion", -8.0, 0.0)
+	_disarm_erase()
+	_hint.text = "Progress erased: a new game starts from zero."
+
+
+func _disarm_erase() -> void:
+	if not _erase_armed:
+		return
+	_erase_armed = false
+	_erase.text = "Erase all progress"
+	_erase.remove_theme_color_override("font_color")
+	_erase.remove_theme_color_override("font_focus_color")
 	_refresh()
 
 

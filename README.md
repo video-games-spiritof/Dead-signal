@@ -223,7 +223,8 @@ Open Options from the title screen or the pause menu:
 - **Rebinding:** each action has one keyboard/mouse input and one controller input. Select one, then press the new key, mouse button, controller button, stick direction or trigger.
   - Esc cancels the capture, and Delete clears a keyboard binding.
   - If you assign an input that another action already uses, it's removed from that other action.
-- **Reset to defaults.**
+- **Reset to defaults** (bindings only).
+- **Erase all progress** (title screen only; press twice): unlocked characters, credits, key halves, mask pieces and saved runs. Bindings and the Stats menu's values stay. Handy for tests.
 
 Settings are saved to `user://settings.cfg`. On macOS that's `~/Library/Application Support/Godot/app_userdata/Dead Signal/`.
 
@@ -264,7 +265,7 @@ Changes are saved right away to `user://balance.cfg` (same folder as above) and 
 - **Mutated hound:** bigger, red, faster, tougher, and bites for 3. Some guard rooms, others burst out of vents (see [Vent bursts](#vent-bursts)).
 - **Undead babies** (laboratory): fast and fragile, bite for 1, give no XP. They wait in the dark until they notice you.
 - **The Banshee** (Laboratory boss, a failed experiment): 180 HP. Floats around her room and keeps her distance. When she sees you she screams and births 3 babies every 3.5 s (up to 8 alive), and every 7 s she throws a **silk trap** in a line: whoever it catches is dazed for 1.5 s and gets 4 mechanical spiders on them (shoot it in flight to tear it). Below 40% HP she enrages: faster, she births **fury babies** (twice the health, speed and bite) that leave a pool of rot for 2 s when they die (half speed, 1 damage a second), and when the silk trap catches someone, every baby within 140 px pounces on them. She never leaves her room.
-- **The Prisoner** (Prison boss): huge executioner with an iron cage over his head and a giant cleaver. He has 300 HP, walks slowly, and swings very slowly (1.2 s wind-up), but hits for 8 at arm's length. When you keep your distance he does a **run and smash**: a 2 s wind-up (red ring), then he runs at you at twice his speed for up to 3 s; if he reaches you, his punch stuns you for 2 s (8 s cooldown). Below 40% HP he enrages: faster, and he swings the cleaver twice before recovering. Enraged, when he drops below 10% he screams and heals back to 40%, twice per fight. He shrugs off stuns, can't be pulled or teleported, and never leaves his room.
+- **The Prisoner** (Prison boss): huge executioner with an iron cage over his head and a giant cleaver. He has 300 HP, walks slowly, and swings very slowly (1.2 s wind-up), but hits for 8 at arm's length, and each swing sends **three waves** ahead of him in a fan (4, walls stop them): slip between two of them. He also **throws his cleaver** in a straight line (5, through players): it lands on the floor, he runs to it at 4 times his speed, then takes 1.5 s to wrench it out. He can't attack until he has it back: that's the moment to hurt him. When you keep your distance he does a **run and smash**: a 2 s wind-up (red ring), then he runs at you at twice his speed for up to 3 s; if he reaches you, his punch stuns you for 2 s (8 s cooldown). Below 40% HP he enrages: faster, and he swings the cleaver twice before recovering. Enraged, when he drops below 10% he screams and heals back to 40%, twice per fight. He shrugs off stuns, can't be pulled or teleported, and never leaves his room.
 - **Sentry robot** (junkyard): slow security bot that keeps its distance and strafes. It locks on (its eye turns amber and it whines for 0.6 s), then fires a 3-round burst of red bolts (1 each). Sparks instead of blood, and it blows up when it dies.
 - **Turret drone** (junkyard): fast and fragile (3 HP), comes in pairs. It circles you about 85 px away and rakes you with 6 quick shots (half a point each), then circles again. It follows corridors like everything else.
 - **Spitter** (bridge): purple alien that keeps its distance and lobs acid globs where you're heading. The landing spot is marked on the floor while the glob flies. Each glob leaves an acid pool for 4 s that burns players (half a point about once a second).
@@ -508,6 +509,7 @@ scripts/
   merchant.gd deal_menu.gd   the devil deal merchants, their 3-deal menu
   res_stone.gd         the Crypt's resurrection stone (one use)
   boss_door.gd         boss room shutters
+  cleave_wave.gd thrown_cleaver.gd   the Prisoner's waves and his thrown cleaver
   hitbox.gd            pixel hitboxes (shots against the frame on screen)
   vault_door.gd        the Dormitory vault door: three disk slots, opens with all three
   half_key.gd          the half of a cell key lying on the ship

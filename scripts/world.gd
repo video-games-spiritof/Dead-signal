@@ -80,6 +80,7 @@ var active_boss: Enemy = null
 const DOOR_LOCK_DELAY := 3.0
 const DOOR_ALLY_WAIT := 1.0  ## a teammate waiting this long outside a locked shutter gets it opened
 var room_boss: Enemy = null
+var cleaver: ThrownCleaver = null  ## the Prisoner's, while it's out of his hand
 var boss_doors: Array[BossDoor] = []
 var boss_room_rect := Rect2()
 var doors_locked := false
@@ -1174,6 +1175,53 @@ func throw_hostile_net(from: Vector2, dir: Vector2, tint: Color = Color.WHITE,
 	var n := _net_local(null, from, dir, 240.0, 220.0, 1.5, 4, puppet, true)
 	n.modulate = tint
 	n.on_catch = on_catch
+
+
+## the Prisoner's cleave: crescents racing away from him
+func spawn_cleave(from: Enemy, dir: Vector2) -> void:
+	emit(["cleave", from.global_position, dir])
+	_cleave_local(from.global_position, dir, from, puppet)
+
+
+func _cleave_local(at: Vector2, dir: Vector2, from: Enemy, visual: bool) -> void:
+	var w := CleaveWave.new()
+	w.world = self
+	w.position = at
+	w.dir = dir
+	w.from = from
+	w.dmg_mult = hostile_mult
+	w.visual_only = visual
+	glow.add_child(w)
+
+
+## the Prisoner's cleaver flies from `at` to `to` and stays there until drop_cleaver()
+func throw_cleaver(from: Enemy, to: Vector2) -> void:
+	emit(["cleaver", from.global_position, to])
+	_cleaver_local(from.global_position, to, from, puppet)
+
+
+func _cleaver_local(at: Vector2, to: Vector2, from: Enemy, visual: bool) -> void:
+	_cleaver_gone_local()
+	cleaver = ThrownCleaver.new()
+	cleaver.world = self
+	cleaver.position = at
+	cleaver.to = to
+	cleaver.from = from
+	cleaver.dmg_mult = hostile_mult
+	cleaver.visual_only = visual
+	glow.add_child(cleaver)
+
+
+## he picked it up, or died
+func cleaver_gone() -> void:
+	emit(["cleaver_gone"])
+	_cleaver_gone_local()
+
+
+func _cleaver_gone_local() -> void:
+	if is_instance_valid(cleaver):
+		cleaver.queue_free()
+	cleaver = null
 
 
 ## upgraded net: mechanical spiders (twice an undead baby's stats) pin the caught monster
@@ -2946,6 +2994,12 @@ func apply_event(ev: Array) -> void:
 			var vn := _net_local(null, ev[1], ev[2], float(ev[3]), float(ev[4]), 0.0, 0, true)
 			if ev.size() > 5:
 				vn.modulate = ev[5]
+		"cleave":
+			_cleave_local(ev[1], ev[2], null, true)
+		"cleaver":
+			_cleaver_local(ev[1], ev[2], null, true)
+		"cleaver_gone":
+			_cleaver_gone_local()
 		"bat_add":
 			if not bat_by_id.has(int(ev[1])):
 				_bat_local(int(ev[1]), ev[2], int(ev[3]))

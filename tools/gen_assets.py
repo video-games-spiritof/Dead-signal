@@ -526,6 +526,10 @@ def prisoner_frame(step, pose="walk"):
     d.line([(hx + 4, hy + 10), (hx + 5, hy + 15)], fill=rgba(rust))
     d.line([(hx + 12, hy + 11), (hx + 12, hy + 15)], fill=rgba(rust))
     # arm + giant cleaver
+    if pose == "bare":  # the cleaver is lying somewhere: an open hand
+        d.line([(32, 18 + bob), (36, 30 + bob)], fill=rgba(skin_d), width=4)
+        d.rectangle([35, 30 + bob, 38, 33 + bob], fill=rgba(skin))
+        return outline(im)
     if pose == "windup":
         sh, grip = (32, 18 + bob), (36, 6)
         poly = [(34, 6), (46, 0), (47, 6), (36, 10)]
@@ -544,7 +548,17 @@ def prisoner_frame(step, pose="walk"):
 
 def make_prisoner():
     frames = [prisoner_frame(i) for i in range(4)] + [prisoner_frame(0, "windup"), prisoner_frame(0, "strike")]
+    frames += [prisoner_frame(i, "bare") for i in range(4)]
     save(strip(frames), "prisoner.png")
+    im = new(24, 16)                                                         # the cleaver alone, thrown
+    d = ImageDraw.Draw(im)
+    d.rectangle([1, 7, 8, 9], fill=rgba((70, 46, 30)))
+    d.polygon([(8, 4), (21, 2), (22, 13), (9, 12)], fill=rgba((130, 134, 140)))
+    d.line([(9, 12), (22, 13)], fill=rgba((190, 196, 204)))
+    d.line([(8, 4), (21, 2)], fill=rgba((84, 88, 94)))
+    for q in [(14, 8), (18, 10), (19, 5)]:
+        d.point(q, fill=rgba((120, 60, 30)))
+    save(outline(im), "cleaver.png")
 
 
 def make_room_props():

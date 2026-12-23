@@ -701,6 +701,20 @@ func load_progress() -> void:
 			rivals[id] = int(cfg.get_value("rivals", id, 0))
 
 
+## options menu: back to a fresh install, for tests. Progress and saved runs go; settings and the
+## stats menu's values stay.
+func erase_progress() -> void:
+	for path in [PROGRESS_PATH, save_path(false), save_path(true)]:
+		if FileAccess.file_exists(path):
+			DirAccess.remove_absolute(ProjectSettings.globalize_path(path))
+	credits = 0
+	mask_pieces = 0
+	purple_unlocked = false
+	for id in rivals:
+		rivals[id] = 0
+	character = "red"
+
+
 func _save_rivals() -> void:
 	var cfg := ConfigFile.new()
 	cfg.load(PROGRESS_PATH)

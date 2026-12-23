@@ -151,7 +151,9 @@ It can't be killed. HP 100 (enough damage only knocks it down for 5 s), speed 70
 
 | Attack | Details |
 |---|---|
-| Cleaver | 1.2 s wind-up, 8 dmg at 34 px reach, 1.4 s recovery |
+| Cleaver | From up to 140 px away. 1.2 s wind-up, 8 dmg at 34 px reach, 1.4 s recovery |
+| Waves | With each swing: 3 crescents 34° apart (22° wide), 165 px/s over 190 px, 4 dmg once per swing; walls stop them |
+| Throw | 0.9 s wind-up (aim locked for the last 0.35 s), 5 dmg to each player on its way, up to 300 px. Then he runs to it at 4× speed and takes 1.5 s to pull it out, unable to attack. 9 s cooldown (5.4 s enraged) |
 | Run and smash | Only when you're more than 68 px away. 2 s wind-up (red ring), then he runs at you at 2× speed for up to 3 s. If he reaches you, his punch stuns you for 2 s (no damage). 8 s cooldown |
 
 **Enrage below 40%:** speed 30 (runs at 60).

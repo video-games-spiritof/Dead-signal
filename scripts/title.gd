@@ -110,8 +110,16 @@ func _on_lobby(mode: String) -> void:
 
 func _on_options() -> void:
 	_options = OptionsMenu.new()
+	_options.from_title = true
 	add_child(_options)
-	_options.closed.connect(_options_btn.grab_focus)
+	_options.closed.connect(_on_options_closed)
+
+
+func _on_options_closed() -> void:
+	if _options.erased:  # the saved run and the mask pieces shown here are gone
+		get_tree().reload_current_scene()
+	else:
+		_options_btn.grab_focus()
 
 
 func _on_shop() -> void:
