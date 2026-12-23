@@ -314,7 +314,7 @@ func draw_widgets(c: Control) -> void:
 
 
 ## top right, under the computers: the mask piece while the team carries one, the floppy disks found
-## (vault keys), and the door keys in hand
+## (vault keys), my devil coins, and the door keys in hand
 const KEY_ICON := preload("res://assets/icons/key.png")
 const MASK_ICON := preload("res://assets/icons/mask_piece.png")
 
@@ -332,6 +332,11 @@ func _draw_keys(c: Control) -> void:
 			c.draw_rect(Rect2(x, 44, 7, 8), Game.RELICS[area]["color"])
 			c.draw_rect(Rect2(x + 2, 44, 3, 2), Color(0.85, 0.87, 0.9))  # metal shutter
 			c.draw_rect(Rect2(x + 1, 48, 5, 3), Color(0.95, 0.94, 0.9))  # label
+	for i in Game.coins_of(Net.my_id):  # devil coins, for the merchants
+		x -= 13.0
+		c.draw_circle(Vector2(x + 5.5, 48), 5.5, Color(1.0, 0.78, 0.3))
+		c.draw_circle(Vector2(x + 5.5, 48), 4.0, Color(0.62, 0.12, 0.1))
+		c.draw_circle(Vector2(x + 5.5, 48), 1.5, Color(1.0, 0.78, 0.3))
 	for i in Game.keys:
 		x -= 18.0
 		c.draw_texture_rect(KEY_ICON, Rect2(x, 43, 16, 10), false)

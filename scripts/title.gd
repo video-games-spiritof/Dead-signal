@@ -1,5 +1,7 @@
 extends Control
-## Title screen: Start / Host / Join / Shop / Stats / Options / Quit.
+## Title screen, over the subway station (TitleScene): Start / Host / Join / Shop / Stats / Options / Quit.
+
+const LEFT := 34.0  ## the words stand on the left, the scene shows on the right
 
 var _title: Label
 var _menu: VBoxContainer
@@ -15,26 +17,20 @@ func _ready() -> void:
 	Sfx.set_tension(false)  # the Death's music never follows you out of an area
 	get_tree().paused = false
 	theme = Game.ui_theme()
-	var bg := ColorRect.new()
-	bg.color = Color(0.02, 0.02, 0.03)
-	bg.set_anchors_preset(Control.PRESET_FULL_RECT)
-	add_child(bg)
+	add_child(TitleScene.new())
+	_shade(Rect2(0, 0, 400, 360), Vector2(0, 0), Vector2(1, 0), .82)  # behind the words
 
-	_picture("zombie", Vector2(20, 128), 190, Color(0.42, 0.42, 0.5))
-	_picture("dog", Vector2(430, 140), 190, Color(0.42, 0.42, 0.5))
-	_picture("hero_red", Vector2(80, 150), 190, Color.WHITE)
-
-	_title = _label("DEAD SIGNAL", Vector2(0, 34), 44, Color(0.85, 0.15, 0.12))
-	_label("The ship is dead. Reboot its %d computers. Survive." % Game.AREA_ORDER.size(), Vector2(0, 92), 12,
+	_title = _label("DEAD SIGNAL", Vector2(LEFT, 30), 44, Color(0.85, 0.15, 0.12))
+	_label("The ship is dead. Reboot its %d computers. Survive." % Game.AREA_ORDER.size(), Vector2(LEFT, 88), 12,
 		Color(0.7, 0.75, 0.8))
 
 	if Game.mask_pieces > 0:  # pieces of the purple mask kept by won runs
-		_label("MASK  %d / %d" % [Game.mask_pieces, Game.MASK_PIECES], Vector2(0, 110), 11,
+		_label("MASK  %d / %d" % [Game.mask_pieces, Game.MASK_PIECES], Vector2(LEFT, 106), 11,
 			Color(0.75, 0.45, 1.0))
 
 	_menu = VBoxContainer.new()
-	_menu.position = Vector2(250, 152)
-	_menu.size = Vector2(140, 120)
+	_menu.position = Vector2(LEFT, 152)
+	_menu.size = Vector2(150, 120)
 	_menu.add_theme_constant_override("separation", 3)
 	add_child(_menu)
 	var start := _button("SOLO", _on_start)
@@ -51,14 +47,20 @@ func _ready() -> void:
 	start.grab_focus()
 
 
-func _picture(id: String, pos: Vector2, size_px: float, tint: Color) -> void:
+## darkens the scenery under the words
+func _shade(r: Rect2, from: Vector2, to: Vector2, alpha: float) -> void:
+	var g := GradientTexture2D.new()
+	g.gradient = Gradient.new()
+	g.gradient.set_color(0, Color(0, 0, 0, alpha))
+	g.gradient.set_color(1, Color(0, 0, 0, 0))
+	g.fill_from = from
+	g.fill_to = to
 	var tr := TextureRect.new()
-	tr.texture = load("res://assets/icons/%s.png" % id)
-	tr.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
+	tr.texture = g
 	tr.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	tr.size = Vector2(size_px, size_px)
-	tr.position = pos
-	tr.modulate = tint
+	tr.position = r.position
+	tr.size = r.size
+	tr.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(tr)
 
 
@@ -76,7 +78,6 @@ func _label(text: String, pos: Vector2, font_size: int, color: Color) -> Label:
 	l.text = text
 	l.position = pos
 	l.size = Vector2(640, font_size + 10)
-	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	l.add_theme_font_size_override("font_size", font_size)
 	l.add_theme_color_override("font_color", color)
 	add_child(l)

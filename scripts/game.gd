@@ -387,10 +387,21 @@ func dealt_in(peer: int, area: String) -> bool:
 	return (deals.get(peer, []) as Array).any(func(d: Dictionary) -> bool: return d["area"] == area)
 
 
+func coins_of(peer: int) -> int:
+	return int(coins.get(peer, 0))
+
+
+## can this player only deal with a coin? (already cursed, or no boss left to lift a curse)
+func deal_needs_coin(peer: int) -> bool:
+	return not pending_deal(peer).is_empty() or (all_bosses_killed() and bosses_killed.has("vault"))
+
+
 ## why the merchant of `area` won't deal with this player ("" = he will)
 func deal_refusal(peer: int, area: String) -> String:
 	if dealt_in(peer, area):
 		return "Our business is done."
+	if coins_of(peer) > 0:
+		return ""
 	if not pending_deal(peer).is_empty():
 		return "Still on the curse? Come back to me when you're free from it."
 	if all_bosses_killed() and bosses_killed.has("vault"):
@@ -423,12 +434,17 @@ func _deals_changed() -> void:
 	Net.mark_global_dirty()
 
 
-## host: `peer` takes a deal from the merchant of `area`
-func choose_deal(peer: int, area: String, id: String) -> void:
+## host: `peer` takes a deal from the merchant of `area`. Paid with a coin (a boss already dead), it skips
+## the malus.
+func choose_deal(peer: int, area: String, id: String, coin: bool) -> void:
 	if deal_refusal(peer, area) != "" or not (id in deal_offers(peer, area)):
 		return
+	if (coin and coins_of(peer) <= 0) or (not coin and deal_needs_coin(peer)):
+		return
+	if coin:
+		coins[peer] = coins_of(peer) - 1
 	var list: Array = deals.get(peer, [])
-	list.append({"id": id, "area": area, "on": false, "n": 0})
+	list.append({"id": id, "area": area, "on": coin, "n": int(DEALS[id].get("n", 0)) if coin else 0})
 	deals[peer] = list
 	_deals_changed()
 	var who := Net.name_of(peer) + " TOOK A DEAL" if Net.online else "DEAL"
@@ -437,16 +453,18 @@ func choose_deal(peer: int, area: String, id: String) -> void:
 		save_run(save_area)
 
 
-## host: a boss died, every malus turns into its bonus
+## host: a boss died: a coin for everyone, and every malus turns into its bonus
 func _pay_deals() -> void:
-	for peer in deals:
+	for peer in Net.player_ids():
+		coins[peer] = coins_of(peer) + 1
 		var d := pending_deal(peer)
 		if d.is_empty():
+			tell(peer, "+1 DEVIL COIN", Color(1.0, 0.8, 0.35))
 			continue
 		d["on"] = true
 		var info: Dictionary = DEALS[d["id"]]
 		d["n"] = int(info.get("n", 0))
-		tell(peer, "%s PAID: %s" % [info["name"], str(info["bonus"]).to_upper()], Color(0.5, 1.0, 0.6))
+		tell(peer, "+1 DEVIL COIN    %s PAID: %s" % [info["name"], str(info["bonus"]).to_upper()], Color(0.5, 1.0, 0.6))
 	_deals_changed()
 
 
@@ -528,7 +546,7 @@ const RIVALS: Dictionary = {
 }
 ## prices in the shop (the Stats menu can override them: Balance.price)
 const PRICES: Dictionary = {"half": 2000, "side": 5000, "chest": 10000}
-const CHEST_ITEMS := 5
+const CHEST_ITEMS := 3
 ## what a player has of a rival (bit flags, `rivals`)
 const HALF_SHOP := 1
 const HALF_SHIP := 2
@@ -614,6 +632,7 @@ var picks: Dictionary = {}  ## peer -> upgrades still to choose
 var upgrades_version := 0  ## bumped on every change (players rebuild their tool stats)
 var relics: Dictionary = {}  ## area id -> true once its relic is taken (host-owned, synced)
 var deals: Dictionary = {}  ## peer -> Array of {"id", "area", "on" (bonus time), "n" (charges / count)} (host-owned, synced)
+var coins: Dictionary = {}  ## peer -> devil coins: one per boss killed this run, for the merchants (host-owned, synced)
 var relics_version := 0  ## bumped on every change (players rebuild their max health / speed)
 var mask_pieces := 0  ## pieces of the purple mask saved by won runs (this machine's progress)
 var purple_unlocked := false  ## Purple beaten in the vault: playable (this machine's progress)
@@ -662,6 +681,7 @@ func reset_run() -> void:
 	upgrades_version += 1
 	relics = {}
 	deals = {}
+	coins = {}
 	relics_version += 1
 	mask_this_run = false
 	purple_won = false
@@ -1061,7 +1081,7 @@ func save_run(area: String) -> void:
 			st = {"hp": p.hp, "mhp": p.max_hp, "ammo": p.ammo.duplicate(), "weapon": p.weapon}
 		people[_save_key(peer)] = {"char": Net.char_of(peer), "state": st,
 			"ups": upgrades.get(peer, []), "picks": picks.get(peer, 0), "mastery": mastery.get(peer, 0),
-			"deals": deals.get(peer, [])}
+			"deals": deals.get(peer, []), "coins": coins_of(peer)}
 	var data := {"seed": run_seed, "area": area, "xp": xp, "kills": kills, "time": run_time,
 		"online": terminals_online.keys(), "relics": relics.keys(), "vault": vault_open,
 		"mask": mask_this_run, "pw": purple_won, "hf": halves_found.keys(), "rb": rivals_beaten.keys(), "rs": res_stone_used,
@@ -1114,6 +1134,7 @@ func _apply_save(s: Dictionary) -> void:
 		upgrades[peer] = (who.get("ups", []) as Array).duplicate()
 		picks[peer] = int(who.get("picks", 0))
 		mastery[peer] = int(who.get("mastery", 0))
+		coins[peer] = int(who.get("coins", 0))
 		if not (who.get("deals", []) as Array).is_empty():
 			deals[peer] = (who["deals"] as Array).duplicate(true).filter(
 				func(d: Dictionary) -> bool: return DEALS.has(d["id"]))  # a deal since removed from the game

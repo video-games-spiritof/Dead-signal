@@ -148,6 +148,7 @@ func _on_peer_disconnected(id: int) -> void:
 		return
 	var area := str(players[id]["area"])
 	players.erase(id)
+	Game.coins.erase(id)
 	Game.deals.erase(id)  # a team malus doesn't outlive whoever took it
 	var w := Game.areas.get(area) as World
 	if w:
@@ -403,7 +404,7 @@ func _host_tick(delta: float) -> void:
 		_h_global.rpc({"xp": Game.xp, "kills": Game.kills, "time": Game.run_time,
 			"online": Game.terminals_online, "players": players, "ups": Game.upgrades, "picks": Game.picks,
 			"relics": Game.relics, "mask": Game.mask_this_run, "vault": Game.vault_open, "pw": Game.purple_won,
-			"rs": Game.res_stone_used, "bosses": Game.bosses_killed, "deals": Game.deals,
+			"rs": Game.res_stone_used, "bosses": Game.bosses_killed, "deals": Game.deals, "coins": Game.coins,
 			"keys": Game.keys, "kt": Game.keys_taken, "do": Game.doors_open, "safes": Game.safes_open,
 			"cells": Game.cells, "hf": Game.halves_found, "rb": Game.rivals_beaten})
 
@@ -510,6 +511,7 @@ func _h_global(d: Dictionary) -> void:
 	if bool(d.get("pw", false)) and not Game.purple_won:
 		Game.purple_won = true
 		Game.unlock_purple()  # everyone who was there gets Purple
+	Game.coins = d["coins"]
 	var deals: Dictionary = d.get("deals", {})
 	if deals != Game.deals:
 		Game.deals = deals
@@ -535,25 +537,25 @@ func _c_upgrade(tool_i: int) -> void:
 
 
 ## the local player picks a deal from the merchant of the area they're in
-func request_deal(id: String) -> void:
+func request_deal(id: String, coin: bool) -> void:
 	if is_host():
-		_take_deal(my_id, id)
+		_take_deal(my_id, id, coin)
 	else:
-		_c_deal.rpc_id(1, id)
+		_c_deal.rpc_id(1, id, coin)
 
 
 @rpc("any_peer", "reliable")
-func _c_deal(id: String) -> void:
+func _c_deal(id: String, coin: bool) -> void:
 	if is_host():
-		_take_deal(multiplayer.get_remote_sender_id(), id)
+		_take_deal(multiplayer.get_remote_sender_id(), id, coin)
 
 
-func _take_deal(peer: int, id: String) -> void:
+func _take_deal(peer: int, id: String, coin: bool) -> void:
 	var area := str(players.get(peer, {}).get("area", "")) if online else Game.current_area
 	var w := Game.areas.get(area) as World
 	var p: Player = w.player_by_peer(peer) if w else null
 	if p and not p.dead and w.merchant:
-		Game.choose_deal(peer, area, id)
+		Game.choose_deal(peer, area, id, coin)
 
 
 # ------------------------------------------------------------------ messages

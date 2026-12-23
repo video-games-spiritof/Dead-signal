@@ -69,7 +69,7 @@ All of these creations can be destroyed. Monsters near them attack them instead 
 
 ### Devil deals
 
-3 merchants per run (Dormitory, Prison, Asylum), one deal per player with each. The malus lasts until any boss dies, then the bonus until the end of the run. (T) = the malus hits the whole team. Multipliers apply on top of relics.
+3 merchants per run (Dormitory, Prison, Asylum), one deal per player with each. The malus lasts until any boss dies, then the bonus until the end of the run. Every boss killed gives each player a devil coin (this run only): a deal paid with one has no malus. (T) = the malus hits the whole team. Multipliers apply on top of relics.
 
 | Deal | Type | Malus (until a boss dies) | Bonus (rest of the run) |
 |---|---|---|---|

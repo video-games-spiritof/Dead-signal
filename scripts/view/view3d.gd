@@ -19,6 +19,7 @@ const FLOORS := {
 	12: ["slab", Color(.17, .18, .21)], 13: ["tile", Color(.46, .50, .50)], 14: ["platform", Color(.23, .25, .29)],
 	15: ["dirt", Color(.24, .20, .15)], 16: ["resin", Color(.13, .155, .27)], 17: ["cracked", Color(.40, .41, .35)],
 	18: ["slab", Color(.25, .20, .15)], 19: ["oilstain", Color(.22, .185, .14)], 20: ["oil", Color(.035, .035, .045)], 21: ["track", Color(.19, .155, .115)],
+	22: ["rails", Color(.115, .11, .11)],
 }
 ## area -> wall colour, trim colour, look
 const WALLS := {
@@ -161,6 +162,11 @@ func _build() -> void:
 		if n is Prop:
 			var p := (n as Prop).position * S
 			Props3D.add(_bake(_solids, p.x, p.y, false), _bake(_chunks, p.x, p.y, true), n)
+	var st := gen.rooms[gen.start_room]
+	for side in [-1, 1]:  # the track goes on into the tunnel
+		var x := st.position.x if side < 0 else st.end.x
+		if gen.is_wall(x - 1 if side < 0 else x, st.position.y):
+			Props3D.tunnel(_bake(_solids, x, st.position.y, false), Vector3(x, 0, st.position.y + .44), side)
 	var off := GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	for c in _chunks:
 		(_chunks[c] as Bake).node(self).cast_shadow = off
@@ -212,6 +218,9 @@ func _floor(b: Bake, x: int, y: int, t: int) -> void:
 			elif look == "oilstain" and _rng.randf() < .4:
 				b.cyl(.34, .34, .008, Color(.05, .05, .055), Vector3(x + .5, .006, y + .5), Vector3(0, _rng.randf() * 60, 0), 7)
 			return
+		"rails":
+			Props3D.rails(b, Vector3(x, 0, y + .44), 1.0, _rng)
+			return
 		"oil":
 			b.quad(x, y, x + 1, y + 1, -.02, c)
 			b.quad(x + _rng.randf() * .5, y + _rng.randf() * .7, x + .6 + _rng.randf() * .3, y + .75 + _rng.randf() * .1, -.015, Color(.07, .06, .10))
@@ -250,7 +259,7 @@ func _floor(b: Bake, x: int, y: int, t: int) -> void:
 				b.box(Vector3(.16, .01, .95), Color(.78, .58, .10), Vector3(x + .17 + k * .33, .008, y + .5), Vector3(0, 28, 0))
 		"platform":
 			if y == world.gen.rooms[world.gen.start_room].position.y + 1:
-				b.quad(x, y + .75, x + 1, y + .9, .006, Color(.72, .55, .14))
+				b.quad(x, y + .06, x + 1, y + .2, .006, Color(.72, .55, .14))
 		"resin":
 			if _rng.randf() < .14:
 				b.ball(_rng.randf_range(.12, .34), Color(.26, .13, .36), Vector3(x + _rng.randf(), -.03, y + _rng.randf()), Vector3(1, .3, 1), 7)

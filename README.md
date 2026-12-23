@@ -189,8 +189,9 @@ Every area except the Dormitory holds one relic in its own themed room (see [Han
 **Three merchants** wait in each run, always in the **Dormitory**, the **Prison** and the **Asylum**, each behind a [locked door](#locked-doors-and-keys): figures in a black monk's habit, their face hidden by a tarnished brass coin, behind a table covered in money. Each has his own candle-lit room, where no monster starts (they can still follow you in).
 
 - **The deal:** interact with a merchant to see 3 deals, one of each type (stats, skill, item), and pick one or walk away (they don't change if you come back). You suffer the **malus** first. As soon as **any boss dies** (vault bosses included), it turns into the **bonus**, for the rest of the run.
-- **One deal per merchant**, so 3 per run at most. The Strange Key is the only item for now: once you have it, merchants only offer a stat and a skill. While a malus is on, no other merchant deals with you ("Still on the curse?"): one malus at a time, but bonuses add up.
-- **Multiplayer:** each player makes their own deals with each merchant, and only they are affected, except by the maluses marked (T), which hit the whole team (once, even if two players took them). A boss killed by anyone pays everyone's deal.
+- **One deal per merchant**, so 3 per run at most. The Strange Key is the only item for now: once you have it, merchants only offer a stat and a skill. While a malus is on, no other merchant deals with you ("Still on the curse?") unless you pay with a coin: one malus at a time, but bonuses add up.
+- **Devil coins:** every boss killed (vault bosses, Green and White included) gives each player one devil coin, for this run only. Give one to a merchant and the deal comes **without its malus**: the bonus starts at once. So killing the bosses before meeting a merchant is never wasted, even when none is left. A switch in his menu chooses between the coin and the curse. Your coins show at the top right of the HUD, and are kept in the autosave.
+- **Multiplayer:** each player has their own coins and makes their own deals with each merchant, and only they are affected, except by the maluses marked (T), which hit the whole team (once, even if two players took them). A boss killed by anyone pays everyone's deal.
 - Your malus (red) and bonuses (green) are listed under the minimap. Deals are kept in the autosave.
 - The locator never points to a merchant. Once you've explored his spot, he shows on the minimap as a red coin with a gold rim, dimmed once you've dealt with him.
 
@@ -330,7 +331,7 @@ The ship has 8 areas. Each one is its own scene with its own fixed map, look and
 | **Crypt** | old brown flagstones, sarcophagi, candles, bone piles, candle-orange and violet lamps | skeleton archers, wraiths | **The Lich** (320 HP, with his skeleton mages) |
 
 - **Subway:**
-  - Every area starts at its subway station, a platform with a parked car and a route console.
+  - Every area starts at its subway station: a track along the north wall that runs into a tunnel at each end, a parked car, the platform and a route console.
   - Interact with the console to open the **subway map**. Your station glows red, the stations one ride away are green, and the ones further down the lines are blue. A cyan dot marks an area whose computer is online.
   - You can only ride to a green station. Pick one with the mouse, or with the stick / arrow keys and Interact (A / Enter), then ride the subway. The short ride also covers the loading time.
   - The line starts at the Dormitory, goes to the Cantina, then forks in two:
@@ -453,9 +454,9 @@ Open **SHOP** from the title screen. Everything bought there is yours for good, 
 |---|---|---|
 | **Side-grade** | 5,000 | The other version of a tool's upgrade, for a character you've unlocked (see [Side-grades](#side-grades)). Red's 4 for now |
 | **First half of a cell key** | 2,000 | Green's or White's. With the half lying on the ship, it opens his cell (see [Green and White](#green-and-white)) |
-| **Chest** | 10,000 | 5 different things from this shop, at random |
+| **Chest** | 10,000 | 3 different things from this shop, at random |
 
-- **The chest** never gives something you already own. It needs at least 5 things left to buy: with only Red unlocked, that's 6 in all (his 4 side-grades and the 2 key halves).
+- **The chest** never gives something you already own. It needs at least 3 things left to buy: with only Red unlocked, there are 6 in all (his 4 side-grades and the 2 key halves).
 - **Trying other prices:** the [Stats menu](#stats-menu-balance-testing) has a **Shop** entry with the three prices. At 0, everything is free. What you buy that way stays bought: **Erase all progress** in the options takes it back, with everything else.
 - **Planned:** the side-grades of the other characters, character skins, and items that open hidden rooms.
 - What's for sale is in `Game.shop_items()`, the prices in `Game.PRICES`, the screen in `scripts/shop_menu.gd`.
@@ -482,6 +483,7 @@ The game targets old integrated GPUs (Intel Macs):
 - **What you can't see is black:** other rooms, around corners, behind a shut door. Walls are twice your height, and those between the camera and you sink out of the way.
 - Vignette, film grain and a red pulse when your health is low.
 - Dead crew lie in blood pools across the ship.
+- The title screen looks onto the Dormitory's subway station (`scripts/view/title_scene.gd`, drawn live with the game's models).
 - Broken lamps flicker in some rooms, some of them red emergency lights.
 
 ## Hand-designed rooms
@@ -621,6 +623,7 @@ scripts/
     models.gd          every character, in parts, with its attack poses
     props3d.gd         furniture, computer, doors, relics...
     fx3d.gd            shots, blood, fire, smoke, rings, beams
+    title_scene.gd     the subway station behind the title screen
     sight.gd bake.gd   what the player sees; mesh builder and the shader
   vault_door.gd        the Dormitory vault door: three disk slots, opens with all three
   half_key.gd          the half of a cell key lying on the ship

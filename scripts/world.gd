@@ -16,6 +16,7 @@ const T_GRATE := 4
 const T_HAZARD := 5
 const T_WALL := 6
 const T_PLATFORM := 14
+const T_RAILS := 22
 const T_OIL := 20  ## Junkyard: oil slick (the Oil Pits)
 const LAYER_LOW := 64  ## low props (chairs, candles...): in the way of feet, not of shots or sight
 const DOG_PACKS := 2
@@ -417,11 +418,11 @@ func start_point(platform: Vector2) -> Vector2:
 	return platform if i < 0 else cell_center(gen.rooms[i].get_center()) + (platform - station.arrival_point())
 
 
-## The start room is the subway station: platform floor, a parked car and the route console.
+## The start room is the subway station: the track along the north wall, a parked car, the platform and the route console.
 func _spawn_station() -> void:
 	var r := gen.rooms[gen.start_room]
-	for x in range(r.position.x, r.end.x):  # platform edge along the north wall
-		set_tile(Vector2i(x, r.position.y), T_PLATFORM)
+	for x in range(r.position.x, r.end.x):  # the track, then the platform's edge
+		set_tile(Vector2i(x, r.position.y), T_RAILS)
 		set_tile(Vector2i(x, r.position.y + 1), T_PLATFORM)
 	var car := Prop.make("train", cell_center(Vector2i(r.get_center().x, r.position.y)) + Vector2(0, -1))
 	entities.add_child(car)

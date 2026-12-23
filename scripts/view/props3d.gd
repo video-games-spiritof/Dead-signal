@@ -351,6 +351,28 @@ static func terminal(state: int) -> ArrayMesh:
 	return b.mesh()
 
 
+## `len` tiles of track towards +X, from the middle of its bed at p
+static func rails(b: Bake, p: Vector3, len: float, rng: RandomNumberGenerator) -> void:
+	b.quad(p.x, p.z - .5, p.x + len, p.z + .56, -.03, Color(.075, .07, .07))
+	for i in int(len * 2.0):
+		var x := p.x + .25 + i * .5
+		b.box(Vector3(.2, .06, .98), Color(.20, .145, .10).darkened(rng.randf() * .3), Vector3(x, .0, p.z))
+		b.box(Vector3(.12, .05, .1), Color(.17, .165, .16), Vector3(x + rng.randf_range(.15, .35), -.01, p.z + rng.randf_range(-.45, .45)), Vector3(0, rng.randf() * 90, 0))
+	for z in [-.31, .31]:
+		b.box(Vector3(len, .05, .13), Color(.17, .15, .14), Vector3(p.x + len / 2.0, .045, p.z + z))
+		b.box(Vector3(len, .06, .06), Color(.52, .54, .58), Vector3(p.x + len / 2.0, .10, p.z + z))
+
+
+## the mouth of the tunnel in a side wall (side -1: west, 1: east), at p on the track
+static func tunnel(b: Bake, p: Vector3, side: int) -> void:
+	var c := Color(.30, .32, .36)
+	b.box(Vector3(.06, 2.3, 1.06), Color.BLACK, p + Vector3(-side * .03, 1.15, 0), Vector3.ZERO, true)
+	for z in [-.44, .6]:
+		b.box(Vector3(.16, 2.4, .14), c, p + Vector3(-side * .08, 1.2, z))
+	b.box(Vector3(.16, .2, 1.18), c, p + Vector3(-side * .08, 2.42, .08))
+	b.box(Vector3(.18, .09, .9), Color(.72, .52, .14), p + Vector3(-side * .08, 2.42, .08))
+
+
 static func station() -> ArrayMesh:
 	var b := Bake.new()
 	b.box(Vector3(.5, 1.0, .35), Color(.22, .24, .28), Vector3(0, .5, 0))
