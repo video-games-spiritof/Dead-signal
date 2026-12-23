@@ -243,6 +243,12 @@ func tick_death(delta: float) -> void:
 		death_area = links[randi() % links.size()]
 
 
+## The devil deal merchant's area this run: anywhere but the Dormitory (its vault takes the space).
+## It comes from the run's seed, so clients and resumed saves agree on it without syncing it.
+func merchant_area() -> String:
+	return AREA_ORDER[1 + absi(hash(str(run_seed) + "merchant")) % (AREA_ORDER.size() - 1)]
+
+
 ## Hidden relics: one per area except the dormitory, in its own themed room (RoomTemplates.RELIC_ROOMS),
 ## not shown by the locator.
 ## Whoever takes it gives the whole team a permanent bonus for the rest of the run.

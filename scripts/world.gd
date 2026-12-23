@@ -59,6 +59,8 @@ var relic: Relic = null  ## hidden team bonus (every area but the dormitory)
 var res_stone: ResStone = null  ## Crypt only: brings a dead teammate back, once
 var relic_room := -1
 var set_room := -1  ## the area's hand-designed landmark room (RoomTemplates.SET_PIECES)
+var merchant: Merchant = null  ## the devil deal merchant (one area per run, Game.merchant_area)
+var merchant_room := -1
 var vault_room := -1  ## the Dormitory vault (RoomTemplates.VAULTS), sealed until the disks open it
 var vault_door: VaultDoor = null
 var dark := false  ## the pale rider put the lights out (synced): only flashlights are left
@@ -137,6 +139,7 @@ func _ready() -> void:
 	rng.seed = seed_value
 	gen.generate(seed_value, _gen_profile())
 	set_room = gen.stamp_room("set")
+	merchant_room = gen.stamp_room("merchant")
 	var vst := gen.stamp_of("vault")
 	if not vst.is_empty() and bool(vst["carved"]):  # only a properly sealed vault counts
 		vault_room = int(vst["room"])
@@ -147,6 +150,7 @@ func _ready() -> void:
 	_spawn_terminal_and_boss()
 	_apply_stamps()
 	_spawn_vault()
+	_spawn_merchant()
 	_pick_relic_room()
 	_spawn_population()
 	_spawn_props()
@@ -715,11 +719,11 @@ func _spawn_population() -> void:
 	_spawn_stragglers(5 if area != "cantina" else 2)
 
 
-## rooms other than the station, the computer room, the relic room and the set piece
+## rooms other than the station, the computer room and the designed rooms (relic, set piece, vault, merchant)
 func _free_rooms() -> Array[int]:
 	var out: Array[int] = []
 	for i in gen.rooms.size():
-		if i != gen.start_room and i != relic_room and i != set_room and i != vault_room \
+		if i != gen.start_room and i != relic_room and i != set_room and i != vault_room and i != merchant_room \
 				and not (i in gen.terminal_rooms):
 			out.append(i)
 	return out
@@ -1136,9 +1140,28 @@ func _gen_profile() -> Dictionary:
 		if table.has(area):
 			fixed.append({"id": pair[0], "size": RoomTemplates.size_of(table[area]), "rows": table[area]["rows"]})
 	p["fixed"] = fixed
+	if Game.merchant_area() == area:  # last: the area's own rooms get their place first
+		var mt: Dictionary = RoomTemplates.MERCHANT_ROOM["any"]
+		fixed.append({"id": "merchant", "size": RoomTemplates.size_of(mt), "rows": mt["rows"]})
 	if RoomTemplates.ARENAS.has(area):
 		p["arena"] = RoomTemplates.ARENAS[area]["rows"]
 	return p
+
+
+## the devil deal merchant behind his money table, on a rug (part of the map: every machine builds it)
+func _spawn_merchant() -> void:
+	var st := gen.stamp_of("merchant")
+	if st.is_empty():
+		return
+	var c: Vector2i = Vector2i(st["origin"]) + RoomTemplates.cells({"rows": st["rows"]}, "M")[0]
+	merchant = Merchant.new()
+	merchant.world = self
+	merchant.position = cell_center(c + Vector2i(0, 1)) + Vector2(0, 8)
+	var rug := Sprite2D.new()
+	rug.texture = preload("res://assets/sprites/merchant_rug.png")
+	rug.position = merchant.position
+	decals.add_child(rug)  # not add_decal: blood must never push it out of the capped list
+	entities.add_child(merchant)
 
 
 ## the boss room, unless its arena layout was stamped (then random furniture stays out of it)
@@ -1153,8 +1176,8 @@ func _plain_boss_room() -> Array[int]:
 func _apply_stamps() -> void:
 	for st in gen.stamps:
 		var table: Dictionary = {"arena": RoomTemplates.ARENAS, "set": RoomTemplates.SET_PIECES,
-			"relic": RoomTemplates.RELIC_ROOMS, "vault": RoomTemplates.VAULTS}[str(st["id"])]
-		var t: Dictionary = table[area]
+			"relic": RoomTemplates.RELIC_ROOMS, "vault": RoomTemplates.VAULTS, "merchant": RoomTemplates.MERCHANT_ROOM}[str(st["id"])]
+		var t: Dictionary = table["any"] if table.has("any") else table[area]
 		var origin: Vector2i = st["origin"]
 		var props: Dictionary = t.get("props", {})
 		for sym in props:
@@ -1382,7 +1405,7 @@ func _death_spawn_point() -> Vector2:
 	var best := cell_center(gen.rooms[gen.start_room].get_center())
 	var best_d := -1.0
 	for i in gen.rooms.size():
-		if i == gen.start_room or i == vault_room:
+		if i == gen.start_room or i == vault_room or i == merchant_room:
 			continue
 		var at := cell_center(gen.rooms[i].get_center())
 		var near := INF
@@ -1594,6 +1617,8 @@ func _spawn_props() -> void:
 	# dead crew & lamps
 	var lamps: Array = data["lamps"]
 	for i in gen.rooms.size():
+		if i == merchant_room:  # he keeps his room tidy, and has his own light
+			continue
 		if i != gen.start_room and rng.randf() < 0.35:
 			var s := Sprite2D.new()
 			s.texture = tex["corpse"]

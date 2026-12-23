@@ -2546,4 +2546,90 @@ def make_res_stone():
 
 
 make_res_stone()
+
+
+# ---------------------------------------------------------------- the devil deal merchant
+def merchant_frame(step):
+    """The merchant: a hunched figure in a black monk's habit, his face hidden by a tarnished brass
+    coin with a square hole, an ember burning behind it (32x40, facing the player)."""
+    im = new(32, 40)
+    d = ImageDraw.Draw(im)
+    bob = [0, 0, 1, 1][step]
+    robe, robe_l, robe_d = (40, 34, 44), (62, 54, 68), (24, 20, 28)
+    brass, brass_l, brass_d = (168, 128, 54), (222, 184, 92), (104, 74, 30)
+    d.polygon([(9, 16 + bob), (22, 16 + bob), (28, 39), (3, 39)], fill=rgba(robe))       # habit
+    for x0, x1 in ((12, 9), (19, 22)):
+        d.line([(x0, 28 + bob), (x1, 39)], fill=rgba(robe_d))                            # folds
+    d.polygon([(6, 17 + bob), (25, 17 + bob), (28, 25 + bob), (3, 25 + bob)], fill=rgba(robe_l))  # cape
+    d.line([(3, 25 + bob), (28, 25 + bob)], fill=rgba(robe_d))
+    d.polygon([(15, 0 + bob), (22, 4 + bob), (25, 12 + bob), (23, 20 + bob), (8, 20 + bob),
+               (6, 12 + bob), (9, 4 + bob)], fill=rgba(robe_l))                          # hood
+    d.line([(15, 0 + bob), (9, 4 + bob), (6, 12 + bob)], fill=rgba((82, 72, 90)))
+    d.ellipse([8, 4 + bob, 23, 20 + bob], fill=rgba((8, 6, 10)))                         # its shadow
+    d.ellipse([10, 6 + bob, 21, 17 + bob], fill=rgba(brass), outline=rgba(brass_d))      # coin mask
+    d.arc([11, 7 + bob, 20, 16 + bob], 170, 290, fill=rgba(brass_l))
+    for p in ((15, 8), (15, 15), (12, 11), (19, 11)):                                    # worn marks
+        d.point((p[0], p[1] + bob), fill=rgba(brass_d))
+    d.rectangle([14, 10 + bob, 17, 13 + bob], fill=rgba((12, 6, 8)))                     # square hole
+    ember = [(255, 70, 40), (255, 120, 60), (255, 70, 40), (190, 40, 30)][step]
+    d.rectangle([15, 11 + bob, 16, 12 + bob], fill=rgba(ember))
+    d.polygon([(6, 25 + bob), (25, 25 + bob), (21, 31 + bob), (10, 31 + bob)], fill=rgba(robe))   # sleeves
+    d.line([(15, 25 + bob), (15, 31 + bob)], fill=rgba(robe_d))
+    return outline(im)
+
+
+def merchant_table():
+    """His money table: a dark cloth over old wood, heaped with coins and banknotes (56x26)."""
+    im = new(56, 26)
+    d = ImageDraw.Draw(im)
+    wood, wood_d = (84, 56, 38), (52, 34, 24)
+    cloth, cloth_d = (92, 24, 34), (60, 14, 24)
+    gold, gold_l, gold_d = (222, 174, 58), (255, 226, 124), (150, 104, 30)
+    for x in (3, 49):
+        d.rectangle([x, 14, x + 3, 25], fill=rgba(wood_d))                               # legs
+    d.rectangle([1, 8, 54, 17], fill=rgba(wood))
+    d.rectangle([6, 7, 49, 15], fill=rgba(cloth))
+    d.rectangle([6, 16, 49, 20], fill=rgba(cloth_d))                                     # hanging edge
+    for x in range(7, 49, 4):
+        d.point((x, 21), fill=rgba(gold_d))                                              # fringe
+
+    def stack(x, base, n):
+        for i in range(n):
+            y = base - i * 2
+            d.line([(x, y), (x + 4, y)], fill=rgba(gold_d))
+            d.line([(x, y - 1), (x + 4, y - 1)], fill=rgba(gold))
+        d.line([(x + 1, base - n * 2), (x + 3, base - n * 2)], fill=rgba(gold_l))
+
+    for x, base, n in ((9, 12, 3), (15, 13, 5), (21, 12, 2), (43, 12, 4)):
+        stack(x, base, n)
+    for i in range(3):                                                                   # banknotes
+        d.rectangle([28 + i, 11 - i * 2, 37 + i, 13 - i * 2], fill=rgba((104, 138, 96)), outline=rgba((58, 84, 58)))
+    d.rectangle([33, 7, 35, 9], fill=rgba((210, 200, 170)))                              # paper band
+    for x, y in ((26, 14), (40, 14), (13, 14), (47, 14), (31, 15)):                      # loose coins
+        d.line([(x, y), (x + 1, y)], fill=rgba(gold_l))
+    return outline(im)
+
+
+def merchant_rug():
+    """The worn rug under him (96x64)."""
+    im = new(96, 64)
+    d = ImageDraw.Draw(im)
+    d.rectangle([2, 2, 93, 61], fill=rgba((58, 20, 28)))
+    d.rectangle([5, 5, 90, 58], outline=rgba((128, 94, 42)))
+    d.rectangle([8, 8, 87, 55], outline=rgba((84, 30, 36)))
+    d.polygon([(48, 14), (74, 32), (48, 50), (22, 32)], outline=rgba((128, 94, 42)))
+    d.rectangle([44, 28, 52, 36], outline=rgba((128, 94, 42)))
+    for y in range(3, 61, 3):                                                            # fringes
+        d.line([(0, y), (1, y)], fill=rgba((128, 94, 42)))
+        d.line([(94, y), (95, y)], fill=rgba((128, 94, 42)))
+    return im
+
+
+def make_merchant():
+    save(strip([merchant_frame(i) for i in range(4)]), "merchant.png")
+    save(merchant_table(), "merchant_table.png")
+    save(merchant_rug(), "merchant_rug.png")
+
+
+make_merchant()
 print("sprites ok ->", OUT)

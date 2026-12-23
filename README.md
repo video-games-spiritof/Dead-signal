@@ -155,6 +155,15 @@ Every area except the Dormitory hides one relic in its own themed room (see [Han
 - The floppy disks found so far show as small coloured disks at the top right of the HUD.
 - Bonuses from different relics add up. Relic stats live in `Game.RELICS`.
 
+## The devil deal merchant
+
+Once per run, a merchant can be met in one area picked at random (never the Dormitory): a figure in a black monk's habit, his face hidden by a tarnished brass coin, behind a table covered in money. He has his own candle-lit room, where no monster starts (they can still follow you in).
+
+- **For now he offers nothing:** walking up to him only shows a line of text.
+- **Planned:** he'll offer a choice of 3 deals. A deal's malus applies first, until a computer is brought online; then its bonus replaces it until the end of the run. Maluses and bonuses add up.
+- The locator never points to him. Once you've explored his spot, he shows on the minimap as a red coin with a gold rim.
+- His area comes from the run's seed (`Game.merchant_area()`), his room is `RoomTemplates.MERCHANT_ROOM`, and his script is `scripts/merchant.gd`.
+
 ## Minimap
 
 A round minimap sits in the top-left corner:
@@ -165,6 +174,7 @@ A round minimap sits in the top-left corner:
 - You're the blue arrow. Mines are small green boxes, wolves small cyan boxes, and turrets and mirrors have their own colours.
 - Monsters are red dots, shown only while you can see them (your light plus line of sight) or for 5 s after a mine hits them or they destroy one of White's creations.
 - Pings flash when a mine goes off (green) or one of White's creations gets destroyed (red).
+- The merchant (a red coin with a gold rim) shows once you've explored the spot where he stands.
 - The Dormitory vault door (a purple bar) shows once you've explored it, brighter once it's open.
 - **Full-screen map:** press **M** (controller: **Back**) to show the whole explored area with the same markers, in solo or online; press again (or Esc / Start) to close. The game keeps running.
 
@@ -380,15 +390,17 @@ The maps are random, but each area also has rooms drawn by hand (`scripts/room_t
 
 The Dormitory also gets **the Vault** (22×16): a ring of wall with a 3-tile door (`D`) on its south side, four round pillars inside, and the rider's start (`B`). It's placed on every map, before the other designed rooms.
 
+One area per run also gets **the Merchant's room** (11×8): candles in the corners and the devil deal merchant (`M`) behind his table. It's placed after the area's other designed rooms.
+
 - Boss rooms are big (about 1.5× the old size; `big_w` / `big_h` in `Game.AREAS`), and the boss never leaves its room. The boss arena sits in the middle of the boss room, with the computer at the centre of its north wall; a bigger room keeps extra open floor around it. The boss starts where the layout says.
 - The set piece and the relic room are guarded by 1–2 of the area's monsters (3 undead babies in the Laboratory).
-- Layouts use a few symbols: `#` pillar, `o` / `p` themed props (solid cover), `~` hazard floor, `C` computer, `B` boss start, `R` relic, `D` vault door. Every layout keeps its outer ring clear, so corridors can enter anywhere, and every floor cell reachable. `python3 tools/check_templates.py` checks all of them.
+- Layouts use a few symbols: `#` pillar, `o` / `p` themed props (solid cover), `~` hazard floor, `C` computer, `B` boss start, `R` relic, `D` vault door, `M` merchant. Every layout keeps its outer ring clear, so corridors can enter anywhere, and every floor cell reachable. `python3 tools/check_templates.py` checks all of them.
 
 ## Procedural map
 
 `scripts/mapgen.gd` builds each area as a 96×72-tile map, using that area's profile in `Game.AREAS`:
 
-1. Place non-overlapping rooms. The first rooms are the big ones: boss arenas, or the Cantina's great hall. Then come the area's hand-designed rooms at their exact size (set piece, relic room), then the random small rooms.
+1. Place non-overlapping rooms. The first rooms are the big ones: boss arenas, or the Cantina's great hall. Then come the area's hand-designed rooms at their exact size (set piece, relic room, and the merchant's room in his area), then the random small rooms.
 2. Connect the rooms with a minimum spanning tree of 3-wide corridors, plus a few extra loops.
 3. A random small room becomes the subway station (never a hand-designed one). The big room farthest from it (BFS distance) becomes the computer and boss room.
 4. Stamp the hand-designed layouts: the boss arena into the computer room, the set piece and relic room into theirs. Their pillars are carved back out of the floor, so they become real walls that block movement and bullets and cast shadows. Round columns (the Barracks) also carry a "bullet cover" shape a little south of their base, so a shot that looks like it hits the column does. If a stamp would cut any part of the map off from the station, its pillars are undone.
@@ -429,6 +441,7 @@ scripts/
   reaper.gd            the Death: unkillable reaper that hops between areas
   terminal.gd medpack.gd bullet.gd grenade.gd
   relic.gd             hidden relic: hold Interact for a permanent team bonus (or a vault key)
+  merchant.gd          the devil deal merchant (no deals yet)
   res_stone.gd         the Crypt's resurrection stone (one use)
   boss_door.gd         boss room shutters
   hitbox.gd            pixel hitboxes (shots against the frame on screen)

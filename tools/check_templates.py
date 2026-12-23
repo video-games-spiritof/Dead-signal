@@ -4,7 +4,7 @@
 Every layout must: have rows of equal width, keep its outer ring clear (corridors can enter
 anywhere), have every walkable cell reachable, and use only known symbols. Arenas must also
 have the computer (C) on the top row with clear floor in front of it, and one boss start (B).
-Relic rooms need exactly one R. (Gaps wide enough for the big bosses are checked by eye.)
+Relic rooms need exactly one R, the merchant room one M. (Gaps wide enough for the big bosses are checked by eye.)
 
     python3 tools/check_templates.py
 """
@@ -16,13 +16,13 @@ from collections import deque
 HERE = os.path.dirname(os.path.abspath(__file__))
 SRC = os.path.join(HERE, "..", "scripts", "room_templates.gd")
 SOLID = set("#op")
-KNOWN = set(".#op~CBRD")
+KNOWN = set(".#op~CBRDM")
 
 
 def parse(text):
     """{section: {area: rows}} from the GDScript constants."""
     out = {}
-    for section in ("ARENAS", "SET_PIECES", "RELIC_ROOMS", "VAULTS"):
+    for section in ("ARENAS", "SET_PIECES", "RELIC_ROOMS", "VAULTS", "MERCHANT_ROOM"):
         m = re.search(r"const %s: Dictionary = \{(.*?)\n\}" % section, text, re.S)
         body = m.group(1)
         out[section] = {}
@@ -73,6 +73,8 @@ def check(kind, area, rows):
             errs.append("needs a door (D)")
     if kind == "RELIC_ROOMS" and sum(r.count("R") for r in g) != 1:
         errs.append("needs exactly one relic (R)")
+    if kind == "MERCHANT_ROOM" and sum(r.count("M") for r in g) != 1:
+        errs.append("needs exactly one merchant (M)")
     return errs
 
 
