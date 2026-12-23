@@ -10,7 +10,6 @@ func _init() -> void:
 	dash_speed = 250.0
 	bite_dmg = 2.0
 	xp_value = 0
-	medpack_chance = 0.0
 	mech = true
 	rogue = true
 

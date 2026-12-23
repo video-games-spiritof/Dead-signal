@@ -9,7 +9,7 @@ Damage is in player health points. Speeds are in px/s. Cooldowns are in seconds.
 ## 1. Characters
 
 All characters use the same XP levels: **0 / 8 / 24 / 50 XP** unlock tools 1 to 4.
-Med packs heal 40% of max health. Monsters drop them half as often as their listed chance, and bosses drop none.
+Med packs heal 40% of max health. They only lie in fixed rooms: monsters never drop any.
 Each of the first 4 computers brought online gives one upgrade (one per tool).
 Everyone can sprint (hold Shift / L3): ×1.5 speed, no stamina. Keys 1–4 (D-pad) pick a tool directly.
 
@@ -81,28 +81,26 @@ All of these creations can be destroyed. Monsters near them attack them instead 
 
 ## 2. Monsters
 
-Drop = chance to drop a med pack when killed (already halved: every monster drops them half as often as its own chance).
-
-| Monster | Where | HP | Speed | XP | Attack | Drop |
-|---|---|---|---|---|---|---|
-| Shambler (zombie) | everywhere but the Asylum and the Crypt | 12 | 27 | 1 | Bone blade: 0.45 s wind-up, 1 dmg at 20 px, 0.9 s recovery | 3% |
-| Hell dog | packs of 3 | 6 | 105 (lunge 250) | 2 | Sprint, 0.32 s crouch, straight lunge for 2 | 5% |
-| Mutated hound | vent bursts, key rooms, Cantina, Laboratory | 9 | 135 (lunge 300) | 2 | Same lunge, 3 dmg | 5% |
-| Undead baby | Laboratory | 2 | 72 | 0 | Bite: 1 dmg, once a second | 0% |
-| Fury baby | the enraged Banshee | 4 | 144 | 0 | Bite: 2 dmg, once a second; leaves rot for 2 s when it dies (½ speed, 1 dmg/s) | 0% |
-| Sentry robot | Junkyard | 10 | 22 | 2 | 0.6 s lock-on, then a 3-bolt burst (1 dmg each, 170 px range), 1.8 s cooldown | 4% |
-| Turret drone | Junkyard (pairs) | 5 | 58 | 2 | Circles at 85 px, 6 quick shots (0.5 each, 150 px range), 1.8 s cooldown | 2.5% |
-| Spitter | Bridge | 6 | 30 | 2 | 0.5 s wind-up, acid glob (190 px range) leaving a pool for 4 s (0.5 dmg per tick) | 3.5% |
-| Mimic | Bridge | 8 | 72 | 3 | Wakes within 46 px or when hit, then bites for 1.5 (0.25 s wind-up, 0.6 s recovery) | 5% |
-| Straitjacket patient | Asylum | 8 | 26 (charge 170) | 2 | Charges headfirst for 1.5; dazed 1.4 s if it hits a wall | 4% |
-| Screamer | Asylum | 6 | 28 | 2 | Never attacks: 0.6 s wind-up, then everyone in a 110 px ring who sees it is frozen for 0.8 s, and monsters come running | 3% |
-| Skeleton archer | Crypt | 7 | 26 | 2 | 0.7 s draw, bone arrow for 2. First death: a bone pile that gets up 4 s later at half health | 3.5% |
-| Wraith | Crypt | 6 | 32 | 2 | Through walls; drains 0.5 every 0.8 s in contact and heals itself by as much | 2.5% |
-| Skeleton mage | raised by the Lich | 40 | 22 | 2 | Drains 1 HP/s within 140 px in sight (no knockback, ignores invincibility frames), heals the Lich by as much | 0% |
-| Mechanical spider | Purple's / the Banshee's net | 4 | 144 | 0 | Bites for 1 | 0% |
-| White's wolf | White (his cell) | 14 | 112 (lunge 250) | 0 | Same lunge as the hell dog, 2 dmg | 0% |
-| White's turret | White (his cell) | 22 | 0 | 0 | 5-shot burst (1.5 each, 190 px range), 2.2 s cooldown | 0% |
-| White's mine | White (his cell) | 3 | 0 | 0 | Within 24 px: 0.55 s fuse, then 3 dmg in 34 px and ½ speed for 2 s | 0% |
+| Monster | Where | HP | Speed | XP | Attack |
+|---|---|---|---|---|---|
+| Shambler (zombie) | everywhere but the Asylum and the Crypt | 12 | 27 | 1 | Bone blade: 0.45 s wind-up, 1 dmg at 20 px, 0.9 s recovery |
+| Hell dog | packs of 3 | 6 | 105 (lunge 250) | 2 | Sprint, 0.32 s crouch, straight lunge for 2 |
+| Mutated hound | vent bursts, key rooms, Cantina, Laboratory | 9 | 135 (lunge 300) | 2 | Same lunge, 3 dmg |
+| Undead baby | Laboratory | 2 | 72 | 0 | Bite: 1 dmg, once a second |
+| Fury baby | the enraged Banshee | 4 | 144 | 0 | Bite: 2 dmg, once a second; leaves rot for 2 s when it dies (½ speed, 1 dmg/s) |
+| Sentry robot | Junkyard | 10 | 22 | 2 | 0.6 s lock-on, then a 3-bolt burst (1 dmg each, 170 px range), 1.8 s cooldown |
+| Turret drone | Junkyard (pairs) | 5 | 58 | 2 | Circles at 85 px, 6 quick shots (0.5 each, 150 px range), 1.8 s cooldown |
+| Spitter | Bridge | 6 | 30 | 2 | 0.5 s wind-up, acid glob (190 px range) leaving a pool for 4 s (0.5 dmg per tick) |
+| Mimic | Bridge | 8 | 72 | 3 | Wakes within 46 px or when hit, then bites for 1.5 (0.25 s wind-up, 0.6 s recovery) |
+| Straitjacket patient | Asylum | 8 | 26 (charge 170) | 2 | Charges headfirst for 1.5; dazed 1.4 s if it hits a wall |
+| Screamer | Asylum | 6 | 28 | 2 | Never attacks: 0.6 s wind-up, then everyone in a 110 px ring who sees it is frozen for 0.8 s, and monsters come running |
+| Skeleton archer | Crypt | 7 | 26 | 2 | 0.7 s draw, bone arrow for 2. First death: a bone pile that gets up 4 s later at half health |
+| Wraith | Crypt | 6 | 32 | 2 | Through walls; drains 0.5 every 0.8 s in contact and heals itself by as much |
+| Skeleton mage | raised by the Lich | 40 | 22 | 2 | Drains 1 HP/s within 140 px in sight (no knockback, ignores invincibility frames), heals the Lich by as much |
+| Mechanical spider | Purple's / the Banshee's net | 4 | 144 | 0 | Bites for 1 |
+| White's wolf | White (his cell) | 14 | 112 (lunge 250) | 0 | Same lunge as the hell dog, 2 dmg |
+| White's turret | White (his cell) | 22 | 0 | 0 | 5-shot burst (1.5 each, 190 px range), 2.2 s cooldown |
+| White's mine | White (his cell) | 3 | 0 | 0 | Within 24 px: 0.55 s fuse, then 3 dmg in 34 px and ½ speed for 2 s |
 
 ### The Death (roaming, not a boss)
 
@@ -117,7 +115,7 @@ It can't be killed. HP 100 (enough damage only knocks it down for 5 s), speed 70
 - Boss rooms are 1.5× bigger than before (21×16 arena layouts), and the boss stays inside its room. Its entrances have shutters: they lock 3 s after a player walks in (if still inside and nobody stands in a doorway), keeping everything else out. A teammate waiting 1 s in front of one gets it opened until they're through. They all open once the boss is dead or nobody living is inside.
 - Knockback is reduced to 10–15% (riders and Purple take none). Bosses can't be pulled and shake off most stuns and slows.
 - They heal **20% of max HP per second** while no living player is inside their room.
-- XP: 12 for an area boss, 20 for Green or White, 40 for a rider or Purple. Bosses drop no med packs.
+- XP: 12 for an area boss, 20 for Green or White, 40 for a rider or Purple.
 - Every boss has an enraged mode.
 - Online, every boss (riders and Purple included) has +100% max HP per extra player in the lobby: ×2 with two players, ×3 with three. The HP below are solo values.
 - **4 s pause between two attacks:** after any attack or summon ends, a boss (riders and Purple included) waits 4 s before starting another. Cooldowns below still apply on top of it.

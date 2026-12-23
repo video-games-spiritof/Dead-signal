@@ -6,7 +6,6 @@ extends CharacterBody2D
 const RADAR_RANGE := 220.0  ## Blind Faith's bonus: always on the map this close
 const SLEEP_DISTANCE := 650.0
 const BOSS_ATTACK_PAUSE := 4.0  ## bosses wait this long after an attack before starting the next
-const MEDPACK_DROP_MULT := 0.5  ## every monster's med pack drop chance is halved
 
 var world: World
 var net_id := 0
@@ -22,7 +21,6 @@ var hurt_radius := 9.0
 var body_radius := 6.0
 var xp_value := 1
 var sense_range := 190.0
-var medpack_chance := 0.06
 var dmg_mult := 1.0  ## stats menu: everything this monster deals is scaled by it (World.hostile_mult)
 var speed_mult := 1.0  ## stats menu: scales all of its movement
 var green_blood := false
@@ -390,8 +388,6 @@ func die(dir: Vector2) -> void:
 	else:
 		world.spawn_gibs(global_position, 5, green_blood)
 		world.spawn_blood(global_position, dir, 10, green_blood)
-	if randf() < medpack_chance * MEDPACK_DROP_MULT:
-		world.spawn_medpack.call_deferred(global_position)
 	var prev_mult := world.hostile_mult  # can die during another monster's turn (the Lich's mages)
 	world.hostile_mult = dmg_mult  # e.g. the fury baby's rot
 	on_death()
@@ -403,6 +399,6 @@ func on_death() -> void:
 	pass
 
 
-## right after health drops, before the death check: a boss can still save itself here
+## right after its health falls, before the death check: a boss can still save itself here
 func on_hurt() -> void:
 	pass

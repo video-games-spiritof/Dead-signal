@@ -27,7 +27,6 @@ func _init() -> void:
 	body_radius = 7.0
 	xp_value = 0
 	sense_range = 230.0
-	medpack_chance = 0.0
 	heavy = true
 	is_boss = true  # never knocked back
 	never_sleeps = true  # it roams the whole area, not just near you

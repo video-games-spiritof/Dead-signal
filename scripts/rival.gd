@@ -43,7 +43,6 @@ func _ready() -> void:
 func add_victim(e: Enemy) -> void:
 	e.sense_range = 0.0
 	e.xp_value = 0
-	e.medpack_chance = 0.0
 	e.post = home.grow(-6.0)
 	_victims.append(e)
 

@@ -28,7 +28,6 @@ func _init() -> void:
 	hurt_radius = 22.0
 	body_radius = 17.0
 	xp_value = 12
-	medpack_chance = 0.0
 	green_blood = true
 	heavy = true
 	is_boss = true

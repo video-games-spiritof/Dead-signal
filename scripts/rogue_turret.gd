@@ -19,7 +19,6 @@ func _init() -> void:
 	hurt_radius = 9.0
 	body_radius = 6.0
 	xp_value = 0
-	medpack_chance = 0.0
 	mech = true
 	heavy = true
 	rogue = true

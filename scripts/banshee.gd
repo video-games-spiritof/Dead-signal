@@ -31,7 +31,6 @@ func _init() -> void:
 	body_radius = 6.0
 	xp_value = 6
 	sense_range = 220.0
-	medpack_chance = 0.3
 	frames = 5
 	sprite_offset = Vector2(0, -20)
 
@@ -43,7 +42,6 @@ func make_boss() -> void:
 	hurt_radius = 14.0
 	xp_value = 12
 	heavy = true
-	medpack_chance = 0.0  # bosses drop no med packs
 	spawn_every = 3.5
 	max_babies = 8
 

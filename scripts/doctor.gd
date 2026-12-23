@@ -26,7 +26,6 @@ func _init() -> void:
 	body_radius = 12.0
 	xp_value = 12
 	sense_range = 220.0
-	medpack_chance = 0.0
 	heavy = true
 	is_boss = true
 	frames = 6

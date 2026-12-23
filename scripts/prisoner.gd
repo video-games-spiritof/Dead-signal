@@ -54,7 +54,6 @@ func _init() -> void:
 	body_radius = 9.0
 	xp_value = 8
 	sense_range = 200.0
-	medpack_chance = 0.4
 	heavy = true
 	frames = 10  # walk, wind-up, strike, walk with empty hands
 	sprite_offset = Vector2(0, -22)
@@ -66,7 +65,6 @@ func make_boss() -> void:
 	max_hp = 300.0
 	xp_value = 12
 	hurt_radius = 16.0
-	medpack_chance = 0.0  # bosses drop no med packs
 
 
 func _ready() -> void:

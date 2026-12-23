@@ -4,7 +4,7 @@ extends Node
 ## Only changed values are stored: a value set back to its default is removed.
 ##
 ## Characters: HP and speed (absolute), damage and attack speed (% of normal).
-## Monsters and bosses: HP, XP and med pack drop chance (absolute), speed and damage (% of normal).
+## Monsters and bosses: HP and XP (absolute), speed and damage (% of normal).
 ## Monster damage covers everything a monster deals: hits, shots, globs, the pools and trails it
 ## leaves, drains (World.hostile_mult). Online, the host's values rule the monsters.
 
@@ -22,7 +22,6 @@ const MONSTER_STATS := {
 	"speed": ["SPEED", 5.0, 0.0, 1000.0, 0, " %"],
 	"dmg": ["DAMAGE", 5.0, 0.0, 1000.0, 0, " %"],
 	"xp": ["XP", 1.0, 0.0, 999.0, 0, ""],
-	"drop": ["MED PACK DROP", 0.5, 0.0, 100.0, 1, " %"],
 }
 
 ## [kind, name] in menu order (kinds are World.create_enemy's)
@@ -85,8 +84,7 @@ func _read_defaults(id: String) -> Dictionary:
 		var c: Dictionary = Game.CHARACTERS[id]
 		return {"hp": float(c["hp"]), "speed": float(c["speed"]), "dmg": 100.0, "atk": 100.0}
 	var e := World.create_enemy(id)
-	var d := {"hp": e.max_hp, "speed": 100.0, "dmg": 100.0, "xp": float(e.xp_value),
-		"drop": e.medpack_chance * Enemy.MEDPACK_DROP_MULT * 100.0}
+	var d := {"hp": e.max_hp, "speed": 100.0, "dmg": 100.0, "xp": float(e.xp_value)}
 	e.free()
 	return d
 
@@ -148,5 +146,3 @@ func apply_monster(e: Enemy) -> void:
 		e.dmg_mult = float(o["dmg"]) / 100.0
 	if o.has("xp"):
 		e.xp_value = int(o["xp"])
-	if o.has("drop"):
-		e.medpack_chance = float(o["drop"]) / 100.0 / Enemy.MEDPACK_DROP_MULT

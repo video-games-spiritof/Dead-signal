@@ -23,7 +23,6 @@ func _init() -> void:
 	body_radius = 7.0
 	xp_value = 3
 	sense_range = 0.0
-	medpack_chance = 0.1
 	green_blood = true
 	frames = 7
 	sprite_offset = Vector2(0, -12)

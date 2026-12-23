@@ -13,7 +13,6 @@ var _minions: Array[Enemy] = []
 func _init() -> void:
 	heavy = true
 	is_boss = true
-	medpack_chance = 0.0
 	xp_value = 40
 	sense_range = 260.0
 	frames = 6

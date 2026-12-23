@@ -16,7 +16,6 @@ func _init() -> void:
 	hurt_radius = 7.0
 	body_radius = 4.0
 	xp_value = 0
-	medpack_chance = 0.0
 	mech = true
 	heavy = true
 	frames = 2
