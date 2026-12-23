@@ -160,7 +160,9 @@ Every area except the Dormitory hides one relic in its own themed room (see [Han
 Once per run, a merchant can be met in one area picked at random (never the Dormitory): a figure in a black monk's habit, his face hidden by a tarnished brass coin, behind a table covered in money. He has his own candle-lit room, where no monster starts (they can still follow you in).
 
 - **For now he offers nothing:** walking up to him only shows a line of text.
-- **Planned:** he'll offer a choice of 3 deals. A deal's malus applies first, until a computer is brought online; then its bonus replaces it until the end of the run. Maluses and bonuses add up.
+- **Planned:** he'll offer a choice of 3 deals. A deal's malus applies first, until a computer is brought online; then its bonus replaces it until the end of the run (example: -40% health, then +20% health). Maluses and bonuses add up.
+  - A deal only affects the player who takes it. In multiplayer, each player can make their own.
+  - After a computer is brought online, a player can come back to him for another deal.
 - The locator never points to him. Once you've explored his spot, he shows on the minimap as a red coin with a gold rim.
 - His area comes from the run's seed (`Game.merchant_area()`), his room is `RoomTemplates.MERCHANT_ROOM`, and his script is `scripts/merchant.gd`.
 
