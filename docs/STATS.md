@@ -60,7 +60,7 @@ All of these creations can be destroyed. Monsters near them attack them instead 
 
 ### Devil deals
 
-3 merchants per run, one deal per player with each. The malus lasts until any boss dies, then the bonus until the end of the run. (T) = the malus hits the whole team. Multipliers apply on top of relics.
+3 merchants per run (Dormitory, Prison, Asylum), one deal per player with each. The malus lasts until any boss dies, then the bonus until the end of the run. (T) = the malus hits the whole team. Multipliers apply on top of relics.
 
 | Deal | Type | Malus (until a boss dies) | Bonus (rest of the run) |
 |---|---|---|---|
@@ -85,9 +85,9 @@ Drop = chance to drop a med pack when killed (already halved: every monster drop
 
 | Monster | Where | HP | Speed | XP | Attack | Drop |
 |---|---|---|---|---|---|---|
-| Shambler (zombie) | everywhere | 12 | 27 | 1 | Bone blade: 0.45 s wind-up, 1 dmg at 20 px, 0.9 s recovery | 3% |
+| Shambler (zombie) | everywhere but the Asylum and the Crypt | 12 | 27 | 1 | Bone blade: 0.45 s wind-up, 1 dmg at 20 px, 0.9 s recovery | 3% |
 | Hell dog | packs of 3 | 6 | 105 (lunge 250) | 2 | Sprint, 0.32 s crouch, straight lunge for 2 | 5% |
-| Mutated hound | vent bursts | 9 | 135 (lunge 300) | 2 | Same lunge, 3 dmg | 5% |
+| Mutated hound | vent bursts, key rooms, Cantina, Laboratory | 9 | 135 (lunge 300) | 2 | Same lunge, 3 dmg | 5% |
 | Undead baby | Laboratory | 2 | 72 | 0 | Bite: 1 dmg, once a second | 0% |
 | Fury baby | the enraged Banshee | 4 | 144 | 0 | Bite: 2 dmg, once a second; leaves rot for 2 s when it dies (½ speed, 1 dmg/s) | 0% |
 | Sentry robot | Junkyard | 10 | 22 | 2 | 0.6 s lock-on, then a 3-bolt burst (1 dmg each, 170 px range), 1.8 s cooldown | 4% |

@@ -1,0 +1,229 @@
+class_name ShipMaps
+extends RefCounted
+## The ship's 8 maps, the same every run. All in tiles; x, y, w, h. Check them after any change:
+##     python3 tools/check_maps.py
+## rooms: "r" the rectangle, plus any of
+##   "tag"    metro (subway station) | start (where a run begins) | boss | vault (the rider's) | cell
+##   "item"   computer | key | relic | merchant | safe
+##   "has"    monsters: {kind: count}. 3 "dog" make a pack; "mutant" is the red hound
+##   "heal"   med packs         "stone"  the resurrection stone stands here too
+##   "stamps" layouts from RoomTemplates: "set" / "relic", or ["set", dx, dy] (default: centred).
+##            Boss rooms, the vault and merchants get theirs by themselves
+## halls: corridors ("r", "has"). Each one touches exactly the two or more places it joins.
+## doors: "r" the tiles it fills (in a corridor), "key": normal (any key opens any of them) | green |
+##        white | boss (opens by itself once this area's boss is dead). Monsters behind a shut door only
+##        spawn once it opens.
+## vents: a hound bursts out "delay" s after a player steps in "r"; "n" hounds; "after" = only once the
+##        key of that room was taken. Once per run each.
+## No computer and no key may be behind a normal, green or white door (nobody can get stuck).
+
+const MAPS: Dictionary = {
+	"dormitory": {
+		"rooms": {
+			"start": {"r": [46, 44, 17, 13], "tag": "start"},
+			"hub": {"r": [43, 16, 24, 15], "has": {"zombie": 8}, "stamps": ["set"]},
+			"metro": {"r": [69, 5, 16, 10], "tag": "metro"},
+			"boss": {"r": [87, 14, 23, 19], "tag": "boss"},
+			"guard": {"r": [74, 36, 11, 9], "has": {"zombie": 2}},
+			"computer": {"r": [93, 36, 10, 9], "item": "computer"},
+			"key": {"r": [93, 54, 10, 8], "item": "key"},
+			"bunks": {"r": [19, 7, 22, 10], "has": {"zombie": 6}, "heal": 1},
+			"merchant": {"r": [6, 20, 13, 10], "item": "merchant"},
+			"vault": {"r": [1, 44, 24, 18], "tag": "vault"},
+		},
+		"halls": [
+			{"r": [53, 31, 4, 13]},
+			{"r": [67, 22, 20, 4], "has": {"dog": 3}},
+			{"r": [75, 15, 3, 7]},
+			{"r": [79, 26, 3, 10]},
+			{"r": [85, 39, 8, 3]},
+			{"r": [96, 45, 3, 9]},
+			{"r": [19, 23, 24, 4], "has": {"zombie": 4}},
+			{"r": [22, 17, 3, 6]},
+			{"r": [32, 17, 3, 6]},
+			{"r": [11, 30, 3, 14]},
+		],
+		"doors": [{"r": [42, 23, 1, 4], "key": "normal"}],
+		"vents": [
+			{"r": [37, 23, 2, 4], "delay": 2.0},
+			{"r": [96, 47, 3, 3], "delay": 0.0, "after": "key"},
+		],
+	},
+	"cantina": {
+		"rooms": {
+			"metro": {"r": [3, 2, 18, 10], "tag": "metro"},
+			"hall": {"r": [2, 18, 30, 22], "item": "computer", "has": {"zombie": 20, "mutant": 4}},
+			"kitchen": {"r": [45, 6, 20, 11], "has": {"zombie": 3, "mutant": 2}, "stamps": ["set"]},
+			"key": {"r": [55, 24, 11, 9], "item": "key"},
+			"pantry": {"r": [74, 24, 11, 9], "has": {"zombie": 3}},
+			"store": {"r": [92, 24, 14, 9], "has": {"mutant": 2}, "heal": 1},
+			"relic": {"r": [73, 4, 14, 11], "item": "relic", "stamps": ["relic"]},
+			"safe": {"r": [93, 38, 14, 11], "item": "safe"},
+		},
+		"halls": [
+			{"r": [10, 12, 3, 6]},
+			{"r": [32, 28, 13, 3]},
+			{"r": [45, 17, 3, 25], "has": {"zombie": 2}},
+			{"r": [59, 17, 3, 7]},
+			{"r": [59, 33, 3, 9]},
+			{"r": [45, 42, 48, 3], "has": {"zombie": 3}},
+			{"r": [78, 33, 3, 9]},
+			{"r": [78, 15, 3, 9]},
+			{"r": [85, 27, 7, 3]},
+		],
+		"doors": [{"r": [78, 15, 3, 1], "key": "normal"}, {"r": [92, 42, 1, 3], "key": "normal"}],
+		"vents": [{"r": [36, 28, 2, 3], "delay": 2.0}, {"r": [53, 42, 2, 3], "delay": 2.0}],
+	},
+	"prison": {
+		"rooms": {
+			"metro": {"r": [22, 3, 18, 10], "tag": "metro"},
+			"hub": {"r": [24, 21, 13, 13], "has": {"zombie": 4}},
+			"disk": {"r": [3, 21, 13, 12], "item": "relic", "has": {"zombie": 4}, "stamps": ["relic"]},
+			"merchant": {"r": [3, 43, 13, 11], "item": "merchant"},
+			"green": {"r": [45, 13, 13, 12], "tag": "cell", "has": {"zombie": 3}},
+			"wing": {"r": [50, 28, 12, 13], "has": {"dog": 3, "zombie": 2}, "stamps": ["set"]},
+			"boss": {"r": [60, 2, 21, 18], "tag": "boss"},
+			"infirmary": {"r": [80, 22, 12, 12], "has": {"zombie": 3}, "heal": 2},
+			"key": {"r": [80, 37, 12, 12], "item": "key", "has": {"mutant": 3}},
+			"yard": {"r": [96, 22, 14, 27], "item": "computer", "has": {"zombie": 6}},
+		},
+		"halls": [
+			{"r": [29, 13, 3, 8]},
+			{"r": [16, 25, 8, 3]},
+			{"r": [8, 33, 3, 10]},
+			{"r": [37, 22, 8, 3]},
+			{"r": [37, 29, 13, 3]},
+			{"r": [62, 30, 18, 3]},
+			{"r": [69, 20, 3, 10]},
+			{"r": [62, 37, 18, 3]},
+			{"r": [92, 27, 4, 3]},
+			{"r": [92, 42, 4, 3]},
+		],
+		"doors": [{"r": [8, 42, 3, 1], "key": "normal"}, {"r": [37, 22, 1, 3], "key": "green"}],
+		"vents": [],
+	},
+	"laboratory": {
+		"rooms": {
+			"metro": {"r": [44, 2, 18, 10], "tag": "metro"},
+			"hall": {"r": [30, 18, 47, 15], "has": {"baby": 8, "zombie": 4}, "stamps": [["set", 5, 3], ["set", 32, 3]]},
+			"computer": {"r": [48, 46, 11, 8], "item": "computer", "has": {"baby": 4}},
+			"key": {"r": [66, 46, 11, 8], "item": "key", "has": {"mutant": 2}, "heal": 1},
+			"serum": {"r": [35, 58, 25, 12], "item": "relic", "has": {"baby": 6, "mutant": 2}, "stamps": ["relic"]},
+			"boss": {"r": [68, 56, 23, 18], "tag": "boss"},
+			"white": {"r": [5, 50, 14, 11], "tag": "cell"},
+		},
+		"halls": [
+			{"r": [51, 12, 3, 6]},
+			{"r": [38, 33, 3, 25]},
+			{"r": [52, 33, 3, 13]},
+			{"r": [70, 33, 3, 13]},
+			{"r": [53, 54, 3, 4]},
+			{"r": [30, 50, 8, 3]},
+			{"r": [27, 50, 3, 8]},
+			{"r": [19, 55, 8, 3]},
+			{"r": [60, 62, 8, 3]},
+		],
+		"doors": [{"r": [19, 55, 1, 3], "key": "white"}],
+		"vents": [{"r": [38, 38, 3, 2], "delay": 2.0}, {"r": [38, 54, 3, 2], "delay": 0.0, "n": 3}],
+	},
+	"bridge": {
+		"rooms": {
+			"metro": {"r": [2, 30, 14, 9], "tag": "metro"},
+			"hub": {"r": [22, 28, 14, 12], "has": {"spitter": 2, "zombie": 2}},
+			"crates": {"r": [22, 4, 16, 12], "has": {"mimic": 4}, "heal": 1},
+			"deck": {"r": [48, 3, 18, 14], "item": "computer", "has": {"spitter": 4}, "stamps": ["set"]},
+			"junction": {"r": [52, 28, 12, 11], "has": {"zombie": 3}},
+			"boss": {"r": [72, 25, 21, 17], "tag": "boss"},
+			"key": {"r": [50, 48, 14, 10], "item": "key", "has": {"spitter": 3}},
+			"cabin": {"r": [22, 50, 14, 11], "item": "relic", "has": {"mimic": 2}, "stamps": ["relic"]},
+			"spare": {"r": [75, 50, 14, 10], "item": "key", "heal": 1},
+		},
+		"halls": [
+			{"r": [16, 33, 6, 3]},
+			{"r": [28, 16, 3, 12]},
+			{"r": [38, 8, 10, 3]},
+			{"r": [36, 32, 16, 3]},
+			{"r": [56, 17, 3, 11]},
+			{"r": [64, 32, 8, 3]},
+			{"r": [56, 39, 3, 9]},
+			{"r": [28, 40, 3, 10]},
+			{"r": [81, 42, 3, 8]},
+		],
+		"doors": [{"r": [28, 49, 3, 1], "key": "normal"}, {"r": [81, 49, 3, 1], "key": "boss"}],
+		"vents": [{"r": [43, 32, 2, 3], "delay": 2.0}, {"r": [56, 24, 3, 2], "delay": 2.0}],
+	},
+	"junkyard": {
+		"rooms": {
+			"metro": {"r": [38, 2, 14, 9], "tag": "metro"},
+			"yard": {"r": [26, 16, 38, 20], "has": {"robot": 6, "drone": 4}, "stamps": [["set", 3, 6], ["set", 25, 6]]},
+			"computer": {"r": [0, 15, 14, 13], "item": "computer", "has": {"robot": 4, "drone": 2}},
+			"nest": {"r": [72, 17, 14, 13], "has": {"drone": 4}, "heal": 1},
+			"boss": {"r": [66, 42, 23, 17], "tag": "boss"},
+			"maze": {"r": [28, 46, 18, 12], "item": "key", "has": {"zombie": 4, "robot": 2}},
+			"shack": {"r": [2, 46, 14, 12], "item": "relic", "stamps": ["relic"]},
+			"half": {"r": [70, 65, 15, 10], "heal": 1},
+		},
+		"halls": [
+			{"r": [43, 11, 3, 5]},
+			{"r": [14, 20, 12, 3]},
+			{"r": [64, 22, 8, 3]},
+			{"r": [77, 30, 3, 12]},
+			{"r": [36, 36, 3, 10]},
+			{"r": [46, 51, 20, 3]},
+			{"r": [16, 51, 12, 3]},
+			{"r": [76, 59, 3, 6]},
+		],
+		"doors": [{"r": [16, 51, 1, 3], "key": "normal"}, {"r": [76, 64, 3, 1], "key": "boss"}],
+		"vents": [{"r": [77, 33, 3, 2], "delay": 2.0, "n": 2}, {"r": [55, 51, 2, 3], "delay": 2.0}],
+	},
+	"asylum": {
+		"rooms": {
+			"metro": {"r": [2, 4, 14, 9], "tag": "metro"},
+			"reception": {"r": [2, 19, 16, 12], "has": {"patient": 3}, "stamps": ["set"]},
+			"cell_1": {"r": [22, 11, 9, 9], "has": {"screamer": 1}},
+			"cell_2": {"r": [35, 11, 9, 9], "item": "key", "has": {"patient": 2}},
+			"cell_3": {"r": [48, 11, 9, 9], "item": "relic"},
+			"pharmacy": {"r": [24, 37, 16, 11], "has": {"screamer": 2}, "heal": 2, "stamps": ["relic"]},
+			"day": {"r": [62, 18, 16, 14], "item": "computer", "has": {"patient": 6}},
+			"boss": {"r": [58, 42, 23, 17], "tag": "boss"},
+			"merchant": {"r": [26, 56, 13, 11], "item": "merchant"},
+		},
+		"halls": [
+			{"r": [7, 13, 3, 6]},
+			{"r": [18, 23, 44, 4], "has": {"patient": 3, "screamer": 1}},
+			{"r": [25, 20, 3, 3]},
+			{"r": [38, 20, 3, 3]},
+			{"r": [51, 20, 3, 3]},
+			{"r": [30, 27, 3, 10]},
+			{"r": [68, 32, 3, 10]},
+			{"r": [40, 43, 18, 3]},
+			{"r": [31, 48, 3, 8]},
+		],
+		"doors": [{"r": [51, 20, 3, 1], "key": "normal"}, {"r": [31, 55, 3, 1], "key": "normal"}],
+		"vents": [{"r": [38, 20, 3, 3], "delay": 0.0, "after": "cell_2"}, {"r": [68, 35, 3, 2], "delay": 2.0}],
+	},
+	"crypt": {
+		"rooms": {
+			"metro": {"r": [40, 2, 14, 9], "tag": "metro"},
+			"nave": {"r": [36, 16, 22, 16], "has": {"skeleton": 5, "wraith": 2}},
+			"ossuary": {"r": [8, 17, 16, 13], "item": "key", "has": {"skeleton": 4}, "stamps": ["set"]},
+			"catacomb": {"r": [6, 42, 18, 12], "item": "computer", "has": {"wraith": 3, "skeleton": 3}},
+			"chapel": {"r": [68, 17, 16, 13], "stone": true, "has": {"wraith": 2}, "heal": 1, "stamps": ["relic"]},
+			"reliquary": {"r": [69, 40, 14, 11], "item": "relic"},
+			"boss": {"r": [36, 42, 22, 17], "tag": "boss"},
+			"half": {"r": [39, 65, 15, 10], "heal": 1},
+		},
+		"halls": [
+			{"r": [45, 11, 3, 5]},
+			{"r": [24, 22, 12, 3]},
+			{"r": [14, 30, 3, 12]},
+			{"r": [58, 22, 10, 3]},
+			{"r": [75, 30, 3, 10]},
+			{"r": [45, 32, 3, 10]},
+			{"r": [24, 47, 12, 3]},
+			{"r": [45, 59, 3, 6]},
+		],
+		"doors": [{"r": [75, 39, 3, 1], "key": "normal"}, {"r": [45, 64, 3, 1], "key": "boss"}],
+		"vents": [{"r": [45, 35, 3, 2], "delay": 2.0, "n": 2}, {"r": [14, 34, 3, 2], "delay": 2.0}],
+	},
+}

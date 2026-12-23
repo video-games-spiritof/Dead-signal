@@ -1,6 +1,6 @@
 extends Control
 ## The subway ride between two areas: a dark tunnel with passing lights. It also hides the
-## loading: a new area is generated when the ride ends (areas already visited are instant).
+## loading: a new area is built when the ride ends (areas already visited are instant).
 
 const RIDE_TIME := 1.8
 

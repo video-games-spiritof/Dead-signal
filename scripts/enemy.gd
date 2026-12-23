@@ -36,6 +36,7 @@ var bloodless := false  ## skeletons, wraiths, the Lich: sparks instead of blood
 var disguised := false  ## disguised (mimic): ignored by aim assist, builds, pulls and the minimap
 var base_tint := Color.WHITE
 var home := Rect2()  ## when leashed, the monster never leaves this rect (e.g. cantina zombies)
+var post := Rect2()  ## where it stands guard: it stays inside until it's after someone
 var home_room := -1  ## room index: the leash breaks once the player has walked into it
 var leashed := false
 
@@ -164,6 +165,8 @@ func _physics_process(delta: float) -> void:
 		wander(delta)
 	if leashed and home.has_area() and not home.has_point(global_position + desired * 0.2):
 		desired = Vector2.ZERO  # stays in its room until the player has been inside
+	if not aggro and post.has_area() and not post.has_point(global_position + desired * 0.2):
+		desired = Vector2.ZERO
 	desired *= speed_mult
 	if slow > 0.0:
 		desired *= 0.3  # 70% slow

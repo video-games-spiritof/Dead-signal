@@ -1,6 +1,6 @@
 class_name Dog
 extends Enemy
-## Hell hound. Roams the ship in packs of 3 (a leader picks rooms, the others follow).
+## Hell hound. Waits in its room in packs of 3.
 ## When one of them notices you, the whole pack comes: sprint, crouch, straight lunge.
 ## `mutated` = the bigger, faster, nastier one that bursts out of corridor vents.
 
@@ -103,6 +103,10 @@ func think(delta: float, to_p: Vector2, d: float) -> void:
 
 ## pack roaming: the leader wanders between rooms, followers keep formation
 func _roam(delta: float) -> void:
+	if post.has_area():
+		wander(delta)  # placed on the map: it keeps to its room until it notices someone
+		_anim(delta, 0.6 if desired.length() > 1.0 else 0.0)
+		return
 	var lead_alive := is_instance_valid(leader) and not leader.dead
 	if leader == self or not lead_alive:
 		if _roam_target == Vector2.ZERO or global_position.distance_to(_roam_target) < 24.0:

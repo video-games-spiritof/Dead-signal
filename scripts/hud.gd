@@ -310,8 +310,9 @@ func draw_widgets(c: Control) -> void:
 	_draw_keys(c)
 
 
-## top right, under the computers: the floppy disks found (vault keys), and the mask piece while
-## the team carries one
+## top right, under the computers: the mask piece while the team carries one, the floppy disks found
+## (vault keys), and the door keys in hand
+const KEY_ICON := preload("res://assets/sprites/key.png")
 const MASK_ICON := preload("res://assets/sprites/mask_piece.png")
 
 
@@ -328,6 +329,9 @@ func _draw_keys(c: Control) -> void:
 			c.draw_rect(Rect2(x, 44, 7, 8), Game.RELICS[area]["color"])
 			c.draw_rect(Rect2(x + 2, 44, 3, 2), Color(0.85, 0.87, 0.9))  # metal shutter
 			c.draw_rect(Rect2(x + 1, 48, 5, 3), Color(0.95, 0.94, 0.9))  # label
+	for i in Game.keys:
+		x -= 18.0
+		c.draw_texture(KEY_ICON, Vector2(x, 43))
 
 
 func _draw_ammo(c: Control, p: Player, w: Dictionary) -> void:
@@ -373,9 +377,10 @@ func show_end(won: bool, mask_piece: bool, pay: Dictionary) -> void:
 		mask = "The mask piece is lost with the ship\n\n"
 	var money := "No credits for a lost ship    (total %d)\n\n" % Game.credits
 	if won:
-		money = "CREDITS  +%d    (total %d)\nTime +%d    Bosses (%d) +%d%s\n\n" % [pay["total"], Game.credits,
+		money = "CREDITS  +%d    (total %d)\nTime +%d    Bosses (%d) +%d%s%s\n\n" % [pay["total"], Game.credits,
 			pay["time"], Game.bosses_killed.size(), pay["bosses"],
-			"  (all killed: x%s)" % Game.CREDITS_ALL_BOSSES if pay["all"] else ""]
+			"  (all killed: x%s)" % Game.CREDITS_ALL_BOSSES if pay["all"] else "",
+			"    Safe +%d" % pay["safe"] if pay["safe"] > 0 else ""]
 	_panel_body.text = "Time %d:%02d    Kills %d    Level %d    Computers %d/%d\n\n%s%s%s" % [
 		t / 60, t % 60, Game.kills, Game.level, Game.online_count(), Game.AREA_ORDER.size(), money, mask, actions]
 

@@ -1,62 +1,87 @@
 class_name MapGen
 extends RefCounted
-## Derelict-ship layout: rectangular rooms joined by 3-wide corridors
-## (minimum spanning tree + a few extra loops). Pure data, no nodes.
-## Each area passes a profile (room counts and sizes), see Game.AREAS, plus its hand-designed
-## rooms (RoomTemplates): "fixed" rooms of an exact size (set piece, relic room) are placed right
-## after the big ones, and the "arena" layout is stamped into the computer room. A stamp's
-## pillars (#) are carved back out of the floor; `stamps` tells World where each one landed so it
-## can add the props, hazards, boss and relic.
+## One area's map as a grid of tiles, built from its fixed layout (ShipMaps). Pure data, no nodes.
+## Zones are its rooms followed by its corridors. The hand-drawn layouts (RoomTemplates) are stamped
+## into the rooms: their pillars (#) are carved back out of the floor, and `stamps` tells World where
+## each one landed so it can add the props, hazards, boss and relic.
 
-const W := 96
-const H := 72
+const W := 116
+const H := 84
+const OFFSET := Vector2i(2, 2)  ## added to the layouts' coordinates: room for the outer walls
 const VOID := 0
 const ROOM := 1
 const CORR := 2
 
 var grid := PackedByteArray()
 var rooms: Array[Rect2i] = []
-var start_room := 0
-var terminal_rooms: Array[int] = []  ## one room: the computer (and boss) room
-## {"id": "arena" | "set" | "relic", "room": index, "origin": top-left cell, "rows": layout}
+var names: Array[String] = []  ## each room's name in ShipMaps
+var infos: Array[Dictionary] = []  ## each zone's ShipMaps entry (rooms, then corridors)
+var halls: Array[Rect2i] = []
+var doors: Array[Dictionary] = []  ## {"rect": tiles, "key"}
+var vents: Array[Dictionary] = []  ## {"rect": tiles, "delay", "n", "after"}
+var start_room := 0  ## the subway station
+var boss_room := -1
+## {"id": "arena" | "vault" | "merchant" | "set" | "relic", "room": index, "origin": top-left cell, "rows"}
 var stamps: Array[Dictionary] = []
-var profile: Dictionary = {}
-
-const DEFAULT_PROFILE := {"rooms": 20, "big": 5, "big_w": [15, 19], "big_h": [11, 14],
-	"small_w": [7, 13], "small_h": [6, 10], "gap": 3}
-var dist := PackedInt32Array()  ## BFS steps from the start room centre, -1 = unreachable
-var rng := RandomNumberGenerator.new()
+var dist := PackedInt32Array()  ## BFS steps from the last _bfs, -1 = unreachable
 
 
-func generate(seed_value: int, area_profile: Dictionary = {}) -> void:
-	profile = DEFAULT_PROFILE.duplicate()
-	profile.merge(area_profile, true)
-	rng.seed = seed_value
+func load_area(area: String) -> void:
+	var m: Dictionary = ShipMaps.MAPS[area]
 	grid.resize(W * H)
 	grid.fill(VOID)
-	rooms.clear()
-	terminal_rooms.clear()
-	stamps.clear()
-	_fixed_rooms.clear()
-	_place_rooms()
+	for h in m["halls"]:
+		halls.append(_rect(h["r"]))
+	for id in m["rooms"]:
+		var info: Dictionary = m["rooms"][id]
+		match str(info.get("tag", "")):
+			"metro":
+				start_room = rooms.size()
+			"boss":
+				boss_room = rooms.size()
+		rooms.append(_rect(info["r"]))
+		names.append(str(id))
+		infos.append(info)
+	for h in m["halls"]:
+		infos.append(h)
+	for r in halls:
+		_carve_rect(r, CORR)
 	for r in rooms:
 		_carve_rect(r, ROOM)
-	_connect_rooms()
-	_pick_start_and_terminals()
-	_stamp_all()
+	for d in m["doors"]:
+		doors.append({"rect": _rect(d["r"]), "key": str(d["key"])})
+	for v in m["vents"]:
+		vents.append({"rect": _rect(v["r"]), "delay": float(v["delay"]), "n": int(v.get("n", 1)),
+			"after": str(v.get("after", ""))})
+	_stamp_rooms(area)
+	_bfs(rooms[start_room].get_center())
+
+
+func _rect(r: Array) -> Rect2i:
+	return Rect2i(Vector2i(r[0], r[1]) + OFFSET, Vector2i(r[2], r[3]))
+
+
+## every room and corridor, in the same order as `infos`
+func zones() -> Array[Rect2i]:
+	return rooms + halls
+
+
+## first room holding this item ("" tag / item = none), -1 if there is none
+func room_with(key: String, value: String) -> int:
+	for i in rooms.size():
+		if str(infos[i].get(key, "")) == value:
+			return i
+	return -1
 
 
 ## the room a stamp of this id landed in (-1: none)
 func stamp_room(id: String) -> int:
-	for s in stamps:
-		if str(s["id"]) == id:
-			return int(s["room"])
-	return -1
+	return int(stamp_of(id).get("room", -1))
 
 
-func stamp_of(id: String) -> Dictionary:
+func stamp_of(id: String, room: int = -1) -> Dictionary:
 	for s in stamps:
-		if str(s["id"]) == id:
+		if str(s["id"]) == id and (room < 0 or int(s["room"]) == room):
 			return s
 	return {}
 
@@ -90,89 +115,54 @@ func is_wall(x: int, y: int) -> bool:
 	return false
 
 
-func room_at(x: int, y: int) -> int:
-	for i in rooms.size():
-		if rooms[i].has_point(Vector2i(x, y)):
-			return i
-	return -1
+## which zones can be walked to from the station while the doors in `shut` (their rects) stay shut
+func reachable_zones(shut: Array[Rect2i]) -> Array[bool]:
+	_bfs(rooms[start_room].get_center(), shut)
+	var out: Array[bool] = []
+	for r in zones():
+		var hit := false
+		for y in range(r.position.y, r.end.y):
+			for x in range(r.position.x, r.end.x):
+				if dist[idx(x, y)] >= 0:
+					hit = true
+		out.append(hit)
+	return out
 
 
 # ------------------------------------------------------------------ steps
-var _fixed_rooms: Dictionary = {}  ## stamp id -> room index (exact-size rooms)
+## the layouts: boss arena, vault and merchant by themselves, the others as each room asks
+func _stamp_rooms(area: String) -> void:
+	for i in rooms.size():
+		var info := infos[i]
+		var list: Array = info.get("stamps", []).duplicate()
+		if i == boss_room:
+			list.append("arena")
+		elif str(info.get("tag", "")) == "vault":
+			list.append("vault")
+		elif str(info.get("item", "")) == "merchant":
+			list.append("merchant")
+		for s in list:
+			var id := str(s[0]) if s is Array else str(s)
+			var t := RoomTemplates.layout(id, area)
+			var size := RoomTemplates.size_of(t)
+			var at := (rooms[i].size - size) / 2
+			if s is Array:
+				at = Vector2i(s[1], s[2])
+			_stamp(id, i, rooms[i].position + at, t["rows"])
 
 
-func _place_rooms() -> void:
-	var attempts := 0
-	var max_rooms := int(profile["rooms"])
-	var big_count := int(profile["big"])
-	var gap := int(profile["gap"])
-	var fixed: Array = profile.get("fixed", [])
-	var fixed_i := 0
-	var fixed_tries := 0
-	while rooms.size() < max_rooms + fixed.size() and attempts < 1500:
-		attempts += 1
-		var big := rooms.size() < big_count  # the first rooms are the big halls / boss arenas
-		var rw: int
-		var rh: int
-		var placing_fixed := not big and fixed_i < fixed.size()
-		if placing_fixed:  # then the hand-designed rooms, at their exact size
-			var sz: Vector2i = fixed[fixed_i]["size"]
-			rw = sz.x
-			rh = sz.y
-			fixed_tries += 1
-			if fixed_tries > 300:  # no room for it on this map: skip it
-				fixed_i += 1
-				fixed_tries = 0
-				continue
-		else:
-			var bw: Array = profile["big_w"] if big else profile["small_w"]
-			var bh: Array = profile["big_h"] if big else profile["small_h"]
-			rw = rng.randi_range(int(bw[0]), int(bw[1]))
-			rh = rng.randi_range(int(bh[0]), int(bh[1]))
-		var r := Rect2i(rng.randi_range(2, W - rw - 3), rng.randi_range(2, H - rh - 3), rw, rh)
-		var ok := true
-		for o in rooms:
-			if r.grow(gap).intersects(o):
-				ok = false
-				break
-		if ok:
-			if placing_fixed:
-				_fixed_rooms[str(fixed[fixed_i]["id"])] = rooms.size()
-				fixed_i += 1
-				fixed_tries = 0
-			rooms.append(r)
-
-
-## carve the arena into the computer room and the fixed rooms' layouts; a stamp whose pillars
-## would cut part of the map off is undone
-func _stamp_all() -> void:
-	var arena: Array = profile.get("arena", [])
-	if not arena.is_empty() and not terminal_rooms.is_empty():
-		var r := rooms[terminal_rooms[0]]
-		var size := Vector2i(str(arena[0]).length(), arena.size())
-		if r.size.x >= size.x and r.size.y >= size.y:
-			var c_col := str(arena[0]).find("C")
-			var origin := Vector2i(r.get_center().x - (c_col if c_col >= 0 else size.x / 2), r.position.y)
-			origin.x = clampi(origin.x, r.position.x, r.end.x - size.x)
-			_stamp("arena", terminal_rooms[0], origin, arena)
-	for f in profile.get("fixed", []):
-		var id := str(f["id"])
-		if _fixed_rooms.has(id):
-			_stamp(id, _fixed_rooms[id], rooms[_fixed_rooms[id]].position, f["rows"])
-	_bfs(rooms[start_room].get_center())
-
-
+## a stamp whose pillars would cut part of the map off keeps its props but not its pillars
 func _stamp(id: String, room: int, origin: Vector2i, rows: Array) -> void:
 	var carved: Array[Vector2i] = []
 	for y in rows.size():
 		var row := str(rows[y])
 		for x in row.length():
 			var c := origin + Vector2i(x, y)
-			if row[x] == "#" and in_bounds(c.x, c.y) and grid[idx(c.x, c.y)] != VOID:
+			if row[x] == "#" and grid[idx(c.x, c.y)] != VOID:
 				carved.append(c)
 				grid[idx(c.x, c.y)] = VOID
 	if not _all_connected():
-		for c in carved:  # it would cut the map: keep the room open instead
+		for c in carved:
 			grid[idx(c.x, c.y)] = ROOM
 		carved.clear()
 	stamps.append({"id": id, "room": room, "origin": origin, "rows": rows, "carved": not carved.is_empty()})
@@ -193,78 +183,13 @@ func _carve_rect(r: Rect2i, value: int) -> void:
 			grid[idx(x, y)] = value
 
 
-func _carve_corr_cell(x: int, y: int) -> void:
-	for oy in range(-1, 2):
-		for ox in range(-1, 2):
-			var cx := x + ox
-			var cy := y + oy
-			if cx > 0 and cy > 0 and cx < W - 1 and cy < H - 1 and grid[idx(cx, cy)] == VOID:
-				grid[idx(cx, cy)] = CORR
-
-
-func _carve_corridor(a: Vector2i, b: Vector2i) -> void:
-	var horizontal_first := rng.randf() < 0.5
-	var corner := Vector2i(b.x, a.y) if horizontal_first else Vector2i(a.x, b.y)
-	_carve_line(a, corner)
-	_carve_line(corner, b)
-
-
-func _carve_line(a: Vector2i, b: Vector2i) -> void:
-	var p := a
-	var step := Vector2i(signi(b.x - a.x), signi(b.y - a.y))
-	_carve_corr_cell(p.x, p.y)
-	while p != b:
-		p += step
-		_carve_corr_cell(p.x, p.y)
-
-
-func _connect_rooms() -> void:
-	var n := rooms.size()
-	var centers: Array[Vector2i] = []
-	for r in rooms:
-		centers.append(r.get_center())
-	var connected := {}
-	var in_tree: Array[int] = [0]
-	# Prim's minimum spanning tree on room centres
-	while in_tree.size() < n:
-		var best_d := INF
-		var best := Vector2i(-1, -1)
-		for i: int in in_tree:
-			for j in n:
-				if j in in_tree:
-					continue
-				var d := Vector2(centers[i]).distance_to(Vector2(centers[j]))
-				if d < best_d:
-					best_d = d
-					best = Vector2i(i, j)
-		in_tree.append(best.y)
-		connected[_key(best.x, best.y)] = true
-		_carve_corridor(centers[best.x], centers[best.y])
-	# a few loops so the player can circle around enemies
-	for i in n:
-		if rng.randf() > 0.3:
-			continue
-		var best_j := -1
-		var best_d := INF
-		for j in n:
-			if j == i or connected.has(_key(i, j)):
-				continue
-			var d := Vector2(centers[i]).distance_to(Vector2(centers[j]))
-			if d < best_d:
-				best_d = d
-				best_j = j
-		if best_j >= 0 and best_d < 45.0:
-			connected[_key(i, best_j)] = true
-			_carve_corridor(centers[i], centers[best_j])
-
-
-func _key(a: int, b: int) -> String:
-	return "%d_%d" % [mini(a, b), maxi(a, b)]
-
-
-func _bfs(from: Vector2i) -> void:
+func _bfs(from: Vector2i, shut: Array[Rect2i] = []) -> void:
 	dist.resize(W * H)
 	dist.fill(-1)
+	for r in shut:  # -2: a shut door
+		for y in range(r.position.y, r.end.y):
+			for x in range(r.position.x, r.end.x):
+				dist[idx(x, y)] = -2
 	var queue: Array[Vector2i] = [from]
 	dist[idx(from.x, from.y)] = 0
 	var head := 0
@@ -277,32 +202,3 @@ func _bfs(from: Vector2i) -> void:
 			if is_floor(q.x, q.y) and dist[idx(q.x, q.y)] == -1:
 				dist[idx(q.x, q.y)] = d + 1
 				queue.append(q)
-
-
-func room_dist(i: int) -> int:
-	var c := rooms[i].get_center()
-	return dist[idx(c.x, c.y)]
-
-
-## start (= subway station) is a small room; the computer room is the big room
-## farthest from it
-func _pick_start_and_terminals() -> void:
-	var big_count := mini(int(profile["big"]), rooms.size())
-	var small: Array[int] = []
-	var fixed_ids := _fixed_rooms.values()
-	for i in rooms.size():
-		if i >= big_count and not (i in fixed_ids):  # the station is never a hand-designed room
-			small.append(i)
-	start_room = small[rng.randi() % small.size()] if small.size() > 0 else rooms.size() - 1
-	_bfs(rooms[start_room].get_center())
-	var best := -1
-	var best_d := -1
-	for i in rooms.size():
-		if i == start_room:
-			continue
-		var is_big := i < big_count
-		var d := room_dist(i) + (100000 if is_big else 0)  # prefer big rooms, then distance
-		if d > best_d:
-			best_d = d
-			best = i
-	terminal_rooms = [best]

@@ -1,12 +1,12 @@
 class_name RoomTemplates
 extends RefCounted
-## Hand-designed rooms stamped into the random maps (MapGen.stamps, World._apply_stamps):
-## - ARENAS: the boss room's layout (21 x 16), centred in the computer room.
-## - SET_PIECES: one landmark room per area (10 x 8), placed among the random rooms.
+## Hand-designed layouts stamped into the rooms of ShipMaps (MapGen.stamps, World._apply_stamps):
+## - ARENAS: the boss room's layout (21 x 16), centred in it.
+## - SET_PIECES: one landmark per area (10 x 8).
 ## - RELIC_ROOMS: where each area's hidden relic stands (10 x 8).
-## - MERCHANT_ROOM: the devil deal merchant's room (11 x 8), in 3 areas per run (Game.merchant_areas).
+## - MERCHANT_ROOM: the devil deal merchant's room (11 x 8).
 ## Legend:  . floor   # pillar / wall (solid, casts shadows)   o p  themed props (solid cover, see
-##          "props")   ~ hazard floor (see "hazard")   C computer (north wall, arena)
+##          "props")   ~ hazard floor (see "hazard")   C clear spot in the middle of the north wall
 ##          B boss start (arena, vault)   R relic (relic room)   D vault door (floor until it opens)
 ##          M merchant (his money table stands on the next row)
 ## "round": true makes each block of props one round column (round collision and shadow).
@@ -299,6 +299,20 @@ const RELIC_ROOMS: Dictionary = {
 		"..........",
 	]},
 }
+
+
+## a layout by its stamp id: arena | set | relic | vault | merchant
+static func layout(id: String, area: String) -> Dictionary:
+	match id:
+		"arena":
+			return ARENAS[area]
+		"set":
+			return SET_PIECES[area]
+		"relic":
+			return RELIC_ROOMS[area]
+		"vault":
+			return VAULTS[area]
+	return MERCHANT_ROOM["any"]
 
 
 static func size_of(t: Dictionary) -> Vector2i:

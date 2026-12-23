@@ -189,6 +189,19 @@ func _markers(c: CanvasItem, xf: Callable, s: float) -> void:
 			c.draw_circle(mm, 3.0 * s, Color(k, 0.8 * k, 0.35 * k))
 			c.draw_circle(mm, 2.0 * s, Color(0.75 * k, 0.1 * k, 0.15 * k))
 
+	# locked doors and keys, once explored: a bar in the lock's colour, a gold dot
+	for ld in world.locked_doors:
+		if not ld.is_open() and explored_at(ld.global_position):
+			var lm: Variant = xf.call(ld.global_position, false)
+			if lm != null:
+				var bar := Vector2(6, 2.5) if ld.size.x >= ld.size.y else Vector2(2.5, 6)
+				c.draw_rect(Rect2(lm - bar * s / 2.0, bar * s), LockedDoor.COLORS[ld.key])
+	for ki in world.key_items:
+		if not ki.taken() and explored_at(ki.global_position):
+			var km: Variant = xf.call(ki.global_position, false)
+			if km != null:
+				c.draw_circle(km, 2.0 * s, KeyItem.GLOW)
+
 	# the vault door, once explored: a purple bar, lit once it's open
 	var vd := world.vault_door
 	if vd and explored_at(vd.global_position):

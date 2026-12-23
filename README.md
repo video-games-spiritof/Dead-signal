@@ -57,7 +57,7 @@ The **Code or IP** field also accepts a plain address: the host's local IP on th
 
 - **Host-authoritative:** the host runs the game; friends send their inputs and receive the world. Expect a little delay on clients with a slow connection.
 - **Free roaming:** each player can ride the subway alone, so the team can be in different areas at once. The top of the HUD lists friends with their health and area; teammates show as light-blue dots on the minimap.
-- **Shared progress:** XP, level, kills, computers and relics are shared by the team.
+- **Shared progress:** XP, level, kills, computers, relics, keys and opened doors are shared by the team.
 - **Down, revive, death:**
   - A player who loses all their health is **down**: they lie on the floor and monsters ignore them. Everyone is told, and the team list shows a countdown.
   - A teammate has **30 s** to stand next to the body and **hold Interact (F / A) for 2 s**. A green ring shows the progress; letting go drains it, and getting hit while reviving starts it over. The player gets back up at **half health**.
@@ -139,17 +139,17 @@ The picker never opens in the middle of a fight. While an upgrade is waiting, th
 
 ## Hidden relics
 
-Every area except the Dormitory hides one relic in its own themed room (see [Hand-designed rooms](#hand-designed-rooms)), placed somewhere on the map. No boss guards it, but a couple of the area's monsters usually do. The locator never points to it, and the minimap only shows it (a gold star) once you've explored that spot. Hold Interact for 1.5 s next to it to take it. That gives **the whole team** a bonus for the rest of the run. In solo, the team is just you. Three of them aren't bonuses but **floppy disks**, the keys to the Dormitory vault (see [The vault and the riders](#the-vault-and-the-riders)).
+Every area except the Dormitory holds one relic in its own themed room (see [Hand-designed rooms](#hand-designed-rooms)), always in the same place. Most are behind a [locked door](#locked-doors-and-keys). The locator never points to it, and the minimap only shows it (a gold star) once you've explored that spot. Hold Interact for 1.5 s next to it to take it. That gives **the whole team** a bonus for the rest of the run. In solo, the team is just you. Three of them aren't bonuses but **floppy disks**, the keys to the Dormitory vault (see [The vault and the riders](#the-vault-and-the-riders)).
 
-| Area | Relic | Team bonus |
-|---|---|---|
-| Laboratory | **Vitality serum** in a specimen cabinet | Max health +20% (Engineer 24, Bruiser 30, Occultist 18). The extra health comes filled. |
-| Prison | **Red floppy disk** in a disk reader | Vault key (no bonus) |
-| Cantina | **Espresso machine** on the counter | Move speed +10% |
-| Junkyard | **Overclock chip** in a robot diagnostics rack | Attack speed +20% (every tool's cooldown) |
-| Bridge | **Captain's deflector**, a shield pylon | A shield of 25% of max health. It comes back after 8 s without getting hurt |
-| Asylum | **Blue floppy disk** in a disk reader | Vault key (no bonus) |
-| Crypt | **Green floppy disk** in a disk reader | Vault key (no bonus) |
+| Area | Relic | Team bonus | Its room |
+|---|---|---|---|
+| Laboratory | **Vitality serum** in a specimen cabinet | Max health +20% (Engineer 24, Bruiser 30, Occultist 18). The extra health comes filled. | Open |
+| Prison | **Red floppy disk** in a disk reader | Vault key (no bonus) | Open, 4 inmates |
+| Cantina | **Espresso machine** on the counter | Move speed +10% | Locked |
+| Junkyard | **Overclock chip** in a robot diagnostics rack | Attack speed +20% (every tool's cooldown) | Locked |
+| Bridge | **Captain's deflector**, a shield pylon | A shield of 25% of max health. It comes back after 8 s without getting hurt | Locked |
+| Asylum | **Blue floppy disk** in a disk reader | Vault key (no bonus) | Locked |
+| Crypt | **Green floppy disk** in a disk reader | Vault key (no bonus) | Locked |
 
 - Each relic can be taken once per run. Once taken it goes dark, and walking up to it shows what it gave.
 - The floppy disks found so far show as small coloured disks at the top right of the HUD.
@@ -157,7 +157,7 @@ Every area except the Dormitory hides one relic in its own themed room (see [Han
 
 ## Devil deals
 
-**Three merchants** are hidden in each run, in three areas picked at random (never the Dormitory): figures in a black monk's habit, their face hidden by a tarnished brass coin, behind a table covered in money. Each has his own candle-lit room, where no monster starts (they can still follow you in).
+**Three merchants** wait in each run, always in the **Dormitory**, the **Prison** and the **Asylum**, each behind a [locked door](#locked-doors-and-keys): figures in a black monk's habit, their face hidden by a tarnished brass coin, behind a table covered in money. Each has his own candle-lit room, where no monster starts (they can still follow you in).
 
 - **The deal:** interact with a merchant to see 3 deals, one of each type (stats, skill, item), and pick one or walk away (they don't change if you come back). You suffer the **malus** first. As soon as **any boss dies** (vault bosses included), it turns into the **bonus**, for the rest of the run.
 - **One deal per merchant**, so 3 per run at most. The Strange Key is the only item for now: once you have it, merchants only offer a stat and a skill. While a malus is on, no other merchant deals with you ("Still on the curse?"): one malus at a time, but bonuses add up.
@@ -181,7 +181,7 @@ Every area except the Dormitory hides one relic in its own themed room (see [Han
 | **Strange Key** | Item | -30% max health | A key (it opens nothing yet) |
 
 - Damage deals count for everything you own: shots, blades, grenades, fire, bolts, mines, turrets and wolves.
-- Deals live in `Game.DEALS`, the number of merchants in `Game.MERCHANTS`, their room in `RoomTemplates.MERCHANT_ROOM`.
+- Deals live in `Game.DEALS`, the merchants' places in `ShipMaps.MAPS`, their room in `RoomTemplates.MERCHANT_ROOM`.
 
 ## Minimap
 
@@ -195,6 +195,7 @@ A round minimap sits in the top-left corner:
 - Pings flash when a mine goes off (green) or one of White's creations gets destroyed (red).
 - A merchant (a red coin with a gold rim) shows once you've explored the spot where he stands.
 - The Dormitory vault door (a purple bar) shows once you've explored it, brighter once it's open.
+- Locked doors show as bars once explored (gold: any key; green / white: the cells; red: opens when the boss dies), and keys you've seen but not taken as gold dots.
 - **Full-screen map:** press **M** (controller: **Back**) to show the whole explored area with the same markers, in solo or online; press again (or Esc / Start) to close. The game keeps running.
 
 ## Controls (defaults, all rebindable)
@@ -242,7 +243,7 @@ Changes are saved right away to `user://balance.cfg` (same folder as above) and 
 - **Autosave:** every time a computer comes online the run is saved (solo and online keep separate saves), and again whenever someone picks a skill upgrade. After a crash, **CONTINUE SOLO** on the title screen, or **CONTINUE SAVED RUN** in the host's lobby, picks it up at that area's station: computers stay online and their bosses gone, relics taken, the vault open (its rider gone if beaten), the resurrection stone used or not, and everyone keeps their character, health, ammo, XP and upgrades (online, players are matched by name). Monsters, med packs and White's builds start fresh. The save is deleted when the run ends or a new one starts.
 - **Resurrection stone** (Crypt, in the Chapel): online, hold Interact next to it for 2 s to bring back a teammate who died for good (or, if nobody has, one who's down anywhere). They rise at its feet at half health. It cracks after one use.
 
-- **Goal:** bring the 8 area computers online (Dormitory, Laboratory, Prison, Cantina, Junkyard, Bridge, Asylum, Crypt), in any order. A computer is never locked, but it sits in its area's boss room, so you usually have to deal with the boss first. Hold Interact for 2.5 s to reboot it. It turns cyan when it's online.
+- **Goal:** bring the 8 area computers online (Dormitory, Laboratory, Prison, Cantina, Junkyard, Bridge, Asylum, Crypt), in any order. A computer is never behind a locked door, and never in its area's boss room: rush the computers for a fast run, or fight the bosses for more credits and to pay off your devil deals. Hold Interact for 2.5 s to reboot it. It turns cyan when it's online.
 - **Health:** depends on the character, shown as the 5-segment bar at the bottom left and by the RIG light on the suit (green → yellow → red). Med packs heal 40% of max health. Some monsters (dogs most often) sometimes drop one; bosses never do.
 - **Ammo:** unlimited. Guns reload automatically when the magazine is empty (even one you switched away from mid-reload), and Reload (R / X) reloads early.
 - **Sprint:** hold Shift (L3 on a controller) to run 1.5× faster. No stamina: it's always there.
@@ -259,8 +260,8 @@ Changes are saved right away to `user://balance.cfg` (same folder as above) and 
 ## Monsters
 
 - **Shambler (zombie):** slow, with a bone blade. It telegraphs each swing (0.45 s wind-up), lurches faster when close, and groans when it notices you.
-- **Hell dogs:** roam the ship in **packs of 3**. A leader wanders between rooms and the others follow. When one notices you, the whole pack comes. Each dog sprints, crouches, then lunges in a straight line (2 damage).
-- **Mutated hound:** bigger, red, faster, tougher, and bites for 3. It only appears in the vent event (see Random events).
+- **Hell dogs:** come in **packs of 3** (Dormitory, Prison). A leader wanders and the others follow. When one notices you, the whole pack comes. Each dog sprints, crouches, then lunges in a straight line (2 damage).
+- **Mutated hound:** bigger, red, faster, tougher, and bites for 3. Some guard rooms, others burst out of vents (see [Vent bursts](#vent-bursts)).
 - **Undead babies** (laboratory): fast and fragile, bite for 1, give no XP. They wait in the dark until they notice you.
 - **The Banshee** (Laboratory boss, a failed experiment): 180 HP. Floats around her room and keeps her distance. When she sees you she screams and births 3 babies every 3.5 s (up to 8 alive), and every 7 s she throws a **silk trap** in a line: whoever it catches is dazed for 1.5 s and gets 4 mechanical spiders on them (shoot it in flight to tear it). Below 40% HP she enrages: faster, she births **fury babies** (twice the health, speed and bite) that leave a pool of rot for 2 s when they die (half speed, 1 damage a second), and when the silk trap catches someone, every baby within 140 px pounces on them. She never leaves her room.
 - **The Prisoner** (Prison boss): huge executioner with an iron cage over his head and a giant cleaver. He has 300 HP, walks slowly, and swings very slowly (1.2 s wind-up), but hits for 8 at arm's length. When you keep your distance he does a **run and smash**: a 2 s wind-up (red ring), then he runs at you at twice his speed for up to 3 s; if he reaches you, his punch stuns you for 2 s (8 s cooldown). Below 40% HP he enrages: faster, and he swings the cleaver twice before recovering. Enraged, when he drops below 10% he screams and heals back to 40%, twice per fight. He shrugs off stuns, can't be pulled or teleported, and never leaves his room.
@@ -284,18 +285,18 @@ Noise matters: gunshots and explosions wake every monster within earshot. Melee 
 
 ## Areas and the subway
 
-The ship has 8 areas. Each one is its own scene with its own procedural layout, look and monsters:
+The ship has 8 areas. Each one is its own scene with its own fixed map, look and monsters:
 
-| Area | Look | Monsters | Boss (in the computer room) |
+| Area | Look | Monsters | Boss (in his own room) |
 |---|---|---|---|
-| **Dormitory** (start) | metal plates, bunk beds, lockers, warm and red lamps, a sealed vault | zombies, 2 dog packs | **Meat-bag guardian** (and a rider of the apocalypse in the vault) |
-| **Laboratory** | clinical white tiles, green-glowing specimen tanks (some shattered), operating tables, green tint | groups of undead babies, 2 mutated hounds, a few zombies | **The Banshee** (180 HP) |
-| **Prison** | stone floors, many small cells with bars, shackles, cold blue tint | inmates (zombies), 2 dog packs | **The Prisoner** (300 HP) |
-| **Cantina** | one huge checkered hall full of tables, small side rooms, warm tint | about 25 zombies in the hall, a few in the side rooms, 1 dog pack | none: the zombie mass is enough |
+| **Dormitory** (start) | metal plates, bunk beds, lockers, warm and red lamps, a sealed vault | zombies, 1 dog pack | **Meat-bag guardian** (and a rider of the apocalypse in the vault) |
+| **Laboratory** | clinical white tiles, green-glowing specimen tanks (some shattered), operating tables, green tint | undead babies, mutated hounds, a few zombies | **The Banshee** (180 HP) |
+| **Prison** | stone floors, many small cells with bars, shackles, cold blue tint | inmates (zombies), 1 dog pack, 3 mutated hounds on the key | **The Prisoner** (300 HP) |
+| **Cantina** | one huge checkered hall full of tables, small side rooms, warm tint | 20 zombies and 4 mutated hounds in the hall, more in the side rooms | none: the zombie mass is enough |
 | **Junkyard** | packed dirt and gravel with oil puddles, rusty sheet-metal fences, dirt-track corridors, car wrecks on blocks, stacks of crushed cars, tyre piles, scrap heaps, rusty drums, sodium-orange floodlights | sentry robots, pairs of turret drones, a few zombies | **The Foreman** (300 HP) |
 | **Bridge** | dark blue deck plates crusted with alien resin, consoles, crew chairs, supply crates, blue and violet lamps | spitters, mimics hiding among the crates, a few zombies | **The Brood Queen** (320 HP) |
-| **Asylum** | cracked, grimy white tiles, many small padded cells, restraint beds, wheelchairs, sickly green lamps | straitjacket patients, screamers, a few zombies | **The Head Doctor** (310 HP) |
-| **Crypt** | old brown flagstones, sarcophagi, candles, bone piles, candle-orange and violet lamps | skeleton archers, wraiths, a few zombies | **The Lich** (320 HP, with his skeleton mages) |
+| **Asylum** | cracked, grimy white tiles, many small padded cells, restraint beds, wheelchairs, sickly green lamps | straitjacket patients, screamers | **The Head Doctor** (310 HP) |
+| **Crypt** | old brown flagstones, sarcophagi, candles, bone piles, candle-orange and violet lamps | skeleton archers, wraiths | **The Lich** (320 HP, with his skeleton mages) |
 
 - **Subway:**
   - Every area starts at its subway station, a platform with a parked car and a route console.
@@ -314,11 +315,31 @@ The ship has 8 areas. Each one is its own scene with its own procedural layout, 
     - **Line A:** Dormitory – Cantina – Prison – Bridge – Junkyard
     - **Line B:** Cantina – Laboratory – Asylum – Crypt
   - You can travel anytime. The network lives in `Game.SUBWAY_LINES`, and the map layout in `Game.STATION_POS`.
-- **Kept as you left it:** each area is generated the first time you visit and then stays in memory. Dead monsters stay dead and your computer progress stays. White's builds (mines, turrets, mirrors, wolves) don't: they vanish when White leaves the area.
+- **Kept as you left it:** each area is built the first time you visit and then stays in memory. Dead monsters stay dead and your computer progress stays. White's builds (mines, turrets, mirrors, wolves) don't: they vanish when White leaves the area.
 - **Carried between areas:** your health, ammo, XP and level.
-- **Cantina hall:** a hall zombie only leaves the hall once it has seen you or been hit; gunshots alone only make it stir. The hall also holds 3 med packs.
+- **Cantina hall:** a hall zombie only leaves the hall once it has seen you or been hit; gunshots alone only make it stir.
 - **Locator** (Y / Tab): shows the way to this area's computer, or to the subway once it's online. It never shows the relic.
 - **On the minimap:** the station is a cyan square and the computer is a diamond.
+
+## Locked doors and keys
+
+- **Keys** lie in fixed rooms. Walk over one to take it: it joins the team's keys (top right of the HUD). **Any key opens any locked door**, in any area, and is used up. There are 9 keys for 9 doors, but not always in the same area: the Cantina has 1 key for 2 doors, the Bridge 2 keys for 1, the Laboratory 1 key and no door.
+- **To open a door:** hold Interact next to it for 1 s. It stays open for the rest of the run.
+- **Behind a locked door**, monsters only appear when it opens, so they cost nothing until then.
+- **Sealed doors** (red lock: Bridge, Junkyard, Crypt) take no key: they open when the area's boss dies.
+- **The green cell** (Prison) and **the white cell** (Laboratory) need their own keys, which aren't in the game yet: they stay shut for now.
+- **The Cantina's safe** sits behind one of its doors: hold Interact for 3 s to crack it, for **200 credits** if the run is won.
+
+| Area | Keys | Locked doors |
+|---|---|---|
+| Dormitory | 1 | West wing: bunks, merchant and the way to the vault |
+| Cantina | 1 | Espresso machine; safe |
+| Prison | 1 | Merchant (and the green cell) |
+| Laboratory | 1 | (the white cell) |
+| Bridge | 2 (1 behind the boss) | Captain's deflector |
+| Junkyard | 1 | Overclock chip |
+| Asylum | 1 | Blue floppy disk; merchant |
+| Crypt | 1 | Green floppy disk |
 
 ## The Death
 
@@ -332,9 +353,9 @@ A grim reaper roams the ship. It can't be killed, and its only job is to make yo
 
 ## The vault and the riders
 
-The Dormitory holds a sealed **vault**: a big hall walled off inside its room, with one heavy door.
+The Dormitory holds a sealed **vault**, at the end of its locked west wing: a big hall walled off inside its room, with one heavy door.
 
-- **The keys:** the door has three slots for the **red** (Prison), **blue** (Asylum) and **green** (Crypt) floppy disks. Each disk the team finds lights its slot. With all three, hold Interact at the door for 2 s to slot them in; the door slides open for good.
+- **The keys:** the door has three slots for the **red** (Prison), **blue** (Asylum) and **green** (Crypt) floppy disks. Each disk the team finds lights its slot. With all three, hold Interact at the door for 2 s to slot them in; the door slides open for good. Getting there also takes 3 normal keys: the Dormitory's west wing, the blue disk's cell and the green disk's reliquary.
 - **The rider:** one of the four riders of the apocalypse waits inside, asleep until the door opens. He never leaves the hall and, like every boss, heals 20% of his health per second while nobody is inside. Four round pillars stand in the hall to break charges and line of sight. Nothing moves a rider, and each is worth 40 XP.
 - **Which rider:** the riders come in order, one per run, by how many mask pieces you've saved: Conquest, then War, then Famine, then Death.
 
@@ -366,15 +387,14 @@ Each **won** run pays **credits** (a lost run pays nothing), kept between runs a
 
 - **Bosses:** +20 per boss killed. Killing **every area boss** (7: the Cantina has none) multiplies the boss credits by 1.5.
 - The vault's boss (a rider or Purple) is optional: not needed for the ×1.5, but he pays 20 too, and the ×1.5 applies to him.
-- Rebooting a computer without killing its boss pays nothing for that boss, nor do bosses that die in the final evacuation.
+- **The Cantina's safe:** +200 if someone cracked it.
+- Rebooting a computer without killing the area's boss pays nothing for that boss, nor do bosses that die in the final evacuation.
 - In multiplayer, every player still connected at the end gets the full amount, on their own machine.
 - Quitting to the title pays nothing: a saved run pays when it is won. Credits live in `user://progress.cfg`, the amounts in `Game.CREDITS_*`.
 
-## Random events
+## Vent bursts
 
-Scripted scares on a timer. The first comes after about 50 s, then one every 70–120 s:
-
-- **Vent burst:** while you walk through a corridor, a wall vent 5–11 tiles away (in view) bursts open and a mutated hound charges at you.
+Fixed traps, the same every run: step into certain corridors and a wall vent bursts open, letting out a mutated hound (sometimes 2 or 3). Most come 2 s after you walk in; some only go off once you've taken a key, on your way out. Each goes off once per run. They're the `vents` of each map in `ShipMaps.MAPS`.
 
 ## Performance
 
@@ -394,7 +414,7 @@ The game targets old integrated GPUs (Intel Macs):
 
 ## Hand-designed rooms
 
-The maps are random, but each area also has rooms drawn by hand (`scripts/room_templates.gd`), stamped into the random layout every run:
+Each area's map uses rooms drawn in detail (`scripts/room_templates.gd`):
 
 | Area | Boss arena (21×16) | Set piece (10×8) | Relic room (10×8) |
 |---|---|---|---|
@@ -407,25 +427,24 @@ The maps are random, but each area also has rooms drawn by hand (`scripts/room_t
 | Asylum | **Operating Theatre:** a ring of pillars around the Head Doctor's table | **Padded Cells:** four tiny cells | **Pharmacy:** shelves and wheelchairs |
 | Crypt | **The Tomb:** sarcophagi around the Lich's altar | **The Ossuary:** walls of bones | **Chapel:** pews and candles, and the resurrection stone |
 
-The Dormitory also gets **the Vault** (22×16): a ring of wall with a 3-tile door (`D`) on its south side, four round pillars inside, and the rider's start (`B`). It's placed on every map, before the other designed rooms.
+The Dormitory also gets **the Vault** (22×16): a ring of wall with a 3-tile door (`D`) on its south side, four round pillars inside, and the rider's start (`B`).
 
-Three areas per run also get **a Merchant's room** (11×8): candles in the corners and a devil deal merchant (`M`) behind his table. It's placed after the area's other designed rooms.
+The Dormitory, the Prison and the Asylum also have **a Merchant's room** (11×8): candles in the corners and a devil deal merchant (`M`) behind his table.
 
-- Boss rooms are big (about 1.5× the old size; `big_w` / `big_h` in `Game.AREAS`), and the boss never leaves its room. The boss arena sits in the middle of the boss room, with the computer at the centre of its north wall; a bigger room keeps extra open floor around it. The boss starts where the layout says.
-- The set piece and the relic room are guarded by 1–2 of the area's monsters (3 undead babies in the Laboratory).
-- Layouts use a few symbols: `#` pillar, `o` / `p` themed props (solid cover), `~` hazard floor, `C` computer, `B` boss start, `R` relic, `D` vault door, `M` merchant. Every layout keeps its outer ring clear, so corridors can enter anywhere, and every floor cell reachable. `python3 tools/check_templates.py` checks all of them.
+- Boss rooms are a little bigger than their arena, which keeps open floor around it, and the boss never leaves his room. He starts where the layout says.
+- Layouts use a few symbols: `#` pillar, `o` / `p` themed props (solid cover), `~` hazard floor, `C` unused (it marked the computer when bosses guarded it), `B` boss start, `R` relic, `D` vault door, `M` merchant. Every layout keeps its outer ring clear, so corridors can enter anywhere, and every floor cell reachable. `python3 tools/check_templates.py` checks all of them.
 
-## Procedural map
+## The maps
 
-`scripts/mapgen.gd` builds each area as a 96×72-tile map, using that area's profile in `Game.AREAS`:
+The 8 maps are fixed: same rooms, corridors, doors, keys and monsters every run. They live in `scripts/ship_maps.gd` (`ShipMaps.MAPS`), in tiles, with the format explained at the top of the file.
 
-1. Place non-overlapping rooms. The first rooms are the big ones: boss arenas, or the Cantina's great hall. Then come the area's hand-designed rooms at their exact size (set piece, relic room, and a merchant's room in 3 of the areas), then the random small rooms.
-2. Connect the rooms with a minimum spanning tree of 3-wide corridors, plus a few extra loops.
-3. A random small room becomes the subway station (never a hand-designed one). The big room farthest from it (BFS distance) becomes the computer and boss room.
-4. Stamp the hand-designed layouts: the boss arena into the computer room, the set piece and relic room into theirs. Their pillars are carved back out of the floor, so they become real walls that block movement and bullets and cast shadows. Round columns (the Barracks) also carry a "bullet cover" shape a little south of their base, so a shot that looks like it hits the column does. If a stamp would cut any part of the map off from the station, its pillars are undone.
-5. Dress the rooms and fill them with that area's fauna, then add med packs, corpses and lamps. Hand-designed rooms get their own props and hazards instead of random furniture.
+1. `scripts/mapgen.gd` turns an area's data into a 116×84-tile grid: rooms and corridors, then the hand-designed layouts, whose pillars become real walls. Round columns (the Barracks) also carry a "bullet cover" shape a little south of their base, so a shot that looks like it hits the column does.
+2. `scripts/world.gd` places the station, computer, boss, doors, keys and relic, then fills every room you can reach with its monsters and med packs. The rest is filled when its door opens.
+3. Furniture, corpses and lamps are still scattered at random, from the run seed (`Game.run_seed`).
 
-Every new run generates new maps. Each area's seed is the run seed (`Game.run_seed`) combined with the area name.
+A new run starts in the Dormitory's south room, not at the subway.
+
+After changing a map, run `python3 tools/check_maps.py`: it checks that rooms don't overlap, corridors connect, everything can be reached, and no key or computer is behind a locked door that could get you stuck.
 
 ## Project layout
 
@@ -446,7 +465,9 @@ scripts/
   player_input.gd      one player's inputs (read locally or received from the network)
   lobby.gd             host / join screen (invite code, copy / paste)
   invite.gd            invite codes: UPnP port opening + noray relay (punch-through, relay)
-  mapgen.gd            procedural ship (pure data), stamps the hand-designed rooms
+  ship_maps.gd         the 8 maps: rooms, corridors, doors, keys, monsters, vents
+  mapgen.gd            turns a map into tiles (pure data), stamps the hand-designed rooms
+  locked_door.gd key_item.gd safe.gd   locked doors, keys, the Cantina's safe
   room_templates.gd    hand-designed rooms: boss arenas, set pieces, relic rooms
   world.gd             one area: tilemap, lights, A* grid, station, computer, boss, fauna, effects
   player.gd            twin-stick movement, aim, guns / melee / summons, abilities, flashlight
@@ -493,8 +514,9 @@ tools/                 Python scripts that generate every sprite and sound
 
 - Relic bonuses: `Game.RELICS`. Devil deals: `Game.DEALS`. Vault keys: `Game.VAULT_KEYS`. Riders of the apocalypse: `Game.RIDERS`.
 - Character stats: `Game.CHARACTERS`. Tool stats: `Game.WEAPONS` (red), `GREEN_TOOLS`, `WHITE_TOOLS`, `PURPLE_TOOLS`. XP thresholds: `Game.XP_LEVELS`. Default bindings: `Game.DEFAULT_BINDINGS`.
-- Enemy stats: the `_init()` of each enemy script (`make_boss()` for the Banshee and Prisoner bosses). Population per area: the `_populate_*` functions in `world.gd`.
-- Area layout, floors, corridor and wall tiles, darkness tint, fog and lamp colours: `Game.AREAS`. Flashlight: `_cone` in `player.gd`.
+- Enemy stats: the `_init()` of each enemy script (`make_boss()` for the Banshee and Prisoner bosses). Monsters per room: `ShipMaps.MAPS`.
+- Rooms, corridors, doors, keys and vents: `scripts/ship_maps.gd` (then run `python3 tools/check_maps.py`).
+- Floors, corridor and wall tiles, darkness tint, fog and lamp colours: `Game.AREAS`. Flashlight: `_cone` in `player.gd`.
 - Boss arenas, set pieces and relic rooms: `scripts/room_templates.gd` (then run `python3 tools/check_templates.py`).
 - Camera zoom: `World.ZOOM`.
 - `docs/STATS.md` lists every character, tool and boss number in one place: keep it in sync.

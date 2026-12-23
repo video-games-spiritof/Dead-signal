@@ -1,6 +1,6 @@
 class_name Boss
 extends Enemy
-## Meat-bag guardian, boss of the Dormitory. Sleeps in its computer room until you walk in.
+## Meat-bag guardian, boss of the Dormitory. Sleeps in its room until you walk in.
 ## Attacks: bile volley from its belly maw (4 per glob) after a 3 s charge, every 8 s, and a belly
 ## slam when you're close (8), every 10 s. Like every boss, it waits 4 s between two attacks.
 ## Below 40% HP it enrages: faster, wider volleys whose globs turn toward you after 1.5 s.

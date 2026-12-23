@@ -138,44 +138,35 @@ const CHARACTER_ORDER: Array[String] = ["red", "green", "white", "purple"]
 func playable_characters() -> Array[String]:
 	return CHARACTER_ORDER.filter(func(c: String) -> bool: return c != "purple" or purple_unlocked)
 
-## Areas, reached by subway. Each is its own scene (a World with `area` set), generated
+## Areas, reached by subway. Each is its own scene (a World with `area` set), built
 ## on the first visit and kept in memory afterwards (dead monsters stay dead).
-## "gen" = MapGen profile, "floor" = room floor tiles, "tint" = darkness colour,
+## Layouts: ShipMaps. "floor" = room floor tiles, "tint" = darkness colour,
 ## "fog" = fog colour, "lamps" = lamp colours, "boss" = boss kind ("" = none).
 ## Optional: "corridor" = corridor tile (default: metal grating), "walls" = wall face tiles.
 const AREAS: Dictionary = {
 	"dormitory": {"name": "DORMITORY", "scene": "res://scenes/dormitory.tscn", "boss": "meatbag",
-		"gen": {"rooms": 16, "big": 2, "big_w": [23, 29], "big_h": [17, 21], "small_w": [7, 12], "small_h": [6, 9]},
 		"floor": [0, 0, 0, 0, 1, 1, 2, 3], "tint": Color(0.055, 0.06, 0.075), "fog": Color(0.32, 0.38, 0.36),
 		"lamps": [Color(1.0, 0.85, 0.6), Color(1.0, 0.25, 0.2)]},
 	"laboratory": {"name": "LABORATORY", "scene": "res://scenes/laboratory.tscn", "boss": "banshee",
-		"gen": {"rooms": 16, "big": 2, "big_w": [21, 27], "big_h": [17, 20], "small_w": [8, 12], "small_h": [7, 10]},
 		"floor": [13], "tint": Color(0.045, 0.075, 0.06), "fog": Color(0.28, 0.42, 0.32),
 		"lamps": [Color(0.5, 1.0, 0.6), Color(0.85, 0.95, 1.0)]},
 	"prison": {"name": "PRISON", "scene": "res://scenes/prison.tscn", "boss": "prisoner",
-		"gen": {"rooms": 24, "big": 2, "big_w": [21, 27], "big_h": [17, 21], "small_w": [5, 7], "small_h": [5, 6],
-			"gap": 2},
 		"floor": [12], "tint": Color(0.04, 0.05, 0.08), "fog": Color(0.3, 0.34, 0.42),
 		"lamps": [Color(0.7, 0.8, 1.0), Color(1.0, 0.25, 0.2)]},
 	"cantina": {"name": "CANTINA", "scene": "res://scenes/cantina.tscn", "boss": "",
-		"gen": {"rooms": 9, "big": 1, "big_w": [30, 36], "big_h": [20, 24], "small_w": [7, 11], "small_h": [6, 9]},
 		"floor": [11], "tint": Color(0.075, 0.06, 0.05), "fog": Color(0.42, 0.36, 0.3),
 		"lamps": [Color(1.0, 0.75, 0.45)]},
 	"junkyard": {"name": "JUNKYARD", "scene": "res://scenes/junkyard.tscn", "boss": "foreman",
-		"gen": {"rooms": 14, "big": 2, "big_w": [24, 30], "big_h": [18, 21], "small_w": [9, 14], "small_h": [7, 10]},
 		"floor": [15, 15, 15, 15, 19], "corridor": 21, "walls": [22, 22, 22, 23],
 		"tint": Color(0.065, 0.058, 0.048), "fog": Color(0.4, 0.35, 0.28),
 		"lamps": [Color(1.0, 0.7, 0.35), Color(0.95, 0.85, 0.6)]},
 	"bridge": {"name": "BRIDGE", "scene": "res://scenes/bridge.tscn", "boss": "queen",
-		"gen": {"rooms": 14, "big": 2, "big_w": [24, 30], "big_h": [17, 21], "small_w": [7, 11], "small_h": [6, 9]},
 		"floor": [16], "tint": Color(0.045, 0.05, 0.08), "fog": Color(0.3, 0.28, 0.4),
 		"lamps": [Color(0.5, 0.7, 1.0), Color(0.8, 0.4, 1.0)]},
 	"asylum": {"name": "ASYLUM", "scene": "res://scenes/asylum.tscn", "boss": "doctor",
-		"gen": {"rooms": 18, "big": 2, "big_w": [24, 30], "big_h": [17, 21], "small_w": [6, 9], "small_h": [5, 8]},
 		"floor": [17], "tint": Color(0.06, 0.065, 0.055), "fog": Color(0.34, 0.38, 0.32),
 		"lamps": [Color(0.8, 1.0, 0.8), Color(1.0, 0.3, 0.25)]},
 	"crypt": {"name": "CRYPT", "scene": "res://scenes/crypt.tscn", "boss": "lich",
-		"gen": {"rooms": 15, "big": 2, "big_w": [24, 30], "big_h": [17, 21], "small_w": [7, 11], "small_h": [6, 9]},
 		"floor": [18], "tint": Color(0.05, 0.045, 0.04), "fog": Color(0.3, 0.27, 0.26),
 		"lamps": [Color(1.0, 0.6, 0.3), Color(0.6, 0.4, 1.0)]},
 }
@@ -277,15 +268,14 @@ func tick_death(delta: float) -> void:
 		death_area = links[randi() % links.size()]
 
 
-## Devil deals, offered by the merchants (see merchant.gd): MERCHANTS of them per run, each in his own
-## area (never the Dormitory: its vault takes the space), one deal per player with each.
+## Devil deals, offered by the merchants (see merchant.gd): one in the
+## Dormitory, the Prison and the Asylum (ShipMaps), one deal per player with each.
 ## A deal's malus ("m") applies until any boss dies, then its bonus ("b") until the end of the run.
 ## Numbers are multipliers read by deal_mult(), true values are flags read by deal_flag().
 ##   hp / speed / dmg / atk: as named; taken: damage taken; cd: tool cooldowns; boss_dmg: damage to bosses
 ##   heal: healing received; noise: how far your noise carries; sprint: scales sprint's extra speed
 ## "team": the malus hits the whole team (once, however many players took it).
 ## "n": charges the bonus starts with.
-const MERCHANTS := 3
 const DEALS: Dictionary = {
 	"titans": {"name": "HUNTER OF TITANS", "type": "STATS", "team": true,
 		"malus": "Boss cooldowns -40%", "bonus": "+20% damage to bosses",
@@ -326,16 +316,10 @@ const DEALS: Dictionary = {
 }
 
 
-## The merchants' areas this run. They come from the run's seed, so clients and resumed saves agree
-## on them without syncing.
+## The merchants' areas: wherever ShipMaps puts one.
 func merchant_areas() -> Array[String]:
-	var r := RandomNumberGenerator.new()
-	r.seed = hash(str(run_seed) + "merchants")
-	var pool: Array[String] = AREA_ORDER.filter(func(a: String) -> bool: return a != "dormitory")
-	var out: Array[String] = []
-	while out.size() < MERCHANTS:
-		out.append(pool.pop_at(r.randi() % pool.size()))
-	return out
+	return AREA_ORDER.filter(func(a: String) -> bool:
+		return (ShipMaps.MAPS[a]["rooms"] as Dictionary).values().any(func(r: Dictionary) -> bool: return r.get("item", "") == "merchant"))
 
 
 ## product of a stat over this player's deals (1.0 = no effect)
@@ -520,6 +504,7 @@ const CREDITS_TIME: Array = [[120.0, 800], [300.0, 250], [600.0, 100], [900.0, 5
 const CREDITS_SLOW := 30
 const CREDITS_BOSS := 20
 const CREDITS_ALL_BOSSES := 1.5
+const CREDITS_SAFE := 200  ## the Cantina's safe, once cracked
 
 const SETTINGS_PATH := "user://settings.cfg"
 
@@ -599,6 +584,10 @@ var credits := 0  ## money saved for the shop (this machine's progress)
 var bosses_killed: Dictionary = {}  ## area id (or "vault") -> true, this run (host-owned, synced)
 var credits_paid := false  ## this run's credits have been paid
 var vault_open := false  ## the Dormitory vault door has been opened this run (host-owned, synced)
+var keys := 0  ## keys in hand: each opens any one normal door (team-wide, host-owned, synced)
+var keys_taken: Dictionary = {}  ## key_id -> true: picked up this run
+var doors_open: Dictionary = {}  ## door_id -> true: unlocked this run
+var safe_open := false  ## the Cantina's safe has been cracked this run
 var res_stone_used := false  ## the Crypt's resurrection stone has been used this run (synced)
 var save_area := ""  ## host: where this run's save resumes ("" = not saved yet)
 var mastery: Dictionary = {}  ## peer -> Purple's Mastery stacks this run (+1% saber attack speed each)
@@ -633,6 +622,10 @@ func reset_run() -> void:
 	credits_paid = false
 	vault_open = false
 	res_stone_used = false
+	keys = 0
+	keys_taken = {}
+	doors_open = {}
+	safe_open = false
 	save_area = ""
 	mastery = {}
 	death_suspended = false
@@ -708,16 +701,24 @@ func on_boss_killed(area: String, kind: String) -> void:
 	Net.mark_global_dirty()
 
 
+static func door_id(area: String, index: int) -> String:
+	return "%s/%d" % [area, index]
+
+
+static func key_id(area: String, room: String) -> String:
+	return "%s/%s" % [area, room]
+
+
 ## every area boss killed this run (the vault's are optional)
 func all_bosses_killed() -> bool:
 	return AREA_ORDER.all(func(a: String) -> bool:
 		return str(AREAS[a]["boss"]) == "" or bosses_killed.has(a))
 
 
-## what this run is worth: {"time", "bosses" (credits, bonus included), "all" (bonus applied), "total"}
+## what this run is worth: {"time", "bosses" (credits, bonus included), "all" (bonus applied), "safe", "total"}
 func run_credits(won: bool) -> Dictionary:
 	if not won:
-		return {"time": 0, "bosses": 0, "all": false, "total": 0}
+		return {"time": 0, "bosses": 0, "all": false, "safe": 0, "total": 0}
 	var for_time := CREDITS_SLOW
 	for line in CREDITS_TIME:
 		if run_time < float(line[0]):
@@ -727,7 +728,9 @@ func run_credits(won: bool) -> Dictionary:
 	var for_bosses := bosses_killed.size() * CREDITS_BOSS
 	if all:
 		for_bosses = roundi(for_bosses * CREDITS_ALL_BOSSES)
-	return {"time": for_time, "bosses": for_bosses, "all": all, "total": for_time + for_bosses}
+	var for_safe := CREDITS_SAFE if safe_open else 0
+	return {"time": for_time, "bosses": for_bosses, "all": all, "safe": for_safe,
+		"total": for_time + for_bosses + for_safe}
 
 
 ## end of the run: pay its credits, once. In multiplayer every player gets the full amount.
@@ -784,6 +787,8 @@ func start_run(seed_value: int = 0, start_area: String = "dormitory", save: Dict
 		var w := areas[start_area] as World
 		for peer in Net.player_ids():
 			var p := w.add_player(peer, Net.char_of(peer), _saved_player(save, peer).get("state", {}))
+			if save.is_empty():
+				p.position = w.start_point(p.position)
 			if p.hp <= 0.0:
 				p.hp = p.max_hp * 0.5  # down when the game was saved: back up at half health
 		w.view_player(Net.my_id)
@@ -841,6 +846,7 @@ func save_run(area: String) -> void:
 	var data := {"seed": run_seed, "area": area, "xp": xp, "kills": kills, "time": run_time,
 		"online": terminals_online.keys(), "relics": relics.keys(), "vault": vault_open,
 		"mask": mask_this_run, "pw": purple_won, "rs": res_stone_used,
+		"keys": keys, "kt": keys_taken.keys(), "do": doors_open.keys(), "safe": safe_open,
 		"bosses": bosses_killed.keys(), "death": [death_area, death_prev, death_t], "people": people}
 	var cfg := ConfigFile.new()
 	cfg.set_value("run", "data", data)
@@ -864,6 +870,12 @@ func _apply_save(s: Dictionary) -> void:
 	mask_this_run = bool(s.get("mask", false))
 	purple_won = bool(s.get("pw", false))
 	res_stone_used = bool(s.get("rs", false))
+	keys = int(s.get("keys", 0))
+	for a in s.get("kt", []):
+		keys_taken[str(a)] = true
+	for a in s.get("do", []):
+		doors_open[str(a)] = true
+	safe_open = bool(s.get("safe", false))
 	for a in s.get("bosses", []):
 		bosses_killed[str(a)] = true
 	var d: Array = s.get("death", [])

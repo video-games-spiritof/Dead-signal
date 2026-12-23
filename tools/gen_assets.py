@@ -2632,4 +2632,41 @@ def make_merchant():
 
 
 make_merchant()
+
+
+# ---------------------------------------------------------------- keys and the Cantina's safe
+def make_key_and_safe():
+    gold, gold_l, gold_d = (226, 178, 66), (255, 228, 130), (146, 102, 34)
+    im = new(16, 10)
+    d = ImageDraw.Draw(im)
+    d.ellipse([1, 1, 7, 8], outline=rgba(gold), width=2)
+    d.rectangle([7, 4, 14, 5], fill=rgba(gold))
+    d.rectangle([11, 6, 11, 8], fill=rgba(gold_d))
+    d.rectangle([13, 6, 14, 7], fill=rgba(gold_d))
+    d.line([(2, 2), (4, 1)], fill=rgba(gold_l))
+    d.line([(7, 4), (14, 4)], fill=rgba(gold_l))
+    save(outline(im), "key.png")
+    frames = []
+    for opened in (False, True):
+        im = new(28, 26)
+        d = ImageDraw.Draw(im)
+        body, body_l, body_d = (74, 80, 92), (112, 120, 134), (46, 50, 60)
+        d.rectangle([3, 3, 24, 22], fill=rgba(body))
+        d.rectangle([3, 3, 24, 5], fill=rgba(body_l))
+        d.rectangle([4, 23, 7, 24], fill=rgba(body_d))
+        d.rectangle([20, 23, 23, 24], fill=rgba(body_d))
+        if opened:
+            d.rectangle([6, 8, 21, 20], fill=rgba((16, 16, 20)))
+            d.line([(6, 14), (21, 14)], fill=rgba(body_d))
+            d.rectangle([1, 7, 4, 21], fill=rgba(body_l))                    # the door, swung open
+        else:
+            d.rectangle([6, 8, 21, 20], fill=rgba(body_d), outline=rgba(body_l))
+            d.ellipse([10, 10, 17, 17], fill=rgba(body_l), outline=rgba((30, 32, 38)))   # dial
+            d.line([(13, 11), (13, 13)], fill=rgba((230, 80, 60)))
+            d.line([(19, 12), (19, 16)], fill=rgba(gold))                    # handle
+        frames.append(outline(im))
+    save(strip(frames), "safe.png")
+
+
+make_key_and_safe()
 print("sprites ok ->", OUT)
