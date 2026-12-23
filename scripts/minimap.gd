@@ -181,6 +181,13 @@ func _markers(c: CanvasItem, xf: Callable, s: float) -> void:
 				star.append(rm + Vector2.from_angle(-PI / 2.0 + i * PI / 4.0) * (rr if i % 2 == 0 else rr * 0.4))
 			c.draw_colored_polygon(star, rc)
 
+	# the slot machine, once explored: a pink square with a gold rim
+	if world.slots and explored_at(world.slots.global_position):
+		var sm: Variant = xf.call(world.slots.global_position, false)
+		if sm != null:
+			c.draw_rect(Rect2(sm - Vector2.ONE * 3.0 * s, Vector2.ONE * 6.0 * s), Color(1.0, 0.8, 0.35))
+			c.draw_rect(Rect2(sm - Vector2.ONE * 2.0 * s, Vector2.ONE * 4.0 * s), Color(0.95, 0.3, 0.7))
+
 	# the merchant, once explored: a red coin with a gold rim (dim once you've dealt with him)
 	if world.merchant and explored_at(world.merchant.global_position):
 		var mm: Variant = xf.call(world.merchant.global_position, false)

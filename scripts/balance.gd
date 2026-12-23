@@ -29,6 +29,8 @@ const SHOP_STATS := {
 	"side": ["SIDE-GRADE", 100.0, 0.0, 999999.0, 0, " credits"],
 	"half": ["KEY HALF", 100.0, 0.0, 999999.0, 0, " credits"],
 	"chest": ["CHEST", 100.0, 0.0, 999999.0, 0, " credits"],
+	"reroll": ["SLOT REROLL", 100.0, 0.0, 999999.0, 0, " credits"],
+	"discount": ["SLOT DISCOUNT", 100.0, 0.0, 999999.0, 0, " credits"],
 }
 
 ## [kind, name] in menu order (kinds are World.create_enemy's)

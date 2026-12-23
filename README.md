@@ -110,14 +110,22 @@ A masked assassin, unlocked for good by beating Purple in the Dormitory vault (s
 
 ## Skill upgrades
 
-Each of the 8 computers brought online gives **every player one skill upgrade**, to choose among **3 drawn at random** from the upgrades below and the [side-grades](#side-grades) you own.
+Upgrades come from the **slot machine** in the Laboratory (the Casino, east of the hall). Each computer brought online gives **every player one chip**; the machine takes chips and shows **3 upgrades drawn at random**, from the list below and the [side-grades](#side-grades) you own. You keep one.
 
+| Spin | 1st | 2nd | 3rd | 4th |
+|---|---|---|---|---|
+| Chips | 1 | 2 | 3 | 4 |
+| With the **Loaded machine** ([shop](#the-shop)) | free | 1 | 2 | 3 |
+
+- **Three upgrades a run**, for 6 chips; four with the Loaded machine. The 8th computer starts the evacuation, so 7 chips can be spent.
+- **Rerolls:** the shop sells two, each usable once per run. A reroll replaces the 3 cards with another set.
+- **Chips are personal:** in co-op everyone gets their own, and pays their own prices. They're shown top right and don't stay between runs.
 - **A tool takes two** at most: two versions add up (Eagle + Ricochet, Chainsaw+ + Grinder...). Only the Eagle and the Machine gun can't go together, and are never offered on top of each other.
-- **Tools not upgraded yet come first.** A second pick for the others only fills the cards that are left, then all of them once your 4 tools are upgraded. It needs side-grades: without any, computers 5 to 8 have nothing to offer.
+- Every draw is fully random, so a second upgrade for the same tool can come up from the second spin on. It needs side-grades: without any, a tool only has its own upgrade.
 - The draw is fixed by the run: quitting and resuming doesn't change it, and each player has their own.
 - You can upgrade a tool you haven't unlocked yet; it arrives upgraded.
 
-The picker never opens in the middle of a fight. While an upgrade is waiting, the HUD says **UPGRADE READY**, and the menu opens once no monster has been within about 220 px of you for 2 s. Solo pauses the game while you choose; online it keeps running.
+Solo pauses the game while you choose; online it keeps running. If you quit before choosing, the paid draw is waiting when you resume.
 
 | | Tool | Upgrade |
 |---|---|---|
@@ -147,7 +155,7 @@ The picker never opens in the middle of a fight. While an upgrade is waiting, th
 A side-grade is another version of a skill upgrade: a different way to play the tool. There are two per tool. **Red's and Green's are in the game**; White's and Purple's are planned, their numbers are starting points.
 
 - **Buying:** each one costs **5,000 credits** in the [shop](#the-shop), or comes out of a chest, and is yours for good. The shop only offers those of the characters you've unlocked.
-- **Using it:** the side-grades you own join the draw of 3 when a computer gives you an upgrade, and add up with what the tool already has (see [Skill upgrades](#skill-upgrades)).
+- **Using it:** the side-grades you own join the draws of the slot machine, and add up with what the tool already has (see [Skill upgrades](#skill-upgrades)).
 - **Multiplayer:** everyone picks among the side-grades they own themselves.
 - They live in `Game.SIDE_GRADES`, the pairs that can't go together in `Game.CLASHES`.
 
@@ -227,6 +235,7 @@ A round minimap sits in the top-left corner:
 - You're the blue arrow. Mines are small green boxes, wolves small cyan boxes, and turrets and mirrors have their own colours.
 - Monsters are red dots, shown only while you can see them (your light plus line of sight) or for 5 s after a mine hits them or they destroy one of White's creations.
 - Pings flash when a mine goes off (green) or one of White's creations gets destroyed (red).
+- The slot machine (a pink square with a gold rim) shows once you've explored its spot.
 - A merchant (a red coin with a gold rim) shows once you've explored the spot where he stands.
 - The Dormitory vault door (a purple bar) shows once you've explored it, brighter once it's open.
 - Locked doors show as bars once explored (gold: any key; green / white: the cells; red: opens when the boss dies), and keys you've seen but not taken as dots (gold, or green / white for a half of a cell key).
@@ -267,7 +276,7 @@ Settings are saved to `user://settings.cfg`. On macOS that's `~/Library/Applicat
 Open **Stats** from the title screen to change the stats of every character, monster and boss, and the prices of the shop:
 
 - **Characters:** HP, speed, damage (% of every tool's damage) and attack speed (%).
-- **Shop:** the price of a side-grade, a key half and a chest (0 = free).
+- **Shop:** the price of a side-grade, a key half, a chest, a reroll and the slot machine discount (0 = free).
 - **Monsters and bosses:** HP, speed (% of all their movement), damage (% of everything they deal: hits, shots, globs, pools, trails, drains) and XP.
 - Pick an entry on the left, then LEFT / RIGHT on a stat (or the − / + buttons). Hold Shift, or use LB / RB, for steps ×10.
 - Changed entries are marked with `*`, and a changed value shows the game's own value next to it. **Reset this one** / **Reset everything** go back to the code's values.
@@ -276,7 +285,7 @@ Changes are saved right away to `user://balance.cfg` (same folder as above) and 
 
 ## Rules
 
-- **Autosave:** every time a computer comes online the run is saved (solo and online keep separate saves), and again whenever someone picks a skill upgrade. After a crash, **CONTINUE SOLO** on the title screen, or **CONTINUE SAVED RUN** in the host's lobby, picks it up at that area's station: computers stay online and their bosses gone, relics taken, the vault open (its rider gone if beaten), the resurrection stone used or not, keys, opened doors and safes, and everyone keeps their character, health, ammo, XP and upgrades (online, players are matched by name). Monsters, med packs and White's builds start fresh. The save is deleted when the run ends or a new one starts.
+- **Autosave:** every time a computer comes online the run is saved (solo and online keep separate saves), and again whenever someone uses the slot machine. After a crash, **CONTINUE SOLO** on the title screen, or **CONTINUE SAVED RUN** in the host's lobby, picks it up at that area's station: computers stay online and their bosses gone, relics taken, the vault open (its rider gone if beaten), the resurrection stone used or not, keys, opened doors and safes, and everyone keeps their character, health, ammo, XP, chips and upgrades (online, players are matched by name). Monsters, med packs and White's builds start fresh. The save is deleted when the run ends or a new one starts.
 - **Resurrection stone** (Crypt, in the Chapel): online, hold Interact next to it for 2 s to bring back a teammate who died for good (or, if nobody has, one who's down anywhere). They rise at its feet at half health. It cracks after one use.
 
 - **Goal:** bring the 8 area computers online (Dormitory, Laboratory, Prison, Cantina, Junkyard, Bridge, Asylum, Crypt), in any order. A computer is never behind a locked door, and never in its area's boss room: rush the computers for a fast run, or fight the bosses for more credits and to pay off your devil deals. Hold Interact for 2.5 s to reboot it. It turns cyan when it's online.
@@ -458,10 +467,12 @@ Open **SHOP** from the title screen. Everything bought there is yours for good, 
 |---|---|---|
 | **Side-grade** | 5,000 | The other version of a tool's upgrade, for a character you've unlocked (see [Side-grades](#side-grades)). Red's 8 and Green's 8 for now |
 | **First half of a cell key** | 2,000 | Green's or White's. With the half lying on the ship, it opens his cell (see [Green and White](#green-and-white)) |
+| **Second chance**, **Third chance** | 5,000 each | One reroll at the [slot machine](#skill-upgrades) each, every run |
+| **Loaded machine** | 15,000 | Every spin of the slot machine costs 1 chip less, every run |
 | **Chest** | 10,000 | 3 different things from this shop, at random |
 
-- **The chest** never gives something you already own. It needs at least 3 things left to buy: with only Red unlocked, there are 10 in all (his 8 side-grades and the 2 key halves).
-- **Trying other prices:** the [Stats menu](#stats-menu-balance-testing) has a **Shop** entry with the three prices. At 0, everything is free. What you buy that way stays bought: **Erase all progress** in the options takes it back, with everything else.
+- **The chest** never gives something you already own, nor the Loaded machine, which is worth more than the chest. It needs at least 3 things left to give: with only Red unlocked, there are 12 in all (his 8 side-grades, the 2 key halves and the 2 rerolls).
+- **Trying other prices:** the [Stats menu](#stats-menu-balance-testing) has a **Shop** entry with all the prices. At 0, everything is free. What you buy that way stays bought: **Erase all progress** in the options takes it back, with everything else.
 - **Planned:** the side-grades of White and Purple, character skins, and items that open hidden rooms.
 - What's for sale is in `Game.shop_items()`, the prices in `Game.PRICES`, the screen in `scripts/shop_menu.gd`.
 
@@ -552,7 +563,7 @@ Two ways to the computer from the solitary wing: north through the infirmary (2 
 
 #### Laboratory
 
-The computer is straight ahead, south of the hall. The serum store can be reached from it, or by the western corridor and its two vent traps (3 hounds in the second). The boss is beyond the serum store, and White's cell to the west.
+The computer is straight ahead, south of the hall. The serum store can be reached from it, or by the western corridor and its two vent traps (3 hounds in the second). The boss is beyond the serum store, and White's cell to the west. The Casino, east of the hall, has the [slot machine](#skill-upgrades): no monsters, no lock.
 
 ![Plan of the Laboratory](docs/maps/laboratory.svg)
 
@@ -602,6 +613,7 @@ scripts/
   ship_maps.gd         the 8 maps: rooms, corridors, doors, keys, monsters, vents
   mapgen.gd            turns a map into tiles (pure data), stamps the hand-designed rooms
   locked_door.gd key_item.gd safe.gd   locked doors, keys, safes
+  slot_machine.gd      the slot machine of the Laboratory: chips against upgrades
   room_templates.gd    hand-designed rooms: boss arenas, set pieces, relic rooms
   world.gd             one area: floor plan, lamps, A* grid, station, computer, boss, fauna, effects. It simulates, it draws nothing
   player.gd            twin-stick movement, aim, guns / melee / summons, abilities, flashlight
@@ -637,13 +649,13 @@ scripts/
   conquest.gd war.gd famine.gd pale_rider.gd   the four riders
   hud.gd               health, ammo, XP, terminals, boss bar, pause menu, end screens
   options.gd           options menu: rebinding (keyboard + controller)
-  shop_menu.gd         shop (title screen): spends the credits: side-grades, halves of the cell keys, the chest
+  shop_menu.gd         shop (title screen): spends the credits: side-grades, halves of the cell keys, slot machine perks, the chest
   stats_menu.gd        stats menu: edit any character's / monster's stats (balance testing)
   hook.gd              Engineer grapple
   wolf.gd mine.gd turret.gd mirror.gd   Occultist creations (wolf.gd also makes Purple's spiders)
   purple_body.gd purple_net.gd   Purple's clone bodies; the net thrown by Purple the boss and the Banshee
   purple_boss.gd mech_spider.gd  Purple the boss (and his clones), his net's spiders
-  upgrade_menu.gd      skill upgrade picker (opens once out of danger)
+  upgrade_menu.gd      slot machine screen: the reels, the 3 cards, the reroll
   hazard.gd bolts.gd   upgrade effects: fire / poison patches, electric bolts; hostile floors: aliens' acid,
                        War's fire, Famine's grain, the Lich's frost, the Banshee's rot
   minimap.gd           round minimap (explored area, terminals, pings)
@@ -659,7 +671,7 @@ tools/                 map checks and plans, sounds, menu pictures, automated st
 
 ## Tweaking
 
-- Upgrades drawn per computer: `Game.UPGRADE_CHOICES`. Side-grades: `Game.SIDE_GRADES`. Shop prices: `Game.PRICES`. Relic bonuses: `Game.RELICS`. Devil deals: `Game.DEALS`. Vault keys: `Game.VAULT_KEYS`. Riders of the apocalypse: `Game.RIDERS`.
+- Upgrades drawn per spin: `Game.UPGRADE_CHOICES`. Side-grades: `Game.SIDE_GRADES`. Shop prices: `Game.PRICES`. Slot machine: `Game.spin_price()`, `Game.PERKS`. Relic bonuses: `Game.RELICS`. Devil deals: `Game.DEALS`. Vault keys: `Game.VAULT_KEYS`. Riders of the apocalypse: `Game.RIDERS`.
 - Character stats: `Game.CHARACTERS`. Tool stats: `Game.WEAPONS` (red), `GREEN_TOOLS`, `WHITE_TOOLS`, `PURPLE_TOOLS`. XP thresholds: `Game.XP_LEVELS`. Default bindings: `Game.DEFAULT_BINDINGS`.
 - Enemy stats: the `_init()` of each enemy script (`make_boss()` for the Banshee and Prisoner bosses). Monsters per room: `ShipMaps.MAPS`.
 - Rooms, corridors, doors, keys and vents: `scripts/ship_maps.gd` (then run `python3 tools/check_maps.py`, and `python3 tools/draw_maps.py` to redraw the plans).

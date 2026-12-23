@@ -436,6 +436,8 @@ func _adopt(n: Node) -> void:
 		_thing(n, "relic")
 	elif n is Safe:
 		_thing(n, "safe")
+	elif n is SlotMachine:
+		_thing(n, "slot")
 	elif n is ResStone:
 		_thing(n, "stone")
 	elif n is KeyItem or n is HalfKey:
@@ -654,6 +656,8 @@ func _tick_thing(n: Node2D, r: Node3D) -> void:
 			m.mesh = Props3D.relic(world.area, state == "true")
 		"safe":
 			m.mesh = Props3D.safe(state == "true")
+		"slot":
+			m.mesh = Props3D.slot_machine()
 		"stone":
 			m.mesh = Props3D.res_stone(state == "true")
 		"station":

@@ -148,6 +148,8 @@ func _on_peer_disconnected(id: int) -> void:
 		return
 	var area := str(players[id]["area"])
 	players.erase(id)
+	for dict: Dictionary in [Game.chips, Game.spins, Game.rerolls]:
+		dict.erase(id)
 	Game.coins.erase(id)
 	Game.deals.erase(id)  # a team malus doesn't outlive whoever took it
 	var w := Game.areas.get(area) as World
@@ -402,7 +404,7 @@ func _host_tick(delta: float) -> void:
 		_global_t = 0.5
 		_refresh_player_health()
 		_h_global.rpc({"xp": Game.xp, "kills": Game.kills, "time": Game.run_time,
-			"online": Game.terminals_online, "players": players, "ups": Game.upgrades, "picks": Game.picks,
+			"online": Game.terminals_online, "players": players, "ups": Game.upgrades, "picks": Game.picks, "chips": Game.chips, "spins": Game.spins, "rr": Game.rerolls,
 			"relics": Game.relics, "mask": Game.mask_this_run, "vault": Game.vault_open, "pw": Game.purple_won,
 			"rs": Game.res_stone_used, "bosses": Game.bosses_killed, "deals": Game.deals, "coins": Game.coins,
 			"keys": Game.keys, "kt": Game.keys_taken, "do": Game.doors_open, "safes": Game.safes_open,
@@ -497,6 +499,9 @@ func _h_global(d: Dictionary) -> void:
 	players = d["players"]
 	Game.upgrades = d["ups"]
 	Game.picks = d["picks"]
+	Game.chips = d["chips"]
+	Game.spins = d["spins"]
+	Game.rerolls = d["rr"]
 	Game.upgrades_version += 1
 	Game.mask_this_run = bool(d.get("mask", false))
 	Game.vault_open = bool(d.get("vault", false))
@@ -534,6 +539,33 @@ func request_upgrade(tool_i: int) -> void:
 func _c_upgrade(tool_i: int) -> void:
 	if is_host():
 		Game.choose_upgrade(multiplayer.get_remote_sender_id(), tool_i)
+
+
+## the local player pays the slot machine, or draws again
+func request_spin(discount: bool) -> void:
+	if is_host():
+		Game.spin(my_id, discount)
+	else:
+		_c_spin.rpc_id(1, discount)
+
+
+@rpc("any_peer", "reliable")
+func _c_spin(discount: bool) -> void:
+	if is_host():
+		Game.spin(multiplayer.get_remote_sender_id(), discount)
+
+
+func request_reroll() -> void:
+	if is_host():
+		Game.reroll(my_id)
+	else:
+		_c_reroll.rpc_id(1)
+
+
+@rpc("any_peer", "reliable")
+func _c_reroll() -> void:
+	if is_host():
+		Game.reroll(multiplayer.get_remote_sender_id())
 
 
 ## the local player picks a deal from the merchant of the area they're in

@@ -69,7 +69,7 @@ const PURPLE_TOOLS: Array[Dictionary] = [
 		"replay_speed": 2.0, "noise": 0.0},
 ]
 
-## Skill upgrades: each computer brought online gives every player one pick; a tool takes two at most.
+## Skill upgrades, won at the slot machine; a tool takes two at most.
 ## "set" overrides the tool's stats (Player.tool()); flags are read by the code using the tool.
 const UPGRADES: Dictionary = {
 	"red": [
@@ -575,7 +575,13 @@ const RIVALS: Dictionary = {
 	"white": {"kind": "white_boss", "cell": "laboratory", "half": "junkyard", "color": Color(0.92, 0.92, 1.0)},
 }
 ## prices in the shop (the Stats menu can override them: Balance.price)
-const PRICES: Dictionary = {"half": 2000, "side": 5000, "chest": 10000}
+const PRICES: Dictionary = {"half": 2000, "side": 5000, "chest": 10000, "reroll": 5000, "discount": 15000}
+## permanent things that change every run ("reroll:1" / "reroll:2" / "discount")
+const PERKS: Dictionary = {
+	"reroll:1": {"name": "SECOND CHANCE", "desc": "One reroll at the slot machine, every run."},
+	"reroll:2": {"name": "THIRD CHANCE", "desc": "One more reroll at the slot machine, every run."},
+	"discount": {"name": "LOADED MACHINE", "desc": "Every spin costs 1 chip less: the first one is free."},
+}
 const CHEST_ITEMS := 3
 ## what a player has of a rival (bit flags, `rivals`)
 const HALF_SHOP := 1
@@ -659,7 +665,10 @@ var terminals_online: Dictionary = {}  ## area id -> true
 var player_state: Dictionary = {}  ## carried between areas: hp, ammo, weapon
 var upgrades: Dictionary = {}  ## peer -> Array of picks (see SIDE_GRADES) (host-owned, synced)
 var rage: Dictionary = {}  ## host: peer -> damage multiplier while a stim with Rage lasts
-var picks: Dictionary = {}  ## peer -> upgrades still to choose
+var picks: Dictionary = {}  ## peer -> upgrades still to choose (a spin just paid for)
+var chips: Dictionary = {}  ## peer -> chips for the slot machine (host-owned, synced, like the next two)
+var spins: Dictionary = {}  ## peer -> spins paid this run
+var rerolls: Dictionary = {}  ## peer -> rerolls used this run
 var upgrades_version := 0  ## bumped on every change (players rebuild their tool stats)
 var relics: Dictionary = {}  ## area id -> true once its relic is taken (host-owned, synced)
 var deals: Dictionary = {}  ## peer -> Array of {"id", "area", "on" (bonus time), "n" (charges / count)} (host-owned, synced)
@@ -677,6 +686,7 @@ var cells: Dictionary = {"open": {}, "keys": {}, "halves": {}}
 var purple_won := false  ## Purple was beaten this run (synced: every player unlocks him)
 var mask_this_run := false  ## the team took this run's rider's piece (kept only if the run is won)
 var sides: Dictionary = {}  ## character -> Array of tool indices whose side-grade is owned (this machine's progress)
+var perks: Array = []  ## PERKS owned (this machine's progress)
 var credits := 0  ## money saved for the shop (this machine's progress)
 var bosses_killed: Dictionary = {}  ## area id (or "vault") -> true, this run (host-owned, synced)
 var credits_paid := false  ## this run's credits have been paid
@@ -710,6 +720,9 @@ func reset_run() -> void:
 	upgrades = {}
 	rage = {}
 	picks = {}
+	chips = {}
+	spins = {}
+	rerolls = {}
 	upgrades_version += 1
 	relics = {}
 	deals = {}
@@ -771,6 +784,7 @@ func load_progress() -> void:
 		credits = maxi(0, int(cfg.get_value("shop", "credits", 0)))
 		for id in rivals:
 			rivals[id] = int(cfg.get_value("rivals", id, 0))
+		perks = cfg.get_value("perks", "owned", [])
 		for c in SIDE_GRADES:
 			sides[c] = cfg.get_value("sides", c, [])
 
@@ -783,6 +797,7 @@ func erase_progress() -> void:
 			DirAccess.remove_absolute(ProjectSettings.globalize_path(path))
 	credits = 0
 	sides = {}
+	perks = []
 	mask_pieces = 0
 	purple_unlocked = false
 	for id in rivals:
@@ -798,6 +813,7 @@ func _save_progress() -> void:
 		cfg.set_value("rivals", id, rivals[id])
 	for c in sides:
 		cfg.set_value("sides", c, sides[c])
+	cfg.set_value("perks", "owned", perks)
 	cfg.save(PROGRESS_PATH)
 
 
@@ -808,6 +824,8 @@ func shop_items() -> Array[String]:
 	var list: Array[String] = []
 	for id in RIVALS:
 		list.append("half:" + id)
+	for id: String in PERKS:
+		list.append(id)
 	for c: String in SIDE_GRADES:
 		if is_unlocked(c):
 			for i in (SIDE_GRADES[c] as Array).size():
@@ -817,6 +835,8 @@ func shop_items() -> Array[String]:
 
 func item_owned(item: String) -> bool:
 	var q := item.split(":")
+	if PERKS.has(item):
+		return item in perks
 	if q[0] == "half":
 		return rivals[q[1]] & HALF_SHOP != 0
 	return int(q[2]) in (sides.get(q[1], []) as Array)
@@ -824,6 +844,8 @@ func item_owned(item: String) -> bool:
 
 func item_name(item: String) -> String:
 	var q := item.split(":")
+	if PERKS.has(item):
+		return PERKS[item]["name"]
 	if q[0] == "half":
 		return "%s CELL KEY, FIRST HALF" % q[1].to_upper()
 	return str(SIDE_GRADES[q[1]][int(q[2])]["set"]["name"])
@@ -835,7 +857,9 @@ func item_price(item: String) -> int:
 
 func _give_item(item: String) -> void:
 	var q := item.split(":")
-	if q[0] == "half":
+	if PERKS.has(item):
+		perks.append(item)
+	elif q[0] == "half":
 		rivals[q[1]] |= HALF_SHOP
 	else:
 		var list: Array = sides.get(q[1], [])
@@ -853,9 +877,9 @@ func buy_item(item: String) -> bool:
 	return true
 
 
-## what a chest can still give
+## what a chest can still give: anything that isn't worth more than the chest
 func chest_pool() -> Array[String]:
-	return shop_items().filter(func(i: String) -> bool: return not item_owned(i))
+	return shop_items().filter(func(i: String) -> bool: return not item_owned(i) and i != "discount")
 
 
 ## the chest: CHEST_ITEMS different things you don't have, at random. Empty if it can't be bought.
@@ -1112,7 +1136,8 @@ func save_run(area: String) -> void:
 		if p:
 			st = {"hp": p.hp, "mhp": p.max_hp, "ammo": p.ammo.duplicate(), "weapon": p.weapon}
 		people[_save_key(peer)] = {"char": Net.char_of(peer), "state": st,
-			"ups": upgrades.get(peer, []), "picks": picks.get(peer, 0), "mastery": mastery.get(peer, 0),
+			"ups": upgrades.get(peer, []), "picks": picks.get(peer, 0),
+			"chips": chips_of(peer), "spins": spins.get(peer, 0), "rerolls": rerolls.get(peer, 0), "mastery": mastery.get(peer, 0),
 			"deals": deals.get(peer, []), "coins": coins_of(peer)}
 	var data := {"seed": run_seed, "area": area, "xp": xp, "kills": kills, "time": run_time,
 		"online": terminals_online.keys(), "relics": relics.keys(), "vault": vault_open,
@@ -1165,6 +1190,9 @@ func _apply_save(s: Dictionary) -> void:
 			continue  # someone new: starts without upgrades
 		upgrades[peer] = (who.get("ups", []) as Array).duplicate()
 		picks[peer] = int(who.get("picks", 0))
+		chips[peer] = int(who.get("chips", 0))
+		spins[peer] = int(who.get("spins", 0))
+		rerolls[peer] = int(who.get("rerolls", 0))
 		mastery[peer] = int(who.get("mastery", 0))
 		coins[peer] = int(who.get("coins", 0))
 		if not (who.get("deals", []) as Array).is_empty():
@@ -1373,44 +1401,100 @@ func picks_left(peer: int) -> int:
 	return int(picks.get(peer, 0))
 
 
-## What a computer offers the player at this machine: UPGRADE_CHOICES picks drawn from the upgrades and the
-## side-grades they own. Tools not upgraded yet come first; then a second pick for the others fills what's
-## left (always, once all 4 are upgraded). The draw depends on the run and on how many upgrades they have:
-## quitting and coming back doesn't change it.
+## ------------------------------------------------------------------ the slot machine (Laboratory)
+## Each computer brought online gives every player a chip. The machine takes chips and gives a pick among
+## UPGRADE_CHOICES random upgrades: 1 chip for the first spin of the run, 2 for the second, and so on.
 const UPGRADE_CHOICES := 3
 
 
+## what the next spin costs; `discount` = this player owns the Loaded machine (shop)
+func spin_price(peer: int, discount: bool) -> int:
+	return maxi(0, int(spins.get(peer, 0)) + (0 if discount else 1))
+
+
+func chips_of(peer: int) -> int:
+	return int(chips.get(peer, 0))
+
+
+## rerolls left this run for the player at this machine
+func rerolls_left(peer: int) -> int:
+	return perks.filter(func(k: String) -> bool: return k.begins_with("reroll")).size() - int(rerolls.get(peer, 0))
+
+
+## The upgrades drawn for the player at this machine, among everything they could add: upgrades and the
+## side-grades they own. It depends on the run, on how many they have and on the rerolls used: quitting and
+## coming back doesn't change it. A reroll never gives the same set again (when there's more to draw from).
 func upgrade_offers(peer: int, char_id: String) -> Array[int]:
-	var first: Array[int] = []
-	var second: Array[int] = []
-	for pick in SIDE + (SIDE_GRADES.get(char_id, []) as Array).size():
-		if (pick < SIDE or pick - SIDE in (sides.get(char_id, []) as Array)) and can_take(peer, char_id, pick):
-			(second if has_upgrade(peer, pick % SIDE) else first).append(pick)
+	var all := upgrade_pool(peer, char_id)
 	var r := RandomNumberGenerator.new()
 	r.seed = hash("%d upgrade %d %s" % [run_seed, (upgrades.get(peer, []) as Array).size(), _save_key(peer)])
-	var out: Array[int] = []
-	for pool: Array[int] in [first, second]:
-		while out.size() < UPGRADE_CHOICES and not pool.is_empty():
-			out.append(pool.pop_at(r.randi() % pool.size()))
+	var out := _draw_offers(all, r)
+	for k in int(rerolls.get(peer, 0)):
+		var before := out.duplicate()
+		before.sort()
+		for attempt in 30:
+			out = _draw_offers(all, r)
+			var now := out.duplicate()
+			now.sort()
+			if now != before:
+				break
 	return out
 
 
-## host: a computer came online, everyone gets a pick (if anything is left to upgrade)
-func grant_picks() -> void:
+## every upgrade and owned side-grade the player at this machine could still add
+func upgrade_pool(peer: int, char_id: String) -> Array[int]:
+	var all: Array[int] = []
+	for pick in SIDE + (SIDE_GRADES.get(char_id, []) as Array).size():
+		if (pick < SIDE or pick - SIDE in (sides.get(char_id, []) as Array)) and can_take(peer, char_id, pick):
+			all.append(pick)
+	return all
+
+
+func _draw_offers(all: Array[int], r: RandomNumberGenerator) -> Array[int]:
+	var pool := all.duplicate()
+	var out: Array[int] = []
+	while out.size() < UPGRADE_CHOICES and not pool.is_empty():
+		out.append(pool.pop_at(r.randi() % pool.size()))
+	return out
+
+
+## host: a computer came online, a chip for everyone
+func grant_chips() -> void:
 	for peer in Net.player_ids():
-		var taken := (upgrades.get(peer, []) as Array).size()
-		if taken + picks_left(peer) < SIDE * TOOL_PICKS:
-			picks[peer] = picks_left(peer) + 1
-	upgrades_version += 1
+		chips[peer] = chips_of(peer) + 1
 	Net.mark_global_dirty()
 
 
-## host: apply a player's choice
+## host: `peer` pays for a spin
+func spin(peer: int, discount: bool) -> void:
+	var price := spin_price(peer, discount)
+	if chips_of(peer) < price or picks_left(peer) > 0:
+		return
+	chips[peer] = chips_of(peer) - price
+	spins[peer] = int(spins.get(peer, 0)) + 1
+	picks[peer] = 1
+	_slot_changed()
+
+
+## host: `peer` draws again
+func reroll(peer: int) -> void:
+	if picks_left(peer) > 0:
+		rerolls[peer] = int(rerolls.get(peer, 0)) + 1
+		_slot_changed()
+
+
+func _slot_changed() -> void:
+	Net.mark_global_dirty()
+	if save_area != "":
+		save_run(save_area)
+
+
 ## Purple's Mastery: saber attack speed multiplier (+1% per Vision kill, no limit)
 func mastery_mult(peer: int) -> float:
 	return 1.0 + 0.01 * int(mastery.get(peer, 0))
 
 
+## host: apply a player's choice
 func choose_upgrade(peer: int, pick: int) -> void:
 	if picks_left(peer) <= 0 or not can_take(peer, Net.char_of(peer), pick):
 		return

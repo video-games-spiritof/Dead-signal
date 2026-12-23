@@ -52,6 +52,7 @@ var relic: Relic = null  ## hidden team bonus (every area but the dormitory)
 var res_stone: ResStone = null  ## Crypt only: brings a dead teammate back, once
 var locked_doors: Array[LockedDoor] = []
 var key_items: Array[KeyItem] = []
+var slots: SlotMachine = null  ## Laboratory
 var safe: Safe = null  ## Cantina and Bridge
 var half_key: HalfKey = null  ## Crypt and Junkyard
 var _keep_clear: Array[Vector2i] = []  ## cells random furniture stays away from (computer, keys, relic...)
@@ -114,7 +115,7 @@ func _ready() -> void:
 	_spawn_vault()
 	_spawn_merchant()
 	_plan_vents()
-	for n: Node in [station, relic, safe, res_stone, merchant] + terminals:
+	for n: Node in [station, relic, safe, slots, res_stone, merchant] + terminals:
 		_block_body(n)
 	_dress_rooms()
 	_light_cells()
@@ -497,6 +498,11 @@ func _spawn_items() -> void:
 				_keep_clear.append(hc)
 				half_key.position = cell_center(hc)
 				entities.add_child(half_key)
+			"slot":
+				slots = SlotMachine.new()
+				slots.world = self
+				slots.position = cell_center(_wall_spot(i)) + Vector2(0, 6)
+				entities.add_child(slots)
 			"safe":
 				safe = Safe.new()
 				safe.world = self
@@ -797,7 +803,7 @@ func _free_rooms() -> Array[int]:
 	for i in gen.rooms.size():
 		var small := gen.rooms[i].get_area() < 200
 		if (gen.infos[i].has("stamps") and small) or str(gen.infos[i].get("tag", "")) in ["metro", "boss", "vault", "cell"] \
-				or i == merchant_room:
+				or i == merchant_room or str(gen.infos[i].get("item", "")) == "slot":
 			continue
 		out.append(i)
 	return out
@@ -2344,7 +2350,7 @@ func on_boss_awake(b: Enemy, display_name: String) -> void:
 
 func on_terminal_online() -> void:
 	Game.terminals_online[area] = true
-	Game.grant_picks()
+	Game.grant_chips()
 	Net.mark_global_dirty()
 	var n := Game.online_count()
 	if n >= Game.AREA_ORDER.size():
@@ -2353,7 +2359,7 @@ func on_terminal_online() -> void:
 	else:
 		Game.save_run(area)
 		Game.say("PROGRESS SAVED", Color(0.6, 0.8, 1.0))
-		Net.global_say("%s COMPUTER ONLINE  %d / %d" % [str(data["name"]), n, Game.AREA_ORDER.size()],
+		Net.global_say("%s COMPUTER ONLINE  %d / %d    +1 CHIP" % [str(data["name"]), n, Game.AREA_ORDER.size()],
 			Color(0.5, 1.0, 0.8))
 
 

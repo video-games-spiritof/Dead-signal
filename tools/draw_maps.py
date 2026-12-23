@@ -18,7 +18,7 @@ ROOMS = {
     "green": "Green's cell", "wing": "Solitary wing", "infirmary": "Infirmary", "yard": "Yard", "serum": "Serum store",
     "white": "White's cell", "crates": "Crate hold", "deck": "Command deck", "junction": "Junction",
     "cabin": "Captain's cabin", "nest": "Drone nest", "maze": "Scrap maze", "shack": "Scrapper's shack",
-    "half": "Sealed room", "reception": "Reception", "cell_1": "Cell 1", "cell_2": "Cell 2", "cell_3": "Cell 3",
+    "half": "Sealed room", "slots": "Casino", "reception": "Reception", "cell_1": "Cell 1", "cell_2": "Cell 2", "cell_3": "Cell 3",
     "pharmacy": "Pharmacy", "day": "Day room", "nave": "Nave", "ossuary": "Ossuary", "catacomb": "Catacomb",
     "chapel": "Chapel", "reliquary": "Reliquary",
 }
@@ -36,7 +36,7 @@ LOOK = {"": ("#2a2f3a", "#5b6475"), "metro": ("#12414a", "#35c4d8"), "start": ("
         "boss": ("#4a1b1f", "#e2555c"), "vault": ("#3a2150", "#b27be8"), "cell": ("#3b3420", "#d8b84a"),
         "computer": ("#1c3560", "#5b9bff")}
 DOORS = {"normal": "#ffb02e", "boss": "#ff4d4d", "green": "#55e06a", "white": "#ffffff"}
-ITEM_COLOR = {"computer": "#8fbcff", "key": "#ffb02e", "relic": "#ffd94a", "merchant": "#ff8a8a", "safe": "#7fe0b0", "half": "#ffd94a"}
+ITEM_COLOR = {"computer": "#8fbcff", "key": "#ffb02e", "relic": "#ffd94a", "merchant": "#ff8a8a", "safe": "#7fe0b0", "half": "#ffd94a", "slot": "#ff7ad9"}
 
 
 def count(has):
@@ -84,7 +84,7 @@ def draw(area, m):
         item = v.get("item")
         if item:
             name = {"computer": "Computer", "key": "Key", "merchant": "Devil deal", "safe": "Safe: 100 credits",
-                    "relic": RELIC.get(area), "half": HALF.get(area)}[item]
+                    "relic": RELIC.get(area), "half": HALF.get(area), "slot": "Slot machine"}[item]
             lines.append((name, ITEM_COLOR[item], "bold"))
         if v.get("stone"):
             lines.append(("Resurrection stone", "#ffd94a", "bold"))

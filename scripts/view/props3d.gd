@@ -402,6 +402,38 @@ static func safe(open: bool) -> ArrayMesh:
 	return b.mesh()
 
 
+static func slot_machine() -> ArrayMesh:
+	var b := Bake.new()
+	var red := Color(.52, .09, .13)
+	var gold := Color(.80, .60, .20)
+	b.box(Vector3(1.5, .5, .85), red.darkened(.45), Vector3(0, .25, 0))
+	b.box(Vector3(1.4, 1.5, .7), red, Vector3(0, 1.2, -.05))
+	b.box(Vector3(1.5, .14, .95), gold, Vector3(0, .86, .08), Vector3(12, 0, 0))
+	b.box(Vector3(1.5, .5, .78), red.lightened(.08), Vector3(0, 2.15, -.03))
+	b.box(Vector3(1.6, .08, .86), gold, Vector3(0, 1.92, -.02))
+	b.box(Vector3(1.6, .08, .86), gold, Vector3(0, 2.42, -.02))
+	b.box(Vector3(1.24, .30, .05), Color(1, .42, .82), Vector3(0, 2.17, .39), Vector3.ZERO, true)
+	b.box(Vector3(1.2, .62, .06), Color(.03, .03, .05), Vector3(0, 1.4, .31))
+	for i in 3:
+		var x := -.38 + i * .38
+		b.box(Vector3(.32, .52, .05), Color(.95, .93, .82), Vector3(x, 1.4, .345), Vector3.ZERO, true)
+		if i == 0:
+			b.box(Vector3(.16, .16, .03), Color(.85, .1, .12), Vector3(x, 1.4, .385), Vector3(0, 0, 45), true)
+		elif i == 1:
+			b.box(Vector3(.17, .05, .03), Color(.1, .3, .8), Vector3(x, 1.48, .385), Vector3.ZERO, true)
+			b.box(Vector3(.05, .20, .03), Color(.1, .3, .8), Vector3(x + .03, 1.38, .385), Vector3(0, 0, -20), true)
+		else:
+			b.box(Vector3(.10, .22, .03), Color(.1, .6, .25), Vector3(x, 1.4, .385), Vector3.ZERO, true)
+	b.box(Vector3(.5, .07, .07), Color(.05, .05, .06), Vector3(0, .62, .44))
+	b.limb(Vector3(.72, 1.0, .05), Vector3(.92, 1.05, .05), .06, .06, gold, 6)
+	b.limb(Vector3(.92, 1.05, .05), Vector3(.95, 1.72, .12), .045, .04, Color(.6, .62, .66), 6)
+	b.ball(.11, Color(.9, .12, .12), Vector3(.95, 1.78, .13), Vector3.ONE, 7)
+	for x in [-.62, .62]:
+		for k in 4:
+			b.ball(.035, Color(1, .85, .4), Vector3(x, 1.05 + k * .22, .32), Vector3.ONE, 5, true)
+	return b.mesh()
+
+
 static func res_stone(spent: bool) -> ArrayMesh:
 	var b := Bake.new()
 	var c := Color(.40, .42, .48)

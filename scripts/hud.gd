@@ -201,14 +201,15 @@ func _process(delta: float) -> void:
 		_full_map.queue_redraw()
 
 
-## Pending skill upgrade: open the picker once nothing has been close for a moment,
-## so it never pops up in the middle of a fight.
+## A spin paid at the slot machine: open the picker there and then. Anywhere else (a run resumed with a pick
+## still to make), once nothing has been close for a moment, so it never pops up in the middle of a fight.
 func _tick_upgrade(delta: float) -> void:
 	var p := world.player
 	if p == null or not p.is_local() or p.dead or Game.picks_left(p.peer_id) <= 0 \
 			or world.state != "play" or is_instance_valid(_upgrade):
 		_calm_t = 0.0
 		return
+	var at_slots := world.slots != null and p.global_position.distance_to(world.slots.global_position) < SlotMachine.RANGE + 20.0
 	var danger := p.building or p.pulling
 	for e: Enemy in world.enemies:
 		if not e.dead and not e.disguised and e.global_position.distance_to(p.global_position) < 220.0:
@@ -217,7 +218,7 @@ func _tick_upgrade(delta: float) -> void:
 	if Game.upgrade_offers(p.peer_id, p.char_id).is_empty():  # nothing to choose until he owns more side-grades
 		return
 	_calm_t = 0.0 if danger else _calm_t + delta
-	if _calm_t < 2.0:
+	if _calm_t < 2.0 and not at_slots:
 		if prompt == "":
 			prompt = "UPGRADE READY — get somewhere safe"
 		return
@@ -316,7 +317,7 @@ func draw_widgets(c: Control) -> void:
 
 
 ## top right, under the computers: the mask piece while the team carries one, the floppy disks found
-## (vault keys), my devil coins, and the door keys in hand
+## (vault keys), my devil coins and slot machine chips, and the door keys in hand
 const KEY_ICON := preload("res://assets/icons/key.png")
 const MASK_ICON := preload("res://assets/icons/mask_piece.png")
 
@@ -339,6 +340,14 @@ func _draw_keys(c: Control) -> void:
 		c.draw_circle(Vector2(x + 5.5, 48), 5.5, Color(1.0, 0.78, 0.3))
 		c.draw_circle(Vector2(x + 5.5, 48), 4.0, Color(0.62, 0.12, 0.1))
 		c.draw_circle(Vector2(x + 5.5, 48), 1.5, Color(1.0, 0.78, 0.3))
+	for i in Game.chips_of(Net.my_id):  # slot machine chips
+		x -= 13.0
+		c.draw_circle(Vector2(x + 5.5, 48), 5.5, Color(0.95, 0.95, 0.95))
+		c.draw_circle(Vector2(x + 5.5, 48), 4.4, Color(0.85, 0.2, 0.6))
+		for k in 4:
+			var d := Vector2.from_angle(k * PI / 2.0 + PI / 4.0)
+			c.draw_line(Vector2(x + 5.5, 48) + d * 3.0, Vector2(x + 5.5, 48) + d * 5.5, Color(0.95, 0.95, 0.95), 1.6)
+		c.draw_circle(Vector2(x + 5.5, 48), 1.7, Color(0.95, 0.95, 0.95))
 	for i in Game.keys:
 		x -= 18.0
 		c.draw_texture_rect(KEY_ICON, Rect2(x, 43, 16, 10), false)

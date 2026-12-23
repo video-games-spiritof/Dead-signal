@@ -45,6 +45,9 @@ func _ready() -> void:
 			for flag in [Game.HALF_SHOP, Game.HALF_SHIP]:
 				icons.append(_icon(HalfKey.SHEET, Rect2(HalfKey.frame_of(id, flag) * 64, 0, 64, 40), Vector2(34, 22)))
 			_row(item, Game.item_name(item), Game.RIVALS[id]["color"], icons)
+	_header("SLOT MACHINE")
+	for id: String in Game.PERKS:
+		_row(id, Game.item_name(id), Color(1.0, 0.6, 0.85), [])
 	var who := ""
 	for item in Game.shop_items():
 		if item.begins_with("side:"):
@@ -58,7 +61,7 @@ func _ready() -> void:
 			_row(item, "%s  (%s)" % [Game.item_name(item), str(base["name"]).to_lower()],
 				(Game.CHARACTERS[c]["color"] as Color).lightened(0.25),
 				[_icon(TOOLS, Rect2(int(tool["icon"]) * 160, 0, 160, 80), Vector2(64, 32))])
-	_header("Side-grades you own join the 3 random upgrades offered when a computer comes online.")
+	_header("Side-grades you own join the upgrades drawn by the slot machine.")
 	_back = Button.new()
 	_back.text = "Back"
 	_back.position = Vector2(270, 326)
@@ -121,11 +124,14 @@ func _refresh() -> void:
 			if left < Game.CHEST_ITEMS:
 				state.text = "Only %d thing%s left to buy: not enough to fill a chest" % [left, "" if left == 1 else "s"]
 				if left == 0:
-					state.text = "You already have everything in this shop"
+					state.text = "Nothing left to put in a chest"
 			_price(buy, Balance.price("chest"), false, left < Game.CHEST_ITEMS)
 			continue
 		var owned := Game.item_owned(item)
 		_price(buy, Game.item_price(item), owned, false)
+		if Game.PERKS.has(item):
+			state.text = str(Game.PERKS[item]["desc"])
+			continue
 		if item.begins_with("side:"):
 			state.text = str(Game.SIDE_GRADES[item.get_slice(":", 1)][int(item.get_slice(":", 2))]["desc"])
 			continue
