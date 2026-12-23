@@ -1,0 +1,58 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1116 1024" width="1116" height="1024" font-family="Helvetica, Arial, sans-serif">
+<rect x="0.0" y="0.0" width="1116.0" height="1024.0" rx="0" fill="#14161b" stroke="none" stroke-width="2"/>
+<text x="24.0" y="34.0" font-size="24" fill="#f0f2f6" font-weight="bold" text-anchor="start">Junkyard</text>
+<rect x="540.0" y="176.0" width="36.0" height="60.0" rx="2" fill="#20242c" stroke="#434a58" stroke-width="1.5"/>
+<rect x="192.0" y="284.0" width="144.0" height="36.0" rx="2" fill="#20242c" stroke="#434a58" stroke-width="1.5"/>
+<rect x="792.0" y="308.0" width="96.0" height="36.0" rx="2" fill="#20242c" stroke="#434a58" stroke-width="1.5"/>
+<rect x="948.0" y="404.0" width="36.0" height="144.0" rx="2" fill="#20242c" stroke="#434a58" stroke-width="1.5"/>
+<rect x="456.0" y="476.0" width="36.0" height="120.0" rx="2" fill="#20242c" stroke="#434a58" stroke-width="1.5"/>
+<rect x="576.0" y="656.0" width="240.0" height="36.0" rx="2" fill="#20242c" stroke="#434a58" stroke-width="1.5"/>
+<rect x="216.0" y="656.0" width="144.0" height="36.0" rx="2" fill="#20242c" stroke="#434a58" stroke-width="1.5"/>
+<rect x="936.0" y="752.0" width="36.0" height="72.0" rx="2" fill="#20242c" stroke="#434a58" stroke-width="1.5"/>
+<rect x="480.0" y="68.0" width="168.0" height="108.0" rx="4" fill="#12414a" stroke="#35c4d8" stroke-width="2"/>
+<text x="564.0" y="126.2" font-size="13" fill="#f0f2f6" font-weight="bold" text-anchor="middle">Subway</text>
+<rect x="336.0" y="236.0" width="456.0" height="240.0" rx="4" fill="#2a2f3a" stroke="#5b6475" stroke-width="2"/>
+<text x="564.0" y="343.2" font-size="13" fill="#f0f2f6" font-weight="bold" text-anchor="middle">Yard</text>
+<text x="564.0" y="360.2" font-size="13" fill="#c3c9d6" font-weight="normal" text-anchor="middle">6 robots</text>
+<text x="564.0" y="377.2" font-size="13" fill="#c3c9d6" font-weight="normal" text-anchor="middle">4 drones</text>
+<rect x="24.0" y="224.0" width="168.0" height="156.0" rx="4" fill="#1c3560" stroke="#5b9bff" stroke-width="2"/>
+<text x="108.0" y="280.8" font-size="13" fill="#f0f2f6" font-weight="bold" text-anchor="middle">Computer room</text>
+<text x="108.0" y="297.8" font-size="13" fill="#8fbcff" font-weight="bold" text-anchor="middle">Computer</text>
+<text x="108.0" y="314.8" font-size="13" fill="#c3c9d6" font-weight="normal" text-anchor="middle">4 robots</text>
+<text x="108.0" y="331.8" font-size="13" fill="#c3c9d6" font-weight="normal" text-anchor="middle">2 drones</text>
+<rect x="888.0" y="248.0" width="168.0" height="156.0" rx="4" fill="#2a2f3a" stroke="#5b6475" stroke-width="2"/>
+<text x="972.0" y="313.2" font-size="13" fill="#f0f2f6" font-weight="bold" text-anchor="middle">Drone nest</text>
+<text x="972.0" y="330.2" font-size="13" fill="#c3c9d6" font-weight="normal" text-anchor="middle">4 drones</text>
+<text x="972.0" y="347.2" font-size="13" fill="#7fe08a" font-weight="normal" text-anchor="middle">1 med pack</text>
+<rect x="816.0" y="548.0" width="276.0" height="204.0" rx="4" fill="#4a1b1f" stroke="#e2555c" stroke-width="2"/>
+<text x="954.0" y="645.8" font-size="13" fill="#f0f2f6" font-weight="bold" text-anchor="middle">Boss</text>
+<text x="954.0" y="662.8" font-size="13" fill="#ff9ba0" font-weight="normal" text-anchor="middle">The Foreman</text>
+<rect x="360.0" y="596.0" width="216.0" height="144.0" rx="4" fill="#2a2f3a" stroke="#5b6475" stroke-width="2"/>
+<text x="468.0" y="646.8" font-size="13" fill="#f0f2f6" font-weight="bold" text-anchor="middle">Scrap maze</text>
+<text x="468.0" y="663.8" font-size="13" fill="#ffb02e" font-weight="bold" text-anchor="middle">Key</text>
+<text x="468.0" y="680.8" font-size="13" fill="#c3c9d6" font-weight="normal" text-anchor="middle">4 zombies</text>
+<text x="468.0" y="697.8" font-size="13" fill="#c3c9d6" font-weight="normal" text-anchor="middle">2 robots</text>
+<rect x="48.0" y="596.0" width="168.0" height="144.0" rx="4" fill="#2a2f3a" stroke="#5b6475" stroke-width="2"/>
+<text x="132.0" y="663.8" font-size="13" fill="#f0f2f6" font-weight="bold" text-anchor="middle">Scrapper's shack</text>
+<text x="132.0" y="680.8" font-size="13" fill="#ffd94a" font-weight="bold" text-anchor="middle">Overclock chip</text>
+<rect x="864.0" y="824.0" width="180.0" height="120.0" rx="4" fill="#2a2f3a" stroke="#5b6475" stroke-width="2"/>
+<text x="954.0" y="871.2" font-size="13" fill="#f0f2f6" font-weight="bold" text-anchor="middle">Sealed room</text>
+<text x="954.0" y="888.2" font-size="13" fill="#ffd94a" font-weight="bold" text-anchor="middle">White's key half</text>
+<text x="954.0" y="905.2" font-size="13" fill="#7fe08a" font-weight="normal" text-anchor="middle">1 med pack</text>
+<rect x="216.0" y="656.0" width="12.0" height="36.0" rx="1" fill="#ffb02e" stroke="#14161b" stroke-width="1"/>
+<rect x="936.0" y="812.0" width="36.0" height="12.0" rx="1" fill="#ff4d4d" stroke="#14161b" stroke-width="1"/>
+<circle cx="966.0" cy="452.0" r="11" fill="#e8703a" stroke="#14161b" stroke-width="2"/>
+<text x="966.0" y="457.0" font-size="13" fill="#14161b" font-weight="bold" text-anchor="middle">2</text>
+<circle cx="696.0" cy="674.0" r="11" fill="#e8703a" stroke="#14161b" stroke-width="2"/>
+<text x="696.0" y="679.0" font-size="13" fill="#14161b" font-weight="bold" text-anchor="middle">1</text>
+<rect x="24.0" y="987.0" width="14.0" height="14.0" rx="1" fill="#ffb02e" stroke="#14161b" stroke-width="1"/>
+<text x="45.0" y="999.0" font-size="13" fill="#c3c9d6" font-weight="normal" text-anchor="start">locked door (any key)</text>
+<rect x="202.6" y="987.0" width="14.0" height="14.0" rx="1" fill="#ff4d4d" stroke="#14161b" stroke-width="1"/>
+<text x="223.6" y="999.0" font-size="13" fill="#c3c9d6" font-weight="normal" text-anchor="start">opens when the boss dies</text>
+<rect x="401.0" y="987.0" width="14.0" height="14.0" rx="1" fill="#55e06a" stroke="#14161b" stroke-width="1"/>
+<text x="422.0" y="999.0" font-size="13" fill="#c3c9d6" font-weight="normal" text-anchor="start">Green's key</text>
+<rect x="513.6" y="987.0" width="14.0" height="14.0" rx="1" fill="#ffffff" stroke="#14161b" stroke-width="1"/>
+<text x="534.6" y="999.0" font-size="13" fill="#c3c9d6" font-weight="normal" text-anchor="start">White's key</text>
+<rect x="626.2" y="987.0" width="14.0" height="14.0" rx="7" fill="#e8703a" stroke="#14161b" stroke-width="1"/>
+<text x="647.2" y="999.0" font-size="13" fill="#c3c9d6" font-weight="normal" text-anchor="start">vent trap: number of hounds</text>
+</svg>

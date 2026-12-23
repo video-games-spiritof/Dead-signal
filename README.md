@@ -137,6 +137,35 @@ The picker never opens in the middle of a fight. While an upgrade is waiting, th
 - **White's builds** take the upgrade when they're built: rebuild older mines, turrets and mirrors (or cast the wolf again) to get it.
 - Upgrade stats live in `Game.UPGRADES`.
 
+## Side-grades
+
+> **Planned, not in the game yet.** The rules and the list are decided; the numbers are starting points, to be balanced once they can be played.
+
+A side-grade is a second version of a skill upgrade: another way to play the tool, not a stronger one.
+
+- **Buying:** each one costs **5,000 credits** in the [shop](#credits-and-the-shop) and is unlocked for good.
+- **Using it:** when a computer gives you an upgrade, a tool whose side-grade you own offers two choices: **A**, the [upgrade everyone has](#skill-upgrades), or **B**, the side-grade. One or the other for the rest of the run, never both.
+- There are 16, one per tool: 80,000 credits for all of them.
+
+| | Tool | A: upgrade (in the game) | B: side-grade (planned) |
+|---|---|---|---|
+| Red | Pistol | Eagle | **Machine gun:** fast automatic fire, light bullets that spread with distance |
+| | Shotgun | Trail of fire | **Breacher:** heavy knockback; a monster thrown against a wall is stunned for 1.5 s and takes 6 damage |
+| | Grapple | ×2 speed and fire rate for 3 s | **Harpoon:** pulls the monster to you instead of you to it, stunned for 1 s |
+| | Grenade | 3 smaller blasts | **Sticky:** sticks to a monster or a boss, 25 damage in a small radius |
+| Green | Chainsaw | ×2 reach and damage, heals on kill | **Cleave waves:** each swing throws a cutting wave ahead |
+| | Stim pack | 1 s of invincibility, then a shield | **Rage:** bonus damage and attack speed while it lasts |
+| | Shock burst | 3 electric bolts circle you | **Ram:** the dash goes forward, through monsters, 8 damage to each |
+| | Aspiration | Circle of flames | **Exposed:** everything in the pull's radius, bosses included, takes +30% damage from the whole team for 4 s |
+| White | Cyber wolf | Stronger wolf and 2 small ones | **Alpha:** a single big wolf with twice your health, slow, that draws monsters to it |
+| | Mine | Runs at monsters and explodes | **Pact:** a monster killed while slowed by the mine gets up and fights for you for 15 s (3 at most) |
+| | Turret | Heals allies | **Shoulder turret:** only one, on your shoulder: it follows you and shoots |
+| | Mirror | Buffs allies, weakens monsters | **Three mirrors:** they make a loop, 1 → 2 → 3 → 1 |
+| Purple | Saber | Stronger charge that leaves smoke | **Parry:** a hit blocked in the defensive stance is sent back, and your next slash does ×3 |
+| | Clone | 2 clones | **Decoy:** the clone draws monsters and explodes when it dies (12 damage) |
+| | Vanish | Blink and slow healing | **Ambush:** you can walk unseen at half speed, and the first hit out of it does ×3 |
+| | Vision | Attack speed that grows with kills | **Echo:** a ghost replays the recording next to you while you keep playing, at 50% damage |
+
 ## Hidden relics
 
 Every area except the Dormitory holds one relic in its own themed room (see [Hand-designed rooms](#hand-designed-rooms)), always in the same place. Some are behind a [locked door](#locked-doors-and-keys). The locator never points to it, and the minimap only shows it (a gold star) once you've explored that spot. Hold Interact for 1.5 s next to it to take it. That gives **the whole team** a bonus for the rest of the run. In solo, the team is just you. Three of them aren't bonuses but **floppy disks**, the keys to the Dormitory vault (see [The vault and the riders](#the-vault-and-the-riders)).
@@ -398,7 +427,7 @@ The Dormitory holds a sealed **vault**, south of its west corridor: a big hall w
 
 ## Credits and the shop
 
-Each **won** run pays **credits** (a lost run pays nothing), kept between runs and shown at the end screen and in the **SHOP** (title screen). It sells the first half of Green's and White's cell keys, 2,000 credits each (see [Green and White](#green-and-white)).
+Each **won** run pays **credits** (a lost run pays nothing), kept between runs and shown at the end screen and in the **SHOP** (title screen). It sells the first half of Green's and White's cell keys, 2,000 credits each (see [Green and White](#green-and-white)). The [side-grades](#side-grades) will be sold there too, 5,000 credits each (planned).
 
 | Run time | Credits |
 |---|---|
@@ -475,6 +504,60 @@ A new run starts in the Dormitory's south room, not at the subway.
 
 After changing a map, run `python3 tools/check_maps.py`: it checks that rooms don't overlap, corridors connect, everything can be reached, and no key or computer is behind a locked door that could get you stuck.
 
+### Plans
+
+North is up. The number in an orange circle is how many hounds burst out of the vent there. Monster names are short: hound = mutated hound, robot = sentry robot, drone = turret drone, baby = undead baby, patient = straitjacket patient, archer = skeleton archer.
+
+The plans are drawn from `ShipMaps.MAPS`: run `python3 tools/draw_maps.py` after changing a map.
+
+#### Dormitory
+
+The run starts in the south. The computer is east, past the dogs' corridor, and the key lies just behind it: the vent there goes off on your way out, once you've taken the key. The west leads to the merchant (1 key) and the vault (3 floppy disks).
+
+![Plan of the Dormitory](docs/maps/dormitory.svg)
+
+#### Cantina
+
+The computer stands in the hall, right after the subway, with the whole zombie mass around it. The rest is optional: 1 key for 2 doors, the espresso machine and the safe, so opening both takes a key from another area.
+
+![Plan of the Cantina](docs/maps/cantina.svg)
+
+#### Prison
+
+Two ways to the computer from the solitary wing: north through the infirmary (2 med packs), or south through the key room and its 3 hounds. The boss is off the northern one. The red disk is west, with the merchant behind it.
+
+![Plan of the Prison](docs/maps/prison.svg)
+
+#### Laboratory
+
+The computer is straight ahead, south of the hall. The serum store can be reached from it, or by the western corridor and its two vent traps (3 hounds in the second). The boss is beyond the serum store, and White's cell to the west.
+
+![Plan of the Laboratory](docs/maps/laboratory.svg)
+
+#### Bridge
+
+Two ways to the computer: through the crate hold (4 mimics) or through the junction (2 vent traps). The boss is east, and guards the safe.
+
+![Plan of the Bridge](docs/maps/bridge.svg)
+
+#### Junkyard
+
+The computer is west of the yard. The boss has two entrances, from the drone nest and from the scrap maze, both with a vent trap, and guards half of White's key.
+
+![Plan of the Junkyard](docs/maps/junkyard.svg)
+
+#### Asylum
+
+One long corridor leads from the reception to the computer. In cell 2, taking the key sets off the vent on your way out. The boss can be reached from the day room or the pharmacy.
+
+![Plan of the Asylum](docs/maps/asylum.svg)
+
+#### Crypt
+
+The computer is reached through the ossuary (and its key), or through the boss. The green disk is east, behind the chapel and its resurrection stone. The Lich guards half of Green's key.
+
+![Plan of the Crypt](docs/maps/crypt.svg)
+
 ## Project layout
 
 ```
@@ -548,7 +631,7 @@ shaders/overlay.gdshader   vignette, grain, hurt pulse
 shaders/circle_mask.gdshader   round clip for the minimap
 assets/icons/          pictures of the menus and the HUD (rendered from the models)
 assets/sfx/            generated sound effects
-tools/                 map checks, sounds, menu pictures, automated stress test (soak.tscn)
+tools/                 map checks and plans, sounds, menu pictures, automated stress test (soak.tscn)
 ```
 
 ## Tweaking
@@ -556,7 +639,7 @@ tools/                 map checks, sounds, menu pictures, automated stress test 
 - Relic bonuses: `Game.RELICS`. Devil deals: `Game.DEALS`. Vault keys: `Game.VAULT_KEYS`. Riders of the apocalypse: `Game.RIDERS`.
 - Character stats: `Game.CHARACTERS`. Tool stats: `Game.WEAPONS` (red), `GREEN_TOOLS`, `WHITE_TOOLS`, `PURPLE_TOOLS`. XP thresholds: `Game.XP_LEVELS`. Default bindings: `Game.DEFAULT_BINDINGS`.
 - Enemy stats: the `_init()` of each enemy script (`make_boss()` for the Banshee and Prisoner bosses). Monsters per room: `ShipMaps.MAPS`.
-- Rooms, corridors, doors, keys and vents: `scripts/ship_maps.gd` (then run `python3 tools/check_maps.py`).
+- Rooms, corridors, doors, keys and vents: `scripts/ship_maps.gd` (then run `python3 tools/check_maps.py`, and `python3 tools/draw_maps.py` to redraw the plans).
 - Floor and corridor tiles, lamp colours: `Game.AREAS`. Flashlight: `Hero3D._lights`.
 - Boss arenas, set pieces and relic rooms: `scripts/room_templates.gd` (then run `python3 tools/check_templates.py`).
 - Camera: `PITCH`, `DIST` and `WALL_H` in `scripts/view/view3d.gd`. Floors and walls of each area: `FLOORS` and `WALLS`, same file.
