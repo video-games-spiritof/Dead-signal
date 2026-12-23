@@ -136,7 +136,7 @@ const MAPS: Dictionary = {
 			"boss": {"r": [72, 25, 21, 17], "tag": "boss"},
 			"key": {"r": [50, 48, 14, 10], "item": "key", "has": {"spitter": 3}},
 			"cabin": {"r": [22, 50, 14, 11], "item": "relic", "has": {"mimic": 2}, "stamps": ["relic"]},
-			"spare": {"r": [75, 50, 14, 10], "item": "key", "heal": 1},
+			"safe": {"r": [75, 50, 14, 10], "item": "safe", "heal": 1},
 		},
 		"halls": [
 			{"r": [16, 33, 6, 3]},

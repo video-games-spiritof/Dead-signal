@@ -323,12 +323,12 @@ The ship has 8 areas. Each one is its own scene with its own fixed map, look and
 
 ## Locked doors and keys
 
-- **Keys** lie in fixed rooms. Walk over one to take it: it joins the team's keys (top right of the HUD). **Any key opens any locked door**, in any area, and is used up. There are 9 keys for 7 doors, but not always in the same area: the Cantina has 1 key for 2 doors, the Bridge 2 keys for 1, the Laboratory and the Crypt 1 key and no door.
+- **Keys** lie in fixed rooms. Walk over one to take it: it joins the team's keys (top right of the HUD). **Any key opens any locked door**, in any area, and is used up. There are 8 keys for 7 doors, but not always in the same area: the Cantina has 1 key for 2 doors, the Laboratory and the Crypt 1 key and no door.
 - **To open a door:** hold Interact next to it for 1 s. It stays open for the rest of the run.
 - **Behind a locked door**, monsters only appear when it opens, so they cost nothing until then.
 - **Sealed doors** (red lock: Bridge, Junkyard, Crypt) take no key: they open when the area's boss dies.
 - **The green cell** (Prison) and **the white cell** (Laboratory) need their own keys, which aren't in the game yet: they stay shut for now.
-- **The Cantina's safe** sits behind one of its doors: hold Interact for 3 s to crack it, for **200 credits** if the run is won.
+- **Safes:** one behind a locked door in the Cantina, one in the Bridge's sealed room, behind the boss. Hold Interact for 3 s to crack one: **100 credits** each if the run is won.
 
 | Area | Keys | Locked doors |
 |---|---|---|
@@ -336,7 +336,7 @@ The ship has 8 areas. Each one is its own scene with its own fixed map, look and
 | Cantina | 1 | Espresso machine; safe |
 | Prison | 1 | Merchant (and the green cell) |
 | Laboratory | 1 | (the white cell) |
-| Bridge | 2 (1 behind the boss) | Captain's deflector |
+| Bridge | 1 | Captain's deflector (and a safe behind the boss) |
 | Junkyard | 1 | Overclock chip |
 | Asylum | 1 | Merchant |
 | Crypt | 1 | — |
@@ -387,7 +387,7 @@ Each **won** run pays **credits** (a lost run pays nothing), kept between runs a
 
 - **Bosses:** +20 per boss killed. Killing **every area boss** (7: the Cantina has none) multiplies the boss credits by 1.5.
 - The vault's boss (a rider or Purple) is optional: not needed for the ×1.5, but he pays 20 too, and the ×1.5 applies to him.
-- **The Cantina's safe:** +200 if someone cracked it.
+- **Safes** (Cantina, Bridge): +100 for each one cracked.
 - Rebooting a computer without killing the area's boss pays nothing for that boss, nor do bosses that die in the final evacuation.
 - In multiplayer, every player still connected at the end gets the full amount, on their own machine.
 - Quitting to the title pays nothing: a saved run pays when it is won. Credits live in `user://progress.cfg`, the amounts in `Game.CREDITS_*`.
@@ -469,7 +469,7 @@ scripts/
   invite.gd            invite codes: UPnP port opening + noray relay (punch-through, relay)
   ship_maps.gd         the 8 maps: rooms, corridors, doors, keys, monsters, vents
   mapgen.gd            turns a map into tiles (pure data), stamps the hand-designed rooms
-  locked_door.gd key_item.gd safe.gd   locked doors, keys, the Cantina's safe
+  locked_door.gd key_item.gd safe.gd   locked doors, keys, safes
   room_templates.gd    hand-designed rooms: boss arenas, set pieces, relic rooms
   world.gd             one area: tilemap, lights, A* grid, station, computer, boss, fauna, effects
   player.gd            twin-stick movement, aim, guns / melee / summons, abilities, flashlight

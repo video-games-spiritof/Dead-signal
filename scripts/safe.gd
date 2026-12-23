@@ -1,6 +1,6 @@
 class_name Safe
 extends Node2D
-## The Cantina's safe, behind a locked door. Hold Interact to crack it: Game.CREDITS_SAFE credits for
+## A safe (at most one per area), behind a locked or sealed door. Hold Interact to crack it: Game.CREDITS_SAFE credits for
 ## everyone at the end of the run, if it's won.
 
 const RANGE := 28.0
@@ -46,7 +46,7 @@ func _ready() -> void:
 
 
 func _process(delta: float) -> void:
-	var open := Game.safe_open
+	var open := Game.safes_open.has(world.area)
 	_sprite.frame = 1 if open else 0
 	_light.energy = 0.25 if open else 0.7
 	var v := world.player
@@ -78,7 +78,7 @@ func _tick_crack(delta: float) -> void:
 		world.sfx_at("clank", global_position, -12.0, 0.4)
 	if progress >= 1.0:
 		progress = 0.0
-		Game.safe_open = true
+		Game.safes_open[world.area] = true
 		Net.mark_global_dirty()
 		world.sfx_at("online", global_position, 0.0, 0.0)
 		Net.global_say("SAFE CRACKED  ·  +%d CREDITS IF THE RUN IS WON" % Game.CREDITS_SAFE, GLOW)

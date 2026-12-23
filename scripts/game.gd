@@ -504,7 +504,7 @@ const CREDITS_TIME: Array = [[120.0, 800], [300.0, 250], [600.0, 100], [900.0, 5
 const CREDITS_SLOW := 30
 const CREDITS_BOSS := 20
 const CREDITS_ALL_BOSSES := 1.5
-const CREDITS_SAFE := 200  ## the Cantina's safe, once cracked
+const CREDITS_SAFE := 100  ## each safe cracked (one in the Cantina, one in the Bridge)
 
 const SETTINGS_PATH := "user://settings.cfg"
 
@@ -587,7 +587,7 @@ var vault_open := false  ## the Dormitory vault door has been opened this run (h
 var keys := 0  ## keys in hand: each opens any one normal door (team-wide, host-owned, synced)
 var keys_taken: Dictionary = {}  ## key_id -> true: picked up this run
 var doors_open: Dictionary = {}  ## door_id -> true: unlocked this run
-var safe_open := false  ## the Cantina's safe has been cracked this run
+var safes_open: Dictionary = {}  ## area -> true: its safe has been cracked this run
 var res_stone_used := false  ## the Crypt's resurrection stone has been used this run (synced)
 var save_area := ""  ## host: where this run's save resumes ("" = not saved yet)
 var mastery: Dictionary = {}  ## peer -> Purple's Mastery stacks this run (+1% saber attack speed each)
@@ -625,7 +625,7 @@ func reset_run() -> void:
 	keys = 0
 	keys_taken = {}
 	doors_open = {}
-	safe_open = false
+	safes_open = {}
 	save_area = ""
 	mastery = {}
 	death_suspended = false
@@ -728,7 +728,7 @@ func run_credits(won: bool) -> Dictionary:
 	var for_bosses := bosses_killed.size() * CREDITS_BOSS
 	if all:
 		for_bosses = roundi(for_bosses * CREDITS_ALL_BOSSES)
-	var for_safe := CREDITS_SAFE if safe_open else 0
+	var for_safe := CREDITS_SAFE * safes_open.size()
 	return {"time": for_time, "bosses": for_bosses, "all": all, "safe": for_safe,
 		"total": for_time + for_bosses + for_safe}
 
@@ -846,7 +846,7 @@ func save_run(area: String) -> void:
 	var data := {"seed": run_seed, "area": area, "xp": xp, "kills": kills, "time": run_time,
 		"online": terminals_online.keys(), "relics": relics.keys(), "vault": vault_open,
 		"mask": mask_this_run, "pw": purple_won, "rs": res_stone_used,
-		"keys": keys, "kt": keys_taken.keys(), "do": doors_open.keys(), "safe": safe_open,
+		"keys": keys, "kt": keys_taken.keys(), "do": doors_open.keys(), "safes": safes_open.keys(),
 		"bosses": bosses_killed.keys(), "death": [death_area, death_prev, death_t], "people": people}
 	var cfg := ConfigFile.new()
 	cfg.set_value("run", "data", data)
@@ -875,7 +875,8 @@ func _apply_save(s: Dictionary) -> void:
 		keys_taken[str(a)] = true
 	for a in s.get("do", []):
 		doors_open[str(a)] = true
-	safe_open = bool(s.get("safe", false))
+	for a in s.get("safes", []):
+		safes_open[str(a)] = true
 	for a in s.get("bosses", []):
 		bosses_killed[str(a)] = true
 	var d: Array = s.get("death", [])

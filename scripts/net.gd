@@ -402,7 +402,7 @@ func _host_tick(delta: float) -> void:
 			"online": Game.terminals_online, "players": players, "ups": Game.upgrades, "picks": Game.picks,
 			"relics": Game.relics, "mask": Game.mask_this_run, "vault": Game.vault_open, "pw": Game.purple_won,
 			"rs": Game.res_stone_used, "bosses": Game.bosses_killed, "deals": Game.deals,
-			"keys": Game.keys, "kt": Game.keys_taken, "do": Game.doors_open, "safe": Game.safe_open})
+			"keys": Game.keys, "kt": Game.keys_taken, "do": Game.doors_open, "safes": Game.safes_open})
 
 
 func _refresh_player_health() -> void:
@@ -501,7 +501,7 @@ func _h_global(d: Dictionary) -> void:
 	Game.keys = int(d.get("keys", 0))
 	Game.keys_taken = d.get("kt", {})
 	Game.doors_open = d.get("do", {})
-	Game.safe_open = bool(d.get("safe", false))
+	Game.safes_open = d.get("safes", {})
 	if bool(d.get("pw", false)) and not Game.purple_won:
 		Game.purple_won = true
 		Game.unlock_purple()  # everyone who was there gets Purple
