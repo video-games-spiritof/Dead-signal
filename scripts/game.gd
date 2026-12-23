@@ -134,9 +134,15 @@ const CHARACTERS: Dictionary = {
 const CHARACTER_ORDER: Array[String] = ["red", "green", "white", "purple"]
 
 
-## the characters this machine can pick (Purple only once unlocked)
+## the characters this machine can pick: Red, then whoever has been beaten
 func playable_characters() -> Array[String]:
-	return CHARACTER_ORDER.filter(func(c: String) -> bool: return c != "purple" or purple_unlocked)
+	return CHARACTER_ORDER.filter(is_unlocked)
+
+
+func is_unlocked(c: String) -> bool:
+	if c == "purple":
+		return purple_unlocked
+	return not RIVALS.has(c) or rivals[c] & BEATEN != 0
 
 ## Areas, reached by subway. Each is its own scene (a World with `area` set), built
 ## on the first visit and kept in memory afterwards (dead monsters stay dead).
@@ -496,6 +502,20 @@ const RIDERS: Array[Dictionary] = [
 const MASK_PIECES := 4
 const PROGRESS_PATH := "user://progress.cfg"
 
+## Green and White, each locked in a cell of the ship until someone beats them there (scripts/rival.gd),
+## which makes them playable for good. The cell's key is in two halves: one sold in the shop, the other
+## lying in the last area of the opposite line. Both are kept for good. "cell" / "half": the areas.
+const RIVALS: Dictionary = {
+	"green": {"kind": "green_boss", "cell": "prison", "half": "crypt", "color": Color(0.35, 0.95, 0.4)},
+	"white": {"kind": "white_boss", "cell": "laboratory", "half": "junkyard", "color": Color(0.92, 0.92, 1.0)},
+}
+const HALF_PRICE := 2000
+## what a player has of a rival (bit flags, `rivals`)
+const HALF_SHOP := 1
+const HALF_SHIP := 2
+const BEATEN := 4
+const FULL_KEY := HALF_SHOP | HALF_SHIP
+
 ## Credits, the money kept between runs (spent in the shop). Paid once, at the end of a won run (a lost one pays nothing):
 ## - its time: the first line whose limit (in seconds) it beat, else CREDITS_SLOW;
 ## - every boss killed pays CREDITS_BOSS (vault bosses are optional but pay too);
@@ -578,6 +598,13 @@ var deals: Dictionary = {}  ## peer -> Array of {"id", "area", "on" (bonus time)
 var relics_version := 0  ## bumped on every change (players rebuild their max health / speed)
 var mask_pieces := 0  ## pieces of the purple mask saved by won runs (this machine's progress)
 var purple_unlocked := false  ## Purple beaten in the vault: playable (this machine's progress)
+var rivals: Dictionary = {"green": 0, "white": 0}  ## key halves and victories (this machine's progress)
+var halves_found: Dictionary = {}  ## rival -> true: its half was found on the ship this run (synced: everyone keeps it)
+var rivals_beaten: Dictionary = {}  ## rival -> true: beaten this run (synced: everyone unlocks him)
+## the team's cells, worked out by the host from everyone's progress (synced), each {rival: true}:
+## "open": everyone has already beaten him, his cell stays open; "keys": someone holds the whole key;
+## "halves": someone still lacks the half lying on the ship
+var cells: Dictionary = {"open": {}, "keys": {}, "halves": {}}
 var purple_won := false  ## Purple was beaten this run (synced: every player unlocks him)
 var mask_this_run := false  ## the team took this run's rider's piece (kept only if the run is won)
 var credits := 0  ## money saved for the shop (this machine's progress)
@@ -618,6 +645,8 @@ func reset_run() -> void:
 	relics_version += 1
 	mask_this_run = false
 	purple_won = false
+	halves_found = {}
+	rivals_beaten = {}
 	bosses_killed = {}
 	credits_paid = false
 	vault_open = false
@@ -668,6 +697,88 @@ func load_progress() -> void:
 		mask_pieces = clampi(int(cfg.get_value("mask", "pieces", 0)), 0, MASK_PIECES)
 		purple_unlocked = bool(cfg.get_value("purple", "unlocked", false))
 		credits = maxi(0, int(cfg.get_value("shop", "credits", 0)))
+		for id in rivals:
+			rivals[id] = int(cfg.get_value("rivals", id, 0))
+
+
+func _save_rivals() -> void:
+	var cfg := ConfigFile.new()
+	cfg.load(PROGRESS_PATH)
+	cfg.set_value("shop", "credits", credits)
+	for id in rivals:
+		cfg.set_value("rivals", id, rivals[id])
+	cfg.save(PROGRESS_PATH)
+
+
+## shop: the first half of a cell key. False if it's already owned or too expensive.
+func buy_half(id: String) -> bool:
+	if rivals[id] & HALF_SHOP or credits < HALF_PRICE:
+		return false
+	credits -= HALF_PRICE
+	rivals[id] |= HALF_SHOP
+	_save_rivals()
+	return true
+
+
+## this machine keeps a key half or a victory for good
+func _keep_rival(id: String, flag: int) -> void:
+	if rivals[id] & flag == 0:
+		rivals[id] |= flag
+		_save_rivals()
+
+
+## every machine: what the host says was found and beaten this run is ours too
+func sync_rivals(found: Dictionary, beaten: Dictionary) -> void:
+	halves_found = found
+	rivals_beaten = beaten
+	for id in found:
+		_keep_rival(id, HALF_SHIP)
+	for id in beaten:
+		_keep_rival(id, BEATEN)
+
+
+## host: someone picked up the half lying on the ship
+func find_half(id: String) -> void:
+	halves_found[id] = true
+	_team_gains(id, HALF_SHIP)
+	cells["halves"].erase(id)
+	if _team(id).any(func(f: int) -> bool: return f & FULL_KEY == FULL_KEY):
+		cells["keys"][id] = true
+	Net.mark_global_dirty()
+
+
+## host: Green or White was beaten in this run
+func beat_rival(id: String) -> void:
+	rivals_beaten[id] = true
+	_team_gains(id, BEATEN)
+	Net.mark_global_dirty()
+
+
+func _team_gains(id: String, flag: int) -> void:
+	_keep_rival(id, flag)
+	for peer in Net.players:
+		var prog: Dictionary = Net.players[peer]["prog"]
+		prog[id] = int(prog.get(id, 0)) | flag
+
+
+## everyone's flags for one rival
+func _team(id: String) -> Array:
+	if not Net.online:
+		return [rivals[id]]
+	return Net.players.values().map(func(p: Dictionary) -> int: return int((p["prog"] as Dictionary).get(id, 0)))
+
+
+## host, as a run starts (or resumes): which cells are open, which can be opened, which halves lie around
+func _setup_cells() -> void:
+	cells = {"open": {}, "keys": {}, "halves": {}}
+	for id in RIVALS:
+		var team := _team(id)
+		if team.all(func(f: int) -> bool: return f & BEATEN != 0):
+			cells["open"][id] = true
+		if team.any(func(f: int) -> bool: return f & FULL_KEY == FULL_KEY):
+			cells["keys"][id] = true
+		if not halves_found.has(id) and team.any(func(f: int) -> bool: return f & HALF_SHIP == 0):
+			cells["halves"][id] = true
 
 
 ## Purple was beaten: playable from now on, on this machine
@@ -696,7 +807,11 @@ func bank_mask_piece() -> void:
 ## host: a boss died in `area` (killed by the players, not by the evacuation)
 func on_boss_killed(area: String, kind: String) -> void:
 	var in_vault := RIDERS.any(func(r: Dictionary) -> bool: return r["kind"] == kind)
-	bosses_killed["vault" if in_vault else area] = true
+	var where := "vault" if in_vault else area
+	for id in RIVALS:  # not this area's boss: its sealed doors stay shut
+		if RIVALS[id]["kind"] == kind:
+			where = id
+	bosses_killed[where] = true
 	_pay_deals()
 	Net.mark_global_dirty()
 
@@ -780,6 +895,10 @@ func start_run(seed_value: int = 0, start_area: String = "dormitory", save: Dict
 		_apply_save(save)
 	elif Net.is_host():
 		clear_save()  # a new run replaces the old save
+		if not Net.online and not is_unlocked(character):  # left over from a resumed run
+			character = "red"
+	if Net.is_host():
+		_setup_cells()
 	_drop_areas()
 	Net.on_run_started(start_area)
 	show_area(start_area)
@@ -845,7 +964,7 @@ func save_run(area: String) -> void:
 			"deals": deals.get(peer, [])}
 	var data := {"seed": run_seed, "area": area, "xp": xp, "kills": kills, "time": run_time,
 		"online": terminals_online.keys(), "relics": relics.keys(), "vault": vault_open,
-		"mask": mask_this_run, "pw": purple_won, "rs": res_stone_used,
+		"mask": mask_this_run, "pw": purple_won, "hf": halves_found.keys(), "rb": rivals_beaten.keys(), "rs": res_stone_used,
 		"keys": keys, "kt": keys_taken.keys(), "do": doors_open.keys(), "safes": safes_open.keys(),
 		"bosses": bosses_killed.keys(), "death": [death_area, death_prev, death_t], "people": people}
 	var cfg := ConfigFile.new()
@@ -870,6 +989,10 @@ func _apply_save(s: Dictionary) -> void:
 	mask_this_run = bool(s.get("mask", false))
 	purple_won = bool(s.get("pw", false))
 	res_stone_used = bool(s.get("rs", false))
+	for a in s.get("hf", []):
+		halves_found[str(a)] = true
+	for a in s.get("rb", []):
+		rivals_beaten[str(a)] = true
 	keys = int(s.get("keys", 0))
 	for a in s.get("kt", []):
 		keys_taken[str(a)] = true

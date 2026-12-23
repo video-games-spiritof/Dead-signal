@@ -1,6 +1,6 @@
 # Dead Signal
 
-A top-down pixel-art survival horror game made in Godot 4. Play solo or with up to 2 friends. Pick one of 3 survivors on a derelict ship split into 8 areas linked by a subway. Reboot the computer of each area while zombies, hell dogs and worse try to stop you.
+A top-down pixel-art survival horror game made in Godot 4. Play solo or with up to 2 friends. Start as the Engineer on a derelict ship split into 8 areas linked by a subway, and unlock the other survivors by beating them. Reboot the computer of each area while zombies, hell dogs and worse try to stop you.
 
 ## Run it
 
@@ -69,7 +69,7 @@ The **Code or IP** field also accepts a plain address: the host's local IP on th
 
 ## Characters
 
-After Start you pick a survivor from three cards that show only the characters (four once Purple is unlocked, see below). They all share the same XP levels: each level unlocks their next tool (not equipped automatically), LB/RB switch between unlocked tools, and every tool has its own cooldown.
+You start with only **Red**. **Green** and **White** are locked in cells on the ship: beat them there to play them (see [Green and White](#green-and-white)); until then their cards are dark shapes. Purple is the last one to unlock (see below). They all share the same XP levels: each level unlocks their next tool (not equipped automatically), LB/RB switch between unlocked tools, and every tool has its own cooldown.
 
 | | Red: **Engineer** | Green: **Bruiser** | White: **Occultist** |
 |---|---|---|---|
@@ -195,7 +195,7 @@ A round minimap sits in the top-left corner:
 - Pings flash when a mine goes off (green) or one of White's creations gets destroyed (red).
 - A merchant (a red coin with a gold rim) shows once you've explored the spot where he stands.
 - The Dormitory vault door (a purple bar) shows once you've explored it, brighter once it's open.
-- Locked doors show as bars once explored (gold: any key; green / white: the cells; red: opens when the boss dies), and keys you've seen but not taken as gold dots.
+- Locked doors show as bars once explored (gold: any key; green / white: the cells; red: opens when the boss dies), and keys you've seen but not taken as dots (gold, or green / white for a half of a cell key).
 - **Full-screen map:** press **M** (controller: **Back**) to show the whole explored area with the same markers, in solo or online; press again (or Esc / Start) to close. The game keeps running.
 
 ## Controls (defaults, all rebindable)
@@ -240,7 +240,7 @@ Changes are saved right away to `user://balance.cfg` (same folder as above) and 
 
 ## Rules
 
-- **Autosave:** every time a computer comes online the run is saved (solo and online keep separate saves), and again whenever someone picks a skill upgrade. After a crash, **CONTINUE SOLO** on the title screen, or **CONTINUE SAVED RUN** in the host's lobby, picks it up at that area's station: computers stay online and their bosses gone, relics taken, the vault open (its rider gone if beaten), the resurrection stone used or not, and everyone keeps their character, health, ammo, XP and upgrades (online, players are matched by name). Monsters, med packs and White's builds start fresh. The save is deleted when the run ends or a new one starts.
+- **Autosave:** every time a computer comes online the run is saved (solo and online keep separate saves), and again whenever someone picks a skill upgrade. After a crash, **CONTINUE SOLO** on the title screen, or **CONTINUE SAVED RUN** in the host's lobby, picks it up at that area's station: computers stay online and their bosses gone, relics taken, the vault open (its rider gone if beaten), the resurrection stone used or not, keys, opened doors and safes, and everyone keeps their character, health, ammo, XP and upgrades (online, players are matched by name). Monsters, med packs and White's builds start fresh. The save is deleted when the run ends or a new one starts.
 - **Resurrection stone** (Crypt, in the Chapel): online, hold Interact next to it for 2 s to bring back a teammate who died for good (or, if nobody has, one who's down anywhere). They rise at its feet at half health. It cracks after one use.
 
 - **Goal:** bring the 8 area computers online (Dormitory, Laboratory, Prison, Cantina, Junkyard, Bridge, Asylum, Crypt), in any order. A computer is never behind a locked door, and never in its area's boss room: rush the computers for a fast run, or fight the bosses for more credits and to pay off your devil deals. Hold Interact for 2.5 s to reboot it. It turns cyan when it's online.
@@ -290,8 +290,8 @@ The ship has 8 areas. Each one is its own scene with its own fixed map, look and
 | Area | Look | Monsters | Boss (in his own room) |
 |---|---|---|---|
 | **Dormitory** (start) | metal plates, bunk beds, lockers, warm and red lamps, a sealed vault | zombies, 1 dog pack | **Meat-bag guardian** (and a rider of the apocalypse in the vault) |
-| **Laboratory** | clinical white tiles, green-glowing specimen tanks (some shattered), operating tables, green tint | undead babies, mutated hounds, a few zombies | **The Banshee** (180 HP) |
-| **Prison** | stone floors, many small cells with bars, shackles, cold blue tint | inmates (zombies), 1 dog pack, 3 mutated hounds on the key | **The Prisoner** (300 HP) |
+| **Laboratory** | clinical white tiles, green-glowing specimen tanks (some shattered), operating tables, green tint | undead babies, mutated hounds, a few zombies, White in his cell | **The Banshee** (180 HP) |
+| **Prison** | stone floors, many small cells with bars, shackles, cold blue tint | inmates (zombies), 1 dog pack, 3 mutated hounds on the key, Green in his cell | **The Prisoner** (300 HP) |
 | **Cantina** | one huge checkered hall full of tables, small side rooms, warm tint | 20 zombies and 4 mutated hounds in the hall, more in the side rooms | none: the zombie mass is enough |
 | **Junkyard** | packed dirt and gravel with oil puddles, rusty sheet-metal fences, dirt-track corridors, car wrecks on blocks, stacks of crushed cars, tyre piles, scrap heaps, rusty drums, sodium-orange floodlights | sentry robots, pairs of turret drones, a few zombies | **The Foreman** (300 HP) |
 | **Bridge** | dark blue deck plates crusted with alien resin, consoles, crew chairs, supply crates, blue and violet lamps | spitters, mimics hiding among the crates, a few zombies | **The Brood Queen** (320 HP) |
@@ -327,7 +327,7 @@ The ship has 8 areas. Each one is its own scene with its own fixed map, look and
 - **To open a door:** hold Interact next to it for 1 s. It stays open for the rest of the run.
 - **Behind a locked door**, monsters only appear when it opens, so they cost nothing until then.
 - **Sealed doors** (red lock: Bridge, Junkyard, Crypt) take no key: they open when the area's boss dies.
-- **The green cell** (Prison) and **the white cell** (Laboratory) need their own keys, which aren't in the game yet: they stay shut for now.
+- **The green cell** (Prison) and **the white cell** (Laboratory) need their own two-part keys: see [Green and White](#green-and-white).
 - **Safes:** one behind a locked door in the Cantina, one in the Bridge's sealed room, behind the boss. Hold Interact for 3 s to crack one: **100 credits** each if the run is won.
 
 | Area | Keys | Locked doors |
@@ -340,6 +340,28 @@ The ship has 8 areas. Each one is its own scene with its own fixed map, look and
 | Junkyard | 1 | Overclock chip |
 | Asylum | 1 | Merchant |
 | Crypt | 1 | — |
+
+## Green and White
+
+Green (the Bruiser) and White (the Occultist) start locked away. Each has a cell with its own key, in **two halves**:
+
+| | Cell | First half | Second half |
+|---|---|---|---|
+| **Green** | Prison | Shop, 2,000 credits | Crypt, behind the Lich |
+| **White** | Laboratory | Shop, 2,000 credits | Junkyard, behind the Foreman |
+
+- **Both halves are kept for good**, even if the run is lost. The one on the ship goes to everyone in the run. A complete key shows at the top right of the HUD, and isn't used up if you lose the fight: you can try again next run.
+- **Opening a cell** (hold Interact for 1 s): he's in there killing the monsters locked up with him. When they're all dead, or as soon as you hurt him, he turns on you and hunts you through the whole area.
+- **Beating him** makes him playable for good, for everyone in the run, win or lose. He counts as a boss: +20 credits if the run is won, and he pays the devil deals.
+- **On later runs** his cell stays open, with a med pack inside.
+- **In multiplayer,** one player with the whole key is enough to open a cell. It only starts open once everyone in the team has beaten him.
+
+| Rival | HP | Attacks | Below 50% |
+|---|---|---|---|
+| **The Bruiser** | 500 | **Chainsaw:** cuts whatever stays in front of him (2). **Stim:** ×1.7 speed for 3.5 s, heals a little. **Shock burst:** a green ring closes in, then a blast (4) throws you back. **Aspiration:** a wide ring closes in for 1 s, then drags everyone inside to him, dazed. | Faster, attacks come back sooner, the aspiration leaves flames |
+| **The Occultist** | 380 | Keeps his distance and lets his creations fight: a **cyber wolf** (2), a **turret** (1.5 a shot), **mines** (3, and half speed for 2 s). Get close and he steps through a **mirror**. They can all be destroyed, and die with him. | Three wolves, two turrets, more mines |
+
+- The shared code is `scripts/rival.gd`, the prices and places are in `Game.RIVALS`, and each player's halves and unlocks are in `user://progress.cfg`.
 
 ## The Death
 
@@ -375,7 +397,7 @@ The Dormitory holds a sealed **vault**, south of its west corridor: a big hall w
 
 ## Credits and the shop
 
-Each **won** run pays **credits** (a lost run pays nothing), kept between runs and shown at the end screen and in the **SHOP** (title screen). The shop doesn't sell anything yet.
+Each **won** run pays **credits** (a lost run pays nothing), kept between runs and shown at the end screen and in the **SHOP** (title screen). It sells the first half of Green's and White's cell keys, 2,000 credits each (see [Green and White](#green-and-white)).
 
 | Run time | Credits |
 |---|---|
@@ -385,7 +407,7 @@ Each **won** run pays **credits** (a lost run pays nothing), kept between runs a
 | Under 15 min | 50 |
 | 15 min or more | 30 |
 
-- **Bosses:** +20 per boss killed. Killing **every area boss** (7: the Cantina has none) multiplies the boss credits by 1.5.
+- **Bosses:** +20 per boss killed, Green and White included. Killing **every area boss** (7: the Cantina has none) multiplies the boss credits by 1.5.
 - The vault's boss (a rider or Purple) is optional: not needed for the ×1.5, but he pays 20 too, and the ×1.5 applies to him.
 - **Safes** (Cantina, Bridge): +100 for each one cracked.
 - Rebooting a computer without killing the area's boss pays nothing for that boss, nor do bosses that die in the final evacuation.
@@ -488,11 +510,14 @@ scripts/
   boss_door.gd         boss room shutters
   hitbox.gd            pixel hitboxes (shots against the frame on screen)
   vault_door.gd        the Dormitory vault door: three disk slots, opens with all three
+  half_key.gd          the half of a cell key lying on the ship
+  rival.gd green_boss.gd white_boss.gd   Green and White in their cells
+  rogue_wolf.gd rogue_turret.gd rogue_mine.gd   White's creations, set on you
   rider.gd             base of the riders of the apocalypse (vault bosses)
   conquest.gd war.gd famine.gd pale_rider.gd   the four riders
   hud.gd               health, ammo, XP, terminals, boss bar, pause menu, end screens
   options.gd           options menu: rebinding (keyboard + controller)
-  shop_menu.gd         shop (title screen): shows the credits, nothing for sale yet
+  shop_menu.gd         shop (title screen): spends the credits: halves of the cell keys
   stats_menu.gd        stats menu: edit any character's / monster's stats (balance testing)
   hook.gd              Engineer grapple
   wolf.gd mine.gd turret.gd mirror.gd   Occultist creations (wolf.gd also makes Purple's spiders)

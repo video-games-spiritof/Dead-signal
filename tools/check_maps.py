@@ -14,7 +14,7 @@ from collections import deque
 
 SRC = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "scripts", "ship_maps.gd")
 W, H, PAD = 116, 84, 2  # MapGen.W, H, OFFSET
-ITEMS = {"computer", "key", "relic", "merchant", "safe"}
+ITEMS = {"computer", "key", "relic", "merchant", "safe", "half"}
 AREA_RELIC = {"laboratory", "prison", "cantina", "junkyard", "bridge", "asylum", "crypt"}
 
 
@@ -90,6 +90,8 @@ def main():
                 errs.append("the boss room is under 21 x 16")
         if len(items.get("computer", [])) != 1:
             errs.append("needs exactly one computer")
+        if len(items.get("half", [])) != (area in ("junkyard", "crypt")):
+            errs.append("needs its half key")
         if len(items.get("relic", [])) != (area in AREA_RELIC):
             errs.append("needs its relic / disk")
         for v in m["vents"]:

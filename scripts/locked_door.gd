@@ -1,7 +1,8 @@
 class_name LockedDoor
 extends Node2D
 ## A steel door across a corridor (ShipMaps "doors"). A normal one opens with any key the team
-## carries (hold Interact, uses the key up); Green's and White's cells want their own key; a "boss" one
+## carries (hold Interact, uses the key up); Green's and White's cells want their
+## own key (two halves, Game.RIVALS), and stay open on every run once the whole team has beaten them; a "boss" one
 ## opens by itself once the area's boss is dead. What's behind it only spawns once it opens
 ## (World.on_door_opened). Its state lives in Game.doors_open, so it's shared and saved.
 
@@ -45,7 +46,14 @@ func _ready() -> void:
 func is_open() -> bool:
 	if key == "boss":
 		return Game.bosses_killed.has(world.area)
+	if Game.RIVALS.has(key) and Game.cells["open"].has(key):
+		return true
 	return Game.doors_open.has(Game.door_id(world.area, index))
+
+
+## does the team hold what opens it?
+func _has_key() -> bool:
+	return Game.cells["keys"].has(key) if Game.RIVALS.has(key) else Game.keys > 0
 
 
 func _process(delta: float) -> void:
@@ -77,8 +85,12 @@ func _prompt() -> String:
 		"boss":
 			return "SEALED  ·  opens once the boss is dead"
 		"green", "white":
-			return "%s CELL  ·  needs the %s key" % [key.to_upper(), key]
-	if Game.keys > 0:
+			if _has_key():
+				return "HOLD %s: OPEN THE %s CELL" % [Game.btn_for("interact"), key.to_upper()]
+			var flags := int(Game.rivals[key])
+			var n := int(flags & Game.HALF_SHOP != 0) + int(flags & Game.HALF_SHIP != 0)
+			return "%s CELL  ·  something moves in there  ·  %s key: %d / 2 halves" % [key.to_upper(), key, n]
+	if _has_key():
 		return "HOLD %s: UNLOCK  ·  keys: %d" % [Game.btn_for("interact"), Game.keys]
 	return "LOCKED  ·  any key opens it"
 
@@ -86,7 +98,7 @@ func _prompt() -> String:
 ## host: a living player holds Interact next to it, with a key to spend
 func _tick_unlock(delta: float) -> void:
 	var holding := false
-	if key == "normal" and Game.keys > 0 and world.state == "play":
+	if key != "boss" and _has_key() and world.state == "play":
 		for p in world.alive_players():
 			if p.inp.interact and _near(p):
 				holding = true
@@ -97,7 +109,8 @@ func _tick_unlock(delta: float) -> void:
 	progress += delta / HOLD_TIME
 	if progress >= 1.0:
 		progress = 0.0
-		Game.keys -= 1
+		if key == "normal":
+			Game.keys -= 1
 		Game.doors_open[Game.door_id(world.area, index)] = true
 		Net.mark_global_dirty()
 

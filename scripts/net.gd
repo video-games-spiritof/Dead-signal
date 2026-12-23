@@ -22,7 +22,7 @@ const SNAP_RATE := 0.05
 
 var online := false
 var my_id := 1
-## peer -> {"name", "char", "area", "view", "dead", "down", "gone", "spectate", "hp", "mhp"}
+## peer -> {"name", "char", "prog" (Game.rivals: their key halves and unlocks), "area", "view", "dead", "down", "gone", "spectate", "hp", "mhp"}
 ## dead: not standing (down or gone); down: seconds left to be revived (0 = not down);
 ## gone: died for good this run
 var players: Dictionary = {}
@@ -61,7 +61,7 @@ func host_game(player_name: String) -> Error:
 	online = true
 	my_id = 1
 	my_name = player_name
-	players = {1: _new_player(player_name, Game.character)}
+	players = {1: _new_player(player_name, Game.character, Game.rivals.duplicate())}
 	lobby_changed.emit()
 	invite.start_host()
 	return OK
@@ -114,21 +114,22 @@ func update_me(player_name: String, char_id: String) -> void:
 	if is_host():
 		players[1]["name"] = player_name
 		players[1]["char"] = char_id
+		players[1]["prog"] = Game.rivals.duplicate()
 		_h_lobby.rpc(players)
 		lobby_changed.emit()
 	else:
-		_c_hello.rpc_id(1, player_name, char_id)
+		_c_hello.rpc_id(1, player_name, char_id, Game.rivals)
 
 
-func _new_player(player_name: String, char_id: String) -> Dictionary:
-	return {"name": player_name, "char": char_id, "area": "dormitory", "view": "dormitory",
+func _new_player(player_name: String, char_id: String, prog: Dictionary) -> Dictionary:
+	return {"name": player_name, "char": char_id, "prog": prog, "area": "dormitory", "view": "dormitory",
 		"dead": false, "down": 0.0, "gone": false, "spectate": 0, "hp": 0.0, "mhp": 0.0}
 
 
 func _on_connected() -> void:
 	_joining = false
 	my_id = multiplayer.get_unique_id()
-	_c_hello.rpc_id(1, my_name, Game.character)
+	_c_hello.rpc_id(1, my_name, Game.character, Game.rivals)
 
 
 func _on_connect_failed() -> void:
@@ -166,15 +167,16 @@ func _on_server_lost() -> void:
 
 
 @rpc("any_peer", "reliable")
-func _c_hello(player_name: String, char_id: String) -> void:
+func _c_hello(player_name: String, char_id: String, prog: Dictionary) -> void:
 	if not is_host():
 		return
 	var id := multiplayer.get_remote_sender_id()
 	if players.has(id):
 		players[id]["name"] = player_name
 		players[id]["char"] = char_id
+		players[id]["prog"] = prog
 	else:
-		players[id] = _new_player(player_name, char_id)
+		players[id] = _new_player(player_name, char_id, prog)
 	_h_lobby.rpc(players)
 	lobby_changed.emit()
 
@@ -402,7 +404,8 @@ func _host_tick(delta: float) -> void:
 			"online": Game.terminals_online, "players": players, "ups": Game.upgrades, "picks": Game.picks,
 			"relics": Game.relics, "mask": Game.mask_this_run, "vault": Game.vault_open, "pw": Game.purple_won,
 			"rs": Game.res_stone_used, "bosses": Game.bosses_killed, "deals": Game.deals,
-			"keys": Game.keys, "kt": Game.keys_taken, "do": Game.doors_open, "safes": Game.safes_open})
+			"keys": Game.keys, "kt": Game.keys_taken, "do": Game.doors_open, "safes": Game.safes_open,
+			"cells": Game.cells, "hf": Game.halves_found, "rb": Game.rivals_beaten})
 
 
 func _refresh_player_health() -> void:
@@ -502,6 +505,8 @@ func _h_global(d: Dictionary) -> void:
 	Game.keys_taken = d.get("kt", {})
 	Game.doors_open = d.get("do", {})
 	Game.safes_open = d.get("safes", {})
+	Game.cells = d["cells"]
+	Game.sync_rivals(d["hf"], d["rb"])  # everyone who was there keeps the halves and the unlocks
 	if bool(d.get("pw", false)) and not Game.purple_won:
 		Game.purple_won = true
 		Game.unlock_purple()  # everyone who was there gets Purple

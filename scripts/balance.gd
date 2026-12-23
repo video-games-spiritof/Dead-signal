@@ -32,12 +32,14 @@ const MONSTERS: Array = [
 	["mimic", "Mimic"], ["patient", "Straitjacket patient"], ["screamer", "Screamer"],
 	["skeleton", "Skeleton archer"], ["wraith", "Wraith"], ["skeleton_mage", "Skeleton mage"],
 	["mech_spider", "Mechanical spider"], ["purple_clone", "Purple's clone"], ["death", "The Death"],
+	["rogue_wolf", "White's wolf"], ["rogue_turret", "White's turret"], ["rogue_mine", "White's mine"],
 ]
 const BOSSES: Array = [
 	["boss", "Meat-bag guardian"], ["banshee_boss", "The Banshee"], ["prisoner_boss", "The Prisoner"],
 	["foreman", "The Foreman"], ["queen", "The Brood Queen"], ["doctor", "The Head Doctor"],
 	["lich", "The Lich"], ["conquest", "Conquest"], ["war", "War"], ["famine", "Famine"],
 	["pale_rider", "Death (pale rider)"], ["purple_boss", "Purple"],
+	["green_boss", "Green (his cell)"], ["white_boss", "White (his cell)"],
 ]
 
 var overrides: Dictionary = {}  ## entry id ("red", "zombie"...) -> {stat: value}

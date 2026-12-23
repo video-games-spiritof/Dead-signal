@@ -62,6 +62,7 @@ var res_stone: ResStone = null  ## Crypt only: brings a dead teammate back, once
 var locked_doors: Array[LockedDoor] = []
 var key_items: Array[KeyItem] = []
 var safe: Safe = null  ## Cantina and Bridge
+var half_key: HalfKey = null  ## Crypt and Junkyard
 var _keep_clear: Array[Vector2i] = []  ## cells random furniture stays away from (computer, keys, relic...)
 var _spawned: Array[bool] = []  ## per zone (MapGen.zones): its monsters are out
 var _vents: Array[Dictionary] = []  ## hounds waiting for their moment: {"t", "n", "peer"}
@@ -161,6 +162,7 @@ func _ready() -> void:
 	for n: Node in [station, relic, safe, res_stone, merchant] + terminals:
 		_block_body(n)
 	_dress_rooms()
+	_light_cells()
 	_spawn_reachable()
 	_spawn_props()
 	_built = true
@@ -575,6 +577,16 @@ func _spawn_items() -> void:
 				k.position = cell_center(c)
 				entities.add_child(k)
 				key_items.append(k)
+			"half":
+				half_key = HalfKey.new()
+				half_key.world = self
+				for id: String in Game.RIVALS:
+					if Game.RIVALS[id]["half"] == area:
+						half_key.id = id
+				var hc := _open_spot(gen.rooms[i])
+				_keep_clear.append(hc)
+				half_key.position = cell_center(hc)
+				entities.add_child(half_key)
 			"safe":
 				safe = Safe.new()
 				safe.world = self
@@ -818,6 +830,9 @@ func _fill_zone(i: int, r: Rect2i) -> void:
 	var crowd := area == "cantina" and str(info.get("item", "")) == "computer"
 	if crowd:
 		hall_room = i
+	if str(info.get("tag", "")) == "cell":
+		_fill_cell(gen.names[i], r, info)
+		return
 	for kind: String in info.get("has", {}):
 		var pack: Array[Dog] = []
 		for k in int(info["has"][kind]):
@@ -836,6 +851,38 @@ func _fill_zone(i: int, r: Rect2i) -> void:
 			d.leader = pack[0]
 	for k in int(info.get("heal", 0)):
 		spawn_medpack(cell_center(_random_cell(r, 2)))
+
+
+## a bright lamp over Green's or White's cell: what goes on in there is meant to be seen
+func _light_cells() -> void:
+	for i in gen.rooms.size():
+		if str(gen.infos[i].get("tag", "")) != "cell":
+			continue
+		var l := PointLight2D.new()
+		l.texture = tex["radial"]
+		l.texture_scale = 1.3
+		l.color = Color(1.0, 0.92, 0.8)
+		l.energy = 1.0
+		l.shadow_enabled = false  # perf
+		l.position = room_rect_px(i).get_center()
+		add_child(l)
+
+
+## Green's or White's cell: he's in there, fighting a few monsters. Once beaten, it's just a heal.
+func _fill_cell(id: String, r: Rect2i, info: Dictionary) -> void:
+	if Game.cells["open"].has(id) or Game.rivals_beaten.has(id):
+		for k in int(info.get("heal", 0)):
+			spawn_medpack(cell_center(_random_cell(r, 2)))
+		return
+	var boss := spawn_enemy(cell_center(_open_spot(r)), str(Game.RIVALS[id]["kind"])) as Rival
+	if boss == null:
+		return
+	boss.home = Rect2(Vector2(r.position) * TILE, Vector2(r.size) * TILE)
+	for kind: String in info["has"]:
+		for k in int(info["has"][kind]):
+			var e := _spawn_enemy_at_cell(_random_cell(r, 1), kind)
+			if e:
+				boss.add_victim(e)
 
 
 ## rooms that get random furniture: not the station, boss, vault, merchant or cells, nor the small
@@ -1031,7 +1078,7 @@ const BOSS_REGEN := 0.2  ## fraction of max health per second while nobody is in
 ## so it can't be whittled down from a doorway or a corridor
 func _tick_boss_regen(delta: float) -> void:
 	for e in enemies:
-		if not e.is_boss or e.dead or e.kind == "death" or e.hp >= e.max_hp:
+		if not e.is_boss or e.dead or e.kind == "death" or e is Rival or e.hp >= e.max_hp:  # rivals hunt you anywhere
 			continue
 		var room := room_rect_px(gen.boss_room)
 		if e.home.has_area():  # its own room (the vault's rider, or an arena boss)
@@ -1652,6 +1699,16 @@ static func create_enemy(kind: String) -> Enemy:
 			e = pc
 		"mech_spider":
 			e = MechSpider.new()
+		"green_boss":
+			e = GreenBoss.new()
+		"white_boss":
+			e = WhiteBoss.new()
+		"rogue_wolf":
+			e = RogueWolf.new()
+		"rogue_turret":
+			e = RogueTurret.new()
+		"rogue_mine":
+			e = RogueMine.new()
 		"death":
 			e = Reaper.new()
 		_:

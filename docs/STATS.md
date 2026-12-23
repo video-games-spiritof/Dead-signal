@@ -100,6 +100,9 @@ Drop = chance to drop a med pack when killed (already halved: every monster drop
 | Wraith | Crypt | 6 | 32 | 2 | Through walls; drains 0.5 every 0.8 s in contact and heals itself by as much | 2.5% |
 | Skeleton mage | raised by the Lich | 40 | 22 | 2 | Drains 1 HP/s within 140 px in sight (no knockback, ignores invincibility frames), heals the Lich by as much | 0% |
 | Mechanical spider | Purple's / the Banshee's net | 4 | 144 | 0 | Bites for 1 | 0% |
+| White's wolf | White (his cell) | 14 | 112 (lunge 250) | 0 | Same lunge as the hell dog, 2 dmg | 0% |
+| White's turret | White (his cell) | 22 | 0 | 0 | 5-shot burst (1.5 each, 190 px range), 2.2 s cooldown | 0% |
+| White's mine | White (his cell) | 3 | 0 | 0 | Within 24 px: 0.55 s fuse, then 3 dmg in 34 px and ½ speed for 2 s | 0% |
 
 ### The Death (roaming, not a boss)
 
@@ -114,7 +117,7 @@ It can't be killed. HP 100 (enough damage only knocks it down for 5 s), speed 70
 - Boss rooms are 1.5× bigger than before (21×16 arena layouts), and the boss stays inside its room. Its entrances have shutters: they lock 3 s after a player walks in (if still inside and nobody stands in a doorway), keeping everything else out. A teammate waiting 1 s in front of one gets it opened until they're through. They all open once the boss is dead or nobody living is inside.
 - Knockback is reduced to 10–15% (riders and Purple take none). Bosses can't be pulled and shake off most stuns and slows.
 - They heal **20% of max HP per second** while no living player is inside their room.
-- XP: 12 for an area boss, 40 for a rider or Purple. Bosses drop no med packs.
+- XP: 12 for an area boss, 20 for Green or White, 40 for a rider or Purple. Bosses drop no med packs.
 - Every boss has an enraged mode.
 - Online, every boss (riders and Purple included) has +100% max HP per extra player in the lobby: ×2 with two players, ×3 with three. The HP below are solo values.
 - **4 s pause between two attacks:** after any attack or summon ends, a boss (riders and Purple included) waits 4 s before starting another. Cooldowns below still apply on top of it.
@@ -258,3 +261,22 @@ It can't be killed. HP 100 (enough damage only knocks it down for 5 s), speed 70
 | Net | 240 speed, 220 px range. Dazes the player it catches for 1.5 s and puts 4 mechanical spiders on them (4 HP, speed 144, 1 dmg per bite). Shooting the net destroys it. Every 6 s |
 
 **Enraged:** speed 74. Dashes twice in a row, every 2.2 s. Clones every 9 s. Vanish every 7 s. Net every 4.5 s.
+
+### Green and White (in their cells)
+
+No room of their own: they hunt you anywhere in the area and never heal back. 4 s between two abilities (not the chainsaw, stim, mines or mirror).
+
+| Green, 500 HP, speed 70 (78 below 50%) | |
+|---|---|
+| Chainsaw | 0.4 s to rev, then 2 dmg in a 80° arc, 36 px, as long as you stay in reach |
+| Stim | ×1.7 speed and 4 HP/s for 3.5 s, every 14 s, when you're over 80 px away |
+| Shock burst | 0.7 s ring, 4 dmg within 60 px, then a dash back; 8 s cooldown |
+| Aspiration | 1 s ring, drags everyone within 130 px, 0.5 s daze; 11 s cooldown |
+| Below 50% | Cooldowns run 1.5× faster; the aspiration leaves flames (46 px, 4 s) |
+
+| White, 380 HP, speed 56 (64 below 50%) | |
+|---|---|
+| Wolves | 1 at a time (3 below 50%), 5 s cooldown |
+| Turret | 1.2 s to build, 1 at a time (2 below 50%), 9 s cooldown |
+| Mines | One every 3.2 s (2.2 s below 50%), up to 6 |
+| Mirror | When you're within 52 px: reappears 95–170 px away, 7 s cooldown (5 s below 50%) |

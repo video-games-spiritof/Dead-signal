@@ -1,10 +1,11 @@
 extends Control
-## Character select: three cards showing only the survivors. A or click picks, B goes back.
+## Character select: a card per survivor; Green and White are dark shapes until they're beaten (Game.RIVALS). A or click picks, B goes back.
 
 const CARD_SIZE := Vector2(170, 200)
 
 var _cards: Array[Button] = []
 var _sprites: Array[TextureRect] = []
+var _ids: Array[String] = []  ## who each card in _cards picks
 var _t := 0.0
 
 
@@ -20,21 +21,26 @@ func _ready() -> void:
 		Vector2(0, 334), Vector2(640, 16), 10, Color(0.5, 0.55, 0.6))
 	hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 
-	var order := Game.playable_characters()
+	var order := Game.CHARACTER_ORDER.filter(func(c: String) -> bool: return c != "purple" or Game.is_unlocked(c))
 	var n := order.size()
 	var card_w := minf(CARD_SIZE.x, (600.0 - 15.0 * (n - 1)) / n)  # four cards once Purple is unlocked
 	var x0 := (640.0 - (card_w * n + 15.0 * (n - 1))) / 2.0
 	var art := minf(144.0, card_w - 16.0)
 	for i in n:
-		var id := order[i]
+		var id: String = order[i]
 		var data: Dictionary = Game.CHARACTERS[id]
 		var card := Button.new()
 		card.position = Vector2(x0 + i * (card_w + 15.0), 80)
 		card.size = Vector2(card_w, CARD_SIZE.y)
+		var locked := not Game.is_unlocked(id)
+		card.disabled = locked
+		card.focus_mode = Control.FOCUS_NONE if locked else Control.FOCUS_ALL
 		card.pressed.connect(_pick.bind(id))
 		card.focus_entered.connect(Sfx.play.bind("beep", -10.0, 0.0))
 		add_child(card)
-		_cards.append(card)
+		if not locked:
+			_cards.append(card)
+			_ids.append(id)
 
 		var at := AtlasTexture.new()
 		at.atlas = load(str(data["texture"]))
@@ -46,7 +52,19 @@ func _ready() -> void:
 		tr.position = (Vector2(card_w, CARD_SIZE.y) - Vector2(art, art)) / 2.0
 		tr.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		card.add_child(tr)
-		_sprites.append(tr)
+		if locked:
+			tr.modulate = Color.BLACK
+			var back := ColorRect.new()
+			back.color = Color(0.13, 0.15, 0.19)
+			back.position = Vector2(4, 4)
+			back.size = Vector2(card_w - 8, CARD_SIZE.y - 8)
+			back.mouse_filter = Control.MOUSE_FILTER_IGNORE
+			card.add_child(back)
+			card.move_child(back, 0)
+			var l := _label("LOCKED IN A CELL", Vector2(0, CARD_SIZE.y - 24), Vector2(card_w, 16), 10, Color(0.5, 0.55, 0.6), card)
+			l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		else:
+			_sprites.append(tr)
 
 	# left/right moves between cards
 	for i in _cards.size():
@@ -54,7 +72,7 @@ func _ready() -> void:
 		var next := _cards[wrapi(i + 1, 0, _cards.size())]
 		_cards[i].focus_neighbor_left = _cards[i].get_path_to(prev)
 		_cards[i].focus_neighbor_right = _cards[i].get_path_to(next)
-	_cards[maxi(0, order.find(Game.character))].grab_focus()
+	_cards[maxi(0, _ids.find(Game.character))].grab_focus()
 
 
 func _label(text: String, pos: Vector2, size_px: Vector2, font_size: int, color: Color,

@@ -99,7 +99,7 @@ func _ready() -> void:
 	Net.invite.code_changed.connect(_on_code)
 	Net.lobby_changed.connect(_refresh)
 	Net.connection_failed.connect(func(r: String) -> void: _status.text = r)
-	_pick(Game.character)
+	_pick(Game.character if Game.is_unlocked(Game.character) else "red")
 	if host:
 		_host()
 		_start.grab_focus()

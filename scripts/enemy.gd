@@ -59,6 +59,8 @@ var _wander := Vector2.ZERO
 var _wander_t := 0.0
 var _sense_t := 0.0
 var anim_t := 0.0
+var foe: Enemy  ## another monster it fights before anyone else (Green's and White's cells)
+var rogue := false  ## White's stolen creations: what they hit in `foe` really hurts
 var _struct: Node2D  ## a nearby Occultist build this monster attacks instead of the player
 var _struct_t := 0.0
 var _next_hit_fx := 0
@@ -146,7 +148,11 @@ func _physics_process(delta: float) -> void:
 		if leashed and home_room >= 0 and _los and d < sense_range:
 			leashed = false  # cantina: it saw you, it follows you out
 	# a shrine or snare closer than the player becomes the target
-	if aggro:
+	if is_instance_valid(foe) and not foe.dead:
+		_struct = foe
+		to_p = foe.global_position - global_position
+		d = to_p.length()
+	elif aggro:
 		_struct_t -= delta
 		if _struct_t <= 0.0:
 			_struct_t = 0.3
@@ -286,7 +292,10 @@ func can_see_target() -> bool:
 
 ## land an attack on the current target
 func hit_target(amount: float, dir: Vector2) -> void:
-	if _struct_alive():
+	if _struct_alive() and _struct is Enemy:
+		if rogue:
+			(_struct as Enemy).take_damage(8.0, dir, 60.0)
+	elif _struct_alive():
 		_struct.call("take_damage", amount * dmg_mult, self)
 	elif target_player:
 		target_player.hurt(amount, dir)

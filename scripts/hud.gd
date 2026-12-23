@@ -332,6 +332,11 @@ func _draw_keys(c: Control) -> void:
 	for i in Game.keys:
 		x -= 18.0
 		c.draw_texture(KEY_ICON, Vector2(x, 43))
+	for id in Game.RIVALS:  # Green's / White's whole key, until it's used
+		if Game.cells["keys"].has(id) and not Game.cells["open"].has(id) and not Game.rivals_beaten.has(id):
+			x -= 18.0
+			for flag in [Game.HALF_SHOP, Game.HALF_SHIP]:
+				c.draw_texture_rect_region(HalfKey.SHEET, Rect2(x, 43, 16, 10), Rect2(HalfKey.frame_of(id, flag) * 16, 0, 16, 10))
 
 
 func _draw_ammo(c: Control, p: Player, w: Dictionary) -> void:

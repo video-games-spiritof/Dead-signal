@@ -202,6 +202,12 @@ func _markers(c: CanvasItem, xf: Callable, s: float) -> void:
 			if km != null:
 				c.draw_circle(km, 2.0 * s, KeyItem.GLOW)
 
+	var hk := world.half_key
+	if hk and hk.here() and explored_at(hk.global_position):
+		var hm: Variant = xf.call(hk.global_position, false)
+		if hm != null:
+			c.draw_circle(hm, 2.5 * s, Game.RIVALS[hk.id]["color"])
+
 	# the vault door, once explored: a purple bar, lit once it's open
 	var vd := world.vault_door
 	if vd and explored_at(vd.global_position):

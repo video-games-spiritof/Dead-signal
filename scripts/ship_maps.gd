@@ -3,8 +3,10 @@ extends RefCounted
 ## The ship's 8 maps, the same every run. All in tiles; x, y, w, h. Check them after any change:
 ##     python3 tools/check_maps.py
 ## rooms: "r" the rectangle, plus any of
-##   "tag"    metro (subway station) | start (where a run begins) | boss | vault (the rider's) | cell
-##   "item"   computer | key | relic | merchant | safe
+##   "tag"    metro (subway station) | start (where a run begins) | boss | vault (the rider's)
+##            | cell (Green's or White's: the room's name; "has" = what he's fighting when it opens,
+##            "heal" = only on later runs, once he's been beaten)
+##   "item"   computer | key | relic | merchant | safe | half (of a cell key)
 ##   "has"    monsters: {kind: count}. 3 "dog" make a pack; "mutant" is the red hound
 ##   "heal"   med packs         "stone"  the resurrection stone stands here too
 ##   "stamps" layouts from RoomTemplates: "set" / "relic", or ["set", dx, dy] (default: centred).
@@ -80,7 +82,7 @@ const MAPS: Dictionary = {
 			"hub": {"r": [24, 21, 13, 13], "has": {"zombie": 4}},
 			"disk": {"r": [3, 21, 13, 12], "item": "relic", "has": {"zombie": 4}, "stamps": ["relic"]},
 			"merchant": {"r": [3, 43, 13, 11], "item": "merchant"},
-			"green": {"r": [45, 13, 13, 12], "tag": "cell", "has": {"zombie": 3}},
+			"green": {"r": [45, 13, 13, 12], "tag": "cell", "has": {"zombie": 4}, "heal": 1},
 			"wing": {"r": [50, 28, 12, 13], "has": {"dog": 3, "zombie": 2}, "stamps": ["set"]},
 			"boss": {"r": [60, 2, 21, 18], "tag": "boss"},
 			"infirmary": {"r": [80, 22, 12, 12], "has": {"zombie": 3}, "heal": 2},
@@ -110,7 +112,7 @@ const MAPS: Dictionary = {
 			"key": {"r": [66, 46, 11, 8], "item": "key", "has": {"mutant": 2}, "heal": 1},
 			"serum": {"r": [35, 58, 25, 12], "item": "relic", "has": {"baby": 6, "mutant": 2}, "stamps": ["relic"]},
 			"boss": {"r": [68, 56, 23, 18], "tag": "boss"},
-			"white": {"r": [5, 50, 14, 11], "tag": "cell"},
+			"white": {"r": [5, 50, 14, 11], "tag": "cell", "has": {"zombie": 2, "baby": 3}, "heal": 1},
 		},
 		"halls": [
 			{"r": [51, 12, 3, 6]},
@@ -161,7 +163,7 @@ const MAPS: Dictionary = {
 			"boss": {"r": [66, 42, 23, 17], "tag": "boss"},
 			"maze": {"r": [28, 46, 18, 12], "item": "key", "has": {"zombie": 4, "robot": 2}},
 			"shack": {"r": [2, 46, 14, 12], "item": "relic", "stamps": ["relic"]},
-			"half": {"r": [70, 65, 15, 10], "heal": 1},
+			"half": {"r": [70, 65, 15, 10], "item": "half", "heal": 1},
 		},
 		"halls": [
 			{"r": [43, 11, 3, 5]},
@@ -211,7 +213,7 @@ const MAPS: Dictionary = {
 			"chapel": {"r": [68, 17, 16, 13], "stone": true, "has": {"wraith": 2}, "heal": 1, "stamps": ["relic"]},
 			"reliquary": {"r": [69, 40, 14, 11], "item": "relic"},
 			"boss": {"r": [36, 42, 22, 17], "tag": "boss"},
-			"half": {"r": [39, 65, 15, 10], "heal": 1},
+			"half": {"r": [39, 65, 15, 10], "item": "half", "heal": 1},
 		},
 		"halls": [
 			{"r": [45, 11, 3, 5]},

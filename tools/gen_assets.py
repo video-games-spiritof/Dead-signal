@@ -2668,5 +2668,29 @@ def make_key_and_safe():
     save(strip(frames), "safe.png")
 
 
+def make_key_halves():
+    """Green's and White's cell keys, snapped in two: green shop / ship half, white shop / ship half."""
+    out = []
+    for c, l, dk in (((72, 190, 84), (160, 245, 160), (34, 104, 48)), ((206, 206, 224), (255, 255, 255), (128, 128, 156))):
+        im = new(16, 10)
+        d = ImageDraw.Draw(im)
+        d.ellipse([1, 1, 7, 8], outline=rgba(c), width=2)
+        d.rectangle([7, 4, 14, 5], fill=rgba(c))
+        d.rectangle([11, 6, 11, 8], fill=rgba(dk))
+        d.rectangle([13, 6, 14, 7], fill=rgba(dk))
+        d.line([(2, 2), (4, 1)], fill=rgba(l))
+        d.line([(7, 4), (14, 4)], fill=rgba(l))
+        im = outline(im)
+        for left in (True, False):
+            half = im.copy()
+            for x in range(16):
+                for y in range(10):
+                    if (x + y % 2 < 9) != left:                              # a jagged break
+                        half.putpixel((x, y), (0, 0, 0, 0))
+            out.append(half)
+    save(strip(out), "key_halves.png")
+
+
 make_key_and_safe()
+make_key_halves()
 print("sprites ok ->", OUT)
