@@ -320,12 +320,9 @@ const DEALS: Dictionary = {
 	"ankle": {"name": "BROKEN ANKLE", "type": "SKILL",
 		"malus": "You can't sprint", "bonus": "Sprint is x1.8 instead of x1.5",
 		"m": {"sprint": 0.0}, "b": {"sprint": 1.6}},
-	"forged": {"name": "FORGED DISK", "type": "ITEM",
-		"malus": "-30% max health", "bonus": "A floppy disk the team is missing",
-		"m": {"hp": 0.7}, "b": {}},
-	"bag": {"name": "BLOOD BAG", "type": "ITEM", "n": 1,
-		"malus": "Med packs don't work on you", "bonus": "A med pack used by itself when you drop below 25% health (once)",
-		"m": {"no_medpack": true}, "b": {}},
+	"key": {"name": "STRANGE KEY", "type": "ITEM",  # opens nothing yet
+		"malus": "-30% max health", "bonus": "A key. Who knows what it opens?",
+		"m": {"hp": 0.7}, "b": {"key": true}},
 }
 
 
@@ -388,29 +385,29 @@ func deal_refusal(peer: int, area: String) -> String:
 	if dealt_in(peer, area):
 		return "Our business is done."
 	if not pending_deal(peer).is_empty():
-		return "Kill a boss first. Then we talk."
+		return "Still on the curse? Come back to me when you're free from it."
 	if all_bosses_killed() and bosses_killed.has("vault"):
 		return "Nothing left to kill. No deal."
 	return ""
 
 
-## The 3 deals the merchant of `area` offers this player. Always the same for a given run, except
-## that deals he already took, or a floppy disk nobody needs, make way for the next ones.
+## What the merchant of `area` offers this player: one deal of each type (DEAL_TYPES), never one they
+## already took (a type with nothing left is skipped). Always the same for a given run.
+const DEAL_TYPES: Array[String] = ["STATS", "SKILL", "ITEM"]
+
+
 func deal_offers(peer: int, area: String) -> Array[String]:
 	var r := RandomNumberGenerator.new()
 	r.seed = hash(str(run_seed) + area + _save_key(peer))
 	var taken: Array = (deals.get(peer, []) as Array).map(func(d: Dictionary) -> String: return d["id"])
-	var forged := 0  # disks already on their way
-	for id in deals:
-		if str(pending_deal(id).get("id", "")) == "forged":
-			forged += 1
-	var pool := DEALS.keys()
 	var out: Array[String] = []
-	while out.size() < 3 and not pool.is_empty():
-		var id: String = pool.pop_at(r.randi() % pool.size())
-		if id in taken or (id == "forged" and (vault_open or disks_found() + forged >= VAULT_KEYS.size())):
-			continue
-		out.append(id)
+	for type in DEAL_TYPES:
+		var pool := DEALS.keys().filter(func(id: String) -> bool: return DEALS[id]["type"] == type)
+		while not pool.is_empty():
+			var id: String = pool.pop_at(r.randi() % pool.size())
+			if not (id in taken):
+				out.append(id)
+				break
 	return out
 
 
@@ -442,16 +439,7 @@ func _pay_deals() -> void:
 		d["on"] = true
 		var info: Dictionary = DEALS[d["id"]]
 		d["n"] = int(info.get("n", 0))
-		var text := str(info["bonus"])
-		if d["id"] == "forged":
-			var missing := VAULT_KEYS.filter(func(a: String) -> bool: return not relics.has(a))
-			if missing.is_empty():
-				text = "but no disk is missing"
-			else:
-				var a: String = missing[randi() % missing.size()]
-				relics[a] = true
-				text = str(RELICS[a]["name"])
-		tell(peer, "%s PAID: %s" % [info["name"], text.to_upper()], Color(0.5, 1.0, 0.6))
+		tell(peer, "%s PAID: %s" % [info["name"], str(info["bonus"]).to_upper()], Color(0.5, 1.0, 0.6))
 	_deals_changed()
 
 
@@ -891,7 +879,8 @@ func _apply_save(s: Dictionary) -> void:
 		picks[peer] = int(who.get("picks", 0))
 		mastery[peer] = int(who.get("mastery", 0))
 		if not (who.get("deals", []) as Array).is_empty():
-			deals[peer] = (who["deals"] as Array).duplicate(true)
+			deals[peer] = (who["deals"] as Array).duplicate(true).filter(
+				func(d: Dictionary) -> bool: return DEALS.has(d["id"]))  # a deal since removed from the game
 	upgrades_version += 1
 
 

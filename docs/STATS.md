@@ -75,8 +75,7 @@ All of these creations can be destroyed. Monsters near them attack them instead 
 | **Marked Soul** (T) | Skill | The Death always knows where you are: it rides toward your area and stays with you | The Death ignores you, unless you attack it (it forgets when it moves on) |
 | **Leech** | Skill | Nothing heals you | Every 10th kill heals 1 health |
 | **Broken Ankle** | Skill | No sprint | Sprint is ×1.8 instead of ×1.5 |
-| **Forged Disk** | Item | -30% max health | One floppy disk the team is missing (not offered when none is) |
-| **Blood Bag** | Item | Med packs don't work on you | A med pack used by itself when you drop below 25% health (once) |
+| **Strange Key** | Item | -30% max health | A key (it opens nothing yet) |
 
 ---
 

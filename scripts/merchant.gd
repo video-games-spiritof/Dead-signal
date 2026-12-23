@@ -55,7 +55,7 @@ func _process(delta: float) -> void:
 		return
 	var refusal := Game.deal_refusal(p.peer_id, world.area)
 	if refusal != "":
-		world.hud.prompt = "THE MERCHANT  ·  \"%s\"" % refusal
+		world.hud.prompt = "\"%s\"" % refusal
 		return
 	world.hud.prompt = "%s MAKE A DEAL" % Game.btn_for("interact")
 	if Input.is_action_just_pressed("interact"):

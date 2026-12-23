@@ -1,6 +1,6 @@
 class_name DealMenu
 extends Control
-## The merchant's offer: 3 deal cards (Game.deal_offers), or walk away. Each card shows its malus, then
+## The merchant's offer: 3 deal cards, a stat, a skill and an item (Game.deal_offers), or walk away. Each card shows its malus, then
 ## the bonus that replaces it once a boss dies. Pauses the game while open (solo).
 
 const CARD := Vector2(184, 178)

@@ -527,10 +527,6 @@ func _step(delta: float, real: float) -> void:
 	for i in tool_cd.size():
 		tool_cd[i] = maxf(0.0, tool_cd[i] - delta)
 	hp = minf(hp, max_hp)  # a clone from before a deal can hold more than my max health
-	if hp > 0.0 and hp < max_hp * 0.25 and heal_mult() > 0.0 and Game.use_deal_charge(peer_id, "bag"):
-		heal(heal_amount())
-		world.say_to(self, "BLOOD BAG USED", Color(0.5, 1.0, 0.6))
-		_sfx("heal", 0.0, 0.0)
 	_tick_stim(delta)
 	_tick_deflector(delta)
 	_tick_regen(delta)
@@ -1436,7 +1432,7 @@ func heal_mult() -> float:
 
 
 func can_use_medpack() -> bool:
-	return heal_mult() > 0.0 and not Game.deal_flag(peer_id, "no_medpack")
+	return heal_mult() > 0.0
 
 
 ## Undying Fool: instead of dying, back at this area's subway station with half my health

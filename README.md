@@ -159,8 +159,8 @@ Every area except the Dormitory hides one relic in its own themed room (see [Han
 
 **Three merchants** are hidden in each run, in three areas picked at random (never the Dormitory): figures in a black monk's habit, their face hidden by a tarnished brass coin, behind a table covered in money. Each has his own candle-lit room, where no monster starts (they can still follow you in).
 
-- **The deal:** interact with a merchant to see 3 deals, and pick one or walk away (they don't change if you come back). You suffer the **malus** first. As soon as **any boss dies** (vault bosses included), it turns into the **bonus**, for the rest of the run.
-- **One deal per merchant**, so 3 per run at most. While a malus is on, no other merchant deals with you: one malus at a time, but bonuses add up.
+- **The deal:** interact with a merchant to see 3 deals, one of each type (stats, skill, item), and pick one or walk away (they don't change if you come back). You suffer the **malus** first. As soon as **any boss dies** (vault bosses included), it turns into the **bonus**, for the rest of the run.
+- **One deal per merchant**, so 3 per run at most. The Strange Key is the only item for now: once you have it, merchants only offer a stat and a skill. While a malus is on, no other merchant deals with you ("Still on the curse?"): one malus at a time, but bonuses add up.
 - **Multiplayer:** each player makes their own deals with each merchant, and only they are affected, except by the maluses marked (T), which hit the whole team (once, even if two players took them). A boss killed by anyone pays everyone's deal.
 - Your malus (red) and bonuses (green) are listed under the minimap. Deals are kept in the autosave.
 - The locator never points to a merchant. Once you've explored his spot, he shows on the minimap as a red coin with a gold rim, dimmed once you've dealt with him.
@@ -178,8 +178,7 @@ Every area except the Dormitory hides one relic in its own themed room (see [Han
 | **Marked Soul** (T) | Skill | The Death always knows where you are: it rides toward your area and stays with you | The Death ignores you, unless you attack it (it forgets when it moves on) |
 | **Leech** | Skill | Nothing heals you | Every 10th kill heals 1 health |
 | **Broken Ankle** | Skill | No sprint | Sprint is ×1.8 instead of ×1.5 |
-| **Forged Disk** | Item | -30% max health | One floppy disk the team is missing (not offered when none is) |
-| **Blood Bag** | Item | Med packs don't work on you | A med pack used by itself when you drop below 25% health (once) |
+| **Strange Key** | Item | -30% max health | A key (it opens nothing yet) |
 
 - Damage deals count for everything you own: shots, blades, grenades, fire, bolts, mines, turrets and wolves.
 - Deals live in `Game.DEALS`, the number of merchants in `Game.MERCHANTS`, their room in `RoomTemplates.MERCHANT_ROOM`.
