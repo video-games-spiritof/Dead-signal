@@ -1314,6 +1314,27 @@ func picks_left(peer: int) -> int:
 	return int(picks.get(peer, 0))
 
 
+## What a computer offers the player at this machine: UPGRADE_CHOICES picks (tool, + SIDE for its side-grade)
+## drawn from the tools not upgraded yet and the side-grades they own; fewer when less is left. The draw
+## depends on the run and on how many upgrades they have: quitting and coming back doesn't change it.
+const UPGRADE_CHOICES := 3
+
+
+func upgrade_offers(peer: int, char_id: String) -> Array[int]:
+	var pool: Array[int] = []
+	for i in SIDE:
+		if not has_upgrade(peer, i):
+			pool.append(i)
+			if i in (sides.get(char_id, []) as Array):
+				pool.append(i + SIDE)
+	var r := RandomNumberGenerator.new()
+	r.seed = hash("%d upgrade %d %s" % [run_seed, (upgrades.get(peer, []) as Array).size(), _save_key(peer)])
+	var out: Array[int] = []
+	while out.size() < UPGRADE_CHOICES and not pool.is_empty():
+		out.append(pool.pop_at(r.randi() % pool.size()))
+	return out
+
+
 ## host: a computer came online, everyone gets a pick (if anything is left to upgrade)
 func grant_picks() -> void:
 	for peer in Net.player_ids():

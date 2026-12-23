@@ -57,7 +57,7 @@ func _ready() -> void:
 			_row(item, "%s  (%s)" % [Game.item_name(item), str(Game.tools_for(c)[i]["name"]).to_lower()],
 				(Game.CHARACTERS[c]["color"] as Color).lightened(0.25),
 				[_icon(TOOLS, Rect2(int(tool["icon"]) * 160, 0, 160, 80), Vector2(64, 32))])
-	_header("A side-grade can be picked instead of the usual upgrade when a computer comes online.")
+	_header("Side-grades you own join the 3 random upgrades offered when a computer comes online.")
 	_back = Button.new()
 	_back.text = "Back"
 	_back.position = Vector2(270, 326)

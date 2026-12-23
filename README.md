@@ -110,7 +110,7 @@ A masked assassin, unlocked for good by beating Purple in the Dormitory vault (s
 
 ## Skill upgrades
 
-Each computer brought online gives **every player one skill upgrade**. A tool can be upgraded once, so the first 4 computers upgrade all 4 tools; the other 4 give no upgrade. You can upgrade a tool you haven't unlocked yet; it arrives upgraded.
+Each computer brought online gives **every player one skill upgrade**, to choose among **3 drawn at random**: upgrades of the tools you haven't upgraded yet, and the [side-grades](#side-grades) you own for them. The same tool can show up in two versions. When fewer than 3 are left, you get what's left. The draw is fixed by the run: quitting and resuming doesn't change it, and each player has their own. A tool can be upgraded once, so the first 4 computers upgrade all 4 tools; the other 4 give no upgrade. You can upgrade a tool you haven't unlocked yet; it arrives upgraded.
 
 The picker never opens in the middle of a fight. While an upgrade is waiting, the HUD says **UPGRADE READY**, and the menu opens once no monster has been within about 220 px of you for 2 s. Solo pauses the game while you choose; online it keeps running.
 
@@ -143,7 +143,7 @@ The picker never opens in the middle of a fight. While an upgrade is waiting, th
 A side-grade is a second version of a skill upgrade: another way to play the tool, not a stronger one. **Red's four are in the game.** Those of Green, White and Purple are planned: the list is decided, the numbers are starting points.
 
 - **Buying:** each one costs **5,000 credits** in the [shop](#the-shop), or comes out of a chest, and is yours for good. The shop only offers those of the characters you've unlocked.
-- **Using it:** when a computer gives you an upgrade, a tool whose side-grade you own offers two choices: **A**, the [upgrade everyone has](#skill-upgrades), or **B**, the side-grade. One or the other for the rest of the run, never both.
+- **Using it:** the side-grades you own join the draw of 3 when a computer gives you an upgrade (see [Skill upgrades](#skill-upgrades)). A tool takes one or the other, its usual upgrade or a side-grade, for the rest of the run, never both.
 - **Multiplayer:** everyone picks among the side-grades they own themselves.
 - They live in `Game.SIDE_GRADES`.
 
@@ -655,7 +655,7 @@ tools/                 map checks and plans, sounds, menu pictures, automated st
 
 ## Tweaking
 
-- Side-grades: `Game.SIDE_GRADES`. Shop prices: `Game.PRICES`. Relic bonuses: `Game.RELICS`. Devil deals: `Game.DEALS`. Vault keys: `Game.VAULT_KEYS`. Riders of the apocalypse: `Game.RIDERS`.
+- Upgrades drawn per computer: `Game.UPGRADE_CHOICES`. Side-grades: `Game.SIDE_GRADES`. Shop prices: `Game.PRICES`. Relic bonuses: `Game.RELICS`. Devil deals: `Game.DEALS`. Vault keys: `Game.VAULT_KEYS`. Riders of the apocalypse: `Game.RIDERS`.
 - Character stats: `Game.CHARACTERS`. Tool stats: `Game.WEAPONS` (red), `GREEN_TOOLS`, `WHITE_TOOLS`, `PURPLE_TOOLS`. XP thresholds: `Game.XP_LEVELS`. Default bindings: `Game.DEFAULT_BINDINGS`.
 - Enemy stats: the `_init()` of each enemy script (`make_boss()` for the Banshee and Prisoner bosses). Monsters per room: `ShipMaps.MAPS`.
 - Rooms, corridors, doors, keys and vents: `scripts/ship_maps.gd` (then run `python3 tools/check_maps.py`, and `python3 tools/draw_maps.py` to redraw the plans).

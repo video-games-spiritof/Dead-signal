@@ -21,7 +21,7 @@ func _ready() -> void:
 	get_tree().paused = not Net.online
 	var bg := ColorRect.new()
 	bg.color = Color(0.03, 0.01, 0.02, 0.92)
-	bg.set_anchors_preset(Control.PRESET_FULL_RECT)
+	bg.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	add_child(bg)
 	var portrait := TextureRect.new()
 	portrait.texture = preload("res://assets/icons/merchant.png")
