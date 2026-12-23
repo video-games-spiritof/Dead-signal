@@ -8,21 +8,15 @@ extends Node2D
 ## on a client it's a `puppet` copy driven by Net (snapshots + events + dump).
 
 const TILE := 16
-const ZOOM := 1.5
 const MAX_ENEMIES := 75
-const MAX_DECALS := 250
+const MAX_STAINS := 400
 
-# atlas columns in tiles.png
+# floor and wall tiles (View3D draws them)
 const T_GRATE := 4
 const T_HAZARD := 5
-const T_WALL_TOP := 6
-const T_WALL_FACE: Array[int] = [7, 7, 7, 7, 7, 8, 8, 9, 10]
+const T_WALL := 6
 const T_PLATFORM := 14
 const T_OIL := 20  ## Junkyard: oil slick (the Oil Pits)
-const T_JUNK_FENCE: Array[int] = [22, 22, 22, 23]  ## Junkyard: rusty sheet-metal fence (wall faces)
-const TILE_COUNT := 24
-## physics layer of "bullet cover": shapes that only stop shots (Bullet), matching how tall props look
-const LAYER_BULLET_COVER := 32
 const LAYER_LOW := 64  ## low props (chairs, candles...): in the way of feet, not of shots or sight
 const DOG_PACKS := 2
 
@@ -43,15 +37,11 @@ var _built := false
 var data: Dictionary  ## Game.AREAS[area]
 var gen := MapGen.new()
 var rng := RandomNumberGenerator.new()
-var tilemap: TileMapLayer
 var astar := AStarGrid2D.new()
 var decals: Node2D
 var entities: Node2D
-var glow: CanvasLayer
-var fog_layer: CanvasLayer
-var fog_mat: ShaderMaterial
+var glow: Node2D  ## shots and effects
 var hud: Hud
-var camera: Camera2D
 var player: Player
 var attacker := 0  ## peer whose attack is being resolved (0 = nobody's): damage deals, kills, noise
 var station: Station
@@ -67,12 +57,12 @@ var _keep_clear: Array[Vector2i] = []  ## cells random furniture stays away from
 var _spawned: Array[bool] = []  ## per zone (MapGen.zones): its monsters are out
 var _vents: Array[Dictionary] = []  ## hounds waiting for their moment: {"t", "n", "peer"}
 var _vents_used: Array[int] = []
+var vents: Array[Dictionary] = []  ## for each of gen.vents: {"wall": cell, "out": Vector2i away from it} ({} = none fits)
 var merchant: Merchant = null  ## the devil deal merchant (3 areas per run, Game.merchant_areas)
 var merchant_room := -1
 var vault_room := -1  ## the Dormitory vault (RoomTemplates.VAULTS), sealed until the disks open it
 var vault_door: VaultDoor = null
 var dark := false  ## the pale rider put the lights out (synced): only flashlights are left
-var _cm: CanvasModulate
 var active_boss: Enemy = null
 ## the boss of this area's boss room and the shutters on that room's entrances (BossDoor): they
 ## lock DOOR_LOCK_DELAY s after a player walks in (if still inside) and open again once nobody
@@ -89,54 +79,16 @@ var boss_name := ""
 var state := "play"  # play | dead | won
 var shake := 0.0
 var hall_room := -1  ## cantina: the big hall whose zombies stay inside until you've entered it
-var _decal_list: Array[Node2D] = []
-var _cam_look := Vector2.ZERO
+var stains: Array = []  ## blood on the floor: [position, green, size]
 var _structures: Dictionary = {}  ## occultist builds by type -> Array[Node]
 var _teleport_cd: Dictionary = {}  ## instance id -> msec when it may use a mirror again
 var _fx_budget := 6  ## blood bursts allowed per frame (chainsaw hits many times a second)
 var pings: Array[Dictionary] = []  ## minimap pings {pos, t, color}
 var _visited := false
 
-var tex := {
-	"tiles": preload("res://assets/sprites/tiles.png"),
-	"blood": preload("res://assets/sprites/blood.png"),
-	"ichor": preload("res://assets/sprites/ichor.png"),
-	"gibs": preload("res://assets/sprites/gibs.png"),
-	"corpse": preload("res://assets/sprites/corpse.png"),
-	"explosion": preload("res://assets/sprites/explosion.png"),
-	"radial": preload("res://assets/sprites/light_radial.png"),
-	"medpack": preload("res://assets/sprites/medpack.png"),
-	"vent": preload("res://assets/sprites/vent.png"),
-	"table": preload("res://assets/sprites/table.png"),
-	"tank": preload("res://assets/sprites/tank.png"),
-	"optable": preload("res://assets/sprites/optable.png"),
-	"tray": preload("res://assets/sprites/tray.png"),
-	"glass": preload("res://assets/sprites/glass.png"),
-	"bars": preload("res://assets/sprites/bars.png"),
-	"shackles": preload("res://assets/sprites/shackles.png"),
-	"train": preload("res://assets/sprites/train.png"),
-	"bunk": preload("res://assets/sprites/bunk.png"),
-	"locker": preload("res://assets/sprites/locker.png"),
-	"junk_car": preload("res://assets/sprites/junk_car.png"),
-	"car_stack": preload("res://assets/sprites/car_stack.png"),
-	"tires": preload("res://assets/sprites/tires.png"),
-	"scrap_heap": preload("res://assets/sprites/scrap_heap.png"),
-	"rust_drum": preload("res://assets/sprites/rust_drum.png"),
-	"workbench": preload("res://assets/sprites/workbench.png"),
-	"console": preload("res://assets/sprites/console.png"),
-	"chair": preload("res://assets/sprites/chair.png"),
-	"crate": preload("res://assets/sprites/crate.png"),
-	"hbed": preload("res://assets/sprites/hbed.png"),
-	"wheelchair": preload("res://assets/sprites/wheelchair.png"),
-	"sarcophagus": preload("res://assets/sprites/sarcophagus.png"),
-	"candles": preload("res://assets/sprites/candles.png"),
-	"bones": preload("res://assets/sprites/bones.png"),
-	"cryo_pod": preload("res://assets/sprites/cryo_pod.png"),
-	"counter": preload("res://assets/sprites/counter.png"),
-	"shelf": preload("res://assets/sprites/shelf.png"),
-	"pew": preload("res://assets/sprites/pew.png"),
-	"pillar": preload("res://assets/sprites/pillar.png"),
-}
+## the floor and wall of each cell: a tile number (T_*), drawn by View3D
+var tiles := PackedInt32Array()
+var view: View3D  ## what's on screen (only once this area has been shown on this machine)
 
 
 func _ready() -> void:
@@ -160,6 +112,7 @@ func _ready() -> void:
 	_spawn_boss()
 	_spawn_vault()
 	_spawn_merchant()
+	_plan_vents()
 	for n: Node in [station, relic, safe, res_stone, merchant] + terminals:
 		_block_body(n)
 	_dress_rooms()
@@ -179,14 +132,26 @@ func _exit_tree() -> void:
 		Game.leveled_up.disconnect(_on_level_up)
 
 
-## The area became the displayed one (camera, ambience, name).
+## The area became the displayed one (3D view, ambience, name).
 func on_shown() -> void:
-	camera.make_current()
-	if player:
-		camera.position = player.position
-	camera.reset_smoothing()
+	if view == null:
+		view = View3D.new()
+		view.world = self
+	if view.get_parent() == null:
+		add_child(view)
 	Sfx.ambient(true)
 	Game.say(str(data["name"]), Color(0.75, 0.8, 0.85))
+
+
+## It isn't any more: the simulation may go on (host), without the picture.
+func on_hidden() -> void:
+	if view and view.get_parent() == self:
+		remove_child(view)
+
+
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_PREDELETE and is_instance_valid(view) and view.get_parent() == null:
+		view.free()
 
 
 ## Host: a player gets off the subway here (`state` carries health / ammo between areas).
@@ -249,8 +214,6 @@ func view_player(peer: int) -> void:
 	var p := player_by_peer(peer)
 	if p:
 		player = p
-		camera.position = p.position
-		camera.reset_smoothing()
 
 
 func alive_players() -> Array[Player]:
@@ -332,103 +295,54 @@ func say_to(p: Player, text: String, color: Color) -> void:
 
 # ------------------------------------------------------------------ build
 func _build_layers() -> void:
-	var cm := CanvasModulate.new()
-	cm.color = data["tint"]
-	add_child(cm)
-	_cm = cm
-
-	tilemap = TileMapLayer.new()
-	tilemap.z_index = -20
-	add_child(tilemap)
-
 	decals = Node2D.new()
-	decals.z_index = -10
 	add_child(decals)
-
 	entities = Node2D.new()
-	entities.y_sort_enabled = true
 	add_child(entities)
-
-	fog_layer = CanvasLayer.new()
-	fog_layer.layer = 1
-	add_child(fog_layer)
-	var fog := ColorRect.new()
-	fog.set_anchors_preset(Control.PRESET_FULL_RECT)
-	fog.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	fog_mat = ShaderMaterial.new()
-	fog_mat.shader = preload("res://shaders/fog.gdshader")
-	fog_mat.set_shader_parameter("noise_tex", preload("res://assets/sprites/fog_noise.png"))
-	var fc: Color = data["fog"]
-	fog_mat.set_shader_parameter("fog_color", Vector3(fc.r, fc.g, fc.b))
-	fog.material = fog_mat
-	fog_layer.add_child(fog)
-
-	glow = CanvasLayer.new()  # unlit, drawn in world space above the fog
-	glow.layer = 2
-	glow.follow_viewport_enabled = true
+	glow = Node2D.new()
 	add_child(glow)
-
-	camera = Camera2D.new()
-	camera.zoom = Vector2(ZOOM, ZOOM)
-	camera.limit_left = 0
-	camera.limit_top = 0
-	camera.limit_right = MapGen.W * TILE
-	camera.limit_bottom = MapGen.H * TILE
-	add_child(camera)
-
 	hud = Hud.new()
 	hud.world = self
 	add_child(hud)
 
 
-func _build_tileset() -> TileSet:
-	var ts := TileSet.new()
-	ts.tile_size = Vector2i(TILE, TILE)
-	ts.add_physics_layer()
-	ts.set_physics_layer_collision_layer(0, 1)
-	ts.set_physics_layer_collision_mask(0, 0)
-	ts.add_occlusion_layer()
-	var src := TileSetAtlasSource.new()
-	src.texture = tex["tiles"]
-	src.texture_region_size = Vector2i(TILE, TILE)
-	ts.add_source(src, 0)
-	var h := TILE / 2.0
-	var full := PackedVector2Array([Vector2(-h, -h), Vector2(h, -h), Vector2(h, h), Vector2(-h, h)])
-	# face tiles only block light in their top strip so the lit face stays visible
-	var top := PackedVector2Array([Vector2(-h, -h), Vector2(h, -h), Vector2(h, -h + 5), Vector2(-h, -h + 5)])
-	for i in TILE_COUNT:
-		var coords := Vector2i(i, 0)
-		src.create_tile(coords)
-		if (i < T_WALL_TOP or i > 10) and not (i in T_JUNK_FENCE):
-			continue
-		var td := src.get_tile_data(coords, 0)
-		td.add_collision_polygon(0)
-		td.set_collision_polygon_points(0, 0, full)
-		var occ := OccluderPolygon2D.new()
-		occ.polygon = full if i == T_WALL_TOP else top
-		td.add_occluder_polygon(0)
-		td.set_occluder_polygon(0, 0, occ)
-	return ts
+func set_tile(c: Vector2i, t: int) -> void:
+	tiles[gen.idx(c.x, c.y)] = t
 
 
 func _build_tiles() -> void:
-	tilemap.tile_set = _build_tileset()
+	tiles.resize(MapGen.W * MapGen.H)
+	tiles.fill(-1)
 	var floors: Array = data["floor"]
 	var corridor := int(data.get("corridor", T_GRATE))
-	var faces: Array = data.get("walls", T_WALL_FACE)
+	var walls := StaticBody2D.new()
+	walls.collision_layer = 1
+	walls.collision_mask = 0
+	add_child(walls)
 	for y in MapGen.H:
-		for x in MapGen.W:
+		var run := -1  # walls: one box for each run along a row
+		for x in MapGen.W + 1:
+			var wall := x < MapGen.W and gen.is_wall(x, y)
+			if wall and run < 0:
+				run = x
+			elif not wall and run >= 0:
+				var shape := CollisionShape2D.new()
+				var rect := RectangleShape2D.new()
+				rect.size = Vector2(x - run, 1) * TILE
+				shape.shape = rect
+				shape.position = Vector2(run + (x - run) / 2.0, y + 0.5) * TILE
+				walls.add_child(shape)
+				run = -1
+			if x == MapGen.W:
+				continue
 			var c := Vector2i(x, y)
 			var v := gen.cell(x, y)
 			if v == MapGen.ROOM:
-				tilemap.set_cell(c, 0, Vector2i(int(floors[rng.randi() % floors.size()]), 0))
+				set_tile(c, int(floors[rng.randi() % floors.size()]))
 			elif v == MapGen.CORR:
-				tilemap.set_cell(c, 0, Vector2i(corridor, 0))
-			elif gen.is_wall(x, y):
-				if gen.is_floor(x, y + 1):
-					tilemap.set_cell(c, 0, Vector2i(int(faces[rng.randi() % faces.size()]), 0))
-				else:
-					tilemap.set_cell(c, 0, Vector2i(T_WALL_TOP, 0))
+				set_tile(c, corridor)
+			elif wall:
+				set_tile(c, T_WALL)
 	# the cantina's side rooms (kitchens, storage) keep metal plates; only the hall is checkered
 	if area == "cantina":
 		for i in gen.rooms.size():
@@ -438,7 +352,7 @@ func _build_tiles() -> void:
 			for y in range(r.position.y, r.end.y):
 				for x in range(r.position.x, r.end.x):
 					if gen.cell(x, y) == MapGen.ROOM:
-						tilemap.set_cell(Vector2i(x, y), 0, Vector2i(rng.randi() % 3, 0))
+						set_tile(Vector2i(x, y), rng.randi() % 3)
 
 
 ## random spot in a random room: where dog packs with no post wander to
@@ -507,23 +421,17 @@ func start_point(platform: Vector2) -> Vector2:
 func _spawn_station() -> void:
 	var r := gen.rooms[gen.start_room]
 	for x in range(r.position.x, r.end.x):  # platform edge along the north wall
-		tilemap.set_cell(Vector2i(x, r.position.y), 0, Vector2i(T_PLATFORM, 0))
-		tilemap.set_cell(Vector2i(x, r.position.y + 1), 0, Vector2i(T_PLATFORM, 0))
-	var car := Sprite2D.new()
-	car.texture = tex["train"]
-	car.position = cell_center(Vector2i(r.get_center().x, r.position.y)) + Vector2(0, -6)
-	decals.add_child(car)
-	_add_body(car, Vector2(0, 5), Vector2(54, 14), false)
+		set_tile(Vector2i(x, r.position.y), T_PLATFORM)
+		set_tile(Vector2i(x, r.position.y + 1), T_PLATFORM)
+	var car := Prop.make("train", cell_center(Vector2i(r.get_center().x, r.position.y)) + Vector2(0, -1))
+	entities.add_child(car)
+	_add_body(car, Vector2.ZERO, Vector2(54, 14), false)
 	station = Station.new()
 	station.world = self
 	station.position = cell_center(Vector2i(r.position.x + 1, r.position.y + 1)) + Vector2(0, 6)
 	entities.add_child(station)
-	var l := PointLight2D.new()
-	l.texture = tex["radial"]
-	l.texture_scale = 0.8
-	l.color = Color(0.6, 0.8, 1.0)
-	l.energy = 0.8
-	l.position = car.position
+	var l := Lamp.make(Color(0.6, 0.8, 1.0), 6.4, 0.8)
+	l.position = car.position + Vector2(0, 12)
 	add_child(l)
 
 
@@ -532,7 +440,7 @@ func _spawn_terminal(room: int) -> void:
 	var c := _wall_spot(room)
 	for dx in range(-1, 2):  # hazard floor around the console
 		for dy in range(0, 2):
-			tilemap.set_cell(c + Vector2i(dx, dy), 0, Vector2i(T_HAZARD, 0))
+			set_tile(c + Vector2i(dx, dy), T_HAZARD)
 	var t := Terminal.new()
 	t.world = self
 	if Game.terminals_online.has(area):  # a resumed run: already rebooted
@@ -859,12 +767,7 @@ func _light_cells() -> void:
 	for i in gen.rooms.size():
 		if str(gen.infos[i].get("tag", "")) != "cell":
 			continue
-		var l := PointLight2D.new()
-		l.texture = tex["radial"]
-		l.texture_scale = 1.3
-		l.color = Color(1.0, 0.92, 0.8)
-		l.energy = 1.0
-		l.shadow_enabled = false  # perf
+		var l := Lamp.make(Color(1.0, 0.92, 0.8), 9.0, 1.2)
 		l.position = room_rect_px(i).get_center()
 		add_child(l)
 
@@ -935,11 +838,10 @@ func _dormitory_dressing(i: int) -> void:
 			if not _bed_fits(x, row, south):
 				continue
 			var at := Vector2(x + 0.5, row + 1) * TILE + Vector2(0, 2 if south else -2)
-			var bed := _solid_prop(tex["bunk"], at, Vector2.ZERO, Vector2(14, 24))
-			bed.flip_v = south
+			_solid_prop("bunk", at, Vector2(14, 24)).turned = south
 			var by := Vector2i(x + 1, row)
 			if locker and not south and by.x < r.end.x - 1 and is_open(by) and not _kept_clear(by) and not _by_corridor(by, 1):
-				_solid_prop(tex["locker"], cell_center(by) + Vector2(0, 2), Vector2(0, -8), Vector2(12, 8))
+				_solid_prop("locker", cell_center(by) + Vector2(0, -2), Vector2(12, 8))
 
 
 func _bed_fits(x: int, row: int, south: bool) -> bool:
@@ -962,29 +864,21 @@ func _lab_dressing(i: int) -> void:
 		var at := cell_center(Vector2i(x, r.position.y)) + Vector2(0, 4)
 		if not _fits(Rect2(at - Vector2(7, 4), Vector2(14, 8)), true):
 			continue
-		var tank := _solid_prop(tex["tank"], at, Vector2(0, -12), Vector2(14, 8))
-		tank.hframes = 2
-		tank.frame = 1 if rng.randf() < 0.4 else 0
-		if tank.frame == 1:  # shattered: glass and fluid on the floor
-			var g := Sprite2D.new()
-			g.texture = tex["glass"]
-			g.position = tank.position + Vector2(rng.randf_range(-6, 6), rng.randf_range(8, 14))
-			add_decal(g)
+		var tank := _solid_prop("tank", at, Vector2(14, 8))
+		tank.variant = 1 if rng.randf() < 0.4 else 0
+		if tank.variant == 1:  # shattered: glass and fluid on the floor
+			var g := _prop("glass", tank.position + Vector2(rng.randf_range(-6, 6), rng.randf_range(8, 14)))
 			spawn_blood_decal(g.position, true)
 		if k == 0:  # eerie green glow
-			var l := PointLight2D.new()
-			l.texture = tex["radial"]
-			l.texture_scale = 0.35
-			l.color = Color(0.4, 1.0, 0.55)
-			l.energy = 0.8
-			l.position = tank.position + Vector2(0, -10)
+			var l := Lamp.make(Color(0.4, 1.0, 0.55), 3.6, 0.8)
+			l.position = tank.position + Vector2(0, 10)
 			add_child(l)
 	for k in rng.randi_range(0, 2):
-		var t := _place_prop(tex["optable"], i, 2, Vector2(0, -6), Vector2(24, 8), false, Vector2(50, 10))
+		var t := _place_prop("optable", i, 2, Vector2(24, 8), false, Vector2(50, 10))
 		if t == null:
 			continue
 		var side := 1.0 if rng.randf() < 0.5 else -1.0
-		_solid_prop(tex["tray"], t.position + Vector2(20.0 * side, 2), Vector2(0, -2), Vector2(8, 8), true)
+		_solid_prop("tray", t.position + Vector2(20.0 * side, 2), Vector2(8, 8), true)
 		for n in 2:
 			spawn_blood_decal(t.position + Vector2(rng.randf_range(-12, 12), rng.randf_range(2, 10)), false)
 
@@ -994,22 +888,16 @@ func _prison_dressing(i: int) -> void:
 	var r := gen.rooms[i]
 	for x in range(r.position.x, r.end.x):
 		if gen.is_wall(x, r.position.y - 1) and gen.is_floor(x, r.position.y):
-			var bars := Sprite2D.new()
-			bars.texture = tex["bars"]
-			bars.position = cell_center(Vector2i(x, r.position.y - 1))
-			decals.add_child(bars)
+			_prop("bars", cell_center(Vector2i(x, r.position.y - 1)))
 	for k in rng.randi_range(0, 2):
-		var s := Sprite2D.new()
-		s.texture = tex["shackles"]
-		s.position = cell_center(random_cell_in_room(i))
-		add_decal(s)
+		_prop("shackles", cell_center(random_cell_in_room(i)))
 
 
 ## Cantina: tables, many of them in the great hall.
 func _cantina_dressing(i: int) -> void:
 	var hall := str(gen.infos[i].get("item", "")) == "computer"
 	for k in (rng.randi_range(9, 12) if hall else rng.randi_range(0, 2)):
-		_place_prop(tex["table"], i, 3 if hall else 2, Vector2(0, -6), Vector2(22, 8))
+		_place_prop("table", i, 3 if hall else 2, Vector2(22, 8))
 
 
 ## Junkyard: car wrecks, stacks of crushed cars, tyre piles, scrap heaps and rusty drums behind
@@ -1017,18 +905,18 @@ func _cantina_dressing(i: int) -> void:
 func _junkyard_dressing(i: int) -> void:
 	var r := gen.rooms[i]
 	for k in rng.randi_range(1, 2):
-		_place_prop(tex["junk_car"], i, 2, Vector2(0, -8), Vector2(34, 8))
+		_place_prop("junk_car", i, 2, Vector2(34, 8))
 	for k in rng.randi_range(0, 2):  # stacks of crushed cars against the north fence
 		var x := rng.randi_range(r.position.x + 1, r.end.x - 2)
 		var at := cell_center(Vector2i(x, r.position.y)) + Vector2(0, 6)
 		if _fits(Rect2(at - Vector2(14, 4), Vector2(28, 8)), true):
-			_solid_prop(tex["car_stack"], at, Vector2(0, -13), Vector2(28, 8))
+			_solid_prop("car_stack", at, Vector2(28, 8))
 	for k in rng.randi_range(0, 2):
-		_place_prop(tex["scrap_heap"], i, 2, Vector2(0, -6), Vector2(22, 6))
+		_place_prop("scrap_heap", i, 2, Vector2(22, 6))
 	for k in rng.randi_range(0, 2):
-		_place_prop(tex["tires"], i, 1, Vector2(0, -5), Vector2(14, 6))
+		_place_prop("tires", i, 1, Vector2(14, 6))
 	for k in rng.randi_range(0, 2):
-		_place_prop(tex["rust_drum"], i, 1, Vector2(0, -6), Vector2(9, 5))
+		_place_prop("rust_drum", i, 1, Vector2(9, 5))
 	if rng.randf() < 0.3:
 		spawn_blood_decal(cell_center(random_cell_in_room(i, 1)), false)
 
@@ -1042,21 +930,21 @@ func _bridge_dressing(i: int) -> void:
 		var chair := rng.randf() < 0.6
 		if not _fits(Rect2(at - Vector2(10, 3), Vector2(20, 26 if chair else 6)), true):
 			continue
-		_solid_prop(tex["console"], at, Vector2(0, -6), Vector2(20, 6))
+		_solid_prop("console", at, Vector2(20, 6))
 		if chair:
-			_solid_prop(tex["chair"], cell_center(Vector2i(x, r.position.y + 1)) + Vector2(0, 4), Vector2(0, -6), Vector2(10, 10), true)
+			_solid_prop("chair", cell_center(Vector2i(x, r.position.y + 1)) + Vector2(0, 4), Vector2(10, 10), true)
 	for k in rng.randi_range(0, 2):
 		spawn_blood_decal(cell_center(random_cell_in_room(i, 1)), true)
 	for k in rng.randi_range(1, 3) + int((gen.infos[i].get("has", {}) as Dictionary).get("mimic", 0)):
-		_place_prop(tex["crate"], i, 1, Vector2(0, -12), Vector2(18, 8))
+		_place_prop("crate", i, 1, Vector2(18, 8))
 
 
 ## Asylum: restraint beds, wheelchairs, blood.
 func _asylum_dressing(i: int) -> void:
 	for k in rng.randi_range(0, 2):
-		_place_prop(tex["hbed"], i, 1, Vector2(0, -6), Vector2(24, 6))
+		_place_prop("hbed", i, 1, Vector2(24, 6))
 	if rng.randf() < 0.5:
-		_place_prop(tex["wheelchair"], i, 1, Vector2(0, -6), Vector2(12, 12), true)
+		_place_prop("wheelchair", i, 1, Vector2(12, 12), true)
 	for k in rng.randi_range(0, 2):
 		spawn_blood_decal(cell_center(random_cell_in_room(i, 1)), false)
 
@@ -1064,11 +952,11 @@ func _asylum_dressing(i: int) -> void:
 ## Crypt: sarcophagi, candles and old bones.
 func _crypt_dressing(i: int) -> void:
 	for k in rng.randi_range(1, 2):
-		_place_prop(tex["sarcophagus"], i, 2, Vector2(0, -6), Vector2(22, 8))
+		_place_prop("sarcophagus", i, 2, Vector2(22, 8))
 	for k in rng.randi_range(1, 3):
-		_place_prop(tex["candles"], i, 1, Vector2(0, -5), Vector2(10, 10), true)
+		_place_prop("candles", i, 1, Vector2(10, 10), true)
 	for k in rng.randi_range(0, 2):
-		_prop(tex["bones"], cell_center(random_cell_in_room(i, 1)), Vector2(0, -3), false)
+		_prop("bones", cell_center(random_cell_in_room(i, 1)))
 
 
 ## ------------------------------------------------------------------ boss regeneration
@@ -1093,13 +981,9 @@ func _tick_boss_regen(delta: float) -> void:
 			e.hp = minf(e.max_hp, e.hp + e.max_hp * BOSS_REGEN * delta)
 
 
-## lights out (the pale rider): the area's tint drops close to black, flashlights still work
+## lights out (the pale rider): every lamp dies down, flashlights still work
 func set_dark(on: bool) -> void:
-	if on == dark or _cm == null:
-		return
 	dark = on
-	var tw := create_tween()
-	tw.tween_property(_cm, "color", Color(data["tint"]) * Color(0.3, 0.3, 0.3, 1.0) if on else Color(data["tint"]), 1.2)
 
 
 ## healing multiplier at a spot: an enraged Famine halves all healing inside his hall
@@ -1290,10 +1174,7 @@ func _spawn_merchant() -> void:
 	merchant = Merchant.new()
 	merchant.world = self
 	merchant.position = cell_center(c + Vector2i(0, 1)) + Vector2(0, 8)
-	var rug := Sprite2D.new()
-	rug.texture = preload("res://assets/sprites/merchant_rug.png")
-	rug.position = merchant.position
-	decals.add_child(rug)  # not add_decal: blood must never push it out of the capped list
+	_prop("rug", merchant.position)
 	entities.add_child(merchant)
 
 
@@ -1308,22 +1189,22 @@ func _apply_stamps() -> void:
 				_keep_clear.append(origin + c)
 			if t.get("round", false):
 				for block in _prop_blocks(t, sym):
-					_round_column(tex[props[sym]], origin, block)
+					_round_column(str(props[sym]), origin, block)
 				continue
 			for group in _prop_groups(t, sym):
-				_prop_group(tex[props[sym]], origin, group)
+				_prop_group(str(props[sym]), origin, group)
 		for c in RoomTemplates.cells(t, "~"):
 			var at := origin + c
 			match str(t.get("hazard", "")):
 				"acid":  # alien acid that never dries: hurts players standing in it
 					_hazard_local(cell_center(at), 9.0, 1e9, 0.0, false, "acid", puppet)
 				"oil":  # a black slick of oil (just the look of it)
-					tilemap.set_cell(at, 0, Vector2i(T_OIL, 0))
+					set_tile(at, T_OIL)
 				_:  # warning stripes
-					tilemap.set_cell(at, 0, Vector2i(T_HAZARD, 0))
+					set_tile(at, T_HAZARD)
 		if str(t.get("decor", "")) == "bones":
 			for c in RoomTemplates.cells(t, "#"):
-				_prop(tex["bones"], cell_center(origin + c + Vector2i(0, 1)), Vector2(0, -3), false)
+				_prop("bones", cell_center(origin + c + Vector2i(0, 1)))
 
 
 ## a template's cells of one symbol, grouped into solid blocks: horizontal runs first, then the
@@ -1375,8 +1256,8 @@ func _prop_blocks(t: Dictionary, sym: String) -> Array:
 	return blocks
 
 
-## a round column over a block of cells: one sprite and a round body (no shadow)
-func _round_column(texture: Texture2D, origin: Vector2i, block: Array) -> void:
+## a round column over a block of cells
+func _round_column(what: String, origin: Vector2i, block: Array) -> void:
 	var lo: Vector2i = block[0]
 	var hi: Vector2i = block[0]
 	for c: Vector2i in block:
@@ -1394,24 +1275,12 @@ func _round_column(texture: Texture2D, origin: Vector2i, block: Array) -> void:
 	shape.shape = circle
 	body.add_child(shape)
 	entities.add_child(body)
-	# shots fly drawn 11-20 px above their ground point, so a shot that looks like it crosses the
-	# column's shaft is a little south of its base: this cover stops those too
-	var cover := StaticBody2D.new()
-	cover.collision_layer = LAYER_BULLET_COVER
-	cover.collision_mask = 0
-	cover.position = center + Vector2(0, radius + 4.0)
-	var cover_shape := CollisionShape2D.new()
-	var rect := RectangleShape2D.new()
-	rect.size = Vector2(radius * 2.0 - 4.0, radius * 2.0 + 10.0)
-	cover_shape.shape = rect
-	cover.add_child(cover_shape)
-	entities.add_child(cover)
 	_block(Rect2(center - Vector2(radius, radius), Vector2(radius, radius) * 2.0))
-	_prop(texture, center + Vector2(0, radius), Vector2(0, -texture.get_height() / 2.0 + 4.0), true)
+	_prop(what, center).size = Vector2(radius, radius) * 2.0
 
 
-## one solid block over the group's cells, with the prop's sprite spread along it
-func _prop_group(texture: Texture2D, origin: Vector2i, group: Array) -> void:
+## one solid block over the group's cells, with the prop repeated along it
+func _prop_group(what: String, origin: Vector2i, group: Array) -> void:
 	var lo: Vector2i = group[0]
 	var hi: Vector2i = group[0]
 	for c: Vector2i in group:
@@ -1429,15 +1298,14 @@ func _prop_group(texture: Texture2D, origin: Vector2i, group: Array) -> void:
 	body.add_child(shape)
 	entities.add_child(body)
 	_block(Rect2(body.position - rect.size / 2.0, rect.size))
-	var lift := Vector2(0, -texture.get_height() / 2.0)
 	if hi.y == lo.y:  # horizontal: sprites side by side along the run
-		var count := maxi(1, roundi(size.x / texture.get_width()))
+		var count := maxi(1, roundi(size.x / float((Prop.SIZE[what] as Vector2i).x)))
 		for i in count:
 			var x := top_left.x + size.x * (i + 0.5) / count
-			_prop(texture, Vector2(x, top_left.y + size.y - 2.0), lift, true)
+			_prop(what, Vector2(x, body.position.y)).size = Vector2(size.x / count, rect.size.y)
 	else:  # vertical: one per cell
 		for c: Vector2i in group:
-			_prop(texture, cell_center(origin + c) + Vector2(0, 6), lift, true)
+			_prop(what, cell_center(origin + c) + Vector2(0, 2)).size = Vector2(rect.size.x, TILE)
 
 
 ## ------------------------------------------------------------------ multiplayer revives
@@ -1549,8 +1417,9 @@ func spark_burst(at: Vector2) -> void:
 
 
 ## a prop with a body: every object blocks movement. Tall ones block shots and sight too, low ones don't.
-func _solid_prop(texture: Texture2D, pos: Vector2, offset: Vector2, size: Vector2, low: bool = false) -> Sprite2D:
-	var s := _prop(texture, pos, offset, true)
+func _solid_prop(what: String, pos: Vector2, size: Vector2, low: bool = false) -> Prop:
+	var s := _prop(what, pos)
+	s.size = size
 	_add_body(s, Vector2.ZERO, size, low)
 	return s
 
@@ -1576,13 +1445,13 @@ func _add_body(to: Node2D, at: Vector2, size: Vector2, low: bool) -> void:
 
 ## the same prop somewhere in a room, with a clear way all around it (null if there's no room left).
 ## `reserve`: a bigger area to keep for it, when something goes with it
-func _place_prop(texture: Texture2D, room: int, margin: int, offset: Vector2, size: Vector2, low: bool = false,
-		reserve: Vector2 = Vector2.ZERO) -> Sprite2D:
+func _place_prop(what: String, room: int, margin: int, size: Vector2, low: bool = false,
+		reserve: Vector2 = Vector2.ZERO) -> Prop:
 	var need := size.max(reserve)
 	for k in 12:
 		var at := cell_center(random_cell_in_room(room, margin))
 		if _fits(Rect2(at - need / 2.0, need), false):
-			return _solid_prop(texture, at, offset, size, low)
+			return _solid_prop(what, at, size, low)
 	return null
 
 
@@ -1639,15 +1508,9 @@ func _by_corridor(c: Vector2i, d: int) -> bool:
 	return gen.halls.any(func(h: Rect2i) -> bool: return h.grow(d).has_point(c))
 
 
-func _prop(texture: Texture2D, pos: Vector2, offset: Vector2, solid_look: bool) -> Sprite2D:
-	var s := Sprite2D.new()
-	s.texture = texture
-	s.offset = offset
-	s.position = pos
-	if solid_look:
-		entities.add_child(s)  # y-sorted with the characters
-	else:
-		add_decal(s)
+func _prop(what: String, pos: Vector2) -> Prop:
+	var s := Prop.make(what, pos)
+	entities.add_child(s)
 	return s
 
 
@@ -1784,11 +1647,8 @@ func _spawn_props() -> void:
 		if i == merchant_room:  # he keeps his room tidy, and has his own light
 			continue
 		if i != gen.start_room and rng.randf() < 0.35:
-			var s := Sprite2D.new()
-			s.texture = tex["corpse"]
-			s.position = cell_center(random_cell_in_room(i))
-			s.flip_h = rng.randf() < 0.5
-			add_decal(s)
+			var s := _prop("corpse", cell_center(random_cell_in_room(i)))
+			s.turned = rng.randf() < 0.5
 			for b in 3:
 				spawn_blood_decal(s.position + Vector2(rng.randf_range(-10, 10), rng.randf_range(-6, 6)), false)
 		if rng.randf() < 0.6:
@@ -1798,11 +1658,9 @@ func _spawn_props() -> void:
 func _spawn_lamp(room_i: int, color: Color) -> void:
 	var r := gen.rooms[room_i]
 	var l := Flicker.new()
-	l.texture = tex["radial"]
-	l.texture_scale = rng.randf_range(0.45, 0.7)
+	l.reach = rng.randf_range(4.0, 6.0)
 	l.color = color
 	l.energy = 0.9
-	l.shadow_enabled = false  # perf
 	l.position = cell_center(Vector2i(rng.randi_range(r.position.x + 1, r.end.x - 2), r.position.y)) + Vector2(0, 4)
 	add_child(l)
 
@@ -1811,7 +1669,6 @@ func spawn_medpack(pos: Vector2, id: int = 0) -> void:
 	var m := Medpack.new()
 	m.world = self
 	m.net_id = id if id > 0 else new_id()
-	m.texture = tex["medpack"]
 	m.position = pos
 	med_by_id[m.net_id] = m
 	entities.add_child(m)
@@ -1851,16 +1708,14 @@ static func _seg_dist(a: Vector2, b: Vector2, p: Vector2) -> Vector2:
 	return Vector2((a + ab * t).distance_to(p), t)
 
 
-## a shot moving a -> b on the ground, drawn `height` px above it, hits the first monster whose
-## sprite it crosses on screen (Hitbox: the opaque pixels of the frame being shown)
-func enemy_on_segment(a: Vector2, b: Vector2, height: float = 0.0) -> Enemy:
-	var lift := Vector2(0, -height)
+## the first monster a shot moving a -> b touches
+func enemy_on_segment(a: Vector2, b: Vector2) -> Enemy:
 	var best: Enemy = null
 	var best_d := INF
 	for e: Enemy in enemies:
 		if not is_instance_valid(e) or e.dead:
 			continue
-		if Hitbox.segment_hits(e.sprite, a + lift, b + lift):
+		if Hitbox.crosses(a, b, e.global_position, e.hurt_radius):
 			var d := a.distance_squared_to(e.global_position)
 			if d < best_d:
 				best_d = d
@@ -1868,11 +1723,10 @@ func enemy_on_segment(a: Vector2, b: Vector2, height: float = 0.0) -> Enemy:
 	return best
 
 
-## first living player whose sprite a monster shot crosses (drawn `height` px above the ground)
-func player_on_segment(a: Vector2, b: Vector2, height: float = 0.0) -> Player:
-	var lift := Vector2(0, -height)
+## the first living player a monster's shot touches
+func player_on_segment(a: Vector2, b: Vector2) -> Player:
 	for p in players:
-		if is_instance_valid(p) and not p.dead and Hitbox.segment_hits(p.body_sprite(), a + lift, b + lift):
+		if is_instance_valid(p) and not p.dead and Hitbox.crosses(a, b, p.global_position, Hitbox.PLAYER):
 			return p
 	return null
 
@@ -1911,7 +1765,7 @@ func _bullet_local(ground_pos: Vector2, vel: Vector2, life: float, team: int, te
 	b.retarget = retarget
 	b.peer = attacker
 	b.slow_on_hit = 2.0 if texture_name == "dart" else 0.0
-	b.texture = load("res://assets/sprites/%s.png" % texture_name)
+	b.look = texture_name
 	glow.add_child(b)
 
 
@@ -2037,26 +1891,8 @@ func _bolts_local(p: Player, life: float, visual: bool) -> void:
 
 func _explode_visual(pos: Vector2) -> void:
 	add_shake(7.0)
-	var fx := AnimatedFx.new()
-	fx.setup(tex["explosion"], 6, 0.07)
-	fx.position = pos + Vector2(0, -8)
-	glow.add_child(fx)
-	var l := PointLight2D.new()
-	l.texture = tex["radial"]
-	l.texture_scale = 1.1
-	l.color = Color(1.0, 0.6, 0.25)
-	l.energy = 2.5
-	l.position = pos
-	add_child(l)
-	var tw := l.create_tween()
-	tw.tween_property(l, "energy", 0.0, 0.5)
-	tw.tween_callback(l.queue_free)
-	var scorch := Sprite2D.new()
-	scorch.texture = tex["radial"]
-	scorch.modulate = Color(0, 0, 0, 0.55)
-	scorch.scale = Vector2(0.2, 0.14)
-	scorch.position = pos
-	add_decal(scorch)
+	if is_displayed() and view:
+		view.fx.explosion(pos)
 
 
 ## swing arc (melee / chainsaw / shove)
@@ -2079,8 +1915,8 @@ func fx_beam(a: Vector2, b: Vector2, duration: float, color: Color) -> void:
 
 func _beam_local(a: Vector2, b: Vector2, duration: float, color: Color) -> void:
 	var bm := Beam.new()
-	bm.a = a + Vector2(0, -14)
-	bm.b = b + Vector2(0, -10)
+	bm.a = a
+	bm.b = b
 	bm.duration = duration
 	bm.color = color
 	glow.add_child(bm)
@@ -2128,17 +1964,12 @@ func melee(origin: Vector2, dir: Vector2, reach: float, arc_deg: float, dmg: flo
 	for e: Enemy in enemies.duplicate():
 		if e.dead:
 			continue
-		# reach and arc are measured to the monster's sprite as drawn, from the swing's height
-		var swing := origin + Vector2(0, -8)
-		var rect := Hitbox.screen_rect(e.sprite)
-		var near := Vector2(clampf(swing.x, rect.position.x, rect.end.x), clampf(swing.y, rect.position.y, rect.end.y))
-		var to := near - swing
-		var d := to.length()
+		var to := e.global_position - origin  # measured to the edge of its body
+		var d := maxf(0.0, to.length() - e.hurt_radius)
 		if d > reach:
 			continue
 		if arc_deg < 360.0 and d > 4.0 and absf(dir.angle_to(to)) > half:
 			continue
-		to = e.global_position - origin
 		if not has_los(origin, e.global_position):
 			continue
 		if stun > 0.0:
@@ -2355,28 +2186,17 @@ func add_shake(amount: float) -> void:
 	shake = maxf(shake, amount)
 
 
-func add_decal(n: Node2D) -> void:
-	decals.add_child(n)
-	_decal_list.append(n)
-	if _decal_list.size() > MAX_DECALS:
-		var old: Node2D = _decal_list.pop_front()
-		if is_instance_valid(old):
-			old.queue_free()
-
-
 func spawn_blood_decal(pos: Vector2, green: bool) -> void:
 	emit(["decal", pos, green])
 	_decal_local(pos, green)
 
 
-func _decal_local(pos: Vector2, green: bool) -> void:
-	var s := Sprite2D.new()
-	s.texture = tex["ichor"] if green else tex["blood"]
-	s.hframes = 2 if green else 4
-	s.frame = rng.randi() % s.hframes
-	s.position = pos
-	s.rotation = rng.randf() * TAU
-	add_decal(s)
+func _decal_local(pos: Vector2, green: bool, size: float = 1.0) -> void:
+	stains.append([pos, green, size])
+	if stains.size() > MAX_STAINS:
+		stains.pop_front()
+	if is_displayed() and view:
+		view.fx.stain(pos, green, size)
 
 
 func spawn_blood(pos: Vector2, dir: Vector2, amount: int, green: bool = false) -> void:
@@ -2388,25 +2208,8 @@ func spawn_blood(pos: Vector2, dir: Vector2, amount: int, green: bool = false) -
 
 
 func _blood_local(pos: Vector2, dir: Vector2, amount: int, green: bool) -> void:
-	var p := CPUParticles2D.new()
-	p.one_shot = true
-	p.amount = amount
-	p.lifetime = 0.45
-	p.explosiveness = 0.95
-	p.direction = dir if dir != Vector2.ZERO else Vector2.UP
-	p.spread = 40.0 if dir != Vector2.ZERO else 180.0
-	p.gravity = Vector2.ZERO
-	p.initial_velocity_min = 40.0
-	p.initial_velocity_max = 130.0
-	p.damping_min = 160.0
-	p.damping_max = 260.0
-	p.scale_amount_min = 1.0
-	p.scale_amount_max = 2.5
-	p.color = Color(0.45, 0.7, 0.15) if green else Color(0.55, 0.05, 0.06)
-	p.position = pos + Vector2(0, -8)
-	add_child(p)
-	p.emitting = true
-	get_tree().create_timer(0.8).timeout.connect(p.queue_free)
+	if is_displayed() and view:
+		view.fx.blood(pos, dir, amount, green)
 	_decal_local(pos + dir * rng.randf_range(4, 14), green)
 
 
@@ -2416,19 +2219,8 @@ func spawn_gibs(pos: Vector2, count: int, green: bool = false) -> void:
 
 
 func _gibs_local(pos: Vector2, count: int, green: bool) -> void:
-	for i in count:
-		var g := Sprite2D.new()
-		g.texture = tex["gibs"]
-		g.hframes = 4
-		g.frame = rng.randi() % 4
-		if green:
-			g.modulate = Color(0.7, 1.0, 0.5)
-		g.position = pos + Vector2(0, -8)
-		add_decal(g)
-		var target := pos + Vector2.from_angle(rng.randf() * TAU) * rng.randf_range(8, 30)
-		var tw := g.create_tween().set_parallel(true)
-		tw.tween_property(g, "position", target, 0.35).set_ease(Tween.EASE_OUT)
-		tw.tween_property(g, "rotation", rng.randf_range(-6, 6), 0.35)
+	if is_displayed() and view:
+		view.fx.gibs(pos, count, green)
 	for i in count / 2:
 		_decal_local(pos + Vector2(rng.randf_range(-12, 12), rng.randf_range(-8, 8)), green)
 
@@ -2439,20 +2231,8 @@ func spawn_spark(pos: Vector2) -> void:
 
 
 func _spark_local(pos: Vector2) -> void:
-	var p := CPUParticles2D.new()
-	p.one_shot = true
-	p.amount = 5
-	p.lifetime = 0.2
-	p.explosiveness = 1.0
-	p.spread = 180.0
-	p.gravity = Vector2.ZERO
-	p.initial_velocity_min = 30.0
-	p.initial_velocity_max = 80.0
-	p.color = Color(1.0, 0.85, 0.4)
-	p.position = pos
-	glow.add_child(p)
-	p.emitting = true
-	get_tree().create_timer(0.5).timeout.connect(p.queue_free)
+	if is_displayed() and view:
+		view.fx.sparks(pos)
 
 
 # ------------------------------------------------------------------ flow
@@ -2548,12 +2328,57 @@ func _on_level_up(lv: int) -> void:
 		Game.btn_for("next_weapon")], Color(1.0, 0.85, 0.4))
 
 
-## cantina: hall zombies leave the hall one by one, when they see you or get hit (see Enemy)
-## Fixed scares (ShipMaps "vents"): someone steps on the spot, and a moment later a vent bursts open near
-## them and mutated hounds charge out.
+## Where each trap's vent is (every machine picks the same): on a wall that faces the camera, a few steps
+## from the spot that sets it off and in view of there. A corridor's if one fits, else the next room's.
+func _plan_vents() -> void:
+	for v in gen.vents:
+		var rect := v["rect"] as Rect2i
+		var from := Vector2(rect.position) + Vector2(rect.size) / 2.0
+		var best := {}
+		var best_score := INF
+		for h: Rect2i in gen.halls + gen.rooms:
+			for y in range(h.position.y, h.end.y):
+				for x in range(h.position.x, h.end.x):
+					var c := Vector2i(x, y)
+					var d := (Vector2(c) + Vector2(0.5, 0.5)).distance_to(from)
+					if d < 3.5 or d > 13.0 or not is_open(c) or _kept_clear(c) or not _sees_cell(from, c):
+						continue
+					for out: Vector2i in [Vector2i.DOWN, Vector2i.LEFT, Vector2i.RIGHT]:  # the near wall would hide it
+						var w := c - out
+						var side := Vector2i(out.y, out.x)
+						if not (gen.is_wall(w.x, w.y) and gen.is_wall(w.x + side.x, w.y + side.y) and gen.is_wall(w.x - side.x, w.y - side.y)):
+							continue
+						var score := absf(d - 5.5) + (0.0 if out == Vector2i.DOWN else 8.0) \
+							+ (3.0 if gen.cell(x, y) != MapGen.CORR else 0.0) + (20.0 if w.y + 2.0 > from.y else 0.0)
+						if score < best_score:
+							best_score = score
+							best = {"wall": w, "out": out}
+		if not best.is_empty():
+			_keep_clear.append((best["wall"] as Vector2i) + (best["out"] as Vector2i))
+		vents.append(best)
+
+
+## no wall between a point (in tiles) and the middle of a cell
+func _sees_cell(from: Vector2, c: Vector2i) -> bool:
+	var to := Vector2(c) + Vector2(0.5, 0.5)
+	var n := ceili(from.distance_to(to) * 4.0)
+	for i in range(1, n):
+		var p := from.lerp(to, float(i) / n).floor()
+		if not gen.is_floor(int(p.x), int(p.y)):
+			return false
+	return true
+
+
+## the middle of a vent's opening, on the floor plan
+func vent_at(i: int) -> Vector2:
+	return cell_center(vents[i]["wall"]) + Vector2(vents[i]["out"]) * TILE * 0.5
+
+
+## Fixed scares (ShipMaps "vents"): someone steps on the spot, the vent's cover starts to rattle, and a
+## moment later mutated hounds burst out of it.
 func _tick_events(delta: float) -> void:
 	for i in gen.vents.size():
-		if i in _vents_used:
+		if i in _vents_used or vents[i].is_empty():
 			continue
 		var v := gen.vents[i]
 		if v["after"] != "" and not Game.keys_taken.has(Game.key_id(area, v["after"])):
@@ -2563,63 +2388,52 @@ func _tick_events(delta: float) -> void:
 		for p in alive_players():
 			if px.has_point(p.global_position):
 				_vents_used.append(i)
-				_vents.append({"t": float(v["delay"]), "n": int(v["n"]), "peer": p.peer_id, "rect": r, "late": 0.0})
+				_vents.append({"i": i, "t": float(v["delay"]), "n": int(v["n"]), "peer": p.peer_id, "knock": 0.0, "open": false})
 				break
-	for i in range(_vents.size() - 1, -1, -1):
-		var w := _vents[i]
+	for k in range(_vents.size() - 1, -1, -1):
+		var w := _vents[k]
+		var at := vent_at(w["i"])
 		w["t"] = float(w["t"]) - delta
+		var victim := player_by_peer(int(w["peer"]))
+		# it waits (5 s at most) until he's near enough to have it on screen
+		var far := victim != null and not victim.dead and victim.global_position.distance_to(at) > 130.0
+		if not w["open"] and (float(w["t"]) > 0.0 or (far and float(w["t"]) > -5.0)):
+			w["knock"] = float(w["knock"]) - delta
+			if float(w["knock"]) <= 0.0:
+				w["knock"] = 0.55
+				sfx_at("clank", at, -12.0, 0.3)
+				emit(["rattle", w["i"]])
+				_rattle_local(w["i"])
+			continue
+		if not w["open"]:
+			w["open"] = true
+			w["t"] = 0.0
+			emit(["vent", w["i"]])
+			_vent_local(w["i"])
+			sfx_at("clank", at, 4.0, 0.0)
 		if float(w["t"]) > 0.0:
 			continue
-		var victim := player_by_peer(int(w["peer"]))
-		if victim == null or victim.dead:
-			_vents.remove_at(i)
-			continue
-		if _vent_burst(victim, w["rect"], float(w["late"]) > 3.0):
-			w["n"] = int(w["n"]) - 1
-			w["t"] = 0.15  # the next one of the same group, right behind
-			if int(w["n"]) <= 0:
-				_vents.remove_at(i)
-		else:
-			w["t"] = 0.25  # no good spot in view: try again, then settle for the trigger's corridor
-			w["late"] = float(w["late"]) + 0.25
+		w["t"] = 0.35  # the next one of the same group, right behind
+		w["n"] = int(w["n"]) - 1
+		var out := Vector2(vents[w["i"]]["out"])
+		var dog := spawn_enemy(at - out * 10.0, "mutant") as Dog
+		if dog:
+			dog.burst_out(at + out * 20.0 + out.orthogonal() * randf_range(-8, 8))
+			dog.alert()
+		if int(w["n"]) <= 0:
+			_vents.remove_at(k)
 
 
-## a vent in a corridor wall in view of `victim`, 4 to 11 tiles away; `anywhere`: next to `spot` instead
-func _vent_burst(victim: Player, spot: Rect2i, anywhere: bool) -> bool:
-	var pc := Vector2i((victim.global_position / TILE).floor()) if not anywhere else spot.get_center()
-	for attempt in 60:
-		var c := pc + Vector2i(rng.randi_range(-11, 11), rng.randi_range(-11, 11))
-		var dist := Vector2(c - pc).length()
-		if (dist < 4.0 and not anywhere) or dist > 11.0 or not gen.is_wall(c.x, c.y):
-			continue
-		for o in [Vector2i(0, 1), Vector2i(0, -1), Vector2i(1, 0), Vector2i(-1, 0)]:
-			var n: Vector2i = c + o
-			if gen.cell(n.x, n.y) != MapGen.CORR or gen.dist[gen.idx(n.x, n.y)] < 0:
-				continue  # not a corridor, or behind a locked door
-			var spawn := cell_center(n)
-			if not anywhere and not has_los(victim.global_position, spawn):
-				continue
-			var rot := Vector2(o).angle() - PI / 2.0
-			emit(["vent", cell_center(c), rot])
-			_vent_local(cell_center(c), rot)
-			spawn_spark(cell_center(c))
-			spawn_spark(cell_center(c) + Vector2(4, -4))
-			sfx_at("clank", cell_center(c), 4.0, 0.0)
-			sfx_at("bark", cell_center(c), 2.0, 0.0)
-			var dog := spawn_enemy(spawn, "mutant")
-			if dog:
-				dog.alert()
-			return true
-	return false
+func _rattle_local(i: int) -> void:
+	if is_displayed() and view:
+		view.rattle_vent(i)
 
 
-func _vent_local(pos: Vector2, rot: float) -> void:
-	var v := Sprite2D.new()
-	v.texture = tex["vent"]
-	v.position = pos
-	v.rotation = rot
-	decals.add_child(v)
+func _vent_local(i: int) -> void:
+	vents[i]["open"] = true
 	add_shake(3.0)
+	if is_displayed() and view:
+		view.burst_vent(i)
 
 
 func _process(delta: float) -> void:
@@ -2641,9 +2455,6 @@ func _process(delta: float) -> void:
 		player = null
 	if player and is_displayed():
 		Sfx.listener = player.global_position
-		var look := player.aim * 28.0 if not player.dead else Vector2.ZERO
-		_cam_look = _cam_look.lerp(look, minf(1.0, delta * 4.0))
-		camera.position = camera.position.lerp(player.global_position + _cam_look + Vector2(0, -10), minf(1.0, delta * 9.0))
 	for i in range(pings.size() - 1, -1, -1):
 		pings[i]["t"] = float(pings[i]["t"]) + delta
 		if float(pings[i]["t"]) > 2.0:
@@ -2652,16 +2463,6 @@ func _process(delta: float) -> void:
 	if state == "play" and not puppet and not alive_players().is_empty():
 		_tick_events(delta)
 	shake = maxf(0.0, shake - delta * 18.0)
-	camera.offset = Vector2(randf_range(-shake, shake), randf_range(-shake, shake))
-	var view := get_viewport().get_visible_rect().size / ZOOM
-	fog_mat.set_shader_parameter("cam_pos", camera.get_screen_center_position())
-	fog_mat.set_shader_parameter("view_size", view)
-	var hurt := 0.0
-	if player:
-		hurt = clampf(player.hurt_flash * 2.5, 0.0, 1.0)
-		if not player.dead and player.hp <= player.max_hp * 0.3:
-			hurt = maxf(hurt, 0.25 + 0.15 * sin(Time.get_ticks_msec() / 160.0))
-	fog_mat.set_shader_parameter("hurt", hurt)
 
 
 ## locator and spectator controls (local machine only)
@@ -2975,7 +2776,9 @@ func apply_event(ev: Array) -> void:
 			if mp:
 				mp.flash_muzzle()
 		"vent":
-			_vent_local(ev[1], float(ev[2]))
+			_vent_local(int(ev[1]))
+		"rattle":
+			_rattle_local(int(ev[1]))
 		"ping":
 			_ping_local(ev[1], ev[2])
 		"enemy_add":

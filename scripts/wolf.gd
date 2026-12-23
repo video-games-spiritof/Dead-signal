@@ -26,7 +26,7 @@ var hp := 2.5
 var dmg := 1.5
 var run_speed := 164.0
 var dead := false
-var _sprite: Sprite2D
+var pose: Pose
 var _target: Enemy
 var _retarget := 0.0
 var _bite_t := 0.0
@@ -46,17 +46,13 @@ func _ready() -> void:
 	circle.radius = 4.0
 	shape.shape = circle
 	add_child(shape)
-	_sprite = Sprite2D.new()
-	_sprite.texture = preload("res://assets/sprites/spider.png") if spider else preload("res://assets/sprites/wolf.png")
-	_sprite.hframes = 4
-	_sprite.offset = Vector2(0, -5) if spider else Vector2(0, -12)
+	pose = Pose.new()
+	pose.hframes = 4
 	if pup:
-		_sprite.scale = Vector2(0.75, 0.75)
-		_sprite.offset = Vector2(0, -14)
-	add_child(_sprite)
-	var eye := PointLight2D.new()  # faint cyan glow so it reads in the dark
-	eye.texture = preload("res://assets/sprites/light_radial.png")
-	eye.texture_scale = 0.12
+		pose.scale = Vector2(0.75, 0.75)
+		add_child(pose)
+	var eye := Lamp.new()  # faint cyan glow so it reads in the dark
+	eye.reach = 1.0
 	eye.color = Color(0.9, 0.4, 1.0) if spider else Color(0.4, 0.9, 1.0)
 	eye.energy = 0.8
 	eye.position = Vector2(0, -12)
@@ -67,7 +63,7 @@ func _ready() -> void:
 
 func _physics_process(delta: float) -> void:
 	_flash -= delta
-	_sprite.modulate = Color(4, 4, 4) if _flash > 0.0 else Color.WHITE
+	pose.modulate = Color(4, 4, 4) if _flash > 0.0 else Color.WHITE
 	if puppet:
 		var step := net_pos - position
 		position = position.lerp(net_pos, minf(1.0, delta * 15.0))
@@ -149,8 +145,8 @@ func _path_dir(goal: Vector2, delta: float) -> Vector2:
 func _animate(delta: float, vel: Vector2) -> void:
 	if vel.length() > 5.0:
 		_anim += delta * 12.0
-		_sprite.flip_h = vel.x < 0.0
-	_sprite.frame = int(_anim) % 4
+		pose.flip_h = vel.x < 0.0
+	pose.frame = int(_anim) % 4
 
 
 ## monsters bite back (it's one of White's creations: they target it like a build)

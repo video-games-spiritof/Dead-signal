@@ -1,12 +1,12 @@
 # Dead Signal
 
-A top-down pixel-art survival horror game made in Godot 4. Play solo or with up to 2 friends. Start as the Engineer on a derelict ship split into 8 areas linked by a subway, and unlock the other survivors by beating them. Reboot the computer of each area while zombies, hell dogs and worse try to stop you.
+A top-down low-poly survival horror game made in Godot 4. Play solo or with up to 2 friends. Start as the Engineer on a derelict ship split into 8 areas linked by a subway, and unlock the other survivors by beating them. Reboot the computer of each area while zombies, hell dogs and worse try to stop you.
 
 ## Run it
 
 1. Install **Godot 4.5** (standard build, not .NET). Godot 4.4 also works.
 2. In the Project Manager, click **Import**, pick `project.godot`, then press **F5** (or ▶).
-3. The first import takes a few seconds while Godot processes the sprites and sounds.
+3. The first import takes a few seconds while Godot processes the sounds and pictures.
 
 The game uses the **Compatibility (OpenGL 3)** renderer, so it runs on Intel Macs and other low-end machines. The window opens at 1280×720 and can be resized.
 
@@ -248,7 +248,7 @@ Changes are saved right away to `user://balance.cfg` (same folder as above) and 
 - **Health:** depends on the character, shown as the 5-segment bar at the bottom left and by the RIG light on the suit (green → yellow → red). Med packs heal 40% of max health. Some monsters (dogs most often) sometimes drop one; bosses never do.
 - **Ammo:** unlimited. Guns reload automatically when the magazine is empty (even one you switched away from mid-reload), and Reload (R / X) reloads early.
 - **Sprint:** hold Shift (L3 on a controller) to run 1.5× faster. No stamina: it's always there.
-- **Hitboxes:** shots hit what they look like they hit: a shot counts where it's drawn, against the opaque pixels of the frame the monster (or player) is showing. Melee reach is measured to the sprite too.
+- **Hitboxes:** each body is a circle on the floor (`hurt_radius` of a monster), and a shot hits the first one it touches. Melee reach is measured to the edge of that circle.
 - **XP and levels:** kills give XP (zombie 1; dog, robot, drone, spitter, patient, screamer, skeleton and wraith 2; mimic 3; boss 12; rider 40). Each level unlocks the next tool. Switch to it yourself with LB/RB. The Engineer's weapons:
 
 | Level | XP | New weapon |
@@ -417,21 +417,25 @@ Each **won** run pays **credits** (a lost run pays nothing), kept between runs a
 
 ## Vent bursts
 
-Fixed traps, the same every run: step into certain corridors and a wall vent bursts open, letting out a mutated hound (sometimes 2 or 3). Most come 2 s after you walk in; some only go off once you've taken a key, on your way out. Each goes off once per run. They're the `vents` of each map in `ShipMaps.MAPS`.
+Fixed traps, the same every run. Vents can be seen on the walls. Step into certain corridors and the nearest one's cover starts to rattle, then flies off across the floor, and a mutated hound (sometimes 2 or 3) leaps out of the hole. Most rattle for 2 s first, and the hound waits up to 5 s for you to be near enough to see it; some only go off once you've taken a key, on your way out. Each goes off once per run. They're the `vents` of each map in `ShipMaps.MAPS` (the spot that sets one off); `World._plan_vents` picks the wall, always one that faces the camera.
 
 ## Performance
 
 The game targets old integrated GPUs (Intel Macs):
 
-- **Lighting:** only the flashlight casts shadows, without filtering. Lamps, terminals and the player's aura are unshadowed.
-- **Fog:** the fog reads a precomputed, tileable noise texture (`fog_noise.png`: 3-octave fog, a detail layer and film grain) instead of computing noise for every pixel. That's 3 texture reads per pixel instead of 17 `sin`-based hashes.
-- **Monsters:** monsters more than 650 px away are paused, even when hunting. Line of sight is cached and refreshed about 5 times a second, and mines scan for monsters every 0.1 s.
-- **Effects:** rapid hits such as the chainsaw share one blood splash and sound per monster every 0.12 s, blood bursts are capped per frame, and floor decals are capped at 250.
+- **F3** shows the frames per second and the slowest frame of the last 3 seconds (about 17 ms at a steady 60 FPS).
+- **Few draw calls:** floors, walls and furniture are merged into 14×14-tile meshes; blood, chunks, sparks, flames and smoke are one draw call each; every ring, warning and beam is one mesh.
+- **Few materials:** the whole game uses one small shader in a few variants, with flat colours and no textures.
+- **Lighting:** only your own flashlight casts shadows. Lamps don't.
+- **Loading:** the first area of a session builds every model and shows every material behind a black screen, so nothing is prepared in the middle of a fight.
+- **Monsters:** those out of sight or more than 21 tiles away aren't drawn. Those more than 650 px (40 tiles) away are paused, even when hunting. Line of sight is cached and refreshed about 5 times a second.
+- **Effects:** rapid hits such as the chainsaw share one blood splash and sound per monster every 0.12 s, blood bursts are capped per frame, and floor stains at 400.
 
 ## Atmosphere
 
-- The ship is dark. You only see what your flashlight cone and the small light around you reach, and walls cast real shadows.
-- Drifting fog, a vignette, film grain and a red pulse when your health is low.
+- The ship is almost black. You see what your flashlight and the small light around you reach, and it casts real shadows.
+- **What you can't see is black:** other rooms, around corners, behind a shut door. Walls are twice your height, and those between the camera and you sink out of the way.
+- Vignette, film grain and a red pulse when your health is low.
 - Dead crew lie in blood pools across the ship.
 - Broken lamps flicker in some rooms, some of them red emergency lights.
 
@@ -474,7 +478,7 @@ After changing a map, run `python3 tools/check_maps.py`: it checks that rooms do
 ## Project layout
 
 ```
-project.godot          config, Compatibility renderer, 640×360 base resolution
+project.godot          config, Compatibility renderer, 640×360 base resolution for the menus
 export_presets.cfg     Windows / macOS (universal) / Linux export presets
 .github/workflows/     CI: builds all three platforms on every push
 scenes/                title, charselect, lobby, subway (the ride), and one scene per area:
@@ -494,7 +498,7 @@ scripts/
   mapgen.gd            turns a map into tiles (pure data), stamps the hand-designed rooms
   locked_door.gd key_item.gd safe.gd   locked doors, keys, safes
   room_templates.gd    hand-designed rooms: boss arenas, set pieces, relic rooms
-  world.gd             one area: tilemap, lights, A* grid, station, computer, boss, fauna, effects
+  world.gd             one area: floor plan, lamps, A* grid, station, computer, boss, fauna, effects. It simulates, it draws nothing
   player.gd            twin-stick movement, aim, guns / melee / summons, abilities, flashlight
   enemy.gd             base monster AI: senses, line of sight, A* chase, damage, death
   zombie.gd dog.gd boss.gd baby.gd banshee.gd prisoner.gd
@@ -510,7 +514,15 @@ scripts/
   res_stone.gd         the Crypt's resurrection stone (one use)
   boss_door.gd         boss room shutters
   cleave_wave.gd thrown_cleaver.gd   the Prisoner's waves and his thrown cleaver
-  hitbox.gd            pixel hitboxes (shots against the frame on screen)
+  hitbox.gd            what a shot touches
+  pose.gd lamp.gd prop.gd   what an actor shows, a light, a piece of furniture: plain data for the 3D view
+  view/                the picture, in low-poly:
+    view3d.gd          draws the World on screen: ship, camera, doors, lamps, vents, loading
+    actor.gd hero3d.gd monsters; survivors (two-handed grip, flashlight)
+    models.gd          every character, in parts, with its attack poses
+    props3d.gd         furniture, computer, doors, relics...
+    fx3d.gd            shots, blood, fire, smoke, rings, beams
+    sight.gd bake.gd   what the player sees; mesh builder and the shader
   vault_door.gd        the Dormitory vault door: three disk slots, opens with all three
   half_key.gd          the half of a cell key lying on the ship
   rival.gd green_boss.gd white_boss.gd   Green and White in their cells
@@ -531,12 +543,12 @@ scripts/
   minimap.gd           round minimap (explored area, terminals, pings)
   charselect.gd        character select screen
   station.gd subway_menu.gd subway.gd   subway console, subway map (destination picker), ride scene
-  title.gd locator.gd ring.gd slash.gd beam.gd fx.gd flicker.gd
-shaders/fog.gdshader   fog, vignette, grain, hurt pulse
+  title.gd locator.gd ring.gd slash.gd beam.gd flicker.gd
+shaders/overlay.gdshader   vignette, grain, hurt pulse
 shaders/circle_mask.gdshader   round clip for the minimap
-assets/sprites/        generated pixel art (player, enemies, tiles, FX, lights)
+assets/icons/          pictures of the menus and the HUD (rendered from the models)
 assets/sfx/            generated sound effects
-tools/                 Python scripts that generate every sprite and sound
+tools/                 map checks, sounds, menu pictures, automated stress test (soak.tscn)
 ```
 
 ## Tweaking
@@ -545,20 +557,18 @@ tools/                 Python scripts that generate every sprite and sound
 - Character stats: `Game.CHARACTERS`. Tool stats: `Game.WEAPONS` (red), `GREEN_TOOLS`, `WHITE_TOOLS`, `PURPLE_TOOLS`. XP thresholds: `Game.XP_LEVELS`. Default bindings: `Game.DEFAULT_BINDINGS`.
 - Enemy stats: the `_init()` of each enemy script (`make_boss()` for the Banshee and Prisoner bosses). Monsters per room: `ShipMaps.MAPS`.
 - Rooms, corridors, doors, keys and vents: `scripts/ship_maps.gd` (then run `python3 tools/check_maps.py`).
-- Floors, corridor and wall tiles, darkness tint, fog and lamp colours: `Game.AREAS`. Flashlight: `_cone` in `player.gd`.
+- Floor and corridor tiles, lamp colours: `Game.AREAS`. Flashlight: `Hero3D._lights`.
 - Boss arenas, set pieces and relic rooms: `scripts/room_templates.gd` (then run `python3 tools/check_templates.py`).
-- Camera zoom: `World.ZOOM`.
+- Camera: `PITCH`, `DIST` and `WALL_H` in `scripts/view/view3d.gd`. Floors and walls of each area: `FLOORS` and `WALLS`, same file.
 - `docs/STATS.md` lists every character, tool and boss number in one place: keep it in sync.
 - To try numbers without touching the code, use the in-game **Stats** menu (overrides in `user://balance.cfg`, not in the code or `docs/STATS.md`).
 
 ## Regenerating the art and sounds
 
-All art and sounds come from the scripts in `tools/` (Python 3 with Pillow and NumPy):
+Models are code: `scripts/view/models.gd` (characters and monsters) and `scripts/view/props3d.gd` (furniture). There are no 3D files or textures.
 
 ```
-cd tools
-python3 gen_assets.py ..   # sprites -> assets/sprites, icon.png
-python3 gen_sfx.py ..      # sounds  -> assets/sfx
+godot --path . res://tools/render_icons.tscn   # pictures of the menus and the HUD, from the models -> assets/icons, icon.png
+cd tools && python3 gen_sfx.py ..               # sounds -> assets/sfx (Python 3 with NumPy)
 ```
 
-The hero is hand-drawn as ASCII pixel grids in `tools/player_art.py`. The three colour variants are palette swaps (`HERO_PALETTES` in `gen_assets.py`).

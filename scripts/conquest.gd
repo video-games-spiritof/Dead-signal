@@ -38,10 +38,6 @@ func _init() -> void:
 	display_name = "CONQUEST, THE FIRST RIDER"
 
 
-func _texture() -> Texture2D:
-	return preload("res://assets/sprites/conquest.png")
-
-
 func on_enraged() -> void:
 	_mad = true
 	speed = 52.0

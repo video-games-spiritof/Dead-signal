@@ -12,19 +12,16 @@ var haste := false  ## upgrade: allies +50% speed and attack speed, monsters -50
 var hp := 4.0
 var dead := false
 var _flash := 0.0
-var _sprite: Sprite2D
+var pose: Pose
 var _anim := 0.0
 
 
 func _ready() -> void:
-	_sprite = Sprite2D.new()
-	_sprite.texture = preload("res://assets/sprites/mirror.png")
-	_sprite.hframes = 2
-	_sprite.offset = Vector2(0, -12)
-	add_child(_sprite)
-	var l := PointLight2D.new()
-	l.texture = preload("res://assets/sprites/light_radial.png")
-	l.texture_scale = 0.2
+	pose = Pose.new()
+	pose.hframes = 2
+	add_child(pose)
+	var l := Lamp.new()
+	l.reach = 1.6
 	l.color = Color(0.55, 0.75, 1.0)
 	l.position = Vector2(0, -12)
 	add_child(l)
@@ -32,10 +29,10 @@ func _ready() -> void:
 
 func _process(delta: float) -> void:
 	_anim += delta * 3.0
-	_sprite.frame = int(_anim) % 2
+	pose.frame = int(_anim) % 2
 	modulate.a = 1.0 if world.other_mirror(self) else 0.55  # dim until paired
 	_flash -= delta
-	_sprite.modulate = Color(4, 4, 4) if _flash > 0.0 else Color.WHITE
+	pose.modulate = Color(4, 4, 4) if _flash > 0.0 else Color.WHITE
 
 
 func _physics_process(_delta: float) -> void:

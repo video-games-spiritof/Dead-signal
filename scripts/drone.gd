@@ -30,10 +30,6 @@ func _init() -> void:
 	sprite_offset = Vector2(0, -22)
 
 
-func _texture() -> Texture2D:
-	return preload("res://assets/sprites/drone.png")
-
-
 func on_alert() -> void:
 	world.sfx_at("bat", global_position, -4.0, 0.2)
 

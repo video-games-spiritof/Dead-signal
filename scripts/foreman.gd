@@ -36,10 +36,6 @@ func _init() -> void:
 	sprite_offset = Vector2(0, -26)
 
 
-func _texture() -> Texture2D:
-	return preload("res://assets/sprites/foreman.png")
-
-
 func on_alert() -> void:
 	world.sfx_at("servo", global_position, 4.0, 0.0)
 	world.sfx_at("slam", global_position, 0.0, 0.0)

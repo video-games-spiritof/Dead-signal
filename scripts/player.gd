@@ -93,24 +93,15 @@ var _vanish_t := -1.0  ## seconds into the vanish channel (-1: not channelling)
 var _switch_cd := 0.0
 var _clone_held := false
 var _chan_ring: Ring
-var _no_label: Label
 var _saw_phase := 0.0
-var _sprite: Sprite2D
-var _gun_pivot: Node2D
-var _gun: Sprite2D
-var _cone: PointLight2D
-var _aura: PointLight2D
-var _rig: PointLight2D
-var _laser: Line2D
-var _muzzle: Sprite2D
-var _muzzle_t := 0.0
+var saw_angle := 0.0  ## chainsaw: where the blade is in its sweep, around the aim
+var muzzle_t := 0.0  ## > 0: the muzzle flash shows
+var rope_to = null  ## clients: where the grapple's head is (or null)
 var _last_move := Vector2.ZERO
 var _net_pos := Vector2.ZERO
 var _net_move := Vector2.ZERO
-var _net_hook = null  ## puppet: grapple head position (or null)
 var _net_build_pos := Vector2.ZERO
 var _has_net := false
-var _rope: Line2D
 var _anim_t := 0.0
 var _step_t := 0.0
 
@@ -130,66 +121,6 @@ func _ready() -> void:
 	shape.shape = circle
 	add_child(shape)
 
-	_sprite = Sprite2D.new()
-	_sprite.texture = load(str(_data["texture"]))
-	_sprite.hframes = 4
-	_sprite.vframes = 3
-	_sprite.offset = Vector2(0, -14)
-	add_child(_sprite)
-
-	_gun_pivot = Node2D.new()
-	_gun_pivot.position = Vector2(0, -GUN_HEIGHT)
-	_gun_pivot.visible = char_id != "white"  # the occultist works bare-handed
-	add_child(_gun_pivot)
-	_gun = Sprite2D.new()
-	_gun.texture = preload("res://assets/sprites/weapons.png")
-	_gun.region_enabled = true
-	_gun.offset = Vector2(4, 0)  # grip sits on the pivot = the hand
-	_gun_pivot.add_child(_gun)
-
-	var radial: Texture2D = preload("res://assets/sprites/light_radial.png")
-	_cone = PointLight2D.new()
-	_cone.texture = preload("res://assets/sprites/light_cone.png")
-	_cone.texture_scale = 1.8
-	_cone.energy = 1.25
-	_cone.color = Color(1.0, 0.95, 0.85)
-	_cone.shadow_enabled = true
-	_cone.shadow_filter = Light2D.SHADOW_FILTER_NONE  # cheap on old GPUs
-	_cone.position = Vector2(0, -6)
-	add_child(_cone)
-	_aura = PointLight2D.new()
-	_aura.texture = radial
-	_aura.texture_scale = 0.45
-	_aura.energy = 0.75
-	_aura.color = Color(0.75, 0.85, 1.0)
-	_aura.shadow_enabled = false  # perf: only the flashlight casts shadows
-	_aura.position = Vector2(0, -6)
-	add_child(_aura)
-	_rig = PointLight2D.new()  # the RIG spine glow: colour = health
-	_rig.texture = radial
-	_rig.texture_scale = 0.14
-	_rig.energy = 1.2
-	_rig.position = Vector2(0, -10)
-	add_child(_rig)
-
-	_laser = Line2D.new()
-	_laser.width = 1.0
-	_laser.default_color = Color(1.0, 0.15, 0.1, 0.35)
-	_laser.points = PackedVector2Array([Vector2.ZERO, Vector2.ZERO])
-	world.glow.add_child(_laser)
-	_muzzle = Sprite2D.new()
-	_muzzle.texture = preload("res://assets/sprites/muzzle.png")
-	_muzzle.hframes = 3
-	_muzzle.offset = Vector2(6, 0)
-	_muzzle.visible = false
-	world.glow.add_child(_muzzle)
-
-	_rope = Line2D.new()
-	_rope.width = 1.0
-	_rope.default_color = Color(0.75, 0.7, 0.55)
-	_rope.visible = false
-	world.glow.add_child(_rope)
-	_name_tag()
 	for i in Game.tools_for(char_id).size():
 		ammo.append(int(tool(i).get("mag", 0)))
 		tool_cd.append(0.0)
@@ -252,8 +183,6 @@ func on_upgrade(i: int) -> void:
 		ammo[i] = int(w["mag"])
 		if i == weapon:
 			reloading = 0.0
-	if i == weapon:
-		_gun.region_rect = Rect2(int(w["icon"]) * 20, 0, 20, 10)
 	world.say_to(self, "UPGRADED: %s" % str(w["name"]), Color(1.0, 0.85, 0.4))
 	_sfx("levelup", 0.0, 0.0)
 
@@ -389,9 +318,19 @@ func wolf_count() -> int:
 	return n
 
 
-## the body sprite monster shots are tested against (Hitbox)
-func body_sprite() -> Sprite2D:
-	return _sprite
+## where the mouse points, on the floor plan: at chest height, or on the floor for what's aimed at a spot
+func mouse_spot() -> Vector2:
+	if not world.is_displayed() or world.view == null:
+		return global_position + aim * 50.0
+	var spot: bool = str(current()["kind"]) == "grenade" or current().get("sniper", false)
+	return world.view.mouse_at(0.0 if spot else 0.9)
+
+
+## is he holding the katana flat over his head? (Purple's defensive stance, as everyone sees it)
+func stance_shown() -> bool:
+	var held := _saber_hold if not puppet else chan * float(current().get("charge_max", 3.0))
+	return char_id == "purple" and str(current()["kind"]) == "saber" and held >= SABER_TAP and held < STANCE_TIME \
+		and not dead and (not puppet or chan > 0.0)
 
 
 ## 0 = just used, 1 = ready (for the HUD)
@@ -410,7 +349,6 @@ func select_weapon(i: int) -> void:
 	if not current().get("utility", false):
 		_last_attack = weapon
 	tool_cd[weapon] = maxf(tool_cd[weapon], 0.12)
-	_gun.region_rect = Rect2(int(current()["icon"]) * 20, 0, 20, 10)
 
 
 func _cycle(dir: int) -> void:
@@ -427,11 +365,6 @@ func start_reload() -> void:
 	reload_total = float(w["reload"])
 	reloading = reload_total
 	_sfx("reload", -2.0, 0.0)
-
-
-## where the weapon is held, in world space (visual height included)
-func hand_global() -> Vector2:
-	return global_position + _gun_pivot.position
 
 
 func muzzle_ground() -> Vector2:
@@ -483,9 +416,8 @@ func _process(_delta: float) -> void:
 			_revive_ring.color = Color(0.5, 1.0, 0.6)
 			_revive_ring.manual = true
 			world.glow.add_child(_revive_ring)
-		_revive_ring.global_position = global_position + Vector2(0, -26)
+		_revive_ring.hover(global_position, 26.0)
 		_revive_ring.progress = revive_progress
-		_revive_ring.queue_redraw()
 	elif is_instance_valid(_revive_ring):
 		_revive_ring.queue_free()
 		_revive_ring = null
@@ -516,7 +448,6 @@ func _step(delta: float, real: float) -> void:
 		_puppet_tick(delta)
 		return
 	if dead:
-		_laser.visible = false
 		return
 	if is_local():
 		inp.read_local(self)
@@ -553,7 +484,7 @@ func _step(delta: float, real: float) -> void:
 	if stick.length() > 0.3:
 		aim = _assist(stick.normalized())
 	elif inp.using_mouse:
-		var to_mouse := inp.mouse_world - (global_position + Vector2(0, -GUN_HEIGHT))
+		var to_mouse := inp.mouse_world - global_position
 		if to_mouse.length() > 4.0:
 			aim = to_mouse.normalized()
 
@@ -667,7 +598,7 @@ func _try_fire() -> void:
 				world.spawn_spark(global_position + Vector2(0, -16))
 			_saw_t = tool_cd[weapon] + 0.15  # keeps running (and its engine sound playing) while fire is held
 			# sparks follow the sweeping blade (every hit)
-			world.fx_slash(global_position + Vector2(0, -8), aim.angle() + _saw_offset(),
+			world.fx_slash(global_position, aim.angle() + _saw_offset(),
 				float(w["range"]), deg_to_rad(28.0), Color(1.0, 0.6, 0.3))
 			_shake(float(w["shake"]))
 			world.make_noise(global_position, float(w["noise"]))
@@ -761,7 +692,7 @@ func _fire_gun(w: Dictionary) -> bool:
 				if at.distance_to(origin) < k - 4.0:
 					break  # hit a wall
 				world.spawn_hazard(at, 11.0, 3.0, 2.0, false, "fire")
-		_muzzle_t = 0.07
+		muzzle_t = 0.07
 		world.emit(["muzzle", peer_id])
 		knock -= aim * float(w["shake"]) * 8.0
 	if ammo[weapon] <= 0:
@@ -820,7 +751,6 @@ func _show_reticle(pos: Vector2, radius: float) -> void:
 	_g_reticle.radius = radius
 	_g_reticle.progress = 1.0
 	_g_reticle.global_position = pos
-	_g_reticle.queue_redraw()
 
 
 func _cancel_grenade() -> void:
@@ -866,7 +796,7 @@ func _tick_sniper(delta: float, firing: bool, stick: Vector2) -> void:
 	var dir := (target - origin).normalized() if target.distance_to(origin) > 2.0 else aim
 	world.spawn_bullet(origin, dir, float(w["speed"]), float(w["dmg"]) * AIMED_BONUS, float(w["life"]),
 		0, float(w["knock"]))
-	_muzzle_t = 0.07
+	muzzle_t = 0.07
 	world.emit(["muzzle", peer_id])
 	knock -= dir * float(w["shake"]) * 8.0
 	_sfx(str(w["sfx"]), -3.0)
@@ -891,7 +821,6 @@ func _show_crosshair(pos: Vector2) -> void:
 		_g_cross = Crosshair.new()
 		world.glow.add_child(_g_cross)
 	_g_cross.global_position = pos
-
 
 
 # ------------------------------------------------------------------ grapple
@@ -963,7 +892,7 @@ func _start_build() -> void:
 	_build_ring.radius = 10.0
 	_build_ring.color = Color(0.8, 0.55, 1.0)
 	_build_ring.manual = true
-	_build_ring.global_position = _build_pos + Vector2(0, -6)
+	_build_ring.global_position = _build_pos
 	world.glow.add_child(_build_ring)
 
 
@@ -980,7 +909,6 @@ func _tick_build(delta: float, firing: bool, move: Vector2) -> void:
 		_sfx("channel", -6.0, 0.0)
 	_build_ring.visible = true
 	_build_ring.progress = build_progress
-	_build_ring.queue_redraw()
 	if self == world.player:
 		world.hud.prompt = "CHANNELLING %s…" % str(w["name"])
 	if build_progress >= 1.0:
@@ -1007,7 +935,7 @@ func _saw_offset() -> float:
 
 
 func _slash_fx(reach: float, arc_deg: float, color: Color) -> void:
-	world.fx_slash(global_position + Vector2(0, -8), aim.angle(), reach, deg_to_rad(arc_deg), color)
+	world.fx_slash(global_position, aim.angle(), reach, deg_to_rad(arc_deg), color)
 
 
 func _ring_fx(radius: float, duration: float, color: Color) -> void:
@@ -1187,7 +1115,7 @@ func _saber_slash(charged: bool) -> void:
 	if world.melee_kills > 0 and _vision_state == "replay" and tool(3).get("mastery", false):
 		Game.mastery[peer_id] = int(Game.mastery.get(peer_id, 0)) + world.melee_kills
 		world.say_to(self, "MASTERY: SABER +%d%% SPEED" % int(Game.mastery[peer_id]), Color(0.85, 0.6, 1.0))
-	world.fx_slash(global_position + Vector2(0, -8), aim.angle(), reach, deg_to_rad(float(w["arc"])),
+	world.fx_slash(global_position, aim.angle(), reach, deg_to_rad(float(w["arc"])),
 		Color(0.85, 0.45, 1.0) if charged else Color(0.9, 0.8, 1.0))
 	_sfx(str(w["sfx"]), -2.0 if charged else -4.0)
 	_shake(float(w["shake"]) * (2.0 if charged else 1.0))
@@ -1353,28 +1281,11 @@ func _purple_visuals() -> void:
 			_chan_ring.color = Color(0.85, 0.5, 1.0)
 			_chan_ring.manual = true
 			world.glow.add_child(_chan_ring)
-		_chan_ring.global_position = global_position + Vector2(0, -32)
+		_chan_ring.hover(global_position, 32.0)
 		_chan_ring.progress = chan
-		_chan_ring.queue_redraw()
 	elif is_instance_valid(_chan_ring):
 		_chan_ring.queue_free()
 		_chan_ring = null
-	if not is_local():
-		return
-	if _no_label == null:
-		_no_label = Label.new()
-		_no_label.add_theme_font_size_override("font_size", 8)
-		_no_label.add_theme_color_override("font_color", Color(0.85, 0.6, 1.0))
-		_no_label.add_theme_color_override("font_outline_color", Color.BLACK)
-		_no_label.add_theme_constant_override("outline_size", 3)
-		_no_label.position = Vector2(-20, -40)
-		_no_label.size = Vector2(40, 10)
-		_no_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-		add_child(_no_label)
-	var clones := world.structure_list("clone").any(
-		func(n: Node) -> bool: return (n as PurpleBody).owner_peer == peer_id)
-	_no_label.visible = clones and not dead
-	_no_label.text = PurpleBody.ROMAN[clampi(body_no, 0, 3)]
 
 
 func hurt(amount: float, from_dir: Vector2) -> void:
@@ -1486,10 +1397,6 @@ func revive(hp_frac: float) -> void:
 
 func _revive_visual() -> void:
 	dead = false
-	_sprite.rotation = 0.0
-	_sprite.offset = Vector2(0, -14)
-	_gun_pivot.visible = true
-	_cone.energy = 1.25
 
 
 ## host: nobody revived me in time
@@ -1507,16 +1414,12 @@ func _die_visual() -> void:
 	_cancel_build()
 	_end_pull()
 	velocity = Vector2.ZERO
-	_sprite.rotation = PI / 2.0
-	_sprite.offset = Vector2(0, -6)
-	_gun_pivot.visible = false
-	_cone.energy = 0.3
 
 
 ## visuals living in the shared glow layer go with the player
 func _notification(what: int) -> void:
 	if what == NOTIFICATION_PREDELETE:
-		for n in [_laser, _muzzle, _rope, _build_ring, _g_reticle, _g_cross, _revive_ring, _chan_ring]:
+		for n in [_build_ring, _g_reticle, _g_cross, _revive_ring, _chan_ring]:
 			if is_instance_valid(n):
 				n.queue_free()
 
@@ -1535,23 +1438,10 @@ func _shake(amount: float) -> void:
 
 
 func flash_muzzle() -> void:
-	_muzzle_t = 0.07
+	muzzle_t = 0.07
 
 
-## names above teammates' heads (multiplayer only)
-func _name_tag() -> void:
-	if not Net.online or is_local():
-		return
-	var tag := Label.new()
-	tag.text = Net.name_of(peer_id)
-	tag.add_theme_font_size_override("font_size", 8)
-	tag.add_theme_color_override("font_color", Color(0.7, 0.85, 1.0))
-	tag.add_theme_color_override("font_outline_color", Color.BLACK)
-	tag.add_theme_constant_override("outline_size", 3)
-	tag.position = Vector2(-30, -42)
-	tag.size = Vector2(60, 10)
-	tag.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	add_child(tag)
+
 
 
 ## host -> clients: everything needed to draw this player and fill its owner's HUD
@@ -1577,7 +1467,6 @@ func apply_net_state(d: Dictionary) -> void:
 	_net_wolves = int(d.get("wf", 0))
 	if int(d["w"]) != weapon and int(d["w"]) < Game.level:
 		weapon = int(d["w"])
-		_gun.region_rect = Rect2(int(current()["icon"]) * 20, 0, 20, 10)
 	hp = float(d["hp"])
 	stim_t = float(d["st"])
 	iframes = float(d["if"])
@@ -1598,7 +1487,7 @@ func apply_net_state(d: Dictionary) -> void:
 	hurt_flash = float(d["hf"])
 	shield = float(d["sh"])
 	boost_t = float(d["bt"])
-	_net_hook = d["hk"]
+	rope_to = d["hk"]
 	revive_progress = float(d.get("rv", 0.0))
 	invisible = bool(d.get("iv", false))
 	body_no = int(d.get("bn", 1))
@@ -1613,12 +1502,8 @@ func apply_net_state(d: Dictionary) -> void:
 func _puppet_tick(delta: float) -> void:
 	position = position.lerp(_net_pos, minf(1.0, delta * 15.0))
 	if dead:
-		_laser.visible = false
-		_rope.visible = false
+		rope_to = null
 		return
-	_rope.visible = _net_hook != null
-	if _rope.visible:
-		_rope.points = PackedVector2Array([hand_global() + aim * 10.0, (_net_hook as Vector2) + Vector2(0, -11)])
 	# channelling ring for the occultist
 	if building:
 		if not is_instance_valid(_build_ring):
@@ -1627,9 +1512,8 @@ func _puppet_tick(delta: float) -> void:
 			_build_ring.color = Color(0.8, 0.55, 1.0)
 			_build_ring.manual = true
 			world.glow.add_child(_build_ring)
-		_build_ring.global_position = _net_build_pos + Vector2(0, -6)
+		_build_ring.global_position = _net_build_pos
 		_build_ring.progress = build_progress
-		_build_ring.queue_redraw()
 	elif is_instance_valid(_build_ring):
 		_build_ring.queue_free()
 	# my own grenade reticle / sniper crosshair is drawn locally (my input never leaves this machine for that)
@@ -1649,19 +1533,8 @@ func _puppet_tick(delta: float) -> void:
 
 # ------------------------------------------------------------------ visuals
 func _animate(delta: float, move: Vector2) -> void:
-	var a := aim.angle()
-	var row := 2  # side
-	var flip := false
-	if a > PI * 0.25 and a < PI * 0.75:
-		row = 0  # down
-	elif a < -PI * 0.25 and a > -PI * 0.75:
-		row = 1  # up
-	elif absf(a) >= PI * 0.75:
-		flip = true
-	var moving := move.length() > 0.1 and not building
-	if moving:
+	if move.length() > 0.1 and not building:
 		var rate := 16.0 if stim_t > 0.0 or boost_t > 0.0 or inp.sprint else 10.0
-		_anim_t += delta * rate
 		_step_t -= delta
 		if _step_t <= 0.0:
 			_step_t = 3.0 / rate
@@ -1670,15 +1543,6 @@ func _animate(delta: float, move: Vector2) -> void:
 					Sfx.play("step", -10.0, 0.2)
 				else:
 					Sfx.play_at("step", global_position, -10.0, 0.2)
-	else:
-		_anim_t = 0.0
-	_sprite.frame = row * 4 + (int(_anim_t) % 4 if moving else 0)
-	_sprite.flip_h = flip
-	# blink while invulnerable, green tint while stimmed
-	_sprite.visible = iframes <= 0.0 or int(iframes * 20.0) % 2 == 0
-	_sprite.modulate = Color(0.8, 1.4, 0.8) if stim_t > 0.0 \
-		else (Color(1.35, 1.2, 0.7) if boost_t > 0.0 else Color.WHITE)
-
 	# chainsaw: the blade sweeps left-right in front while it runs (engine loop while held)
 	if self == world.player and world.is_displayed():
 		Sfx.set_loop("chainsaw", _saw_t > 0.0 and not dead, -4.0)
@@ -1687,62 +1551,10 @@ func _animate(delta: float, move: Vector2) -> void:
 		_saw_phase += delta * 9.0
 	else:
 		_saw_phase = 0.0
-	# the pivot is the hand: side view = front hand, front/back view = hand on the aim side
-	var side := 1.0 if aim.x >= 0.0 else -1.0
-	match row:
-		2:
-			_gun_pivot.position = Vector2(5.0 * side, -10.0)
-		0:
-			_gun_pivot.position = Vector2(8.0 * side, -9.0)
-		_:
-			_gun_pivot.position = Vector2(8.0 * side, -10.0)
-	_gun_pivot.rotation = a + _saw_offset()
-	_gun.flip_v = aim.x < 0.0
-	# held item behind the body when aiming up
-	var gun_index := 0 if row == 1 else get_child_count() - 1
-	if _gun_pivot.get_index() != gun_index:
-		move_child(_gun_pivot, gun_index)
-	# Purple's defensive stance: the katana held flat above his head
-	var held := _saber_hold if not puppet else chan * float(current().get("charge_max", 3.0))
-	if char_id == "purple" and str(current()["kind"]) == "saber" and held >= SABER_TAP and held < STANCE_TIME \
-			and not dead and (not puppet or chan > 0.0):
-		_gun_pivot.position = Vector2(-8.0, -27.0)
-		_gun_pivot.rotation = 0.0
-		_gun.flip_v = false
-		if _gun_pivot.get_index() != get_child_count() - 1:
-			move_child(_gun_pivot, get_child_count() - 1)
-
-	_cone.rotation = a
-	var hpf := hp / max_hp
-	_rig.color = Color(1.0, 0.2, 0.15).lerp(Color(1.0, 0.85, 0.2), clampf(hpf * 2.0, 0, 1)) if hpf < 0.5 \
-		else Color(1.0, 0.85, 0.2).lerp(Color(0.3, 1.0, 0.7), (hpf - 0.5) * 2.0)
-
-	# laser sight + muzzle flash live in the unlit glow layer (guns and grapple)
-	var vis_off := Vector2(0, -GUN_HEIGHT)
-	var start := hand_global() + aim * 12.0
-	var kind := str(current()["kind"])
-	_laser.visible = kind == "gun" or kind == "hook"
-	if _laser.visible:
-		var reach := 230.0 if kind == "hook" else 180.0
-		var end := world.ray_end(global_position, global_position + aim * reach) + vis_off
-		_laser.points = PackedVector2Array([start, end])
-		_laser.default_color = Color(0.3, 0.8, 1.0, 0.3) if kind == "hook" \
-			else Color(1.0, 0.15, 0.1, 0.25)
-	_muzzle_t -= delta
-	_muzzle.visible = _muzzle_t > 0.0
-	if _muzzle.visible:
-		_muzzle.global_position = start
-		_muzzle.rotation = a
-		_muzzle.frame = clampi(2 - int(_muzzle_t / 0.025), 0, 2)
+	saw_angle = _saw_offset()
+	muzzle_t -= delta
 
 
-## the sniper's red crosshair (drawn unlit, so it shows in the dark)
+## the sniper's red crosshair on the floor (View3D draws it)
 class Crosshair:
 	extends Node2D
-
-	func _draw() -> void:
-		var c := Color(1.0, 0.15, 0.1)
-		draw_arc(Vector2.ZERO, 7.0, 0.0, TAU, 24, c, 1.0)
-		for d in [Vector2.RIGHT, Vector2.LEFT, Vector2.UP, Vector2.DOWN]:
-			draw_line(d * 4.0, d * 11.0, c, 1.0)
-		draw_circle(Vector2.ZERO, 0.8, c)

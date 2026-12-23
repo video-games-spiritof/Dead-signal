@@ -1,5 +1,5 @@
 class_name KeyItem
-extends Sprite2D
+extends Node2D
 ## A key lying in a room (ShipMaps "item": "key"). Walk over it: the whole team has it, and it opens
 ## any one normal door on any map (LockedDoor). Taken ones are in Game.keys_taken.
 
@@ -8,17 +8,14 @@ const GLOW := Color(1.0, 0.8, 0.3)
 var world: World
 var id := ""  ## Game.key_id
 var _t := 0.0
-var _light: PointLight2D
+var _light: Lamp
 
 
 func _ready() -> void:
-	texture = preload("res://assets/sprites/key.png")
-	_light = PointLight2D.new()
-	_light.texture = preload("res://assets/sprites/light_radial.png")
-	_light.texture_scale = 0.25
+	_light = Lamp.new()
+	_light.reach = 2.0
 	_light.color = GLOW
 	_light.energy = 1.1
-	_light.shadow_enabled = false  # perf
 	add_child(_light)
 
 
@@ -31,7 +28,6 @@ func _process(delta: float) -> void:
 	if not visible:
 		return
 	_t += delta * 3.0
-	offset.y = -8.0 + sin(_t) * 1.5
 	if world.puppet or world.state != "play":
 		return
 	for p in world.alive_players():

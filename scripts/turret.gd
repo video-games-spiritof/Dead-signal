@@ -26,14 +26,12 @@ var _target: Enemy
 var _aim := Vector2.RIGHT
 var _flash := 0.0
 var _muzzle := 0.0
-var _sprite: Sprite2D
+var pose: Pose
 
 
 func _ready() -> void:
-	_sprite = Sprite2D.new()
-	_sprite.texture = preload("res://assets/sprites/turret.png")
-	_sprite.offset = Vector2(0, -10)
-	add_child(_sprite)
+	pose = Pose.new()
+	add_child(pose)
 	_ammo = rounds
 	if heal_radius > 0.0:
 		var waves := HealWaves.new()  # shows the healing radius
@@ -47,13 +45,12 @@ func _process(delta: float) -> void:
 	_muzzle -= delta
 	_cd -= delta
 	_scan -= delta
-	_sprite.modulate = Color(4, 4, 4) if _flash > 0.0 else Color.WHITE
+	pose.modulate = Color(4, 4, 4) if _flash > 0.0 else Color.WHITE
 	if _scan <= 0.0:
 		_scan = 0.2
 		_target = _find_target()
 	if is_instance_valid(_target):
 		_aim = _aim.slerp((_target.global_position + Vector2(0, -8) - _gun_pos()).normalized(), minf(1.0, delta * 12.0))
-	queue_redraw()
 	if puppet:
 		return
 	_tick_heal(delta)
@@ -117,16 +114,6 @@ func _healers_of(p: Player) -> int:
 
 func _gun_pos() -> Vector2:
 	return global_position + Vector2(0, -15)
-
-
-func _draw() -> void:
-	var g := Vector2(0, -15)
-	var tip := g + _aim * 9.0
-	draw_line(g, tip, Color(0.05, 0.05, 0.07), 4.0)
-	draw_line(g, tip, Color(0.45, 0.48, 0.55), 2.0)
-	draw_circle(g, 2.5, Color(0.3, 0.32, 0.38))
-	if _muzzle > 0.0:
-		draw_circle(tip, 2.5, Color(1.0, 0.85, 0.4))
 
 
 func take_damage(amount: float, attacker: Node = null) -> void:

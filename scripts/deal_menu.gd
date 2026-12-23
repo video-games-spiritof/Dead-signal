@@ -20,12 +20,10 @@ func _ready() -> void:
 	bg.color = Color(0.03, 0.01, 0.02, 0.92)
 	bg.set_anchors_preset(Control.PRESET_FULL_RECT)
 	add_child(bg)
-	var face := AtlasTexture.new()
-	face.atlas = preload("res://assets/sprites/merchant.png")
-	face.region = Rect2(0, 0, 32, 24)
 	var portrait := TextureRect.new()
-	portrait.texture = face
-	portrait.stretch_mode = TextureRect.STRETCH_SCALE
+	portrait.texture = preload("res://assets/icons/merchant.png")
+	portrait.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
+	portrait.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	portrait.position = Vector2(288, 12)
 	portrait.size = Vector2(64, 48)
 	add_child(portrait)

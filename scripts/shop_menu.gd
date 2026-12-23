@@ -44,10 +44,11 @@ func _add_row(id: String, y: float) -> void:
 	for flag in [Game.HALF_SHOP, Game.HALF_SHIP]:
 		var at := AtlasTexture.new()
 		at.atlas = HalfKey.SHEET
-		at.region = Rect2(HalfKey.frame_of(id, flag) * 16, 0, 16, 10)
+		at.region = Rect2(HalfKey.frame_of(id, flag) * 64, 0, 64, 40)
 		var tr := TextureRect.new()
 		tr.texture = at
-		tr.stretch_mode = TextureRect.STRETCH_SCALE
+		tr.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
+		tr.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 		tr.size = Vector2(48, 30)
 		tr.position = Vector2(110, y)
 		add_child(tr)

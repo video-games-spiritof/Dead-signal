@@ -20,9 +20,9 @@ func _ready() -> void:
 	bg.set_anchors_preset(Control.PRESET_FULL_RECT)
 	add_child(bg)
 
-	_sprite("res://assets/sprites/player_red.png", Rect2(0, 0, 32, 32), Vector2(272, 128), 96, false, Color.WHITE)
-	_sprite("res://assets/sprites/zombie.png", Rect2(0, 0, 32, 32), Vector2(110, 150), 80, false, Color(0.45, 0.45, 0.55))
-	_sprite("res://assets/sprites/dog.png", Rect2(0, 0, 32, 32), Vector2(450, 156), 80, true, Color(0.45, 0.45, 0.55))
+	_picture("zombie", Vector2(20, 128), 190, Color(0.42, 0.42, 0.5))
+	_picture("dog", Vector2(430, 140), 190, Color(0.42, 0.42, 0.5))
+	_picture("hero_red", Vector2(80, 150), 190, Color.WHITE)
 
 	_title = _label("DEAD SIGNAL", Vector2(0, 34), 44, Color(0.85, 0.15, 0.12))
 	_label("The ship is dead. Reboot its %d computers. Survive." % Game.AREA_ORDER.size(), Vector2(0, 92), 12,
@@ -51,16 +51,13 @@ func _ready() -> void:
 	start.grab_focus()
 
 
-func _sprite(path: String, region: Rect2, pos: Vector2, size_px: float, flip: bool, tint: Color) -> void:
-	var at := AtlasTexture.new()
-	at.atlas = load(path)
-	at.region = region
+func _picture(id: String, pos: Vector2, size_px: float, tint: Color) -> void:
 	var tr := TextureRect.new()
-	tr.texture = at
-	tr.stretch_mode = TextureRect.STRETCH_SCALE
+	tr.texture = load("res://assets/icons/%s.png" % id)
+	tr.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
+	tr.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	tr.size = Vector2(size_px, size_px)
 	tr.position = pos
-	tr.flip_h = flip
 	tr.modulate = tint
 	add_child(tr)
 

@@ -24,7 +24,6 @@ func _process(delta: float) -> void:
 		queue_free()
 		return
 	global_position = player.global_position + Vector2(0, -8)
-	queue_redraw()
 	if visual_only:
 		return
 	for i in COUNT:
@@ -45,19 +44,3 @@ func _process(delta: float) -> void:
 
 func _offset(i: int) -> Vector2:
 	return Vector2.from_angle(_t * SPIN + TAU * i / COUNT) * ORBIT
-
-
-func _draw() -> void:
-	var fade := clampf((life - _t) / 0.4, 0.0, 1.0)
-	for i in COUNT:
-		var p := _offset(i)
-		var c := Color(0.55, 0.85, 1.0, fade)
-		draw_circle(p, 3.0, c)
-		draw_circle(p, 1.5, Color(1, 1, 1, fade))
-		# a jagged little arc trailing behind
-		var prev := p
-		for k in 3:
-			var q := Vector2.from_angle(_t * SPIN + TAU * i / COUNT - 0.15 * (k + 1)) * ORBIT \
-				+ Vector2(randf_range(-2, 2), randf_range(-2, 2))
-			draw_line(prev, q, Color(c, 0.7 * fade), 1.0)
-			prev = q

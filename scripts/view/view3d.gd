@@ -1,0 +1,826 @@
+class_name View3D
+extends Node3D
+## The picture. World is a flat simulation (px on a floor plan, 16 px = 1 tile) that draws nothing;
+## this draws it in low-poly while the area is on screen: its floors, walls and furniture merged into a
+## few big meshes, and one Actor / Hero3D / small mesh for each thing that moves. It never changes
+## anything in the game, so hosts, friends and solo all go through the same code.
+
+const S := 1.0 / 16.0
+const PITCH := 47.0  ## degrees, how steeply the camera looks down
+const DIST := 15.5
+const CHUNK := 14
+const WALL_H := 3.4  ## well above a survivor's head (1.8)
+const FAR := 21.0  ## tiles: nothing further is drawn
+
+## floor tile (World.tiles) -> [look, colour]
+const FLOORS := {
+	0: ["plate", Color(.20, .22, .26)], 1: ["plate", Color(.18, .20, .24)], 2: ["plate", Color(.205, .20, .22)], 3: ["plate", Color(.215, .19, .205)],
+	4: ["grate", Color(.14, .155, .18)], 5: ["hazard", Color(.17, .18, .20)], 11: ["checker", Color(.27, .10, .09)],
+	12: ["slab", Color(.17, .18, .21)], 13: ["tile", Color(.46, .50, .50)], 14: ["platform", Color(.23, .25, .29)],
+	15: ["dirt", Color(.24, .20, .15)], 16: ["resin", Color(.13, .155, .27)], 17: ["cracked", Color(.40, .41, .35)],
+	18: ["slab", Color(.25, .20, .15)], 19: ["oilstain", Color(.22, .185, .14)], 20: ["oil", Color(.035, .035, .045)], 21: ["track", Color(.19, .155, .115)],
+}
+## area -> wall colour, trim colour, look
+const WALLS := {
+	"dormitory": [Color(.17, .19, .23), Color(.30, .32, .36), "pipes"], "laboratory": [Color(.36, .41, .41), Color(.18, .42, .30), "panels"],
+	"prison": [Color(.18, .20, .25), Color(.12, .13, .16), "blocks"], "cantina": [Color(.27, .21, .17), Color(.42, .28, .14), "panels"],
+	"junkyard": [Color(.32, .19, .11), Color(.20, .16, .13), "sheet"], "bridge": [Color(.13, .15, .25), Color(.32, .18, .46), "resin"],
+	"asylum": [Color(.34, .36, .30), Color(.20, .27, .22), "panels"], "crypt": [Color(.22, .18, .14), Color(.13, .11, .09), "blocks"],
+}
+
+var world: World
+var fx: Fx3D
+var cam: Camera3D
+var solid := PackedByteArray()  ## not 0: a wall or a shut door
+var _walls := PackedByteArray()  ## the same without the doors
+var _sight: Sight
+var _actors: Dictionary = {}  ## node -> Actor or Hero3D
+var _things: Dictionary = {}  ## node -> Node3D (doors, computer, keys...)
+var _lamps: Array = []  ## [Lamp, OmniLight3D, height, what it belongs to]
+var _look := Vector2.INF
+var _shake_t := 0.0
+var _doors_key := ""
+var _vent_nodes: Array = []  ## per vent: its cover (or null)
+var _rattle: Dictionary = {}
+var _bursts: Array = []  ## [where (tiles), seconds left]: hounds born there are jumping out
+var _overlay: ShaderMaterial
+var _rng := RandomNumberGenerator.new()
+var _chunks: Dictionary = {}
+var _solids: Dictionary = {}
+var _shades: Dictionary = {}
+var _cover: CanvasLayer
+var _built := false
+static var _warmed := false
+static var _count_on := false  ## F3
+var _count: Label
+var _worst := 0.0
+var _worst_t := 0.0
+var _last := 0
+
+
+func _ready() -> void:
+	process_priority = 100  # after everything it draws
+	process_mode = Node.PROCESS_MODE_ALWAYS
+	if _built:
+		return
+	_built = true
+	_rng.seed = hash(world.area)
+	_air()
+	_sight = Sight.new()
+	add_child(_sight)
+	_sight.setup()
+	Bake.set_sight(_sight.get_texture(), Vector2(MapGen.W, MapGen.H))
+	fx = Fx3D.new()
+	fx.view = self
+	fx.world = world
+	_refresh_solid()
+	_build()
+	add_child(fx)
+	cam = Camera3D.new()
+	cam.fov = 38
+	cam.far = 60
+	add_child(cam)
+	cam.make_current()
+	for n in world.entities.get_children() + world.decals.get_children():
+		_adopt(n)
+	world.entities.child_entered_tree.connect(_adopt_later)
+	world.decals.child_entered_tree.connect(_adopt_later)
+	for n in world.get_children():
+		if n is Lamp:
+			_lamp(n, 1.8, null)
+	_follow(1.0)
+	_warm_up()
+
+
+func _enter_tree() -> void:
+	if _built:  # back on screen: this area's map of what's seen is the one to use again
+		Bake.set_sight(_sight.get_texture(), Vector2(MapGen.W, MapGen.H))
+		cam.make_current()
+		_look = Vector2.INF
+
+
+func _air() -> void:
+	var env := Environment.new()
+	env.background_mode = Environment.BG_COLOR
+	env.background_color = Color.BLACK
+	env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
+	env.ambient_light_color = Color(.55, .62, .75)
+	env.ambient_light_energy = .018
+	env.tonemap_mode = Environment.TONE_MAPPER_FILMIC
+	env.tonemap_exposure = 1.25
+	env.glow_enabled = true
+	env.glow_intensity = .35
+	env.glow_hdr_threshold = 1.3
+	var we := WorldEnvironment.new()
+	we.environment = env
+	add_child(we)
+	var sun := DirectionalLight3D.new()  # a hint of light so that shapes read
+	sun.rotation_degrees = Vector3(-60, 35, 0)
+	sun.light_color = Color(.65, .74, .9)
+	sun.light_energy = .018
+	add_child(sun)
+	var layer := CanvasLayer.new()  # vignette, grain, red pulse when hurt
+	layer.layer = 1
+	add_child(layer)
+	var r := ColorRect.new()
+	r.set_anchors_preset(Control.PRESET_FULL_RECT)
+	r.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_overlay = ShaderMaterial.new()
+	_overlay.shader = preload("res://shaders/overlay.gdshader")
+	r.material = _overlay
+	layer.add_child(r)
+	_count = Label.new()
+	_count.position = Vector2(66, 8)
+	_count.add_theme_font_size_override("font_size", 9)
+	_count.modulate = Color(1, 1, 1, .6)
+	layer.add_child(_count)
+
+
+# ------------------------------------------------------------------ the ship
+static func _bake(from: Dictionary, x: float, z: float, ground: bool) -> Bake:
+	var c := Vector2i(int(x) / CHUNK, int(z) / CHUNK)
+	if not from.has(c):
+		from[c] = Bake.new()
+		(from[c] as Bake).ground = ground
+	return from[c]
+
+
+func _build() -> void:
+	var gen := world.gen
+	for y in MapGen.H:
+		for x in MapGen.W:
+			var t := world.tiles[y * MapGen.W + x]
+			if t == World.T_WALL:
+				_wall(x, y)
+			elif t >= 0:
+				_floor(_bake(_chunks, x, y, true), x, y, t)
+				if _rng.randf() < .045:
+					var c: Color = (FLOORS[t][1] as Color).darkened(.4)
+					_bake(_solids, x, y, false).box(Vector3(.12, .08, .16), c, Vector3(x + _rng.randf(), .03, y + _rng.randf()), Vector3(0, _rng.randf() * 90, 20))
+	for n in world.entities.get_children():
+		if n is Prop:
+			var p := (n as Prop).position * S
+			Props3D.add(_bake(_solids, p.x, p.y, false), _bake(_chunks, p.x, p.y, true), n)
+	var off := GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	for c in _chunks:
+		(_chunks[c] as Bake).node(self).cast_shadow = off
+	for c in _solids:
+		(_solids[c] as Bake).node(self)
+	var plain := StandardMaterial3D.new()
+	for c in _shades:
+		var n := (_shades[c] as Bake).node(self)
+		n.material_override = plain
+		n.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY
+	_chunks.clear()
+	_solids.clear()
+	_shades.clear()
+	for i in world.vents.size():
+		var v := world.vents[i]
+		_vent_nodes.append(null)
+		if v.is_empty():
+			continue
+		var at := Vector3(v["wall"].x + .5, 0, v["wall"].y + .5)
+		var a := atan2(v["out"].x, v["out"].y)
+		_put(Props3D.vent_hole(), at).rotation.y = a
+		if not v.get("open", false):
+			var n := _put(Props3D.vent_cover(true), at)
+			n.rotation.y = a
+			_vent_nodes[i] = n
+
+
+func _put(m: Mesh, at: Vector3, parent: Node3D = null) -> MeshInstance3D:
+	var n := MeshInstance3D.new()
+	n.mesh = m
+	n.position = at
+	(parent if parent else self).add_child(n)
+	return n
+
+
+func _floor(b: Bake, x: int, y: int, t: int) -> void:
+	var look: String = FLOORS[t][0]
+	var c: Color = (FLOORS[t][1] as Color).lightened(snappedf(_rng.randf_range(0, .09), .03))
+	var low := -snappedf(_rng.randf() * .03, .01)
+	b.quad(x, y, x + 1, y + 1, -.06, c.darkened(.8))
+	match look:
+		"dirt", "track", "oilstain":
+			b.quad(x, y, x + 1, y + 1, low * .5, c)
+			for i in 2:
+				b.box(Vector3(.1, .04, .08), c.lightened(.12), Vector3(x + _rng.randf(), 0, y + _rng.randf()), Vector3(0, _rng.randf() * 90, 0))
+			if look == "track":
+				for z in [.25, .7]:
+					b.quad(x, y + z, x + 1, y + z + .12, .004, c.darkened(.35))
+			elif look == "oilstain" and _rng.randf() < .4:
+				b.cyl(.34, .34, .008, Color(.05, .05, .055), Vector3(x + .5, .006, y + .5), Vector3(0, _rng.randf() * 60, 0), 7)
+			return
+		"oil":
+			b.quad(x, y, x + 1, y + 1, -.02, c)
+			b.quad(x + _rng.randf() * .5, y + _rng.randf() * .7, x + .6 + _rng.randf() * .3, y + .75 + _rng.randf() * .1, -.015, Color(.07, .06, .10))
+			return
+		"checker":
+			var d := Color(.055, .05, .055)
+			for i in 4:
+				var h := i % 2
+				var v := i / 2
+				b.quad(x + h * .5 + .008, y + v * .5 + .008, x + h * .5 + .492, y + v * .5 + .492, low * .3, c if (h + v) % 2 == 0 else d)
+			return
+		"tile", "cracked":
+			for i in 4:
+				var h := i % 2
+				var v := i / 2
+				var k := c.darkened(_rng.randf() * (.10 if look == "tile" else .3))
+				b.quad(x + h * .5 + .012, y + v * .5 + .012, x + h * .5 + .488, y + v * .5 + .488, low * .4, k)
+			if look == "cracked" and _rng.randf() < .3:
+				b.box(Vector3(.6, .006, .02), c.darkened(.7), Vector3(x + .5, .004, y + .5), Vector3(0, _rng.randf() * 180, 0))
+			return
+		"slab":
+			if (x + y * 2) % 3 == 0:
+				b.quad(x + .015, y + .015, x + .985, y + .49, low, c)
+				b.quad(x + .015, y + .51, x + .985, y + .985, low * .5, c.darkened(.1))
+			else:
+				b.quad(x + .015, y + .015, x + .985, y + .985, low, c)
+			return
+	b.quad(x + .015, y + .015, x + .985, y + .985, low, c)
+	match look:
+		"grate":
+			if (x + y) % 2 == 0:
+				b.quad(x + .15, y + .3, x + .85, y + .36, .004, c.darkened(.4))
+				b.quad(x + .15, y + .6, x + .85, y + .66, .004, c.darkened(.4))
+		"hazard":
+			for k in 3:
+				b.box(Vector3(.16, .01, .95), Color(.78, .58, .10), Vector3(x + .17 + k * .33, .008, y + .5), Vector3(0, 28, 0))
+		"platform":
+			if y == world.gen.rooms[world.gen.start_room].position.y + 1:
+				b.quad(x, y + .75, x + 1, y + .9, .006, Color(.72, .55, .14))
+		"resin":
+			if _rng.randf() < .14:
+				b.ball(_rng.randf_range(.12, .34), Color(.26, .13, .36), Vector3(x + _rng.randf(), -.03, y + _rng.randf()), Vector3(1, .3, 1), 7)
+
+
+func _wall(x: int, y: int) -> void:
+	var gen := world.gen
+	var b := _bake(_chunks, x, y, true)
+	var style: Array = WALLS[world.area]
+	var c: Color = (style[0] as Color).lightened(snappedf(_rng.randf_range(0, .06), .02))
+	var trim: Color = style[1]
+	b.wall_z = y + .5
+	b.box(Vector3(1, WALL_H, 1), c, Vector3(x + .5, WALL_H / 2, y + .5))
+	b.box(Vector3(1.002, .02, 1.002), Color(.012, .014, .018), Vector3(x + .5, WALL_H, y + .5))  # black on top
+	if gen.is_floor(x, y + 1):
+		var f := y + 1.0
+		b.box(Vector3(1, .14, .06), trim, Vector3(x + .5, .07, f + .02))
+		match str(style[2]):
+			"pipes":
+				b.box(Vector3(1, .08, .05), trim.darkened(.3), Vector3(x + .5, 2.1, f + .02))
+				if x % 3 == 0:
+					b.box(Vector3(.12, WALL_H, .1), trim.darkened(.2), Vector3(x + .5, WALL_H / 2, f + .03))
+				if x % 7 == 2 and gen.is_wall(x + 1, y) and gen.is_wall(x + 2, y) and gen.is_floor(x + 1, y + 1) and gen.is_floor(x + 2, y + 1):
+					b.limb(Vector3(x, 1.75, f + .1), Vector3(x + 2, 1.75, f + .1), .05, .05, Color(.45, .24, .12))
+			"panels":
+				b.box(Vector3(.94, .85, .03), c.lightened(.06), Vector3(x + .5, .64, f + .01))
+				b.box(Vector3(1, .1, .05), trim, Vector3(x + .5, 1.16, f + .02))
+				b.box(Vector3(.94, 1.6, .03), c.darkened(.08), Vector3(x + .5, 2.1, f + .01))
+			"blocks":
+				for i in 5:
+					var off := .5 if i % 2 == 0 else 0.0
+					b.box(Vector3(1, .03, .02), trim, Vector3(x + .5, .45 + i * .55, f + .005))
+					b.box(Vector3(.03, .52, .02), trim, Vector3(x + off + .01, .18 + i * .55, f + .005))
+			"sheet":
+				for i in 5:
+					b.box(Vector3(.09, WALL_H, .06), c.darkened(.18 * (i % 2)).lightened(.05), Vector3(x + .1 + i * .2, WALL_H / 2, f + .02))
+				b.box(Vector3(1, .1, .08), trim, Vector3(x + .5, 2.0, f + .04))
+				if _rng.randf() < .2:
+					b.box(Vector3(.6, .5, .03), Color(.30, .31, .33), Vector3(x + .5, 1.1 + _rng.randf() * .5, f + .07), Vector3(0, 0, _rng.randf_range(-9, 9)))
+			"resin":
+				b.box(Vector3(1, .06, .05), Color(.24, .30, .48), Vector3(x + .5, 1.6, f + .02))
+				if x % 3 == 0:
+					b.box(Vector3(.1, WALL_H, .08), Color(.10, .12, .20), Vector3(x + .5, WALL_H / 2, f + .03))
+				if _rng.randf() < .3:
+					var h := _rng.randf_range(.4, 1.8)
+					b.ball(_rng.randf_range(.2, .42), trim.darkened(.25), Vector3(x + _rng.randf(), h, f), Vector3(1, 1.3, .35), 7)
+				if _rng.randf() < .08:
+					b.ball(.08, Color(.55, .9, .25), Vector3(x + .5, _rng.randf_range(.5, 1.6), f + .12), Vector3.ONE, 6, true)
+	b.wall_z = -1.0
+	# what stops the light: the wall at its full height, whatever the camera is shown
+	_bake(_shades, x, y, false).box(Vector3(.92, WALL_H, .92), Color.WHITE, Vector3(x + .5, WALL_H / 2, y + .5))
+
+
+# ------------------------------------------------------------------ what can be seen
+func is_solid(p: Vector2) -> bool:
+	var x := floori(p.x)
+	var y := floori(p.y)
+	return x < 0 or y < 0 or x >= MapGen.W or y >= MapGen.H or solid[y * MapGen.W + x] != 0
+
+
+func _refresh_solid() -> void:
+	if _walls.is_empty():
+		_walls.resize(MapGen.W * MapGen.H)
+		for y in MapGen.H:
+			for x in MapGen.W:
+				_walls[y * MapGen.W + x] = 0 if world.gen.is_floor(x, y) else 255
+	solid = _walls.duplicate()
+	for d in world.locked_doors:
+		if not d.is_open():
+			_fill(d.global_position, d.size)
+	for d in world.boss_doors:
+		if d.locked:
+			_fill(d.global_position, d.size)
+	if world.vault_door and not world.vault_door.is_open():
+		_fill(world.vault_door.global_position - Vector2(0, 8), Vector2(world.vault_door.width, 16))
+	_sight.refresh(solid)
+
+
+func _fill(at: Vector2, size: Vector2) -> void:
+	var lo := Vector2i(((at - size / 2.0) * S + Vector2(.1, .1)).floor())
+	var hi := Vector2i(((at + size / 2.0) * S - Vector2(.1, .1)).floor())
+	for y in range(lo.y, hi.y + 1):
+		for x in range(lo.x, hi.x + 1):
+			solid[y * MapGen.W + x] = 255
+
+
+func _eye() -> Vector2:
+	return world.player.global_position * S if is_instance_valid(world.player) else _look
+
+
+## px, tiles
+func near(p: Vector2, tiles: float) -> bool:
+	return (p * S).distance_squared_to(_look) < tiles * tiles
+
+
+## can any part of a body `r` tiles wide be seen from the player? (px)
+func shows(p: Vector2, r: float) -> bool:
+	if not near(p, FAR):
+		return false
+	var eye := _eye()
+	var at := p * S
+	var side := (at - eye).orthogonal().normalized() * r
+	return _clear(eye, at) or _clear(eye, at + side) or _clear(eye, at - side)
+
+
+func _clear(a: Vector2, b: Vector2) -> bool:
+	var n := ceili(a.distance_to(b) / .3)
+	for i in range(1, n):
+		if is_solid(a.lerp(b, float(i) / n)):
+			return false
+	return true
+
+
+## whoever this actor would look at (px), or INF
+func nearest_foe(a: Node3D) -> Vector2:
+	var at: Vector2 = a.node.global_position
+	var foe: Variant = a.node.get("foe")
+	if is_instance_valid(foe):
+		return (foe as Node2D).global_position
+	var best := Vector2.INF
+	for p in world.players:
+		if is_instance_valid(p) and not p.dead and p.global_position.distance_to(at) < best.distance_to(at):
+			best = p.global_position
+	return best
+
+
+## where the mouse points on the plane `h` tiles above the floor (px)
+func mouse_at(h: float) -> Vector2:
+	var m := get_viewport().get_mouse_position()
+	var from := cam.project_ray_origin(m)
+	var dir := cam.project_ray_normal(m)
+	if dir.y > -.01:
+		return _look / S
+	var p := from + dir * ((h - from.y) / dir.y)
+	return Vector2(p.x, p.z) / S
+
+
+func tip_of(p: Player) -> Vector3:
+	var h: Variant = _actors.get(p)
+	return (h as Hero3D).tip if h != null else Fx3D.flat(p.global_position, .7)
+
+
+# ------------------------------------------------------------------ taking things in
+func _adopt_later(n: Node) -> void:
+	_adopt.call_deferred(n)  # once it's been placed
+
+
+func _adopt(n: Node) -> void:
+	if not is_instance_valid(n) or n.is_queued_for_deletion() or _actors.has(n) or _things.has(n) or n is Prop:
+		return
+	if n is Player:
+		_hero(n, "player", (n as Player).char_id, 1.0)
+	elif n is PurpleBody:
+		_hero(n, "clone", "purple", 1.0)
+	elif n is Rival:
+		_hero(n, "boss", (n as Rival).rival, 1.25)
+	elif n is PurpleBoss:
+		_hero(n, "boss", "purple", Models.SIZES[(n as Enemy).kind])
+	elif n is Enemy:
+		_actor(n, (n as Enemy).kind)
+	elif n is Wolf:
+		_actor(n, "spider" if (n as Wolf).spider else ("pup" if (n as Wolf).pup else "wolf"))
+	elif n is Mine:
+		_actor(n, "mine")
+	elif n is Turret:
+		_actor(n, "turret")
+	elif n is Mirror:
+		_actor(n, "mirror")
+	elif n is Terminal:
+		_thing(n, "terminal")
+	elif n is Station:
+		_thing(n, "station")
+	elif n is Relic:
+		_thing(n, "relic")
+	elif n is Safe:
+		_thing(n, "safe")
+	elif n is ResStone:
+		_thing(n, "stone")
+	elif n is KeyItem or n is HalfKey:
+		_thing(n, "key")
+	elif n is Medpack:
+		_thing(n, "medpack")
+	elif n is Merchant:
+		var m := Models.merchant()
+		m.position = Fx3D.flat((n as Node2D).global_position) - Vector3(0, 0, 1.5)
+		add_child(m)
+		_things[n] = m
+	elif n is LockedDoor:
+		_door(n, (n as LockedDoor).size, "lock", LockedDoor.COLORS[(n as LockedDoor).key], Vector2.ZERO)
+	elif n is BossDoor:
+		_door(n, (n as BossDoor).size, "shutter", Color.RED, Vector2.ZERO)
+	elif n is VaultDoor:
+		_door(n, Vector2((n as VaultDoor).width, 16), "vault", VaultDoor.SEAL, Vector2(0, -8))
+	else:
+		return
+	for l in n.find_children("*", "", true, false):
+		if l is Lamp:
+			_lamp(l, 1.2, n)
+
+
+func _hero(n: Node2D, what: String, who: String, size: float) -> void:
+	var h := Hero3D.new()
+	add_child(h)
+	h.setup(self, n, what, who, size)
+	_actors[n] = h
+
+
+func _actor(n: Node2D, kind: String) -> void:
+	var a := Actor.new()
+	add_child(a)
+	a.setup(self, n, kind)
+	_actors[n] = a
+	for b in _bursts:
+		if kind == "mutant" and (n.global_position * S).distance_to(b[0]) < 1.6:
+			a.leap = 1.0
+
+
+func _thing(n: Node2D, id: String) -> void:
+	var r := Node3D.new()
+	r.position = Fx3D.flat(n.global_position)
+	r.set_meta("id", id)
+	r.set_meta("state", "")
+	add_child(r)
+	_put(null, Vector3.ZERO, r)
+	_things[n] = r
+
+
+func _door(n: Node2D, size: Vector2, kind: String, c: Color, off: Vector2) -> void:
+	var r := Node3D.new()
+	r.position = Fx3D.flat(n.global_position + off)
+	r.set_meta("id", "door")
+	r.set_meta("wide", size.x >= size.y)
+	r.set_meta("w", maxf(size.x, size.y) * S / 2.0)
+	add_child(r)
+	var tall := WALL_H - .3
+	_put(Props3D.door_frame(size * S, tall), Vector3.ZERO, r)
+	for side in [-1.0, 1.0]:
+		var leaf := _put(Props3D.door_leaf(size * S, side, tall, kind, c), Vector3.ZERO, r)
+		leaf.set_meta("side", side)
+	if kind == "vault":  # its three slots
+		for i in Game.VAULT_KEYS.size():
+			var b := Bake.new()
+			b.box(Vector3(.34, .22, .06), Game.RELICS[Game.VAULT_KEYS[i]]["color"], Vector3(-.75 + i * .75, 1.75, .3), Vector3.ZERO, true)
+			_put(b.mesh(), Vector3.ZERO, r).set_meta("slot", Game.VAULT_KEYS[i])
+	_things[n] = r
+
+
+func _lamp(l: Lamp, h: float, owner_node: Node) -> void:
+	var o := OmniLight3D.new()
+	o.light_color = l.color
+	o.omni_range = l.reach * 1.1 + .6
+	o.light_energy = 0.0
+	add_child(o)
+	_lamps.append([l, o, h, owner_node])
+
+
+# ------------------------------------------------------------------ every frame
+func _process(delta: float) -> void:
+	_measure()
+	if _cover != null:
+		return
+	delta = minf(delta, .05)
+	if get_tree().paused:
+		delta = 0.0
+	_tick(delta)
+
+
+## F3: frames a second, and the slowest one of the last 3 s
+func _measure() -> void:
+	var now := Time.get_ticks_usec()
+	var ms := (now - _last) / 1000.0
+	_last = now
+	_worst = maxf(_worst, ms)
+	_worst_t += ms
+	if Input.is_physical_key_pressed(KEY_F3):
+		if not _count.has_meta("held"):
+			_count.set_meta("held", true)
+			_count_on = not _count_on
+	elif _count.has_meta("held"):
+		_count.remove_meta("held")
+	_count.visible = _count_on
+	if _worst_t > 3000.0:
+		_count.text = "%d FPS  ·  slowest frame %d ms" % [Engine.get_frames_per_second(), roundi(_worst)]
+		_worst = 0.0
+		_worst_t = 0.0
+
+
+func _tick(delta: float) -> void:
+	_follow(1.0 - exp(-delta * 7.0))
+	var key := ""
+	for d in world.locked_doors:
+		key += "1" if d.is_open() else "0"
+	for d in world.boss_doors:
+		key += "1" if d.locked else "0"
+	key += "1" if Game.vault_open else "0"
+	if key != _doors_key:
+		_doors_key = key
+		_refresh_solid()
+	for i in range(_bursts.size() - 1, -1, -1):
+		_bursts[i][1] -= delta
+		if _bursts[i][1] <= 0.0:
+			_bursts.remove_at(i)
+	fx.tick(delta)
+	for n in _actors.keys():
+		var a := _actors[n] as Node3D
+		if not is_instance_valid(n) or (n as Node).is_queued_for_deletion():
+			_actors.erase(n)
+			_gone(a)
+		else:
+			a.tick(delta)
+	for n in _things.keys():
+		if not is_instance_valid(n) or (n as Node).is_queued_for_deletion():
+			(_things[n] as Node).queue_free()
+			_things.erase(n)
+		elif (_things[n] as Node).has_meta("id"):
+			_tick_thing(n, _things[n])
+	_tick_lamps()
+	_tick_vents(delta)
+	fx.flush()
+	var p := world.player
+	var hurt := 0.0
+	if is_instance_valid(p):
+		hurt = clampf(p.hurt_flash * 2.5, 0, 1)
+		if not p.dead and p.hp <= p.max_hp * .3:
+			hurt = maxf(hurt, .25 + .15 * sin(Time.get_ticks_msec() / 160.0))
+	_overlay.set_shader_parameter("hurt", hurt)
+
+
+func _follow(k: float) -> void:
+	var p := world.player
+	if is_instance_valid(p):
+		var to := p.global_position * S + (p.aim * 1.8 if not p.dead else Vector2.ZERO)
+		_look = to if _look == Vector2.INF or _look.distance_to(to) > 12.0 else _look.lerp(to, k)
+	elif _look == Vector2.INF:
+		_look = world.start_point(world.station.arrival_point()) * S
+	_sight.look_from(_eye())
+	var a := deg_to_rad(PITCH)
+	var s := Vector3(randf_range(-1, 1), randf_range(-1, 1), 0) * world.shake * .03
+	cam.position = Vector3(_look.x, .4, _look.y) + Vector3(0, sin(a), cos(a)) * DIST + s
+	cam.rotation = Vector3(-a, 0, 0)
+
+
+## a body that's no longer there: it comes apart, unless it just left (the Death) or wasn't in sight
+func _gone(a: Node3D) -> void:
+	var leaves := true
+	if a is Actor:
+		leaves = (a as Actor).model != "death" and (a as Actor).model != "mine"
+	elif a is Hero3D:
+		leaves = (a as Hero3D).kind != "player"
+	if leaves and a.shown and world.is_displayed():
+		fx.scatter(a.get("body"), Vector2.from_angle(randf() * TAU), 3.2)
+	for i in range(_lamps.size() - 1, -1, -1):
+		if not is_instance_valid(_lamps[i][0]):
+			(_lamps[i][1] as Node).queue_free()
+			_lamps.remove_at(i)
+	a.queue_free()
+
+
+func _tick_thing(n: Node2D, r: Node3D) -> void:
+	var id: String = r.get_meta("id")
+	if id == "door":
+		_tick_door(n, r)
+		return
+	r.visible = n.visible and near(n.global_position, FAR)
+	if not r.visible:
+		return
+	var state := ""
+	match id:
+		"terminal":
+			state = str((n as Terminal).state)
+		"relic":
+			state = str((n as Relic).taken())
+		"safe":
+			state = str(Game.safes_open.has(world.area))
+		"stone":
+			state = str(Game.res_stone_used)
+		"key", "medpack":
+			var t := Time.get_ticks_msec() * .001
+			r.position = Fx3D.flat(n.global_position, (.75 if id == "key" else .12) + sin(t * 3.0) * .07)
+			r.rotation.y = t * 1.8 if id == "key" else 0.0
+			state = "-"
+		_:
+			state = "-"
+	if state == r.get_meta("state"):
+		return
+	r.set_meta("state", state)
+	var m := r.get_child(0) as MeshInstance3D
+	match id:
+		"terminal":
+			m.mesh = Props3D.terminal(int(state))
+		"relic":
+			m.mesh = Props3D.relic(world.area, state == "true")
+		"safe":
+			m.mesh = Props3D.safe(state == "true")
+		"stone":
+			m.mesh = Props3D.res_stone(state == "true")
+		"station":
+			m.mesh = Props3D.station()
+		"medpack":
+			m.mesh = Fx3D.mesh("medpack")
+		"key":
+			m.mesh = Props3D.key(KeyItem.GLOW if n is KeyItem else Game.RIVALS[(n as HalfKey).id]["color"], n is HalfKey)
+
+
+func _tick_door(n: Node2D, r: Node3D) -> void:
+	var shut := 1.0
+	if n is VaultDoor:
+		var k: float = r.get_meta("k", 1.0)
+		k = move_toward(k, 0.0 if Game.vault_open else 1.0, get_process_delta_time() * .8)
+		r.set_meta("k", k)
+		shut = k
+	else:
+		shut = n.get("_k")
+	var w: float = r.get_meta("w")
+	for c in r.get_children():
+		if c.has_meta("side"):
+			var x := float(c.get_meta("side")) * w * (1.0 - shut) * .97
+			(c as Node3D).position = Vector3(x, 0, 0) if r.get_meta("wide") else Vector3(0, 0, x)
+			(c as Node3D).visible = shut > 0.0
+		elif c.has_meta("slot"):
+			(c as Node3D).visible = shut > .95 and Game.relics.has(c.get_meta("slot"))
+
+
+func _tick_lamps() -> void:
+	for q in _lamps:
+		var l: Variant = q[0]
+		var o := q[1] as OmniLight3D
+		if not is_instance_valid(l) or not (l as Lamp).is_inside_tree():
+			o.visible = false
+			continue
+		var lamp := l as Lamp
+		var on := lamp.is_visible_in_tree() and near(lamp.global_position, 20.0)
+		var who: Variant = q[3]
+		if on and who != null and is_instance_valid(who) and _actors.has(who):
+			on = (_actors[who] as Node3D).shown
+		o.visible = on
+		if on:
+			var at: Vector2 = (who as Node2D).global_position + Vector2(0, 5) if is_instance_valid(who) else lamp.global_position
+			o.position = Fx3D.flat(at, q[2])
+			o.light_energy = lamp.energy * .85 * (.12 if world.dark and not (who is Player) else 1.0)
+			o.light_color = lamp.color
+
+
+# ------------------------------------------------------------------ vents
+func rattle_vent(i: int) -> void:
+	_rattle[i] = 1.0
+
+
+## the cover is thrown across the corridor, bounces, and stays on the floor
+func burst_vent(i: int) -> void:
+	var v := world.vents[i]
+	_rattle.erase(i)
+	var at := world.vent_at(i) * S
+	var out := Vector2(v["out"])
+	_bursts.append([at, 1.6])
+	fx.burst(Vector3(at.x + out.x * .15, .95, at.y + out.y * .15), out, 16, Color(.45, .48, .52), 6.0, .1)
+	if _vent_nodes[i] == null:
+		return
+	(_vent_nodes[i] as Node).queue_free()
+	var n := _put(Props3D.vent_cover(false), Vector3(at.x, .95, at.y))
+	_vent_nodes[i] = null
+	var reach := .6
+	while reach < 2.4 and not is_solid(at + out * (reach + .9)):
+		reach += .1
+	var to := at + out * reach + out.orthogonal() * randf_range(-.8, .8)
+	if is_solid(to):
+		to = at + out * reach
+	var a := atan2(out.x, out.y)
+	var yaw := randf_range(-.7, .7)
+	var move := func(k: float) -> void:  # one long flight, then a small bounce
+		var f := minf(1.0, k / .7)
+		var b := clampf((k - .7) / .3, 0, 1)
+		var p := at.lerp(to, f * .88 + b * .12)
+		n.position = Vector3(p.x, lerpf(.95, .05, f * f) + sin(f * PI) * .35 + sin(b * PI) * .16, p.y)
+		n.rotation = Vector3(-PI / 2 - TAU * (1.0 - f) * .75 + sin(b * PI) * .25, a + yaw * f, 0)
+	var tw := create_tween()
+	tw.tween_method(move, 0.0, .7, .38)
+	tw.tween_callback(func() -> void: Sfx.play_at("clank", to / S, -2.0, .2))
+	tw.tween_method(move, .7, 1.0, .2)
+
+
+func _tick_vents(delta: float) -> void:
+	for i in _rattle.keys():
+		_rattle[i] -= delta * 2.2
+		var k := maxf(0.0, _rattle[i])
+		var v := world.vents[i]
+		var n := _vent_nodes[i] as Node3D
+		if n:
+			var out := Vector2(v["out"]) * randf_range(0, .08) * k
+			n.position = Vector3(v["wall"].x + .5 + out.x, randf_range(-.02, .02) * k, v["wall"].y + .5 + out.y)
+			n.rotation.z = randf_range(-.06, .06) * k
+		if k <= 0.0:
+			_rattle.erase(i)
+
+
+# ------------------------------------------------------------------ loading
+## Draws what's needed once behind a black screen: the graphics driver prepares each material and mesh
+## the first time it shows up, which would freeze the game for an instant. The first area of a session
+## shows one of each effect and look; the others only a few frames of themselves.
+func _warm_up() -> void:
+	_cover = CanvasLayer.new()
+	_cover.layer = 90
+	var c := ColorRect.new()
+	c.color = Color.BLACK
+	c.set_anchors_preset(Control.PRESET_FULL_RECT)
+	_cover.add_child(c)
+	add_child(_cover)
+	var paused := get_tree().paused
+	if not Net.online:
+		get_tree().paused = true
+	var extra: Array[Node] = []
+	var home := _look
+	if not _warmed:
+		_warmed = true
+		_prepare()
+		for kind in ["thing", "glow", "flash", "ghost_thing", "ghost_glow", "ground"]:
+			var b := Bake.new()
+			b.box(Vector3(.4, .4, .4), Color.WHITE, Vector3.ZERO)
+			var m := b.node(self, Vector3(home.x + extra.size() * .3, .6, home.y))
+			m.material_override = Bake.mat(kind)
+			extra.append(m)
+	var spots := [home]
+	for r in world.gen.rooms:
+		spots.append(Vector2(r.get_center()) + Vector2(.5, .5))
+	for s: Vector2 in spots:
+		var a := deg_to_rad(PITCH)
+		cam.position = Vector3(s.x, .4, s.y) + Vector3(0, sin(a), cos(a)) * DIST
+		cam.rotation = Vector3(-a, 0, 0)
+		_sight.look_from(s)
+		_look = s
+		for n in _actors:
+			var it := _actors[n] as Node3D
+			it.visible = near((n as Node2D).global_position, 14.0)
+		fx.tick(.016)
+		fx.warm(s / S)
+		_tick_lamps()
+		fx.flush()
+		await get_tree().process_frame
+		if not is_inside_tree():
+			return
+	for n in extra:
+		n.queue_free()
+	fx.clear()
+	_look = Vector2.INF
+	_doors_key = ""
+	if not Net.online:
+		get_tree().paused = paused
+	_cover.queue_free()
+	_cover = null
+
+
+## builds every model once (their meshes are kept), so that none is made in the middle of a fight
+func _prepare() -> void:
+	for kind in Models.KINDS:
+		Models.make(kind).free()
+	for who in Models.HEROES:
+		Models.hero(who).free()
+	for made in [Models.turret(false), Models.mine(false), Models.mirror()]:
+		(made as Node).free()
+	for icon in [0, 1, 2, 3, 4, 5, 6, 7, 10, 15, 18]:
+		var n := Node3D.new()
+		Models.tool_mesh(n, Models.tool(icon))
+		n.free()
+	for id in ["bullet", "bile", "glob", "laser", "dart", "bone_arrow", "gold_arrow", "grenade", "hook", "net", "cleaver", "medpack"]:
+		Fx3D.mesh(id)
+
+
+func _exit_tree() -> void:
+	if _cover != null:  # left while loading
+		_cover.queue_free()
+		_cover = null
+		if not Net.online:
+			get_tree().paused = false

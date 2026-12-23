@@ -42,12 +42,10 @@ func _ready() -> void:
 			_cards.append(card)
 			_ids.append(id)
 
-		var at := AtlasTexture.new()
-		at.atlas = load(str(data["texture"]))
-		at.region = Rect2(0, 0, 32, 32)
 		var tr := TextureRect.new()
-		tr.texture = at
-		tr.stretch_mode = TextureRect.STRETCH_SCALE
+		tr.texture = load(str(data["texture"]))
+		tr.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
+		tr.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 		tr.size = Vector2(art, art)
 		tr.position = (Vector2(card_w, CARD_SIZE.y) - Vector2(art, art)) / 2.0
 		tr.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -90,11 +88,13 @@ func _label(text: String, pos: Vector2, size_px: Vector2, font_size: int, color:
 
 func _process(delta: float) -> void:
 	_t += delta
-	# the focused hero walks in place
+	# the focused hero steps forward
 	for i in _cards.size():
-		var at := _sprites[i].texture as AtlasTexture
-		var frame := int(_t * 8.0) % 4 if _cards[i].has_focus() else 0
-		at.region = Rect2(frame * 32, 0, 32, 32)
+		var on := _cards[i].has_focus()
+		var pic := _sprites[i]
+		pic.pivot_offset = pic.size * Vector2(0.5, 0.9)
+		pic.scale = pic.scale.lerp(Vector2.ONE * (1.18 + 0.015 * sin(_t * 4.0) if on else 1.0), minf(1.0, delta * 10.0))
+		pic.modulate = pic.modulate.lerp(Color.WHITE if on else Color(0.62, 0.62, 0.68), minf(1.0, delta * 10.0))
 
 
 func _pick(id: String) -> void:

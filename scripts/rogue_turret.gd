@@ -10,7 +10,7 @@ const COOLDOWN := 2.2
 var _cd := 0.9
 var _shots := 0
 var _shot_t := 0.0
-var _gun: Sprite2D
+var gun_a := 0.0  ## where its gun points
 
 
 func _init() -> void:
@@ -27,19 +27,8 @@ func _init() -> void:
 	sprite_offset = Vector2(0, -10)
 
 
-func _texture() -> Texture2D:
-	return preload("res://assets/sprites/turret.png")
-
-
 func _ready() -> void:
 	super._ready()
-	_gun = Sprite2D.new()
-	_gun.texture = preload("res://assets/sprites/weapons.png")
-	_gun.region_enabled = true
-	_gun.region_rect = Rect2(0, 0, 20, 10)
-	_gun.position = Vector2(0, -17)
-	_gun.offset = Vector2(5, 0)
-	add_child(_gun)
 
 
 func _process(delta: float) -> void:
@@ -49,8 +38,7 @@ func _process(delta: float) -> void:
 		if p == null:
 			return
 		at = p.global_position
-	_gun.rotation = lerp_angle(_gun.rotation, (at - global_position).angle(), minf(1.0, delta * 10.0))
-	_gun.flip_v = absf(wrapf(_gun.rotation, -PI, PI)) > PI / 2.0
+	gun_a = lerp_angle(gun_a, (at - global_position).angle(), minf(1.0, delta * 10.0))
 
 
 ## nothing pushes it

@@ -25,10 +25,6 @@ func _init() -> void:
 	sprite_offset = Vector2(0, -14)
 
 
-func _texture() -> Texture2D:
-	return preload("res://assets/sprites/patient.png")
-
-
 func on_alert() -> void:
 	world.sfx_at("groan1", global_position, -4.0, 0.3)
 

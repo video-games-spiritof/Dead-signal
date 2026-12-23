@@ -23,10 +23,6 @@ func _init() -> void:
 	sprite_offset = Vector2(0, -4)
 
 
-func _texture() -> Texture2D:
-	return preload("res://assets/sprites/mine.png")
-
-
 func _ready() -> void:
 	super._ready()
 	collision_layer = 0  # you can walk right onto it

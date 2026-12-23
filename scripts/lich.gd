@@ -50,10 +50,6 @@ func _init() -> void:
 	sprite_offset = Vector2(0, -24)
 
 
-func _texture() -> Texture2D:
-	return preload("res://assets/sprites/lich.png")
-
-
 func on_alert() -> void:
 	world.sfx_at("roar", global_position, 0.0, -0.3)
 	world.sfx_at("rattle", global_position, 2.0, 0.0)

@@ -16,11 +16,11 @@ var vision := false  ## held: the tool 4 key (Purple's Vision button)
 var presses: Array[String] = []  ## one-shot buttons since last frame
 
 
-## Fill from the local keyboard / mouse / controller. `node` gives the mouse world position.
-func read_local(node: Node2D) -> void:
+## Fill from the local keyboard / mouse / controller. `node` gives where the mouse points.
+func read_local(node: Player) -> void:
 	move = Input.get_vector("move_left", "move_right", "move_up", "move_down")
 	stick = Input.get_vector("aim_left", "aim_right", "aim_up", "aim_down")
-	mouse_world = node.get_global_mouse_position()
+	mouse_world = node.mouse_spot()
 	using_mouse = Game.using_mouse
 	fire = Input.is_action_pressed("fire")
 	interact = Input.is_action_pressed("interact")

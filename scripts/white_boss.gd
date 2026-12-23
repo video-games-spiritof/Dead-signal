@@ -27,13 +27,9 @@ func _init() -> void:
 	display_name = "THE OCCULTIST"
 	taunt = "THE OCCULTIST TURNS TO YOU"
 	color = PALE
-	_hand_icon = 12
+	held = 12
 	max_hp = 380.0
 	speed = 56.0
-
-
-func _texture() -> Texture2D:
-	return preload("res://assets/sprites/player_white.png")
 
 
 func on_enraged() -> void:

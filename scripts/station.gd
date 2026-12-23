@@ -5,17 +5,10 @@ extends Node2D
 const RANGE := 26.0
 
 var world: World
-var _sprite: Sprite2D
-
 
 func _ready() -> void:
-	_sprite = Sprite2D.new()
-	_sprite.texture = preload("res://assets/sprites/subway_console.png")
-	_sprite.offset = Vector2(0, -12)
-	add_child(_sprite)
-	var l := PointLight2D.new()
-	l.texture = preload("res://assets/sprites/light_radial.png")
-	l.texture_scale = 0.3
+	var l := Lamp.new()
+	l.reach = 2.4
 	l.color = Color(0.4, 0.8, 1.0)
 	l.position = Vector2(0, -14)
 	add_child(l)

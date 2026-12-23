@@ -30,10 +30,6 @@ func _init() -> void:
 	display_name = "FAMINE, THE THIRD RIDER"
 
 
-func _texture() -> Texture2D:
-	return preload("res://assets/sprites/famine.png")
-
-
 func on_enraged() -> void:
 	speed = 42.0
 	world.sfx_at("wail", global_position, 2.0, -0.4)

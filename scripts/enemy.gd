@@ -49,7 +49,7 @@ var stun := 0.0  ## cannot act while > 0
 var slow := 0.0  ## moves at 30% speed while > 0
 var weaken := 0.0  ## upgraded mirror: half speed and half attack speed while > 0
 var attack_pause := 0.0  ## bosses: no new attack (or summon) until this runs out
-var sprite: Sprite2D
+var sprite: Pose
 var _path := PackedVector2Array()
 var _path_i := 0
 var _blocked_t := 0.0  ## time spent pushing against something
@@ -80,18 +80,13 @@ func _ready() -> void:
 	circle.radius = body_radius
 	shape.shape = circle
 	add_child(shape)
-	sprite = Sprite2D.new()
-	sprite.texture = _texture()
+	sprite = Pose.new()
 	sprite.hframes = frames
 	sprite.offset = sprite_offset
 	add_child(sprite)
 	hp = max_hp
 	_sense_t = randf() * 0.3
 	anim_t = randf() * 4.0
-
-
-func _texture() -> Texture2D:
-	return null
 
 
 ## the player it goes after

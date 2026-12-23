@@ -40,10 +40,6 @@ func _init() -> void:
 	bloodless = true
 
 
-func _texture() -> Texture2D:
-	return preload("res://assets/sprites/pale_rider.png")
-
-
 func on_alert() -> void:
 	super.on_alert()
 	world.sfx_at("wail", global_position, 4.0, 0.0)
@@ -95,7 +91,7 @@ func think(delta: float, to_p: Vector2, d: float) -> void:
 				_state = "windup"
 				_t = 0.45
 				_dir = to_p.normalized()
-				world.fx_slash(global_position + Vector2(0, -6), _dir.angle(), SWEEP_REACH,
+				world.fx_slash(global_position, _dir.angle(), SWEEP_REACH,
 					deg_to_rad(SWEEP_ARC), Color(0.3, 1.0, 0.7, 0.5))
 			elif ready_to_attack() and _charge_cd <= 0.0 and d > 80.0:
 				_state = "rear"
@@ -112,7 +108,7 @@ func think(delta: float, to_p: Vector2, d: float) -> void:
 			sprite.flip_h = _dir.x < 0.0
 			if _t <= 0.0:
 				hit_arc(_dir, SWEEP_REACH, SWEEP_ARC, 4.0)
-				world.fx_slash(global_position + Vector2(0, -10), _dir.angle(), SWEEP_REACH,
+				world.fx_slash(global_position, _dir.angle(), SWEEP_REACH,
 					deg_to_rad(SWEEP_ARC), GHOST)
 				world.sfx_at("swing", global_position, 2.0, -0.4)
 				_state = "sweep"

@@ -15,9 +15,5 @@ func _init() -> void:
 	rogue = true
 
 
-func _texture() -> Texture2D:
-	return preload("res://assets/sprites/wolf.png")
-
-
 func on_alert() -> void:
 	world.sfx_at("servo", global_position, -2.0, 0.3)

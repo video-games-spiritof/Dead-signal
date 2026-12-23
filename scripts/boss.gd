@@ -36,10 +36,6 @@ func _init() -> void:
 	sprite_offset = Vector2(0, -29)
 
 
-func _texture() -> Texture2D:
-	return preload("res://assets/sprites/boss.png")
-
-
 func alert() -> void:
 	pass  # only wakes when the player enters its room
 

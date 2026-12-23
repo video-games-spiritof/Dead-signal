@@ -9,23 +9,15 @@ const GLOW := Color(1.0, 0.85, 0.4)
 
 var world: World
 var progress := 0.0
-var _sprite: Sprite2D
-var _light: PointLight2D
+var _light: Lamp
 var _ring: Ring
 var _beep_t := 0.0
 
 
 func _ready() -> void:
-	_sprite = Sprite2D.new()
-	_sprite.texture = preload("res://assets/sprites/safe.png")
-	_sprite.hframes = 2
-	_sprite.offset = Vector2(0, -10)
-	add_child(_sprite)
-	_light = PointLight2D.new()
-	_light.texture = preload("res://assets/sprites/light_radial.png")
-	_light.texture_scale = 0.4
+	_light = Lamp.new()
+	_light.reach = 3.2
 	_light.color = GLOW
-	_light.shadow_enabled = false  # perf
 	_light.position = Vector2(0, -10)
 	add_child(_light)
 	var body := StaticBody2D.new()
@@ -47,7 +39,6 @@ func _ready() -> void:
 
 func _process(delta: float) -> void:
 	var open := Game.safes_open.has(world.area)
-	_sprite.frame = 1 if open else 0
 	_light.energy = 0.25 if open else 0.7
 	var v := world.player
 	if is_instance_valid(v) and not v.dead and world.state == "play" \
@@ -56,9 +47,8 @@ func _process(delta: float) -> void:
 	if not open and not world.puppet:
 		_tick_crack(delta)
 	_ring.visible = not open and progress > 0.0
-	_ring.global_position = global_position + Vector2(0, -32)
+	_ring.hover(global_position, 32.0)
 	_ring.progress = progress
-	_ring.queue_redraw()
 
 
 ## host: any living player holding Interact next to it

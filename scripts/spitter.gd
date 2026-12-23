@@ -23,10 +23,6 @@ func _init() -> void:
 	sprite_offset = Vector2(0, -14)
 
 
-func _texture() -> Texture2D:
-	return preload("res://assets/sprites/spitter.png")
-
-
 func on_alert() -> void:
 	world.sfx_at("screech", global_position, -8.0, 0.3)
 

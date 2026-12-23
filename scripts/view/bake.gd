@@ -1,0 +1,239 @@
+class_name Bake
+extends RefCounted
+## Builds low-poly meshes: many coloured shapes merged into one mesh (one draw call per material), one
+## normal per face. 1 unit = 1 tile (16 px). Three materials: `ground` (floors and walls, which show
+## shadows), `thing` (everything else: it shows none, or its own would cover the side being lit) and
+## `glow` (unlit).
+
+## The shader of everything in the game: flat colours, black where the player can't see (Sight), and
+## walls that sink out of the way when they stand between the camera and him.
+const CODE := "
+shader_type spatial;
+render_mode %s;
+uniform sampler2D sight : filter_linear, repeat_disable;
+uniform vec2 map;
+uniform vec2 eye;
+uniform vec3 tint = vec3(1.0);
+varying vec2 at;
+void vertex() {
+	vec3 w = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
+	vec3 n = mat3(MODEL_MATRIX) * NORMAL;
+	at = w.xz;
+	if (UV.y > 0.5) {
+		// UV.x: the middle of this wall, from the mesh's origin
+		float z = (MODEL_MATRIX * vec4(0.0, 0.0, UV.x, 1.0)).z;
+		float sunk = smoothstep(-0.6, 0.5, z - eye.y);
+		VERTEX.y = mix(VERTEX.y, min(VERTEX.y, 0.3), sunk);
+		at += normalize(n + vec3(0.0001)).xz * 0.3;
+	}
+	if (!OUTPUT_IS_SRGB) { COLOR.rgb = pow(COLOR.rgb, vec3(2.2)); }
+}
+void fragment() {
+	float seen = smoothstep(0.25, 0.75, texture(sight, at / map).r);
+	ALBEDO = COLOR.rgb * tint * seen;
+	%s
+}"
+
+const KINDS := {
+	"ground": ["diffuse_lambert, specular_disabled", "ROUGHNESS = 1.0;"],
+	"thing": ["diffuse_lambert_wrap, specular_disabled, shadows_disabled", "ROUGHNESS = 0.45;  // how far the light wraps around"],
+	"glow": ["unshaded", ""],
+	"flash": ["unshaded", "ALBEDO = vec3(1.7) * seen;"],  # just hurt
+	"ghost_thing": ["diffuse_lambert_wrap, specular_disabled, shadows_disabled, depth_draw_always", "ROUGHNESS = 0.45; ALPHA = 0.35;"],
+	"ghost_glow": ["unshaded", "ALPHA = 0.5;"],
+}
+const SURFACES := ["thing", "glow", "ground"]
+
+static var _shaders: Dictionary = {}
+static var _mats: Dictionary = {}  ## "kind tint" -> ShaderMaterial, kept for good: Godot forgets unused shaders
+static var _cache: Dictionary = {}  ## primitive -> its triangles
+static var _sight: Texture2D
+static var _map := Vector2.ONE
+
+var wall_z := -1.0  ## set while adding a wall: the z of its middle (the shader sinks it), else -1
+var ground := false  ## what is added is floor or wall
+var _v := [PackedVector3Array(), PackedVector3Array(), PackedVector3Array()]
+var _n := [PackedVector3Array(), PackedVector3Array(), PackedVector3Array()]
+var _c := [PackedColorArray(), PackedColorArray(), PackedColorArray()]
+var _u := [PackedVector2Array(), PackedVector2Array(), PackedVector2Array()]
+
+
+static func mat(kind: String, tint: Color = Color.WHITE) -> ShaderMaterial:
+	tint = Color(snappedf(tint.r, .05), snappedf(tint.g, .05), snappedf(tint.b, .05))
+	var key := kind + str(tint)
+	if not _mats.has(key):
+		if not _shaders.has(kind):
+			var sh := Shader.new()
+			sh.code = CODE % KINDS[kind]
+			_shaders[kind] = sh
+		var m := ShaderMaterial.new()
+		m.shader = _shaders[kind]
+		var c := tint * (1.5 if kind.ends_with("glow") else 1.0)
+		m.set_shader_parameter("tint", Vector3(c.r, c.g, c.b))
+		m.set_shader_parameter("sight", _sight)
+		m.set_shader_parameter("map", _map)
+		_mats[key] = m
+	return _mats[key]
+
+
+## the map of what the player sees, for every material
+static func set_sight(t: Texture2D, map: Vector2) -> void:
+	_sight = t
+	_map = map
+	for m: ShaderMaterial in _mats.values():
+		m.set_shader_parameter("sight", t)
+		m.set_shader_parameter("map", map)
+
+
+static func set_eye(eye: Vector2) -> void:
+	for m: ShaderMaterial in _mats.values():
+		m.set_shader_parameter("eye", eye)
+
+
+## the triangles of a primitive mesh, unindexed
+static func tris(key: String, make: Callable) -> PackedVector3Array:
+	if not _cache.has(key):
+		var a: Array = (make.call() as PrimitiveMesh).get_mesh_arrays()
+		var v: PackedVector3Array = a[Mesh.ARRAY_VERTEX]
+		var out := PackedVector3Array()
+		for i in a[Mesh.ARRAY_INDEX]:
+			out.append(v[i])
+		_cache[key] = out
+	return _cache[key]
+
+
+func add(t: PackedVector3Array, xf: Transform3D, col: Color, glows: bool = false) -> void:
+	var s := 1 if glows else (2 if ground else 0)
+	var v: PackedVector3Array = xf * t
+	var uv := Vector2(wall_z, 1.0) if wall_z >= 0.0 else Vector2.ZERO
+	var vs: PackedVector3Array = _v[s]
+	var ns: PackedVector3Array = _n[s]
+	var cs: PackedColorArray = _c[s]
+	var us: PackedVector2Array = _u[s]
+	for i in range(0, v.size(), 3):
+		var a := v[i]
+		var b := v[i + 1]
+		var c := v[i + 2]
+		var n := (c - a).cross(b - a)
+		if n.length_squared() < 1e-10:
+			continue
+		n = n.normalized()
+		vs.append(a)
+		vs.append(b)
+		vs.append(c)
+		for k in 3:
+			ns.append(n)
+			cs.append(col)
+			us.append(uv)
+	_v[s] = vs
+	_n[s] = ns
+	_c[s] = cs
+	_u[s] = us
+
+
+static func _xf(pos: Vector3, rot: Vector3, scl: Vector3) -> Transform3D:
+	return Transform3D(Basis.from_euler(rot * PI / 180.0) * Basis.from_scale(scl), pos)
+
+
+func box(size: Vector3, col: Color, pos: Vector3, rot: Vector3 = Vector3.ZERO, glows: bool = false) -> void:
+	add(tris("box", func() -> Mesh: return BoxMesh.new()), _xf(pos, rot, size), col, glows)
+
+
+func prism(size: Vector3, col: Color, pos: Vector3, rot: Vector3 = Vector3.ZERO) -> void:
+	add(tris("prism", func() -> Mesh: return PrismMesh.new()), _xf(pos, rot, size), col)
+
+
+func ball(r: float, col: Color, pos: Vector3, scl: Vector3 = Vector3.ONE, seg: int = 8, glows: bool = false) -> void:
+	add(tris("ball%d" % seg, func() -> Mesh:
+		var s := SphereMesh.new()
+		s.radius = 1.0
+		s.height = 2.0
+		s.radial_segments = seg
+		s.rings = maxi(3, seg / 2)
+		return s), _xf(pos, Vector3.ZERO, scl * r), col, glows)
+
+
+func cyl(top: float, bottom: float, h: float, col: Color, pos: Vector3, rot: Vector3 = Vector3.ZERO, seg: int = 6,
+		glows: bool = false) -> void:
+	add(_tube(top, bottom, seg), _xf(pos, rot, Vector3(1, h, 1)), col, glows)
+
+
+static func _tube(top: float, bottom: float, seg: int) -> PackedVector3Array:
+	return tris("cyl%.3f/%.3f/%d" % [top, bottom, seg], func() -> Mesh:
+		var s := CylinderMesh.new()
+		s.top_radius = top
+		s.bottom_radius = bottom
+		s.height = 1.0
+		s.radial_segments = seg
+		s.rings = 0
+		return s)
+
+
+## a tapered stick from a to b
+func limb(a: Vector3, b: Vector3, ra: float, rb: float, col: Color, seg: int = 6, glows: bool = false) -> void:
+	var up := (b - a).normalized()
+	var q := Quaternion(Vector3.UP, up) if up.y > -.999 else Quaternion(Vector3.RIGHT, PI)
+	add(_tube(rb, ra, seg), Transform3D(Basis(q) * Basis.from_scale(Vector3(1, a.distance_to(b), 1)), (a + b) / 2.0), col, glows)
+
+
+## a flat hoop facing +Z, made of `seg` sticks
+func hoop(r: float, thick: float, col: Color, pos: Vector3, scl: Vector2 = Vector2.ONE, seg: int = 10, glows: bool = false) -> void:
+	for i in seg:
+		var a := TAU * i / seg
+		var c := TAU * (i + 1) / seg
+		limb(pos + Vector3(cos(a) * r * scl.x, sin(a) * r * scl.y, 0), pos + Vector3(cos(c) * r * scl.x, sin(c) * r * scl.y, 0), thick, thick, col, 4, glows)
+
+
+## a flat floor tile
+func quad(x0: float, z0: float, x1: float, z1: float, y: float, col: Color) -> void:
+	add(PackedVector3Array([Vector3(x0, y, z0), Vector3(x1, y, z0), Vector3(x1, y, z1),
+		Vector3(x0, y, z0), Vector3(x1, y, z1), Vector3(x0, y, z1)]), Transform3D.IDENTITY, col)
+
+
+## everything another Bake holds, moved
+func merge(o: Bake, xf: Transform3D) -> void:
+	for s in 3:
+		_v[s].append_array(xf * (o._v[s] as PackedVector3Array))
+		_n[s].append_array(Transform3D(xf.basis, Vector3.ZERO) * (o._n[s] as PackedVector3Array))
+		_c[s].append_array(o._c[s])
+		_u[s].append_array(o._u[s])
+
+
+func mesh() -> ArrayMesh:
+	var m := ArrayMesh.new()
+	for s in 3:
+		if _v[s].is_empty():
+			continue
+		var a := []
+		a.resize(Mesh.ARRAY_MAX)
+		a[Mesh.ARRAY_VERTEX] = _v[s]
+		a[Mesh.ARRAY_NORMAL] = _n[s]
+		a[Mesh.ARRAY_COLOR] = _c[s]
+		a[Mesh.ARRAY_TEX_UV] = _u[s]
+		m.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, a)
+		m.surface_set_material(m.get_surface_count() - 1, mat(SURFACES[s]))
+		m.surface_set_name(m.get_surface_count() - 1, SURFACES[s])
+	return m
+
+
+func node(parent: Node3D = null, pos: Vector3 = Vector3.ZERO) -> MeshInstance3D:
+	var n := MeshInstance3D.new()
+	n.mesh = mesh()
+	n.position = pos
+	if parent:
+		parent.add_child(n)
+	return n
+
+
+## one look for all the meshes of a body: "" (its own), "flash", "ghost", with a tint
+static func dress(meshes: Array, look: String, tint: Color) -> void:
+	for m: MeshInstance3D in meshes:
+		m.material_override = mat("flash") if look == "flash" else null
+		if look == "flash" or m.mesh == null:
+			continue
+		for i in m.mesh.get_surface_count():
+			var kind := "glow" if m.mesh.surface_get_material(i) == mat("glow") else "thing"
+			if look == "ghost":
+				m.set_surface_override_material(i, mat("ghost_" + kind, tint))
+			else:
+				m.set_surface_override_material(i, null if tint == Color.WHITE or kind == "glow" else mat(kind, tint))

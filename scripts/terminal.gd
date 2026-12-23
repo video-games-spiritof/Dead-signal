@@ -14,8 +14,7 @@ var world: World
 var state := READY
 var locked := false
 var progress := 0.0
-var _sprite: Sprite2D
-var _light: PointLight2D
+var _light: Lamp
 var _ring: Ring
 var _beep_t := 0.0
 var _denied_t := 0.0
@@ -24,16 +23,9 @@ var _denied_t := 0.0
 func _ready() -> void:
 	if locked:
 		state = LOCKED
-	_sprite = Sprite2D.new()
-	_sprite.texture = preload("res://assets/sprites/terminal.png")
-	_sprite.hframes = 3
-	_sprite.offset = Vector2(0, -12)
-	add_child(_sprite)
-	_light = PointLight2D.new()
-	_light.texture = preload("res://assets/sprites/light_radial.png")
-	_light.texture_scale = 0.55
+	_light = Lamp.new()
+	_light.reach = 4.4
 	_light.energy = 1.0
-	_light.shadow_enabled = false  # perf
 	_light.position = Vector2(0, -14)
 	add_child(_light)
 	# static body so the console blocks movement and bullets
@@ -56,7 +48,6 @@ func _ready() -> void:
 
 
 func _refresh() -> void:
-	_sprite.frame = state
 	_light.color = COLORS[state]
 
 
@@ -79,9 +70,8 @@ func _process(delta: float) -> void:
 	if not world.puppet and state != ONLINE:
 		_tick_reboot(delta)
 	_ring.visible = state != ONLINE and progress > 0.0
-	_ring.global_position = global_position + Vector2(0, -30)
+	_ring.hover(global_position, 30.0)
 	_ring.progress = progress
-	_ring.queue_redraw()
 
 
 ## host: any living player holding Interact next to it reboots it

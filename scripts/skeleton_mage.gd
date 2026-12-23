@@ -27,10 +27,6 @@ func _init() -> void:
 	sprite_offset = Vector2(0, -14)
 
 
-func _texture() -> Texture2D:
-	return preload("res://assets/sprites/skeleton_mage.png")
-
-
 func on_alert() -> void:
 	world.sfx_at("rattle", global_position, -4.0, 0.3)
 

@@ -36,10 +36,6 @@ func make_fury() -> void:
 	base_tint = Color(1.25, 0.8, 0.7)
 
 
-func _texture() -> Texture2D:
-	return preload("res://assets/sprites/baby.png")
-
-
 ## leap straight at a spot (the silk trap caught someone nearby)
 func pounce(at: Vector2) -> void:
 	if dead:

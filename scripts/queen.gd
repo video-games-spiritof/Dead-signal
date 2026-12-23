@@ -33,10 +33,6 @@ func _init() -> void:
 	sprite_offset = Vector2(0, -24)
 
 
-func _texture() -> Texture2D:
-	return preload("res://assets/sprites/queen.png")
-
-
 func on_alert() -> void:
 	world.sfx_at("screech", global_position, 4.0, 0.0)
 	world.sfx_at("roar", global_position, 0.0, 0.2)

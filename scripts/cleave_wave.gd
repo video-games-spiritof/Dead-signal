@@ -29,7 +29,6 @@ func _ready() -> void:
 
 func _physics_process(delta: float) -> void:
 	_r += SPEED * delta
-	queue_redraw()
 	if _r >= REACH:
 		queue_free()
 		return
@@ -52,15 +51,3 @@ func _touches(lane: Vector2, at: Vector2) -> bool:
 	var to := at - global_position
 	return absf(to.length() - _r) < 8.0 and absf(rad_to_deg(lane.angle_to(to))) < HALF + 2.0 \
 		and world.has_los(global_position, at)
-
-
-func _draw() -> void:
-	var fade := 1.0 - _r / REACH
-	for lane in _lanes:
-		if _r > float(lane[1]):
-			continue
-		var a := (lane[0] as Vector2).angle()
-		var h := deg_to_rad(HALF)
-		for i in 3:  # a bright edge, with a trail behind it
-			draw_arc(Vector2.ZERO, maxf(4.0, _r - i * 5.0), a - h, a + h, 10,
-				Color(0.8, 0.9, 1.0, (0.35 + 0.65 * fade) * [1.0, 0.45, 0.2][i]), [3.0, 3.0, 2.0][i])

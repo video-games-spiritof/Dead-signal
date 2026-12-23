@@ -54,10 +54,6 @@ func _ready() -> void:
 		sprite.scale = Vector2(1.5, 1.5)
 
 
-func _texture() -> Texture2D:
-	return preload("res://assets/sprites/banshee.png")
-
-
 func on_alert() -> void:
 	_scream()
 	if is_boss:

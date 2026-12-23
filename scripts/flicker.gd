@@ -1,5 +1,5 @@
 class_name Flicker
-extends PointLight2D
+extends Lamp
 ## Broken ship lamp: mostly steady, sometimes stutters off.
 
 var base_energy := 0.9

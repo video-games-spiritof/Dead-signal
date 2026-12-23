@@ -53,7 +53,6 @@ func _process(delta: float) -> void:
 	if _t >= life:
 		queue_free()
 		return
-	queue_redraw()
 	if visual_only:
 		return
 	if kind == "smoke" or kind == "death_smoke":
@@ -87,45 +86,3 @@ func _process(delta: float) -> void:
 			world.attacker = peer
 			e.take_damage(dps * TICK, Vector2.ZERO, 0.0)
 			world.attacker = 0
-
-
-func _draw() -> void:
-	var c: Color = COLORS.get(kind, Color.WHITE)
-	var fade := clampf((life - _t) / 0.6, 0.0, 1.0) * clampf(_t / 0.15, 0.0, 1.0)
-	if kind == "smoke":  # billowing puffs
-		for i in 9:
-			var a := float(i) * 2.399 + _seed + _t * 0.4
-			var p := Vector2.from_angle(a) * radius * 0.55 * sqrt((i + 0.5) / 9.0)
-			draw_circle(p, radius * (0.45 + 0.1 * sin(_t * 2.0 + i)), Color(c, 0.35 * fade))
-		return
-	if kind == "death_smoke":  # black smoke swirling up and thickening until it leaves
-		var k := clampf(_t / maxf(0.1, life - 0.3), 0.0, 1.0)
-		for i in 14:
-			var a := float(i) * 2.399 + _t * (1.5 + 0.1 * i)
-			var rr := radius * (0.35 + 0.6 * fmod(float(i) * 0.37 + _t * 0.4, 1.0))
-			var p := Vector2.from_angle(a) * rr * Vector2(1.0, 0.6) + Vector2(0, -14.0 - 10.0 * k * sin(a * 0.5 + _t))
-			draw_circle(p, 5.0 + 5.0 * k, Color(c, (0.35 + 0.45 * k) * fade))
-		return
-	if kind == "frost" or kind == "deep_frost":  # a sheet of ice studded with little crystals
-		draw_circle(Vector2.ZERO, radius, Color(c, 0.3 * fade))
-		var m := clampi(int(radius * radius / 50.0), 3, 50)
-		for i in m:
-			var a := float(i) * 2.399 + _seed
-			var p := Vector2.from_angle(a) * radius * sqrt((float(i) + 0.5) / m)
-			var k := (1.5 + 0.8 * sin(_t * 3.0 + i)) * fade
-			draw_line(p - Vector2(k, 0), p + Vector2(k, 0), Color(c.lightened(0.5), 0.8 * fade), 1.0)
-			draw_line(p - Vector2(0, k), p + Vector2(0, k), Color(c.lightened(0.5), 0.8 * fade), 1.0)
-		draw_arc(Vector2.ZERO, radius, 0.0, TAU, 48, Color(c.lightened(0.3), 0.6 * fade), 1.0)
-		return
-	var flick := 0.75 + 0.25 * sin((_t + _seed) * 17.0)
-	draw_circle(Vector2.ZERO, radius, Color(c, 0.16 * fade * flick))
-	# licks of flame (or bubbles) spread over the area
-	var n := clampi(int(radius * radius / 60.0), 4, 60)
-	for i in n:
-		var a := float(i) * 2.399 + _seed  # golden-angle spiral
-		var r := radius * sqrt((float(i) + 0.5) / n)
-		var p := Vector2.from_angle(a) * r
-		var h := (2.0 + 2.5 * absf(sin((_t * 6.0 + i) * 1.3))) * fade
-		draw_line(p, p + Vector2(0, -h), Color(c.lightened(0.3), 0.8 * fade), 1.5)
-	if kind in ["flames", "acid", "hellfire", "grain", "rot"]:
-		draw_arc(Vector2.ZERO, radius, 0.0, TAU, 48, Color(c, 0.6 * fade), 1.5)

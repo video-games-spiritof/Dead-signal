@@ -38,17 +38,12 @@ func _init() -> void:
 
 func _ready() -> void:
 	super._ready()
-	var eyes := PointLight2D.new()  # two red points in the dark
-	eyes.texture = preload("res://assets/sprites/light_radial.png")
-	eyes.texture_scale = 0.12
+	var eyes := Lamp.new()  # two red points in the dark
+	eyes.reach = 1.0
 	eyes.color = Color(1.0, 0.15, 0.1)
 	eyes.energy = 0.8
 	eyes.position = Vector2(0, -27)
 	add_child(eyes)
-
-
-func _texture() -> Texture2D:
-	return preload("res://assets/sprites/death.png")
 
 
 ## Marked Soul: under its malus, that player comes first and it always knows where they are; under its

@@ -40,10 +40,8 @@ func _ready() -> void:
 		var b := Button.new()
 		b.position = Vector2(200 + i * 84, 88)
 		b.size = Vector2(72, 72)
-		var at := AtlasTexture.new()
-		at.atlas = load(str(Game.CHARACTERS[id]["texture"]))
-		at.region = Rect2(0, 0, 32, 32)
-		b.icon = at
+		b.icon = load(str(Game.CHARACTERS[id]["texture"]))
+		b.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
 		b.expand_icon = true
 		b.pressed.connect(_pick.bind(id))
 		add_child(b)

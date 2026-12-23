@@ -30,10 +30,6 @@ func _init() -> void:
 	sprite_offset = Vector2(0, -14)
 
 
-func _texture() -> Texture2D:
-	return preload("res://assets/sprites/robot.png")
-
-
 func on_alert() -> void:
 	world.sfx_at("servo", global_position, -2.0, 0.15)
 

@@ -30,13 +30,9 @@ func _init() -> void:
 	display_name = "THE BRUISER"
 	taunt = "THE BRUISER TURNS TO YOU"
 	color = LIME
-	_hand_icon = 4
+	held = 4
 	max_hp = 500.0
 	speed = 70.0
-
-
-func _texture() -> Texture2D:
-	return preload("res://assets/sprites/player_green.png")
 
 
 func on_enraged() -> void:
@@ -74,7 +70,7 @@ func _run_saw(delta: float, d: float) -> bool:
 	_saw_t = SAW_EVERY
 	if fmod(_saw, 1.0) < SAW_EVERY:
 		world.sfx_at("chainsaw", global_position, -2.0, 0.1)
-	world.fx_slash(global_position + Vector2(0, -8), _aim.angle() + randf_range(-0.4, 0.4), SAW_REACH,
+	world.fx_slash(global_position, _aim.angle() + randf_range(-0.4, 0.4), SAW_REACH,
 		deg_to_rad(60.0), Color(1.0, 0.85, 0.5))
 	return true
 

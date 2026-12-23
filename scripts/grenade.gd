@@ -1,5 +1,5 @@
 class_name Grenade
-extends Sprite2D
+extends Node2D
 ## Lobbed in an arc to `to`, lands, blinks for `fuse` seconds, then explodes.
 
 const FLIGHT := 0.45
@@ -17,19 +17,20 @@ var cluster := false  ## upgrade: 3 smaller blasts follow
 var _t := 0.0
 var _landed := false
 var _ring: Ring
+var lift := 11.0  ## px above the floor
+var blink := false
 
 
 func _ready() -> void:
-	texture = preload("res://assets/sprites/grenade.png")
-	position = from + Vector2(0, -11)
+	position = from
 
 
 func _physics_process(delta: float) -> void:
 	_t += delta
 	if not _landed:
 		var k := clampf(_t / FLIGHT, 0.0, 1.0)
-		position = from.lerp(to, k) + Vector2(0, -4.0 - sin(k * PI) * ARC - 7.0 * (1.0 - k))
-		rotation += delta * 14.0
+		position = from.lerp(to, k)
+		lift = 3.0 + sin(k * PI) * ARC + 8.0 * (1.0 - k)
 		if k >= 1.0:
 			_landed = true
 			_t = 0.0
@@ -42,7 +43,7 @@ func _physics_process(delta: float) -> void:
 			_ring.target = self
 			get_parent().add_child(_ring)
 		return
-	modulate = Color(3, 1, 1) if int(_t * 10.0) % 2 == 0 else Color.WHITE
+	blink = int(_t * 10.0) % 2 == 0
 	if _t >= fuse:
 		if not visual_only:
 			world.attacker = peer

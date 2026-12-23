@@ -35,10 +35,6 @@ func _init() -> void:
 	display_name = "WAR, THE SECOND RIDER"
 
 
-func _texture() -> Texture2D:
-	return preload("res://assets/sprites/war.png")
-
-
 func on_enraged() -> void:
 	speed = 56.0
 	world.sfx_at("roar", global_position, 4.0, -0.2)
@@ -82,7 +78,7 @@ func think(delta: float, to_p: Vector2, d: float) -> void:
 			sprite.flip_h = _dir.x < 0.0
 			if _t <= 0.0:
 				hit_arc(_dir, SWEEP_REACH, SWEEP_ARC, 3.0)
-				world.fx_slash(global_position + Vector2(0, -10), _dir.angle(), SWEEP_REACH,
+				world.fx_slash(global_position, _dir.angle(), SWEEP_REACH,
 					deg_to_rad(SWEEP_ARC), Color(1.0, 0.5, 0.3))
 				world.sfx_at("swing", global_position, 2.0, -0.3)
 				world.shake_area(2.0)
@@ -141,7 +137,7 @@ func _start_sweep(to_p: Vector2) -> void:
 	_t = 0.5 if _sweeps_left > 1 or not mad else 0.35
 	_dir = to_p.normalized()
 	# the cone he's about to sweep, shown in red
-	world.fx_slash(global_position + Vector2(0, -6), _dir.angle(), SWEEP_REACH, deg_to_rad(SWEEP_ARC),
+	world.fx_slash(global_position, _dir.angle(), SWEEP_REACH, deg_to_rad(SWEEP_ARC),
 		Color(1.0, 0.1, 0.05, 0.6))
 
 

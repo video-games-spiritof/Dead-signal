@@ -10,24 +10,16 @@ const GLOW := Color(0.6, 0.85, 1.0)
 
 var world: World
 var progress := 0.0
-var _sprite: Sprite2D
-var _light: PointLight2D
+var _light: Lamp
 var _ring: Ring
 var _beep_t := 0.0
 var _nobody_t := 0.0
 
 
 func _ready() -> void:
-	_sprite = Sprite2D.new()
-	_sprite.texture = preload("res://assets/sprites/res_stone.png")
-	_sprite.hframes = 2
-	_sprite.offset = Vector2(0, -12)
-	add_child(_sprite)
-	_light = PointLight2D.new()
-	_light.texture = preload("res://assets/sprites/light_radial.png")
-	_light.texture_scale = 0.4
+	_light = Lamp.new()
+	_light.reach = 3.2
 	_light.color = GLOW
-	_light.shadow_enabled = false
 	_light.position = Vector2(0, -12)
 	add_child(_light)
 	var body := StaticBody2D.new()
@@ -49,7 +41,6 @@ func _ready() -> void:
 
 func _process(delta: float) -> void:
 	var spent := Game.res_stone_used
-	_sprite.frame = 1 if spent else 0
 	_light.energy = 0.0 if spent else 0.5 + 0.25 * sin(Time.get_ticks_msec() / 300.0)
 	_nobody_t -= delta
 	var v := world.player
@@ -64,9 +55,8 @@ func _process(delta: float) -> void:
 	if not world.puppet and not spent and Net.online:
 		_tick_use(delta)
 	_ring.visible = not spent and progress > 0.0
-	_ring.global_position = global_position + Vector2(0, -30)
+	_ring.hover(global_position, 30.0)
 	_ring.progress = progress
-	_ring.queue_redraw()
 
 
 ## host: a living player holding Interact next to it calls someone back

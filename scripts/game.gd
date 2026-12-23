@@ -74,7 +74,7 @@ const PURPLE_TOOLS: Array[Dictionary] = [
 const UPGRADES: Dictionary = {
 	"red": [
 		{"desc": "Becomes the Eagle, a sniper rifle: 5x damage. Hold fire to aim a red crosshair: perfect accuracy, +50% damage.",
-			"set": {"name": "EAGLE", "sniper": true, "dmg": 20.0, "interval": 0.9, "spread": 2.0, "mag": 5,
+			"set": {"name": "EAGLE", "icon": 18, "sniper": true, "dmg": 20.0, "interval": 0.9, "spread": 2.0, "mag": 5,
 				"reload": 1.8, "speed": 900.0, "life": 0.45, "knock": 80.0, "sfx": "sniper", "shake": 3.0,
 				"noise": 320.0}},
 		{"desc": "Leaves a trail of fire in the middle of the blast for 3 s.",
@@ -119,16 +119,16 @@ const UPGRADES: Dictionary = {
 ## Playable characters. "ability" is what the Reload button does ("reload" for the gunner, nothing otherwise).
 const CHARACTERS: Dictionary = {
 	"red": {"name": "ENGINEER", "color": Color(0.85, 0.35, 0.2), "hp": 20, "speed": 82.0,
-		"ability": "reload", "texture": "res://assets/sprites/player_red.png",
+		"ability": "reload", "texture": "res://assets/icons/hero_red.png",
 		"blurb": "Gunner. Pistol, shotgun, grappling hook and grenades."},
 	"green": {"name": "BRUISER", "color": Color(0.4, 0.85, 0.3), "hp": 25, "speed": 82.0,
-		"ability": "", "texture": "res://assets/sprites/player_green.png",
+		"ability": "", "texture": "res://assets/icons/hero_green.png",
 		"blurb": "Close combat: chainsaw, stims, shock burst, aspiration. The most health."},
 	"white": {"name": "OCCULTIST", "color": Color(0.85, 0.8, 1.0), "hp": 15, "speed": 82.0,
-		"ability": "", "texture": "res://assets/sprites/player_white.png",
+		"ability": "", "texture": "res://assets/icons/hero_white.png",
 		"blurb": "Builder: cyber wolf, mines, turrets, mirror portals. Fragile."},
 	"purple": {"name": "PURPLE", "color": Color(0.7, 0.35, 1.0), "hp": 15, "speed": 94.3,
-		"ability": "", "texture": "res://assets/sprites/player_purple.png",
+		"ability": "", "texture": "res://assets/icons/hero_purple.png",
 		"blurb": "Assassin: charged saber dash, clones, invisibility, nets. Fragile and fast."},
 }
 const CHARACTER_ORDER: Array[String] = ["red", "green", "white", "purple"]
@@ -146,34 +146,33 @@ func is_unlocked(c: String) -> bool:
 
 ## Areas, reached by subway. Each is its own scene (a World with `area` set), built
 ## on the first visit and kept in memory afterwards (dead monsters stay dead).
-## Layouts: ShipMaps. "floor" = room floor tiles, "tint" = darkness colour,
-## "fog" = fog colour, "lamps" = lamp colours, "boss" = boss kind ("" = none).
-## Optional: "corridor" = corridor tile (default: metal grating), "walls" = wall face tiles.
+## Layouts: ShipMaps. "floor" = room floor tiles (World.tiles, drawn by View3D),
+## "lamps" = lamp colours, "boss" = boss kind ("" = none).
+## Optional: "corridor" = corridor tile (default: metal grating).
 const AREAS: Dictionary = {
 	"dormitory": {"name": "DORMITORY", "scene": "res://scenes/dormitory.tscn", "boss": "meatbag",
-		"floor": [0, 0, 0, 0, 1, 1, 2, 3], "tint": Color(0.055, 0.06, 0.075), "fog": Color(0.32, 0.38, 0.36),
+		"floor": [0, 0, 0, 0, 1, 1, 2, 3],
 		"lamps": [Color(1.0, 0.85, 0.6), Color(1.0, 0.25, 0.2)]},
 	"laboratory": {"name": "LABORATORY", "scene": "res://scenes/laboratory.tscn", "boss": "banshee",
-		"floor": [13], "tint": Color(0.045, 0.075, 0.06), "fog": Color(0.28, 0.42, 0.32),
+		"floor": [13],
 		"lamps": [Color(0.5, 1.0, 0.6), Color(0.85, 0.95, 1.0)]},
 	"prison": {"name": "PRISON", "scene": "res://scenes/prison.tscn", "boss": "prisoner",
-		"floor": [12], "tint": Color(0.04, 0.05, 0.08), "fog": Color(0.3, 0.34, 0.42),
+		"floor": [12],
 		"lamps": [Color(0.7, 0.8, 1.0), Color(1.0, 0.25, 0.2)]},
 	"cantina": {"name": "CANTINA", "scene": "res://scenes/cantina.tscn", "boss": "",
-		"floor": [11], "tint": Color(0.075, 0.06, 0.05), "fog": Color(0.42, 0.36, 0.3),
+		"floor": [11],
 		"lamps": [Color(1.0, 0.75, 0.45)]},
 	"junkyard": {"name": "JUNKYARD", "scene": "res://scenes/junkyard.tscn", "boss": "foreman",
-		"floor": [15, 15, 15, 15, 19], "corridor": 21, "walls": [22, 22, 22, 23],
-		"tint": Color(0.065, 0.058, 0.048), "fog": Color(0.4, 0.35, 0.28),
+		"floor": [15, 15, 15, 15, 19], "corridor": 21,
 		"lamps": [Color(1.0, 0.7, 0.35), Color(0.95, 0.85, 0.6)]},
 	"bridge": {"name": "BRIDGE", "scene": "res://scenes/bridge.tscn", "boss": "queen",
-		"floor": [16], "tint": Color(0.045, 0.05, 0.08), "fog": Color(0.3, 0.28, 0.4),
+		"floor": [16],
 		"lamps": [Color(0.5, 0.7, 1.0), Color(0.8, 0.4, 1.0)]},
 	"asylum": {"name": "ASYLUM", "scene": "res://scenes/asylum.tscn", "boss": "doctor",
-		"floor": [17], "tint": Color(0.06, 0.065, 0.055), "fog": Color(0.34, 0.38, 0.32),
+		"floor": [17],
 		"lamps": [Color(0.8, 1.0, 0.8), Color(1.0, 0.3, 0.25)]},
 	"crypt": {"name": "CRYPT", "scene": "res://scenes/crypt.tscn", "boss": "lich",
-		"floor": [18], "tint": Color(0.05, 0.045, 0.04), "fog": Color(0.3, 0.27, 0.26),
+		"floor": [18],
 		"lamps": [Color(1.0, 0.6, 0.3), Color(0.6, 0.4, 1.0)]},
 }
 const AREA_ORDER: Array[String] = ["dormitory", "laboratory", "prison", "cantina", "junkyard", "bridge",
@@ -1151,6 +1150,8 @@ func _swap_scene(node: Node) -> void:
 	if old == node:
 		return
 	if old:
+		if old is World:
+			(old as World).on_hidden()
 		tree.root.remove_child(old)
 		if not areas.values().has(old):
 			old.queue_free()

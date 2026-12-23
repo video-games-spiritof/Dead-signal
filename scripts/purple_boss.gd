@@ -48,10 +48,6 @@ func make_clone() -> void:
 	display_name = "PURPLE II"
 
 
-func _texture() -> Texture2D:
-	return preload("res://assets/sprites/player_purple.png")
-
-
 func _ready() -> void:
 	super._ready()
 	sprite.vframes = 3
@@ -127,7 +123,7 @@ func think(delta: float, to_p: Vector2, d: float) -> void:
 			if _t <= 0.0:
 				if is_clone:  # clones just cut in front of them
 					hit_arc(_dir, SLASH_REACH, 120.0, 2.0)
-					world.fx_slash(global_position + Vector2(0, -8), _dir.angle(), SLASH_REACH,
+					world.fx_slash(global_position, _dir.angle(), SLASH_REACH,
 						deg_to_rad(120.0), VIOLET)
 					world.sfx_at("swing", global_position, -2.0, 0.2)
 					_state = "recover"
@@ -194,7 +190,7 @@ func _start_charge(to_p: Vector2) -> void:
 
 func _slash() -> void:
 	hit_arc(_dir, SLASH_REACH, 120.0, 4.0)
-	world.fx_slash(global_position + Vector2(0, -10), _dir.angle(), SLASH_REACH, deg_to_rad(120.0), VIOLET)
+	world.fx_slash(global_position, _dir.angle(), SLASH_REACH, deg_to_rad(120.0), VIOLET)
 	world.sfx_at("swing", global_position, 2.0, -0.2)
 	world.shake_area(3.0)
 	world.spawn_hazard(global_position, 36.0, 3.0, 0.0, false, "smoke")

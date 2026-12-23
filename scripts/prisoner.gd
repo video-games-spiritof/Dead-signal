@@ -75,10 +75,6 @@ func _ready() -> void:
 		sprite.scale = Vector2(1.25, 1.25)
 
 
-func _texture() -> Texture2D:
-	return preload("res://assets/sprites/prisoner.png")
-
-
 func on_alert() -> void:
 	world.sfx_at("groan1", global_position, 2.0, 0.0)
 	if is_boss:

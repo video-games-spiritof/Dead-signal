@@ -21,7 +21,7 @@ var buried := false  ## seek: underground, invisible to monsters
 var net_pos := Vector2.ZERO
 var hp := 3.0
 var dead := false
-var _sprite: Sprite2D
+var pose: Pose
 var _check := 0.0
 var _prey: Enemy
 var _t := 0.0
@@ -29,11 +29,9 @@ var _flash := 0.0
 
 
 func _ready() -> void:
-	_sprite = Sprite2D.new()
-	_sprite.texture = preload("res://assets/sprites/mine.png")
-	_sprite.hframes = 2
-	_sprite.offset = Vector2(0, -4)
-	add_child(_sprite)
+	pose = Pose.new()
+	pose.hframes = 2
+	add_child(pose)
 	buried = seek
 	net_pos = position
 	_check = randf() * CHECK_EVERY
@@ -43,10 +41,8 @@ func _physics_process(delta: float) -> void:
 	_t += delta
 	_flash -= delta
 	buried = seek and not emerged
-	_sprite.frame = int(_t * (8.0 if emerged else 1.5)) % 2
-	_sprite.modulate = Color(4, 4, 4) if _flash > 0.0 else Color(1, 1, 1, 0.22 if buried else 1.0)
-	if emerged:
-		_sprite.position.y = -absf(sin(_t * 18.0)) * 1.5  # scuttling
+	pose.frame = int(_t * (8.0 if emerged else 1.5)) % 2
+	pose.modulate = Color(4, 4, 4) if _flash > 0.0 else Color(1, 1, 1, 0.22 if buried else 1.0)
 	if puppet:
 		position = position.lerp(net_pos, minf(1.0, delta * 12.0))
 		return

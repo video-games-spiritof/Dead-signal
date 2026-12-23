@@ -12,22 +12,14 @@ const SEAL := Color(0.7, 0.4, 1.0)
 var world: World
 var width := 48.0
 var progress := 0.0
-var _sprite: Sprite2D
 var _shape: CollisionShape2D
-var _light: PointLight2D
+var _light: Lamp
 var _ring: Ring
 var _beep_t := 0.0
 var _was_open := false
 
 
 func _ready() -> void:
-	_sprite = Sprite2D.new()
-	_sprite.texture = preload("res://assets/sprites/vault_door.png")
-	_sprite.hframes = 2
-	_sprite.offset = Vector2(0, -18)
-	_sprite.scale.x = width / 48.0
-	_sprite.show_behind_parent = true  # the slot lights (_draw) go on top of the door
-	add_child(_sprite)
 	var body := StaticBody2D.new()  # blocks movement and bullets while it's shut
 	body.collision_layer = 1
 	_shape = CollisionShape2D.new()
@@ -37,11 +29,9 @@ func _ready() -> void:
 	_shape.position = Vector2(0, -8)
 	body.add_child(_shape)
 	add_child(body)
-	_light = PointLight2D.new()
-	_light.texture = preload("res://assets/sprites/light_radial.png")
-	_light.texture_scale = 0.5
+	_light = Lamp.new()
+	_light.reach = 4.0
 	_light.color = SEAL
-	_light.shadow_enabled = false  # perf
 	_light.position = Vector2(0, -24)
 	add_child(_light)
 	_ring = Ring.new()
@@ -60,12 +50,10 @@ func _process(delta: float) -> void:
 	var open := is_open()
 	if open != _was_open:
 		_was_open = open
-		_sprite.frame = 1 if open else 0
 		_shape.set_deferred("disabled", open)
 		_light.energy = 0.25
 	if not open:
 		_light.energy = 0.45 + 0.2 * sin(Time.get_ticks_msec() / 400.0)
-	queue_redraw()
 	# prompt for whoever this machine is watching
 	var v := world.player
 	if not open and v != null and is_instance_valid(v) and not v.dead and world.state == "play" \
@@ -76,23 +64,8 @@ func _process(delta: float) -> void:
 	if not world.puppet and not open:
 		_tick_open(delta)
 	_ring.visible = not open and progress > 0.0
-	_ring.global_position = global_position + Vector2(0, -44)
+	_ring.hover(global_position, 44.0)
 	_ring.progress = progress
-	_ring.queue_redraw()
-
-
-## the three slots light up in their disk's colour once it's found
-func _draw() -> void:
-	if is_open():
-		return
-	var sx := width / 48.0
-	for i in Game.VAULT_KEYS.size():
-		var area := Game.VAULT_KEYS[i]
-		var at := Vector2((10.0 + 14.0 * i - 24.0) * sx, -18.0 + 4.5)
-		if Game.relics.has(area):
-			draw_rect(Rect2(at - Vector2(3, 2), Vector2(7, 4)), Game.RELICS[area]["color"])
-		else:
-			draw_rect(Rect2(at - Vector2(1, 0), Vector2(2, 1)), Color(0.3, 0.1, 0.1))
 
 
 ## host: with all three disks, any living player holding Interact at the door opens it

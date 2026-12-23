@@ -17,18 +17,9 @@ var visual_only := false
 var hostile := false
 var on_catch: Callable  ## hostile nets: called with the caught player (host)
 var _travel := 0.0
-var _sprite: Sprite2D
-
-
-func _ready() -> void:
-	_sprite = Sprite2D.new()
-	_sprite.texture = preload("res://assets/sprites/net.png")
-	_sprite.offset = Vector2(0, -10)
-	add_child(_sprite)
 
 
 func _physics_process(delta: float) -> void:
-	_sprite.rotation += delta * 8.0
 	var step := dir * speed * delta
 	var next := global_position + step
 	if not visual_only:

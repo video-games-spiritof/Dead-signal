@@ -1,9 +1,10 @@
 class_name Bullet
-extends Sprite2D
-## Projectile simulated on the ground plane (where bodies are), drawn `height` px higher.
+extends Node2D
+## Projectile simulated on the ground plane (where bodies are), drawn `height` px above it.
 ## team 0 = player bullets (hit monsters), team 1 = monster bile (hits the player).
 
 var world: World
+var look := "bullet"  ## what View3D draws
 var ground := Vector2.ZERO
 var vel := Vector2.ZERO
 var dmg := 1.0
@@ -18,8 +19,7 @@ var retarget := 0.0  ## > 0: after this many seconds of flight it turns once tow
 
 
 func _ready() -> void:
-	rotation = vel.angle()
-	position = ground + Vector2(0, -height)
+	position = ground
 
 
 func _physics_process(delta: float) -> void:
@@ -29,14 +29,13 @@ func _physics_process(delta: float) -> void:
 			var p := world.nearest_player(ground)
 			if p:
 				vel = (p.global_position - ground).normalized() * vel.length()
-				rotation = vel.angle()
 	var from := ground
 	var to := ground + vel * delta
-	var q := PhysicsRayQueryParameters2D.create(from, to, 1 | World.LAYER_BULLET_COVER)
+	var q := PhysicsRayQueryParameters2D.create(from, to, 1)
 	var hit := world.space().intersect_ray(q)
 	var end: Vector2 = to if hit.is_empty() else hit["position"]
 	if team == 0:
-		var e := world.enemy_on_segment(from, end, height)
+		var e := world.enemy_on_segment(from, end)
 		if e:
 			if not visual_only:
 				world.attacker = peer
@@ -45,7 +44,7 @@ func _physics_process(delta: float) -> void:
 			queue_free()
 			return
 	else:
-		var hit_p := world.player_on_segment(from, end, height)
+		var hit_p := world.player_on_segment(from, end)
 		if hit_p:
 			if not visual_only:
 				hit_p.hurt(dmg, vel.normalized())
@@ -56,7 +55,7 @@ func _physics_process(delta: float) -> void:
 			return
 	if not hit.is_empty():
 		if team == 0:
-			world._spark_local(end + Vector2(0, -height))  # each machine draws its own sparks
+			world._spark_local(end)  # each machine draws its own sparks
 		elif not visual_only:
 			world.spawn_blood_decal(end, true)
 		queue_free()
@@ -68,4 +67,4 @@ func _physics_process(delta: float) -> void:
 			world.spawn_blood_decal(ground, true)
 		queue_free()
 		return
-	position = ground + Vector2(0, -height)
+	position = ground

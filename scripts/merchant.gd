@@ -10,26 +10,14 @@ const RANGE := 34.0
 const GLOW := Color(1.0, 0.76, 0.5)
 
 var world: World
-var _sprite: Sprite2D
-var _light: PointLight2D
+var _light: Lamp
 var _t := 0.0
 
 
 func _ready() -> void:
-	_sprite = Sprite2D.new()
-	_sprite.texture = preload("res://assets/sprites/merchant.png")
-	_sprite.hframes = 4
-	_sprite.offset = Vector2(0, -30)
-	add_child(_sprite)
-	var table := Sprite2D.new()  # drawn over his robe
-	table.texture = preload("res://assets/sprites/merchant_table.png")
-	table.offset = Vector2(0, -13)
-	add_child(table)
-	_light = PointLight2D.new()
-	_light.texture = preload("res://assets/sprites/light_radial.png")
-	_light.texture_scale = 0.75
+	_light = Lamp.new()
+	_light.reach = 6.0
 	_light.color = GLOW
-	_light.shadow_enabled = false  # perf
 	_light.position = Vector2(0, -26)
 	add_child(_light)
 	# one solid block over the table and the merchant: stops movement and bullets
@@ -46,7 +34,6 @@ func _ready() -> void:
 
 func _process(delta: float) -> void:
 	_t += delta
-	_sprite.frame = int(_t * 3.0) % 4
 	_light.energy = 1.5 + 0.15 * sin(_t * 2.3)
 	# only the person at this machine deals here (the menu is local UI)
 	var p := world.player

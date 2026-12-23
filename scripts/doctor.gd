@@ -33,10 +33,6 @@ func _init() -> void:
 	sprite_offset = Vector2(0, -22)
 
 
-func _texture() -> Texture2D:
-	return preload("res://assets/sprites/doctor.png")
-
-
 func on_alert() -> void:
 	world.sfx_at("wail", global_position, 0.0, 0.0)
 	world.shake_area(4.0)

@@ -15,9 +15,5 @@ func _init() -> void:
 	bite = 0.5  # doubled by hit_target: 1 per bite
 
 
-func _texture() -> Texture2D:
-	return preload("res://assets/sprites/spider.png")
-
-
 func hit_target(amount: float, dir: Vector2) -> void:
 	super.hit_target(amount * 2.0, dir)

@@ -15,8 +15,7 @@ var _phase_t := 0.0
 var _victims: Array[Enemy] = []
 var _provoked := false
 var _aim := Vector2.DOWN
-var _hand: Sprite2D  ## what he holds
-var _hand_icon := 0  ## column in weapons.png
+var held := 0  ## what he holds (the "icon" of a tool in Game)
 
 
 func _init() -> void:
@@ -32,19 +31,10 @@ func _ready() -> void:
 	super._ready()
 	sprite.vframes = 3
 	sprite.scale = Vector2(1.25, 1.25)
-	_hand = Sprite2D.new()
-	_hand.texture = preload("res://assets/sprites/weapons.png")
-	_hand.region_enabled = true
-	_hand.region_rect = Rect2(_hand_icon * 20, 0, 20, 10)
-	_hand.offset = Vector2(8, 0)
-	_hand.scale = Vector2(1.25, 1.25)
-	add_child(_hand)
-	var l := PointLight2D.new()  # you see him coming in the dark
-	l.texture = preload("res://assets/sprites/light_radial.png")
-	l.texture_scale = 0.35
+	var l := Lamp.new()  # you see him coming in the dark
+	l.reach = 2.8
 	l.color = color
 	l.energy = 0.7
-	l.shadow_enabled = false  # perf
 	l.position = Vector2(0, -10)
 	add_child(l)
 
@@ -158,18 +148,9 @@ func _look(delta: float, to: Vector2) -> void:
 	sprite.flip_h = _aim.x < 0.0
 
 
-## the hand follows what the sprite shows, so clients need nothing more
-func _process(_delta: float) -> void:
-	var row := sprite.frame / 4
-	var side := -1.0 if sprite.flip_h else 1.0
-	var dir := _aim
-	if puppet:
-		dir = [Vector2.DOWN, Vector2.UP, Vector2(side, 0)][row]
-	_hand.position = Vector2(([10.0, 10.0, 6.0][row]) * side, -11.0)
-	_hand.rotation = dir.angle() + hand_shake()
-	_hand.flip_v = dir.x < 0.0
-	_hand.show_behind_parent = row == 1
-	_hand.z_index = 0
+## where he looks. Clients only know his pose (View3D turns him toward whoever is near)
+func facing() -> Vector2:
+	return Vector2.ZERO if puppet else _aim
 
 
 func hand_shake() -> float:

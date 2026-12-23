@@ -14,6 +14,9 @@ var mutated := false
 var pack: Array[Dog] = []  ## every member, including this one
 var leader: Dog
 var pack_offset := Vector2.ZERO
+const LEAP_TIME := 0.5
+var _leap_to := Vector2.ZERO
+var _leap_v := 0.0  ## > 0 while it jumps out of a vent
 var _state := "run"  # run | crouch | dash | recover
 var _t := 0.0
 var _dash_dir := Vector2.ZERO
@@ -51,15 +54,29 @@ func _ready() -> void:
 		sprite.scale = Vector2(1.3, 1.3)
 
 
-func _texture() -> Texture2D:
-	return preload("res://assets/sprites/dog.png")
-
-
 func on_alert() -> void:
 	world.sfx_at("bark", global_position, 0.0, 0.2)
 	for m in pack:  # the whole pack joins in
 		if is_instance_valid(m) and m != self and not m.dead:
 			m.alert()
+
+
+## out of a vent's hole, over the corridor, to `to`
+func burst_out(to: Vector2) -> void:
+	_leap_to = to
+	_leap_v = global_position.distance_to(to) / LEAP_TIME
+
+
+func _physics_process(delta: float) -> void:
+	if _leap_v <= 0.0 or dead or puppet:
+		super._physics_process(delta)
+		return
+	flash = maxf(0.0, flash - delta)
+	sprite.modulate = status_tint()
+	global_position = global_position.move_toward(_leap_to, _leap_v * delta)
+	if global_position.distance_to(_leap_to) < 0.5:
+		_leap_v = 0.0
+		knock = Vector2.ZERO
 
 
 func think(delta: float, to_p: Vector2, d: float) -> void:

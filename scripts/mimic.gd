@@ -30,10 +30,6 @@ func _init() -> void:
 	disguised = true
 
 
-func _texture() -> Texture2D:
-	return preload("res://assets/sprites/mimic.png")
-
-
 ## noise and the usual senses don't wake it: only someone close, or a hit
 func alert() -> void:
 	pass

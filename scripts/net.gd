@@ -428,7 +428,7 @@ func _client_tick() -> void:
 	var me := w.player_by_peer(my_id)
 	if me == null or me.dead:
 		return
-	me.inp.read_local(w)  # the local puppet keeps its input too (grenade reticle)
+	me.inp.read_local(me)  # the local puppet keeps its input too (grenade reticle)
 	_c_input.rpc_id(1, me.inp.to_dict())
 	var presses := me.inp.take_presses()
 	if not presses.is_empty():

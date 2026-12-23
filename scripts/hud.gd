@@ -90,15 +90,16 @@ func _ready() -> void:
 	_spect.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_spect.visible = false
 
-	var weapons_tex: Texture2D = preload("res://assets/sprites/weapons.png")
+	var weapons_tex: Texture2D = preload("res://assets/icons/tools.png")
 	var tools := Game.tools()
 	for i in tools.size():
 		var at := AtlasTexture.new()
 		at.atlas = weapons_tex
-		at.region = Rect2(int(tools[i]["icon"]) * 20, 0, 20, 10)
+		at.region = Rect2(int(tools[i]["icon"]) * 160, 0, 160, 80)
 		var tr := TextureRect.new()
 		tr.texture = at
-		tr.stretch_mode = TextureRect.STRETCH_SCALE
+		tr.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
+		tr.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 		tr.size = Vector2(40, 20)
 		tr.position = Vector2(628 - 40 - (tools.size() - 1 - i) * 44, 318)
 		add_child(tr)
@@ -182,6 +183,8 @@ func _process(delta: float) -> void:
 	for i in _weapon_icons.size():
 		var unlocked := i < Game.level
 		_weapon_icons[i].visible = unlocked
+		if p:  # the upgraded pistol is another gun
+			(_weapon_icons[i].texture as AtlasTexture).region.position.x = int(p.tool(i)["icon"]) * 160
 		_weapon_icons[i].modulate = Color.WHITE if p and i == p.weapon else Color(1, 1, 1, 0.35)
 	var blind := Game.deal_flag(Net.my_id, "no_map")
 	_full_map.visible = _full_map.visible and not blind
@@ -312,15 +315,15 @@ func draw_widgets(c: Control) -> void:
 
 ## top right, under the computers: the mask piece while the team carries one, the floppy disks found
 ## (vault keys), and the door keys in hand
-const KEY_ICON := preload("res://assets/sprites/key.png")
-const MASK_ICON := preload("res://assets/sprites/mask_piece.png")
+const KEY_ICON := preload("res://assets/icons/key.png")
+const MASK_ICON := preload("res://assets/icons/mask_piece.png")
 
 
 func _draw_keys(c: Control) -> void:
 	var x := 628.0
 	if Game.mask_this_run:
 		x -= 16.0
-		c.draw_texture(MASK_ICON, Vector2(x, 40))
+		c.draw_texture_rect(MASK_ICON, Rect2(x, 40, 16, 16), false)
 		x -= 6.0
 	for i in range(Game.VAULT_KEYS.size() - 1, -1, -1):
 		var area := Game.VAULT_KEYS[i]
@@ -331,12 +334,12 @@ func _draw_keys(c: Control) -> void:
 			c.draw_rect(Rect2(x + 1, 48, 5, 3), Color(0.95, 0.94, 0.9))  # label
 	for i in Game.keys:
 		x -= 18.0
-		c.draw_texture(KEY_ICON, Vector2(x, 43))
+		c.draw_texture_rect(KEY_ICON, Rect2(x, 43, 16, 10), false)
 	for id in Game.RIVALS:  # Green's / White's whole key, until it's used
 		if Game.cells["keys"].has(id) and not Game.cells["open"].has(id) and not Game.rivals_beaten.has(id):
 			x -= 18.0
 			for flag in [Game.HALF_SHOP, Game.HALF_SHIP]:
-				c.draw_texture_rect_region(HalfKey.SHEET, Rect2(x, 43, 16, 10), Rect2(HalfKey.frame_of(id, flag) * 16, 0, 16, 10))
+				c.draw_texture_rect_region(HalfKey.SHEET, Rect2(x, 43, 16, 10), Rect2(HalfKey.frame_of(id, flag) * 64, 0, 64, 40))
 
 
 func _draw_ammo(c: Control, p: Player, w: Dictionary) -> void:

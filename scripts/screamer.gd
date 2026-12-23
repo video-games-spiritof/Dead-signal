@@ -24,10 +24,6 @@ func _init() -> void:
 	sprite_offset = Vector2(0, -14)
 
 
-func _texture() -> Texture2D:
-	return preload("res://assets/sprites/screamer.png")
-
-
 func think(delta: float, to_p: Vector2, d: float) -> void:
 	if not aggro:
 		wander(delta)

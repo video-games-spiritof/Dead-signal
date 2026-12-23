@@ -30,10 +30,6 @@ func _ready() -> void:
 	collision_mask = 0
 
 
-func _texture() -> Texture2D:
-	return preload("res://assets/sprites/wraith.png")
-
-
 func on_alert() -> void:
 	world.sfx_at("scream", global_position, -10.0, 0.5)
 

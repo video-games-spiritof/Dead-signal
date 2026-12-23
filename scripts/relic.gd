@@ -12,24 +12,16 @@ const GLOW := Color(1.0, 0.78, 0.35)
 var world: World
 var progress := 0.0
 var _info: Dictionary
-var _sprite: Sprite2D
-var _light: PointLight2D
+var _light: Lamp
 var _ring: Ring
 var _beep_t := 0.0
 
 
 func _ready() -> void:
 	_info = Game.RELICS[world.area]
-	_sprite = Sprite2D.new()
-	_sprite.texture = preload("res://assets/sprites/relics.png")
-	_sprite.hframes = 14
-	_sprite.offset = Vector2(0, -12)
-	add_child(_sprite)
-	_light = PointLight2D.new()
-	_light.texture = preload("res://assets/sprites/light_radial.png")
-	_light.texture_scale = 0.4
+	_light = Lamp.new()
+	_light.reach = 3.2
 	_light.color = _info.get("color", GLOW)
-	_light.shadow_enabled = false  # perf
 	_light.position = Vector2(0, -12)
 	add_child(_light)
 	# static body so it blocks movement and bullets, like the computer
@@ -56,7 +48,6 @@ func taken() -> bool:
 
 func _process(delta: float) -> void:
 	var spent := taken()
-	_sprite.frame = int(_info["frame"]) * 2 + (1 if spent else 0)
 	_light.energy = 0.2 if spent else 0.6 + 0.25 * sin(Time.get_ticks_msec() / 260.0)
 	if spent:
 		progress = 0.0
@@ -69,9 +60,8 @@ func _process(delta: float) -> void:
 	if not world.puppet and not spent:
 		_tick_take(delta)
 	_ring.visible = not spent and progress > 0.0
-	_ring.global_position = global_position + Vector2(0, -30)
+	_ring.hover(global_position, 30.0)
 	_ring.progress = progress
-	_ring.queue_redraw()
 
 
 ## host: any living player holding Interact next to it takes it
