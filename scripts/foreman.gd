@@ -61,9 +61,9 @@ func think(delta: float, to_p: Vector2, d: float) -> void:
 		sprite.frame = 0
 		return
 	_t -= delta
-	_sweep_cd -= delta
-	_drone_cd -= delta
-	_stomp_cd -= delta
+	_sweep_cd -= delta * Game.boss_cd_rate()
+	_drone_cd -= delta * Game.boss_cd_rate()
+	_stomp_cd -= delta * Game.boss_cd_rate()
 	match _state:
 		"move":
 			if d > 34.0:

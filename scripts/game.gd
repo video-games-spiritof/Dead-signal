@@ -224,7 +224,34 @@ var death_suspended := false  ## the pale rider's fight is on: the roaming Death
 
 ## host: the Death is about to move on (it shows it: World / Reaper)
 func death_leaving_soon() -> bool:
-	return not death_suspended and death_t >= DEATH_HOP - DEATH_WARN
+	return not death_suspended and death_t >= DEATH_HOP - DEATH_WARN and marked_area() != death_area
+
+
+## where a living player under Marked Soul's malus is ("" = nobody's marked)
+func marked_area() -> String:
+	for peer in deals:
+		if deal_flag(peer, "marked"):
+			if not Net.online:
+				return current_area
+			var p: Dictionary = Net.players.get(peer, {})
+			if not p.is_empty() and not bool(p["dead"]):
+				return str(p["area"])
+	return ""
+
+
+## subway rides between two stations
+func _rides(from: String, to: String) -> int:
+	var seen := {from: 0}
+	var queue: Array[String] = [from]
+	while not queue.is_empty():
+		var a: String = queue.pop_front()
+		if a == to:
+			return seen[a]
+		for b in subway_links(a):
+			if not seen.has(b):
+				seen[b] = int(seen[a]) + 1
+				queue.append(b)
+	return 99
 
 
 ## host: called once per frame while a run is being played
@@ -236,6 +263,13 @@ func tick_death(delta: float) -> void:
 		return
 	death_t = 0.0
 	var links := subway_links(death_area)
+	var prey := marked_area()
+	if prey != "":  # it comes for the marked player, and stays with them
+		if prey != death_area:
+			links.sort_custom(func(a: String, b: String) -> bool: return _rides(a, prey) < _rides(b, prey))
+			death_prev = death_area
+			death_area = links[0]
+		return
 	if links.size() > 1:
 		links.erase(death_prev)  # it moves on along the line instead of bouncing back
 	if not links.is_empty():
@@ -243,10 +277,213 @@ func tick_death(delta: float) -> void:
 		death_area = links[randi() % links.size()]
 
 
-## The devil deal merchant's area this run: anywhere but the Dormitory (its vault takes the space).
-## It comes from the run's seed, so clients and resumed saves agree on it without syncing it.
-func merchant_area() -> String:
-	return AREA_ORDER[1 + absi(hash(str(run_seed) + "merchant")) % (AREA_ORDER.size() - 1)]
+## Devil deals, offered by the merchants (see merchant.gd): MERCHANTS of them per run, each in his own
+## area (never the Dormitory: its vault takes the space), one deal per player with each.
+## A deal's malus ("m") applies until any boss dies, then its bonus ("b") until the end of the run.
+## Numbers are multipliers read by deal_mult(), true values are flags read by deal_flag().
+##   hp / speed / dmg / atk: as named; taken: damage taken; cd: tool cooldowns; boss_dmg: damage to bosses
+##   heal: healing received; noise: how far your noise carries; sprint: scales sprint's extra speed
+## "team": the malus hits the whole team (once, however many players took it).
+## "n": charges the bonus starts with.
+const MERCHANTS := 3
+const DEALS: Dictionary = {
+	"titans": {"name": "HUNTER OF TITANS", "type": "STATS", "team": true,
+		"malus": "Boss cooldowns -40%", "bonus": "+20% damage to bosses",
+		"m": {"boss_haste": true}, "b": {"boss_dmg": 1.2}},
+	"protein": {"name": "PROTEIN SHAKE", "type": "STATS",
+		"malus": "You take +40% damage", "bonus": "+20% max health",
+		"m": {"taken": 1.4}, "b": {"hp": 1.2}},
+	"boots": {"name": "LEAD BOOTS", "type": "STATS",
+		"malus": "-20% move speed", "bonus": "+15% damage",
+		"m": {"speed": 0.8}, "b": {"dmg": 1.15}},
+	"blade": {"name": "BLUNT BLADE", "type": "STATS",
+		"malus": "-30% damage", "bonus": "+10% move speed",
+		"m": {"dmg": 0.7}, "b": {"speed": 1.1}},
+	"trigger": {"name": "RUSTY TRIGGER", "type": "STATS",
+		"malus": "Your tools' cooldowns +40%", "bonus": "+15% attack speed",
+		"m": {"cd": 1.4}, "b": {"atk": 1.15}},
+	"undying": {"name": "UNDYING FOOL", "type": "SKILL", "n": 2,
+		"malus": "You are limited to 1 health", "bonus": "When you die, you come back at the subway with half your health (twice)",
+		"m": {"one_hp": true}, "b": {}},
+	"blind": {"name": "BLIND FAITH", "type": "SKILL",
+		"malus": "No map and no locator", "bonus": "Monsters near you always show on the map",
+		"m": {"no_map": true}, "b": {"radar": true}},
+	"loud": {"name": "LOUD MOUTH", "type": "SKILL",
+		"malus": "Your noise carries twice as far", "bonus": "Your attacks make no noise",
+		"m": {"noise": 2.0}, "b": {"noise": 0.0}},
+	"marked": {"name": "MARKED SOUL", "type": "SKILL", "team": true,
+		"malus": "The Death always knows where you are", "bonus": "The Death ignores you, unless you attack it",
+		"m": {"marked": true}, "b": {"death_ignores": true}},
+	"leech": {"name": "LEECH", "type": "SKILL",
+		"malus": "Nothing heals you", "bonus": "Every 10th kill heals 1 health",
+		"m": {"heal": 0.0}, "b": {"leech": true}},
+	"ankle": {"name": "BROKEN ANKLE", "type": "SKILL",
+		"malus": "You can't sprint", "bonus": "Sprint is x1.8 instead of x1.5",
+		"m": {"sprint": 0.0}, "b": {"sprint": 1.6}},
+	"forged": {"name": "FORGED DISK", "type": "ITEM",
+		"malus": "-30% max health", "bonus": "A floppy disk the team is missing",
+		"m": {"hp": 0.7}, "b": {}},
+	"bag": {"name": "BLOOD BAG", "type": "ITEM", "n": 1,
+		"malus": "Med packs don't work on you", "bonus": "A med pack used by itself when you drop below 25% health (once)",
+		"m": {"no_medpack": true}, "b": {}},
+}
+
+
+## The merchants' areas this run. They come from the run's seed, so clients and resumed saves agree
+## on them without syncing.
+func merchant_areas() -> Array[String]:
+	var r := RandomNumberGenerator.new()
+	r.seed = hash(str(run_seed) + "merchants")
+	var pool: Array[String] = AREA_ORDER.filter(func(a: String) -> bool: return a != "dormitory")
+	var out: Array[String] = []
+	while out.size() < MERCHANTS:
+		out.append(pool.pop_at(r.randi() % pool.size()))
+	return out
+
+
+## product of a stat over this player's deals (1.0 = no effect)
+func deal_mult(peer: int, stat: String) -> float:
+	var m := 1.0
+	for d: Dictionary in deals.get(peer, []):
+		m *= float((DEALS[d["id"]]["b" if d["on"] else "m"] as Dictionary).get(stat, 1.0))
+	return m
+
+
+func deal_flag(peer: int, flag: String) -> bool:
+	for d: Dictionary in deals.get(peer, []):
+		if (DEALS[d["id"]]["b" if d["on"] else "m"] as Dictionary).has(flag):
+			return true
+	return false
+
+
+## damage dealt to monsters by this player (0 = nobody in particular)
+func deal_damage(peer: int, to_boss: bool) -> float:
+	if not deals.has(peer):
+		return 1.0
+	return deal_mult(peer, "dmg") * (deal_mult(peer, "boss_dmg") if to_boss else 1.0)
+
+
+## how fast boss cooldowns run (Hunter of Titans: -40% while anyone's malus is on)
+func boss_cd_rate() -> float:
+	for peer in deals:
+		if deal_flag(peer, "boss_haste"):
+			return 1.0 / 0.6
+	return 1.0
+
+
+func pending_deal(peer: int) -> Dictionary:
+	for d: Dictionary in deals.get(peer, []):
+		if not d["on"]:
+			return d
+	return {}
+
+
+## this player already made a deal with the merchant of `area`
+func dealt_in(peer: int, area: String) -> bool:
+	return (deals.get(peer, []) as Array).any(func(d: Dictionary) -> bool: return d["area"] == area)
+
+
+## why the merchant of `area` won't deal with this player ("" = he will)
+func deal_refusal(peer: int, area: String) -> String:
+	if dealt_in(peer, area):
+		return "Our business is done."
+	if not pending_deal(peer).is_empty():
+		return "Kill a boss first. Then we talk."
+	if all_bosses_killed() and bosses_killed.has("vault"):
+		return "Nothing left to kill. No deal."
+	return ""
+
+
+## The 3 deals the merchant of `area` offers this player. Always the same for a given run, except
+## that deals he already took, or a floppy disk nobody needs, make way for the next ones.
+func deal_offers(peer: int, area: String) -> Array[String]:
+	var r := RandomNumberGenerator.new()
+	r.seed = hash(str(run_seed) + area + _save_key(peer))
+	var taken: Array = (deals.get(peer, []) as Array).map(func(d: Dictionary) -> String: return d["id"])
+	var forged := 0  # disks already on their way
+	for id in deals:
+		if str(pending_deal(id).get("id", "")) == "forged":
+			forged += 1
+	var pool := DEALS.keys()
+	var out: Array[String] = []
+	while out.size() < 3 and not pool.is_empty():
+		var id: String = pool.pop_at(r.randi() % pool.size())
+		if id in taken or (id == "forged" and (vault_open or disks_found() + forged >= VAULT_KEYS.size())):
+			continue
+		out.append(id)
+	return out
+
+
+func _deals_changed() -> void:
+	relics_version += 1  # players rebuild their max health and speed
+	Net.mark_global_dirty()
+
+
+## host: `peer` takes a deal from the merchant of `area`
+func choose_deal(peer: int, area: String, id: String) -> void:
+	if deal_refusal(peer, area) != "" or not (id in deal_offers(peer, area)):
+		return
+	var list: Array = deals.get(peer, [])
+	list.append({"id": id, "area": area, "on": false, "n": 0})
+	deals[peer] = list
+	_deals_changed()
+	var who := Net.name_of(peer) + " TOOK A DEAL" if Net.online else "DEAL"
+	Net.global_say("%s: %s" % [who, DEALS[id]["name"]], Color(1.0, 0.45, 0.35))
+	if save_area != "":
+		save_run(save_area)
+
+
+## host: a boss died, every malus turns into its bonus
+func _pay_deals() -> void:
+	for peer in deals:
+		var d := pending_deal(peer)
+		if d.is_empty():
+			continue
+		d["on"] = true
+		var info: Dictionary = DEALS[d["id"]]
+		d["n"] = int(info.get("n", 0))
+		var text := str(info["bonus"])
+		if d["id"] == "forged":
+			var missing := VAULT_KEYS.filter(func(a: String) -> bool: return not relics.has(a))
+			if missing.is_empty():
+				text = "but no disk is missing"
+			else:
+				var a: String = missing[randi() % missing.size()]
+				relics[a] = true
+				text = str(RELICS[a]["name"])
+		tell(peer, "%s PAID: %s" % [info["name"], text.to_upper()], Color(0.5, 1.0, 0.6))
+	_deals_changed()
+
+
+## host: a message for one player, wherever they are
+func tell(peer: int, text: String, color: Color) -> void:
+	for id in areas:
+		var w := areas[id] as World
+		var p := w.player_by_peer(peer)
+		if p:
+			w.say_to(p, text, color)
+
+
+## host: spend one charge of an active deal's bonus
+func use_deal_charge(peer: int, id: String) -> bool:
+	for d: Dictionary in deals.get(peer, []):
+		if d["id"] == id and d["on"] and int(d["n"]) > 0:
+			d["n"] = int(d["n"]) - 1
+			Net.mark_global_dirty()
+			return true
+	return false
+
+
+## host: this player killed a monster (Leech heals 1 every 10 kills)
+func on_player_kill(p: Player) -> void:
+	for d: Dictionary in deals.get(p.peer_id, []):
+		if d["id"] == "leech" and d["on"]:
+			d["n"] = int(d["n"]) + 1
+			if int(d["n"]) >= 10:
+				d["n"] = 0
+				if p.hp < p.max_hp:
+					p.heal(1)
+					p.world.spawn_spark(p.global_position + Vector2(0, -16))
 
 
 ## Hidden relics: one per area except the dormitory, in its own themed room (RoomTemplates.RELIC_ROOMS),
@@ -364,6 +601,7 @@ var upgrades: Dictionary = {}  ## peer -> Array of upgraded tool indices (host-o
 var picks: Dictionary = {}  ## peer -> upgrades still to choose
 var upgrades_version := 0  ## bumped on every change (players rebuild their tool stats)
 var relics: Dictionary = {}  ## area id -> true once its relic is taken (host-owned, synced)
+var deals: Dictionary = {}  ## peer -> Array of {"id", "area", "on" (bonus time), "n" (charges / count)} (host-owned, synced)
 var relics_version := 0  ## bumped on every change (players rebuild their max health / speed)
 var mask_pieces := 0  ## pieces of the purple mask saved by won runs (this machine's progress)
 var purple_unlocked := false  ## Purple beaten in the vault: playable (this machine's progress)
@@ -399,6 +637,7 @@ func reset_run() -> void:
 	picks = {}
 	upgrades_version += 1
 	relics = {}
+	deals = {}
 	relics_version += 1
 	mask_this_run = false
 	purple_won = false
@@ -477,6 +716,7 @@ func bank_mask_piece() -> void:
 func on_boss_killed(area: String, kind: String) -> void:
 	var in_vault := RIDERS.any(func(r: Dictionary) -> bool: return r["kind"] == kind)
 	bosses_killed["vault" if in_vault else area] = true
+	_pay_deals()
 	Net.mark_global_dirty()
 
 
@@ -606,9 +846,10 @@ func save_run(area: String) -> void:
 		var p: Player = w.player_by_peer(peer) if w else null
 		var st := {}
 		if p:
-			st = {"hp": p.hp, "ammo": p.ammo.duplicate(), "weapon": p.weapon}
+			st = {"hp": p.hp, "mhp": p.max_hp, "ammo": p.ammo.duplicate(), "weapon": p.weapon}
 		people[_save_key(peer)] = {"char": Net.char_of(peer), "state": st,
-			"ups": upgrades.get(peer, []), "picks": picks.get(peer, 0), "mastery": mastery.get(peer, 0)}
+			"ups": upgrades.get(peer, []), "picks": picks.get(peer, 0), "mastery": mastery.get(peer, 0),
+			"deals": deals.get(peer, [])}
 	var data := {"seed": run_seed, "area": area, "xp": xp, "kills": kills, "time": run_time,
 		"online": terminals_online.keys(), "relics": relics.keys(), "vault": vault_open,
 		"mask": mask_this_run, "pw": purple_won, "rs": res_stone_used,
@@ -649,6 +890,8 @@ func _apply_save(s: Dictionary) -> void:
 		upgrades[peer] = (who.get("ups", []) as Array).duplicate()
 		picks[peer] = int(who.get("picks", 0))
 		mastery[peer] = int(who.get("mastery", 0))
+		if not (who.get("deals", []) as Array).is_empty():
+			deals[peer] = (who["deals"] as Array).duplicate(true)
 	upgrades_version += 1
 
 

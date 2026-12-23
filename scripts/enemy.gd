@@ -3,6 +3,7 @@ extends CharacterBody2D
 ## Base monster: senses the player, chases with line-of-sight or A* paths,
 ## takes damage, bleeds, dies and grants XP. Subclasses implement think().
 
+const RADAR_RANGE := 220.0  ## Blind Faith's bonus: always on the map this close
 const SLEEP_DISTANCE := 650.0
 const BOSS_ATTACK_PAUSE := 4.0  ## bosses wait this long after an attack before starting the next
 const MEDPACK_DROP_MULT := 0.5  ## every monster's med pack drop chance is halved
@@ -88,6 +89,11 @@ func _texture() -> Texture2D:
 	return null
 
 
+## the player it goes after
+func pick_target() -> Player:
+	return world.nearest_player(global_position)
+
+
 ## override: set `desired` velocity and animation
 func think(_delta: float, _to_player: Vector2, _dist: float) -> void:
 	pass
@@ -110,7 +116,7 @@ func _physics_process(delta: float) -> void:
 		_puppet_tick(delta)
 		return
 	_update_seen(delta)
-	target_player = world.nearest_player(global_position)
+	target_player = pick_target()
 	var p := target_player
 	if p == null:
 		velocity = knock
@@ -126,7 +132,7 @@ func _physics_process(delta: float) -> void:
 	stun = maxf(0.0, stun - delta)
 	slow = maxf(0.0, slow - delta)
 	weaken = maxf(0.0, weaken - delta)
-	attack_pause = maxf(0.0, attack_pause - delta)
+	attack_pause = maxf(0.0, attack_pause - delta * Game.boss_cd_rate())
 	sprite.modulate = status_tint()
 	_los_t -= delta
 	if _los_t <= 0.0:
@@ -209,6 +215,9 @@ func reveal(seconds: float) -> void:
 func on_minimap() -> bool:
 	if disguised:
 		return false
+	if world.player and Game.deal_flag(Net.my_id, "radar") \
+			and global_position.distance_to(world.player.global_position) < RADAR_RANGE:
+		return true
 	return seen or Time.get_ticks_msec() < revealed_until
 
 
@@ -317,6 +326,7 @@ func take_damage(amount: float, dir: Vector2, knockback: float) -> void:
 		return
 	if amount < 1000.0:
 		amount *= Game.relic_mult("dmg")  # team relic bonus (everything that hurts monsters is the team's)
+		amount *= Game.deal_damage(world.attacker, is_boss)
 	hp -= amount
 	on_hurt()
 	if home_room >= 0:
@@ -343,6 +353,9 @@ func take_damage(amount: float, dir: Vector2, knockback: float) -> void:
 func die(dir: Vector2) -> void:
 	dead = true
 	Game.kills += 1
+	var killer := world.player_by_peer(world.attacker)
+	if killer:
+		Game.on_player_kill(killer)
 	Game.add_xp(xp_value)
 	world.on_enemy_died(self)
 	if mech:

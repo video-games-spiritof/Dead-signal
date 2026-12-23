@@ -74,7 +74,7 @@ func _physics_process(delta: float) -> void:
 	flash = maxf(0.0, flash - delta)
 	stun = maxf(0.0, stun - delta)
 	slow = maxf(0.0, slow - delta)
-	attack_pause = maxf(0.0, attack_pause - delta)
+	attack_pause = maxf(0.0, attack_pause - delta * Game.boss_cd_rate())
 	sprite.modulate = status_tint()
 	target_player = world.nearest_player(global_position)
 	var p := target_player
@@ -104,8 +104,8 @@ func _physics_process(delta: float) -> void:
 func _think(delta: float, to_p: Vector2) -> void:
 	var d := to_p.length()
 	_t -= delta
-	_slam_cd -= delta
-	_volley_cd -= delta
+	_slam_cd -= delta * Game.boss_cd_rate()
+	_volley_cd -= delta * Game.boss_cd_rate()
 	anim_t += delta * (6.0 if enraged else 4.0)
 	match _state:
 		"move":

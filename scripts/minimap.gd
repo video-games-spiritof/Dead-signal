@@ -181,12 +181,13 @@ func _markers(c: CanvasItem, xf: Callable, s: float) -> void:
 				star.append(rm + Vector2.from_angle(-PI / 2.0 + i * PI / 4.0) * (rr if i % 2 == 0 else rr * 0.4))
 			c.draw_colored_polygon(star, rc)
 
-	# the merchant, once explored: a red coin with a gold rim
+	# the merchant, once explored: a red coin with a gold rim (dim once you've dealt with him)
 	if world.merchant and explored_at(world.merchant.global_position):
 		var mm: Variant = xf.call(world.merchant.global_position, false)
 		if mm != null:
-			c.draw_circle(mm, 3.0 * s, Color(1.0, 0.8, 0.35))
-			c.draw_circle(mm, 2.0 * s, Color(0.75, 0.1, 0.15))
+			var k := 0.45 if Game.dealt_in(Net.my_id, world.area) else 1.0
+			c.draw_circle(mm, 3.0 * s, Color(k, 0.8 * k, 0.35 * k))
+			c.draw_circle(mm, 2.0 * s, Color(0.75 * k, 0.1 * k, 0.15 * k))
 
 	# the vault door, once explored: a purple bar, lit once it's open
 	var vd := world.vault_door

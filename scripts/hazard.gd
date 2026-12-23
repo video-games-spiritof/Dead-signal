@@ -37,6 +37,7 @@ var dps := 2.0
 var slows := false
 var kind := "fire"
 var dmg_mult := 1.0  ## player-hurting kinds: the stats-menu damage multiplier of the monster that left it
+var peer := 0  ## the player who left it (World.attacker)
 var visual_only := false
 var _t := 0.0
 var _tick := 0.0
@@ -83,7 +84,9 @@ func _process(delta: float) -> void:
 		if e.global_position.distance_to(global_position) <= radius + e.hurt_radius * 0.5:
 			if slows:
 				e.slow_for(0.6)
+			world.attacker = peer
 			e.take_damage(dps * TICK, Vector2.ZERO, 0.0)
+			world.attacker = 0
 
 
 func _draw() -> void:

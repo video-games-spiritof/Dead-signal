@@ -49,7 +49,9 @@ func _physics_process(delta: float) -> void:
 			elif e:
 				target_enemy = e
 				e.stun_for(stun)
+				world.attacker = player.peer_id
 				e.take_damage(dmg, dir, 0.0)
+				world.attacker = 0
 				_attach(e.global_position)
 			elif not hit.is_empty():
 				_attach(end - dir * 6.0)
@@ -91,7 +93,7 @@ func _grab_med(med: Node2D) -> void:
 
 ## the med pack reached Red: used at once if he's hurt, otherwise left at his feet
 func _deliver_med() -> void:
-	if player.hp < player.max_hp:
+	if player.hp < player.max_hp and player.can_use_medpack():
 		var amount := player.heal_amount()
 		player.heal(amount)
 		world.sfx_from(player, "heal", 0.0, 0.0)

@@ -55,14 +55,15 @@ func _process(delta: float) -> void:
 	# upgraded vanish: an unseen body slowly heals too
 	var regen := float(owner_player.tool(2).get("regen", 0.0))
 	if invisible and regen > 0.0 and hp < max_hp:
-		hp = minf(max_hp, hp + regen * delta * world.heal_mult_at(global_position))
+		hp = minf(max_hp, hp + regen * delta * world.heal_mult_at(global_position) \
+			* Game.deal_mult(owner_peer, "heal"))
 
 
 ## monsters attack it like a build (structure_target skips it while invisible)
 func take_damage(amount: float, _attacker: Node = null) -> void:
 	if dead or puppet or invisible:
 		return
-	hp -= amount
+	hp -= amount * Game.deal_mult(owner_peer, "taken")
 	_flash = 0.1
 	world.spawn_blood(global_position, Vector2.ZERO, 3)
 	world.sfx_at("hurt", global_position, -6.0, 0.2)

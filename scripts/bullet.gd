@@ -9,6 +9,7 @@ var vel := Vector2.ZERO
 var dmg := 1.0
 var life := 0.5
 var team := 0
+var peer := 0  ## the player it belongs to (World.attacker)
 var slow_on_hit := 0.0  ## sedative darts slow the player they hit
 var knock := 30.0
 var height := 11.0
@@ -38,7 +39,9 @@ func _physics_process(delta: float) -> void:
 		var e := world.enemy_on_segment(from, end, height)
 		if e:
 			if not visual_only:
+				world.attacker = peer
 				e.take_damage(dmg, vel.normalized(), knock)
+				world.attacker = 0
 			queue_free()
 			return
 	else:

@@ -68,9 +68,11 @@ func _process(delta: float) -> void:
 	_ammo -= 1
 	_muzzle = 0.06
 	var dir := (_target.global_position - global_position).normalized()
+	world.attacker = int(get_meta("owner", 0))
 	world.spawn_bullet(global_position + dir * 8.0, dir.rotated(randf_range(-0.04, 0.04)), 520.0, dmg, 0.5, 0, 20.0)
 	world.sfx_at("pistol", global_position, -8.0, 0.2)
 	world.make_noise(global_position, 160.0)
+	world.attacker = 0
 	if _ammo <= 0:
 		_reload = reload_time
 		world.sfx_at("reload", global_position, -6.0)
@@ -97,7 +99,7 @@ func _tick_heal(delta: float) -> void:
 		return
 	_heal_t = HEAL_EVERY
 	for p in world.alive_players():
-		if p.hp < p.max_hp and p.global_position.distance_to(global_position) <= heal_radius:
+		if p.hp < p.max_hp and p.heal_mult() > 0.0 and p.global_position.distance_to(global_position) <= heal_radius:
 			p.heal_f(STACKED_HEAL if _healers_of(p) > 1 else 1.0)
 			world.sfx_from(p, "heal", -8.0, 0.0)
 			world.spawn_spark(p.global_position + Vector2(0, -16))

@@ -40,7 +40,7 @@ func take_damage(amount: float, dir: Vector2, knockback: float) -> void:
 	if _state == "pile":  # finished off for good
 		super.take_damage(9999.0, dir, 0.0)
 		return
-	var real := amount * (Game.relic_mult("dmg") if amount < 1000.0 else 1.0)
+	var real := amount * (Game.relic_mult("dmg") * Game.deal_damage(world.attacker, false) if amount < 1000.0 else 1.0)
 	if not _reassembled and amount < 1000.0 and hp - real <= 0.0:
 		_collapse()
 		return

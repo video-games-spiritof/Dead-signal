@@ -80,9 +80,9 @@ func think(delta: float, to_p: Vector2, d: float) -> void:
 		sprite.frame = 0
 		return
 	_t -= delta
-	_trail_cd -= delta
-	_raise_cd -= delta
-	_blink_cd -= delta
+	_trail_cd -= delta * Game.boss_cd_rate()
+	_raise_cd -= delta * Game.boss_cd_rate()
+	_blink_cd -= delta * Game.boss_cd_rate()
 	# crowding him (he backs off, so this only fades slowly when you step away)
 	_close_t = _close_t + delta if d < 75.0 else maxf(0.0, _close_t - delta * 0.5)
 	anim_t += delta * 4.0

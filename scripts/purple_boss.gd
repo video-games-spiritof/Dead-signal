@@ -86,10 +86,10 @@ func think(delta: float, to_p: Vector2, d: float) -> void:
 		sprite.frame = 0
 		return
 	_t -= delta
-	_dash_cd -= delta
-	_clone_cd -= delta
-	_fade_cd -= delta
-	_net_cd -= delta
+	_dash_cd -= delta * Game.boss_cd_rate()
+	_clone_cd -= delta * Game.boss_cd_rate()
+	_fade_cd -= delta * Game.boss_cd_rate()
+	_net_cd -= delta * Game.boss_cd_rate()
 	match _state:
 		"move":
 			anim_t += delta * 9.0

@@ -26,7 +26,8 @@ func _process(delta: float) -> void:
 	if world.puppet:
 		return  # the host decides who picks it up
 	for p in world.alive_players():
-		if p.hp >= p.max_hp or p.global_position.distance_to(global_position) >= 13.0:
+		if p.hp >= p.max_hp or p.global_position.distance_to(global_position) >= 13.0 \
+				or not p.can_use_medpack():
 			continue
 		var amount := p.heal_amount()
 		p.heal(amount)

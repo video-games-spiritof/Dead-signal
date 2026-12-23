@@ -11,6 +11,7 @@ var to := Vector2.ZERO
 var fuse := 1.0
 var radius := 56.0
 var dmg := 10.0
+var peer := 0  ## who threw it (World.attacker)
 var visual_only := false  ## client copy: the host sends the explosion
 var cluster := false  ## upgrade: 3 smaller blasts follow
 var _t := 0.0
@@ -44,7 +45,9 @@ func _physics_process(delta: float) -> void:
 	modulate = Color(3, 1, 1) if int(_t * 10.0) % 2 == 0 else Color.WHITE
 	if _t >= fuse:
 		if not visual_only:
+			world.attacker = peer
 			world.explode(to, radius, dmg)
 			if cluster:
 				world.cluster_explode(to, radius, dmg)
+			world.attacker = 0
 		queue_free()

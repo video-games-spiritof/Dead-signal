@@ -37,7 +37,9 @@ func _process(delta: float) -> void:
 				continue
 			_hit_at[key] = _t + HIT_EVERY
 			e.slow_for(1.0)
+			world.attacker = player.peer_id
 			e.take_damage(DMG, (e.global_position - player.global_position).normalized(), 40.0)
+			world.attacker = 0
 			world.spawn_spark(e.global_position + Vector2(0, -10))
 
 

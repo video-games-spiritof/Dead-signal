@@ -135,7 +135,7 @@ func think(delta: float, to_p: Vector2, d: float) -> void:
 
 ## boss: wind up, then run at the target and punch. True while it's going on.
 func _run_and_smash(delta: float, to_p: Vector2, d: float) -> bool:
-	_run_cd -= delta
+	_run_cd -= delta * Game.boss_cd_rate()
 	if _run_windup > 0.0:
 		_run_windup -= delta
 		sprite.frame = 4

@@ -51,10 +51,10 @@ func think(delta: float, to_p: Vector2, d: float) -> void:
 		sprite.frame = 0
 		return
 	_t -= delta
-	_sweep_cd -= delta
-	_leap_cd -= delta
-	_horn_cd -= delta
-	_fire_cd -= delta
+	_sweep_cd -= delta * Game.boss_cd_rate()
+	_leap_cd -= delta * Game.boss_cd_rate()
+	_horn_cd -= delta * Game.boss_cd_rate()
+	_fire_cd -= delta * Game.boss_cd_rate()
 	if mad and _fire_cd <= 0.0:
 		_fire_cd = 2.5
 		_mark_fire()

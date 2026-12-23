@@ -72,11 +72,11 @@ func think(delta: float, to_p: Vector2, d: float) -> void:
 		sprite.frame = 0
 		return
 	_t -= delta
-	_sweep_cd -= delta
-	_charge_cd -= delta
-	_raise_cd -= delta
-	_mark_cd -= delta
-	_blink_cd -= delta
+	_sweep_cd -= delta * Game.boss_cd_rate()
+	_charge_cd -= delta * Game.boss_cd_rate()
+	_raise_cd -= delta * Game.boss_cd_rate()
+	_mark_cd -= delta * Game.boss_cd_rate()
+	_blink_cd -= delta * Game.boss_cd_rate()
 	_tick_mark(delta)
 	match _state:
 		"move":

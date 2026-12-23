@@ -58,8 +58,8 @@ func think(delta: float, to_p: Vector2, d: float) -> void:
 		sprite.frame = 0
 		return
 	_t -= delta
-	_barrage_cd -= delta
-	_charge_cd -= delta
+	_barrage_cd -= delta * Game.boss_cd_rate()
+	_charge_cd -= delta * Game.boss_cd_rate()
 	match _state:
 		"move":
 			if d > 40.0:

@@ -1,9 +1,9 @@
 class_name Merchant
 extends Node2D
-## The devil deal merchant: one per run, in his own room (RoomTemplates.MERCHANT_ROOM) in the area
-## given by Game.merchant_area(). He stands behind his money table and can't be hurt.
-## He offers nothing yet. Planned: pick 1 of 3 deals; its malus applies until the team brings a
-## computer online, then its bonus lasts until the end of the run (bonuses add up, one malus at a time).
+## The devil deal merchant: 3 per run (Game.merchant_areas), each in his own room
+## (RoomTemplates.MERCHANT_ROOM), behind his money table. He can't be hurt. Interact to pick 1 of his
+## 3 deals (Game.DEALS, DealMenu): one deal per player with each merchant, and none while the malus of
+## the last one is still on.
 ## The node's origin is the front edge of the table, so characters sort in front of or behind both.
 
 const RANGE := 34.0
@@ -48,7 +48,16 @@ func _process(delta: float) -> void:
 	_t += delta
 	_sprite.frame = int(_t * 3.0) % 4
 	_light.energy = 1.5 + 0.15 * sin(_t * 2.3)
-	var v := world.player
-	if v != null and is_instance_valid(v) and not v.dead and world.state == "play" \
-			and v.global_position.distance_to(global_position) < RANGE:
-		world.hud.prompt = "THE MERCHANT  ·  \"My deals are not ready yet...\""
+	# only the person at this machine deals here (the menu is local UI)
+	var p := world.player
+	if not is_instance_valid(p) or p.dead or not p.is_local() or world.state != "play" \
+			or p.global_position.distance_to(global_position) > RANGE:
+		return
+	var refusal := Game.deal_refusal(p.peer_id, world.area)
+	if refusal != "":
+		world.hud.prompt = "THE MERCHANT  ·  \"%s\"" % refusal
+		return
+	world.hud.prompt = "%s MAKE A DEAL" % Game.btn_for("interact")
+	if Input.is_action_just_pressed("interact"):
+		Sfx.play("beep", -2.0, -0.4)
+		world.hud.open_deal_menu()

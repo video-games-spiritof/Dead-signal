@@ -104,7 +104,9 @@ func _physics_process(delta: float) -> void:
 	if is_instance_valid(_target) and _bite_t <= 0.0 and global_position.distance_to(_target.global_position) \
 			< BITE_RANGE + _target.hurt_radius:
 		_bite_t = BITE_EVERY
+		world.attacker = owner_player.peer_id if is_instance_valid(owner_player) else 0
 		_target.take_damage(dmg, (_target.global_position - global_position).normalized(), 0.0 if spider else 30.0)
+		world.attacker = 0
 		if spider:  # it ties the monster down
 			_target.slow_for(1.2)
 			world.sfx_at("snap", global_position, -10.0, 0.4)

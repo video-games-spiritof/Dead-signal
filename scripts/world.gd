@@ -52,6 +52,7 @@ var fog_mat: ShaderMaterial
 var hud: Hud
 var camera: Camera2D
 var player: Player
+var attacker := 0  ## peer whose attack is being resolved (0 = nobody's): damage deals, kills, noise
 var station: Station
 var enemies: Array[Enemy] = []
 var terminals: Array[Terminal] = []
@@ -59,7 +60,7 @@ var relic: Relic = null  ## hidden team bonus (every area but the dormitory)
 var res_stone: ResStone = null  ## Crypt only: brings a dead teammate back, once
 var relic_room := -1
 var set_room := -1  ## the area's hand-designed landmark room (RoomTemplates.SET_PIECES)
-var merchant: Merchant = null  ## the devil deal merchant (one area per run, Game.merchant_area)
+var merchant: Merchant = null  ## the devil deal merchant (3 areas per run, Game.merchant_areas)
 var merchant_room := -1
 var vault_room := -1  ## the Dormitory vault (RoomTemplates.VAULTS), sealed until the disks open it
 var vault_door: VaultDoor = null
@@ -1140,7 +1141,7 @@ func _gen_profile() -> Dictionary:
 		if table.has(area):
 			fixed.append({"id": pair[0], "size": RoomTemplates.size_of(table[area]), "rows": table[area]["rows"]})
 	p["fixed"] = fixed
-	if Game.merchant_area() == area:  # last: the area's own rooms get their place first
+	if area in Game.merchant_areas():  # last: the area's own rooms get their place first
 		var mt: Dictionary = RoomTemplates.MERCHANT_ROOM["any"]
 		fixed.append({"id": "merchant", "size": RoomTemplates.size_of(mt), "rows": mt["rows"]})
 	if RoomTemplates.ARENAS.has(area):
@@ -1715,6 +1716,8 @@ func player_on_segment(a: Vector2, b: Vector2, height: float = 0.0) -> Player:
 
 ## gunfire wakes up nearby monsters
 func make_noise(pos: Vector2, radius: float) -> void:
+	if attacker > 0:
+		radius *= Game.deal_mult(attacker, "noise")
 	for e: Enemy in enemies:
 		if not e.dead and not (e is Boss) and e.global_position.distance_to(pos) < radius:
 			e.alert()
@@ -1743,6 +1746,7 @@ func _bullet_local(ground_pos: Vector2, vel: Vector2, life: float, team: int, te
 	b.height = height
 	b.visual_only = visual
 	b.retarget = retarget
+	b.peer = attacker
 	b.slow_on_hit = 2.0 if texture_name == "dart" else 0.0
 	b.texture = load("res://assets/sprites/%s.png" % texture_name)
 	glow.add_child(b)
@@ -1771,6 +1775,7 @@ func _grenade_local(from: Vector2, to: Vector2, fuse: float, radius: float, dmg:
 	g.fuse = fuse
 	g.radius = radius
 	g.dmg = dmg
+	g.peer = attacker
 	g.visual_only = visual
 	glow.add_child(g)
 
@@ -1791,13 +1796,16 @@ func explode(pos: Vector2, radius: float, dmg: float) -> void:
 
 ## upgraded grenade: 3 smaller blasts around the first one
 func cluster_explode(pos: Vector2, radius: float, dmg: float) -> void:
+	var peer := attacker
 	await get_tree().create_timer(0.3, false).timeout
 	if not is_inside_tree():
 		return
 	var start := randf() * TAU
 	for i in 3:
 		var at := ray_end(pos, pos + Vector2.from_angle(start + TAU * i / 3.0) * radius * 0.9)
+		attacker = peer
 		explode(at, radius * 0.55, dmg * 0.5)
+		attacker = 0
 
 
 ## an alien acid glob lobbed at `to` (stops short of walls); it leaves an acid pool where it lands
@@ -1842,6 +1850,7 @@ func _hazard_local(pos: Vector2, radius: float, life: float, dps: float, slows: 
 	h.slows = slows
 	h.kind = kind
 	h.dmg_mult = hostile_mult  # left by a monster: its stats-menu damage multiplier
+	h.peer = attacker
 	h.visual_only = visual
 	h.global_position = pos
 	glow.add_child(h)
@@ -2316,6 +2325,9 @@ func on_terminal_online() -> void:
 ## Locator (local): path to this area's computer, or to the subway once it's online.
 func show_locator() -> void:
 	if player == null:
+		return
+	if Game.deal_flag(Net.my_id, "no_map"):
+		Game.say("BLIND FAITH: NO LOCATOR", Color(1.0, 0.5, 0.4))
 		return
 	var target := station.global_position + Vector2(0, 10)
 	if terminals.size() > 0 and terminals[0].state != Terminal.ONLINE:

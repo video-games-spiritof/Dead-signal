@@ -4,7 +4,7 @@ extends RefCounted
 ## - ARENAS: the boss room's layout (21 x 16), centred in the computer room.
 ## - SET_PIECES: one landmark room per area (10 x 8), placed among the random rooms.
 ## - RELIC_ROOMS: where each area's hidden relic stands (10 x 8).
-## - MERCHANT_ROOM: the devil deal merchant's room (11 x 8), in one area per run (Game.merchant_area).
+## - MERCHANT_ROOM: the devil deal merchant's room (11 x 8), in 3 areas per run (Game.merchant_areas).
 ## Legend:  . floor   # pillar / wall (solid, casts shadows)   o p  themed props (solid cover, see
 ##          "props")   ~ hazard floor (see "hazard")   C computer (north wall, arena)
 ##          B boss start (arena, vault)   R relic (relic room)   D vault door (floor until it opens)

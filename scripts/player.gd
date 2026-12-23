@@ -202,11 +202,13 @@ func export_state() -> Dictionary:
 	_purple_clear()  # Purple's clones don't ride the subway: whichever body rides is the original now
 	body_no = 1
 	invisible = false
-	return {"hp": hp, "ammo": ammo.duplicate(), "weapon": weapon}
+	return {"hp": hp, "mhp": max_hp, "ammo": ammo.duplicate(), "weapon": weapon}
 
 
 func import_state(s: Dictionary) -> void:
 	hp = float(s.get("hp", hp))
+	if hp > 0.0:  # max health changed on the way (a relic, a deal): same rule as _sync_relics
+		hp = minf(hp + maxf(0.0, max_hp - float(s.get("mhp", max_hp))), max_hp)
 	var a: Array = s.get("ammo", [])
 	for i in mini(a.size(), ammo.size()):
 		ammo[i] = int(a[i])
@@ -256,17 +258,23 @@ func on_upgrade(i: int) -> void:
 	_sfx("levelup", 0.0, 0.0)
 
 
-## max health and speed with the team's relic bonuses (re-read when the team takes one)
+## max health and speed with the team's relic bonuses and this player's deals (re-read when they change)
 func _sync_relics() -> void:
 	if _relics_ver == Game.relics_version:
 		return
 	var first := _relics_ver < 0
 	_relics_ver = Game.relics_version
 	var old_max := max_hp
-	max_hp = int(round(Balance.char_stat(char_id, "hp") * Game.relic_mult("hp")))
-	speed = Balance.char_stat(char_id, "speed") * Game.relic_mult("speed")
-	if not first and not puppet and not dead and max_hp > old_max:
+	max_hp = int(round(Balance.char_stat(char_id, "hp") * Game.relic_mult("hp") * Game.deal_mult(peer_id, "hp")))
+	if Game.deal_flag(peer_id, "one_hp"):
+		max_hp = 1  # Undying Fool's malus
+	speed = Balance.char_stat(char_id, "speed") * Game.relic_mult("speed") * Game.deal_mult(peer_id, "speed")
+	if first or puppet or dead:
+		return
+	if max_hp > old_max:
 		hp += max_hp - old_max  # the extra health comes filled
+	hp = minf(hp, max_hp)
+	shield = minf(shield, max_hp * 0.25)
 
 
 ## screamer's shriek: frozen in place for `t` seconds
@@ -302,6 +310,7 @@ func drain(amount: float) -> float:
 	if dead or world.state != "play" or _in_stance():
 		return 0.0
 	amount *= world.hostile_mult  # the draining monster's stats-menu damage multiplier
+	amount *= Game.deal_mult(peer_id, "taken")
 	if shield > 0.0:
 		var absorbed := minf(shield, amount)
 		shield -= absorbed
@@ -324,7 +333,7 @@ func drain(amount: float) -> float:
 func _tick_regen(delta: float) -> void:
 	var rate := Game.relic_mult("regen") - 1.0
 	if rate > 0.0 and hp < max_hp:
-		hp = minf(float(max_hp), hp + rate * delta * world.heal_mult_at(global_position))
+		hp = minf(float(max_hp), hp + rate * delta * heal_mult())
 
 
 ## Bridge relic: a shield of `bonus` x max health that refills after SHIELD_REGEN s without getting hurt
@@ -353,7 +362,7 @@ func boost(seconds: float, mult: float) -> void:
 
 ## attack speed: boosts, the Junkyard relic (the stim only doubles speed)
 func _atk_mult() -> float:
-	return (boost_mult if boost_t > 0.0 else 1.0) * Game.relic_mult("atk") \
+	return (boost_mult if boost_t > 0.0 else 1.0) * Game.relic_mult("atk") * Game.deal_mult(peer_id, "atk") \
 		* Balance.char_stat(char_id, "atk") / 100.0  # stats menu
 
 
@@ -430,6 +439,7 @@ func muzzle_ground() -> Vector2:
 
 
 func _set_cd(seconds: float) -> void:
+	seconds *= Game.deal_mult(peer_id, "cd")
 	tool_cd[weapon] = seconds
 	tool_cd_total[weapon] = seconds
 
@@ -482,12 +492,14 @@ func _process(_delta: float) -> void:
 
 
 func _physics_process(delta: float) -> void:
+	world.attacker = 0 if puppet else peer_id  # whatever this step hits, spawns or makes heard is mine
 	if _vision_state == "replay" and not puppet and not dead:
 		var before := global_position
 		_step(delta * float(tool(3).get("replay_speed", 2.0)), delta)
 		_vision_follow(before)
 	else:
 		_step(delta, delta)
+	world.attacker = 0
 	if _vision_state == "recording" and _vision_rel.size() < _vision_frames.size():
 		var rel := global_position - _vision_origin
 		if not _vision_rel.is_empty() and rel.distance_to(_vision_rel[-1]) > 60.0:
@@ -514,6 +526,11 @@ func _step(delta: float, real: float) -> void:
 	hurt_flash = maxf(0.0, hurt_flash - delta)
 	for i in tool_cd.size():
 		tool_cd[i] = maxf(0.0, tool_cd[i] - delta)
+	hp = minf(hp, max_hp)  # a clone from before a deal can hold more than my max health
+	if hp > 0.0 and hp < max_hp * 0.25 and heal_mult() > 0.0 and Game.use_deal_charge(peer_id, "bag"):
+		heal(heal_amount())
+		world.say_to(self, "BLOOD BAG USED", Color(0.5, 1.0, 0.6))
+		_sfx("heal", 0.0, 0.0)
 	_tick_stim(delta)
 	_tick_deflector(delta)
 	_tick_regen(delta)
@@ -525,7 +542,7 @@ func _step(delta: float, real: float) -> void:
 	if invisible:
 		var regen := float(tool(2).get("regen", 0.0)) if char_id == "purple" else 0.0
 		if regen > 0.0 and hp < max_hp:  # upgraded vanish: health comes back while unseen
-			hp = minf(max_hp, hp + regen * delta * world.heal_mult_at(global_position))
+			hp = minf(max_hp, hp + regen * delta * heal_mult())
 	boost_t = maxf(0.0, boost_t - delta)
 	if reloading > 0.0:
 		reloading -= delta
@@ -576,7 +593,7 @@ func _step(delta: float, real: float) -> void:
 	if slowed_t > 0.0:
 		mult *= slowed_mult
 	if inp.sprint and move.length() > 0.1:
-		mult *= SPRINT_MULT
+		mult *= 1.0 + (SPRINT_MULT - 1.0) * Game.deal_mult(peer_id, "sprint")
 	if _in_stance():
 		mult *= 0.5  # Purple's defensive stance
 	if building:
@@ -652,7 +669,7 @@ func _try_fire() -> void:
 			if world.melee_kills > 0 and w.has("heal_on_kill") and hp < max_hp:  # upgraded chainsaw
 				heal(int(w["heal_on_kill"]) * world.melee_kills)
 				world.spawn_spark(global_position + Vector2(0, -16))
-			_saw_t = interval + 0.15  # keeps running (and its engine sound playing) while fire is held
+			_saw_t = tool_cd[weapon] + 0.15  # keeps running (and its engine sound playing) while fire is held
 			# sparks follow the sweeping blade (every hit)
 			world.fx_slash(global_position + Vector2(0, -8), aim.angle() + _saw_offset(),
 				float(w["range"]), deg_to_rad(28.0), Color(1.0, 0.6, 0.3))
@@ -718,7 +735,7 @@ func _tick_stim(delta: float) -> void:
 	if _regen_t <= 0.0:
 		_regen_t = float(Game.GREEN_TOOLS[1]["regen_every"])
 		if hp < max_hp:
-			hp = minf(max_hp, hp + world.heal_mult_at(global_position))
+			hp = minf(max_hp, hp + heal_mult())
 	if stim_t <= 0.0:
 		world.say_to(self, "STIM WORE OFF", Color(0.6, 0.7, 0.6))
 
@@ -1376,6 +1393,7 @@ func hurt(amount: float, from_dir: Vector2) -> void:
 		_set_invisible(false)  # getting hurt gives Purple away
 	amount *= world.hostile_mult  # hit by a monster during its turn: its stats-menu damage multiplier
 	amount *= maxf(0.2, 2.0 - Game.relic_mult("armor"))  # relic "armor" bonus (none in the game right now)
+	amount *= Game.deal_mult(peer_id, "taken")
 	if shield > 0.0:
 		var absorbed := minf(shield, amount)
 		shield -= absorbed
@@ -1409,10 +1427,48 @@ func heal(amount: int) -> void:
 
 
 func heal_f(amount: float) -> void:
-	hp = minf(max_hp, hp + amount * world.heal_mult_at(global_position))  # Famine halves it
+	hp = minf(max_hp, hp + amount * heal_mult())  # Famine halves it
+
+
+## healing received: Famine halves it, Leech's malus stops it
+func heal_mult() -> float:
+	return world.heal_mult_at(global_position) * Game.deal_mult(peer_id, "heal")
+
+
+func can_use_medpack() -> bool:
+	return heal_mult() > 0.0 and not Game.deal_flag(peer_id, "no_medpack")
+
+
+## Undying Fool: instead of dying, back at this area's subway station with half my health
+func _undying() -> bool:
+	if not Game.use_deal_charge(peer_id, "undying"):
+		return false
+	_purple_clear()
+	body_no = 1
+	invisible = false
+	_cancel_build()
+	_cancel_grenade()
+	_end_pull()
+	_dash_t = 0.0
+	_saber_hold = -1.0
+	_saber_pending = false
+	_vanish_t = -1.0
+	_vision_state = "idle"
+	chan = 0.0
+	velocity = Vector2.ZERO
+	world.spawn_gibs(global_position, 6)
+	global_position = world.station.arrival_point()
+	hp = maxf(1.0, max_hp * 0.5)
+	iframes = 2.0
+	world.fx_ring(global_position, 20.0, 0.5, Color(1.0, 0.45, 0.35), true, self)
+	world.say_to(self, "THE UNDYING FOOL RISES", Color(1.0, 0.6, 0.45))
+	_sfx("portal", 0.0, -0.3)
+	return true
 
 
 func _die() -> void:
+	if _undying():
+		return
 	_purple_clear()
 	invisible = false
 	dead = true

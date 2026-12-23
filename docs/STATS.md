@@ -58,6 +58,26 @@ All of these creations can be destroyed. Monsters near them attack them instead 
 | 3 | Vanish | Stand still for 1 s to turn invisible until you move or get hit. 4 s cooldown | **Vanish+:** a 72 px blink toward your aim, and +0.5 HP/s while unseen |
 | 4 | Vision | Hold 3 s to record (up to 10 s of moves, saber, tools and knockbacks), tap to stop. Tap to replay it on the body you control, from where it stands, 2× faster. Holding 3 s again erases it | **Mastery:** +1% saber attack speed per monster killed during a replay, for the rest of the run, no limit |
 
+### Devil deals
+
+3 merchants per run, one deal per player with each. The malus lasts until any boss dies, then the bonus until the end of the run. (T) = the malus hits the whole team. Multipliers apply on top of relics.
+
+| Deal | Type | Malus (until a boss dies) | Bonus (rest of the run) |
+|---|---|---|---|
+| **Hunter of Titans** (T) | Stats | Boss cooldowns -40% (the pause between attacks too) | +20% damage to bosses |
+| **Protein Shake** | Stats | +40% damage taken | +20% max health |
+| **Lead Boots** | Stats | -20% move speed | +15% damage |
+| **Blunt Blade** | Stats | -30% damage | +10% move speed |
+| **Rusty Trigger** | Stats | Tool cooldowns +40% | +15% attack speed |
+| **Undying Fool** | Skill | Limited to 1 health | When you die, you come back at once at the area's subway station with half your health (2 charges) |
+| **Blind Faith** | Skill | No minimap, full map or locator | Monsters within 220 px always show on the map (not disguised mimics) |
+| **Loud Mouth** | Skill | Your noise carries twice as far | Your attacks make no noise (a monster you hit still wakes up) |
+| **Marked Soul** (T) | Skill | The Death always knows where you are: it rides toward your area and stays with you | The Death ignores you, unless you attack it (it forgets when it moves on) |
+| **Leech** | Skill | Nothing heals you | Every 10th kill heals 1 health |
+| **Broken Ankle** | Skill | No sprint | Sprint is ×1.8 instead of ×1.5 |
+| **Forged Disk** | Item | -30% max health | One floppy disk the team is missing (not offered when none is) |
+| **Blood Bag** | Item | Med packs don't work on you | A med pack used by itself when you drop below 25% health (once) |
+
 ---
 
 ## 2. Monsters

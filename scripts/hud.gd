@@ -21,10 +21,12 @@ var _panel_kind := ""  # "" | pause | dead | won
 var _pause_menu: VBoxContainer
 var _pause_buttons: Array[Button] = []
 var _options: OptionsMenu
-var _subway: SubwayMenu
+var _subway: Control  ## the open station or merchant menu
 var _weapon_icons: Array[TextureRect] = []
 var _team: Label  ## multiplayer: friends' health and area
 var _spect: Label
+var _malus: Label  ## my deals, under the minimap
+var _bonus: Label
 var _upgrade: UpgradeMenu
 var _minimap: Minimap
 var _full_map: Control
@@ -81,6 +83,8 @@ func _ready() -> void:
 	_team = _label(Vector2(220, 6), 9, Color(0.7, 0.8, 0.9))
 	_team.size = Vector2(200, 40)
 	_team.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_malus = _label(Vector2(10, 98), 9, Color(1.0, 0.45, 0.35))
+	_bonus = _label(Vector2(10, 98), 9, Color(0.5, 1.0, 0.6))
 	_spect = _label(Vector2(0, 280), 12, Color(1.0, 0.8, 0.5))
 	_spect.size = Vector2(640, 16)
 	_spect.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
@@ -179,6 +183,10 @@ func _process(delta: float) -> void:
 		var unlocked := i < Game.level
 		_weapon_icons[i].visible = unlocked
 		_weapon_icons[i].modulate = Color.WHITE if p and i == p.weapon else Color(1, 1, 1, 0.35)
+	var blind := Game.deal_flag(Net.my_id, "no_map")
+	_full_map.visible = _full_map.visible and not blind
+	_minimap.visible = not _full_map.visible and not blind
+	_update_deals()
 	_update_team()
 	_tick_upgrade(delta)
 	_prompt.text = prompt
@@ -214,6 +222,23 @@ func _tick_upgrade(delta: float) -> void:
 	_upgrade = UpgradeMenu.new()
 	_upgrade.player = p
 	add_child(_upgrade)
+
+
+func _update_deals() -> void:
+	var bonus: Array[String] = []
+	_malus.text = ""
+	for d: Dictionary in Game.deals.get(Net.my_id, []):
+		var info: Dictionary = Game.DEALS[d["id"]]
+		if not d["on"]:
+			_malus.text = "%s\n%s\n(until a boss dies)" % [info["name"], info["malus"]]
+		elif d["id"] == "leech":
+			bonus.append("%s  %d/10" % [info["name"], d["n"]])
+		elif info.has("n"):
+			bonus.append(("%s  x%d" % [info["name"], d["n"]]) if int(d["n"]) > 0 else "%s  used up" % info["name"])
+		else:
+			bonus.append(str(info["name"]))
+	_bonus.text = "\n".join(bonus)
+	_bonus.position.y = 150.0 if _malus.text != "" else 98.0
 
 
 func _update_team() -> void:
@@ -403,15 +428,31 @@ func _to_title() -> void:
 
 ## Subway console: pick another area (the current one isn't listed). Pauses the game.
 func toggle_map() -> void:
+	if not _full_map.visible and Game.deal_flag(Net.my_id, "no_map"):
+		Game.say("BLIND FAITH: NO MAP", Color(1.0, 0.5, 0.4))
+		return
 	_full_map.visible = not _full_map.visible
-	_minimap.visible = not _full_map.visible
 
 
 func open_subway_menu() -> void:
 	if _panel_kind != "" or is_instance_valid(_subway):
 		return
-	_subway = SubwayMenu.new()
-	_subway.current_area = world.area
+	var m := SubwayMenu.new()
+	m.current_area = world.area
+	_open_menu(m)
+
+
+## the merchant's 3 deals
+func open_deal_menu() -> void:
+	if _panel_kind != "" or is_instance_valid(_subway) or is_instance_valid(_upgrade):
+		return
+	var m := DealMenu.new()
+	m.area = world.area
+	_open_menu(m)
+
+
+func _open_menu(menu: Control) -> void:
+	_subway = menu
 	var layer := CanvasLayer.new()  # above the world's own layers (lights, glow)
 	layer.layer = 100
 	add_child(layer)

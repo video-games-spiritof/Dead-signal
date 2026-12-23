@@ -16,6 +16,8 @@ const REAP_PAUSE := 4.0  ## after dropping someone it stands over them this long
 var _state := "hunt"  # hunt | windup | swing | stunned | depart
 var _t := 0.0
 var _hurt_fx := 0
+var _grudge: Dictionary = {}  ## peers who attacked it here: no longer ignored (Marked Soul)
+var _ignoring := false  ## everyone it could go after is to be ignored: it only drifts
 
 
 func _init() -> void:
@@ -49,6 +51,36 @@ func _texture() -> Texture2D:
 	return preload("res://assets/sprites/death.png")
 
 
+## Marked Soul: under its malus, that player comes first and it always knows where they are; under its
+## bonus it ignores them, unless they attacked it
+func pick_target() -> Player:
+	var best: Player = null
+	var best_d := INF
+	var marked := false
+	for p in world.alive_players():
+		var m := Game.deal_flag(p.peer_id, "marked")
+		if not m and (p.invisible or world.is_smoked(p.global_position)):
+			continue
+		if Game.deal_flag(p.peer_id, "death_ignores") and not _grudge.has(p.peer_id):
+			continue
+		var d := p.global_position.distance_squared_to(global_position)
+		if (m and not marked) or (m == marked and d < best_d):
+			best = p
+			best_d = d
+			marked = m
+	_ignoring = best == null
+	if marked:
+		alert()
+	elif _ignoring:
+		aggro = false
+	return best if best else world.nearest_player(global_position)
+
+
+func alert() -> void:
+	if not _ignoring:
+		super.alert()
+
+
 func on_alert() -> void:
 	world.sfx_at("wail", global_position, 0.0, -0.5)
 
@@ -63,7 +95,10 @@ func take_damage(amount: float, _dir: Vector2, _knockback: float) -> void:
 	if dead or _state == "stunned":
 		return
 	if amount < 1000.0:
-		amount *= Game.relic_mult("dmg")
+		amount *= Game.relic_mult("dmg") * Game.deal_damage(world.attacker, false)
+	if world.attacker > 0:
+		_grudge[world.attacker] = true  # Marked Soul's bonus only holds for whoever leaves it alone
+		_ignoring = false
 	hp -= amount
 	flash = 0.07
 	alert()
@@ -85,6 +120,10 @@ func think(delta: float, to_p: Vector2, d: float) -> void:
 		_state = "depart"
 		world.spawn_hazard(global_position, 26.0, Game.DEATH_WARN + 0.3, 0.0, false, "death_smoke")
 		world.sfx_at("wail", global_position, -2.0, -0.7)
+	elif _state == "depart" and not Game.death_leaving_soon():
+		_state = "hunt"  # its marked prey just walked in: it stays
+	if _ignoring and _state == "windup":
+		_state = "hunt"
 	match _state:
 		"depart":
 			sprite.frame = 4

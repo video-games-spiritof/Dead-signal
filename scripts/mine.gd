@@ -92,7 +92,9 @@ func _detonate() -> void:
 	if dead:
 		return
 	dead = true
+	world.attacker = int(get_meta("owner", 0))
 	world.explode(global_position, blast, dmg)
+	world.attacker = 0
 	for e: Enemy in world.enemies:
 		if not e.dead and e.global_position.distance_to(global_position) <= blast + e.hurt_radius:
 			e.slow_for(slow_time)

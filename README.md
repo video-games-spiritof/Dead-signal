@@ -155,16 +155,34 @@ Every area except the Dormitory hides one relic in its own themed room (see [Han
 - The floppy disks found so far show as small coloured disks at the top right of the HUD.
 - Bonuses from different relics add up. Relic stats live in `Game.RELICS`.
 
-## The devil deal merchant
+## Devil deals
 
-Once per run, a merchant can be met in one area picked at random (never the Dormitory): a figure in a black monk's habit, his face hidden by a tarnished brass coin, behind a table covered in money. He has his own candle-lit room, where no monster starts (they can still follow you in).
+**Three merchants** are hidden in each run, in three areas picked at random (never the Dormitory): figures in a black monk's habit, their face hidden by a tarnished brass coin, behind a table covered in money. Each has his own candle-lit room, where no monster starts (they can still follow you in).
 
-- **For now he offers nothing:** walking up to him only shows a line of text.
-- **Planned:** he'll offer a choice of 3 deals. A deal's malus applies first, until a computer is brought online; then its bonus replaces it until the end of the run (example: -40% health, then +20% health). Bonuses add up; a player only ever has one malus at a time.
-  - A deal only affects the player who takes it. In multiplayer, each player can make their own.
-  - Any computer the team brings online counts for everyone: it turns each player's malus into its bonus, and lets them come back to him for another deal.
-- The locator never points to him. Once you've explored his spot, he shows on the minimap as a red coin with a gold rim.
-- His area comes from the run's seed (`Game.merchant_area()`), his room is `RoomTemplates.MERCHANT_ROOM`, and his script is `scripts/merchant.gd`.
+- **The deal:** interact with a merchant to see 3 deals, and pick one or walk away (they don't change if you come back). You suffer the **malus** first. As soon as **any boss dies** (vault bosses included), it turns into the **bonus**, for the rest of the run.
+- **One deal per merchant**, so 3 per run at most. While a malus is on, no other merchant deals with you: one malus at a time, but bonuses add up.
+- **Multiplayer:** each player makes their own deals with each merchant, and only they are affected, except by the maluses marked (T), which hit the whole team (once, even if two players took them). A boss killed by anyone pays everyone's deal.
+- Your malus (red) and bonuses (green) are listed under the minimap. Deals are kept in the autosave.
+- The locator never points to a merchant. Once you've explored his spot, he shows on the minimap as a red coin with a gold rim, dimmed once you've dealt with him.
+
+| Deal | Type | Malus (until a boss dies) | Bonus (rest of the run) |
+|---|---|---|---|
+| **Hunter of Titans** (T) | Stats | Boss cooldowns -40% (the pause between attacks too) | +20% damage to bosses |
+| **Protein Shake** | Stats | +40% damage taken | +20% max health |
+| **Lead Boots** | Stats | -20% move speed | +15% damage |
+| **Blunt Blade** | Stats | -30% damage | +10% move speed |
+| **Rusty Trigger** | Stats | Tool cooldowns +40% | +15% attack speed |
+| **Undying Fool** | Skill | Limited to 1 health | When you die, you come back at once at the area's subway station with half your health (2 charges) |
+| **Blind Faith** | Skill | No minimap, full map or locator | Monsters within 220 px always show on the map (not disguised mimics) |
+| **Loud Mouth** | Skill | Your noise carries twice as far | Your attacks make no noise (a monster you hit still wakes up) |
+| **Marked Soul** (T) | Skill | The Death always knows where you are: it rides toward your area and stays with you | The Death ignores you, unless you attack it (it forgets when it moves on) |
+| **Leech** | Skill | Nothing heals you | Every 10th kill heals 1 health |
+| **Broken Ankle** | Skill | No sprint | Sprint is ×1.8 instead of ×1.5 |
+| **Forged Disk** | Item | -30% max health | One floppy disk the team is missing (not offered when none is) |
+| **Blood Bag** | Item | Med packs don't work on you | A med pack used by itself when you drop below 25% health (once) |
+
+- Damage deals count for everything you own: shots, blades, grenades, fire, bolts, mines, turrets and wolves.
+- Deals live in `Game.DEALS`, the number of merchants in `Game.MERCHANTS`, their room in `RoomTemplates.MERCHANT_ROOM`.
 
 ## Minimap
 
@@ -176,7 +194,7 @@ A round minimap sits in the top-left corner:
 - You're the blue arrow. Mines are small green boxes, wolves small cyan boxes, and turrets and mirrors have their own colours.
 - Monsters are red dots, shown only while you can see them (your light plus line of sight) or for 5 s after a mine hits them or they destroy one of White's creations.
 - Pings flash when a mine goes off (green) or one of White's creations gets destroyed (red).
-- The merchant (a red coin with a gold rim) shows once you've explored the spot where he stands.
+- A merchant (a red coin with a gold rim) shows once you've explored the spot where he stands.
 - The Dormitory vault door (a purple bar) shows once you've explored it, brighter once it's open.
 - **Full-screen map:** press **M** (controller: **Back**) to show the whole explored area with the same markers, in solo or online; press again (or Esc / Start) to close. The game keeps running.
 
@@ -392,7 +410,7 @@ The maps are random, but each area also has rooms drawn by hand (`scripts/room_t
 
 The Dormitory also gets **the Vault** (22×16): a ring of wall with a 3-tile door (`D`) on its south side, four round pillars inside, and the rider's start (`B`). It's placed on every map, before the other designed rooms.
 
-One area per run also gets **the Merchant's room** (11×8): candles in the corners and the devil deal merchant (`M`) behind his table. It's placed after the area's other designed rooms.
+Three areas per run also get **a Merchant's room** (11×8): candles in the corners and a devil deal merchant (`M`) behind his table. It's placed after the area's other designed rooms.
 
 - Boss rooms are big (about 1.5× the old size; `big_w` / `big_h` in `Game.AREAS`), and the boss never leaves its room. The boss arena sits in the middle of the boss room, with the computer at the centre of its north wall; a bigger room keeps extra open floor around it. The boss starts where the layout says.
 - The set piece and the relic room are guarded by 1–2 of the area's monsters (3 undead babies in the Laboratory).
@@ -402,7 +420,7 @@ One area per run also gets **the Merchant's room** (11×8): candles in the corne
 
 `scripts/mapgen.gd` builds each area as a 96×72-tile map, using that area's profile in `Game.AREAS`:
 
-1. Place non-overlapping rooms. The first rooms are the big ones: boss arenas, or the Cantina's great hall. Then come the area's hand-designed rooms at their exact size (set piece, relic room, and the merchant's room in his area), then the random small rooms.
+1. Place non-overlapping rooms. The first rooms are the big ones: boss arenas, or the Cantina's great hall. Then come the area's hand-designed rooms at their exact size (set piece, relic room, and a merchant's room in 3 of the areas), then the random small rooms.
 2. Connect the rooms with a minimum spanning tree of 3-wide corridors, plus a few extra loops.
 3. A random small room becomes the subway station (never a hand-designed one). The big room farthest from it (BFS distance) becomes the computer and boss room.
 4. Stamp the hand-designed layouts: the boss arena into the computer room, the set piece and relic room into theirs. Their pillars are carved back out of the floor, so they become real walls that block movement and bullets and cast shadows. Round columns (the Barracks) also carry a "bullet cover" shape a little south of their base, so a shot that looks like it hits the column does. If a stamp would cut any part of the map off from the station, its pillars are undone.
@@ -443,7 +461,7 @@ scripts/
   reaper.gd            the Death: unkillable reaper that hops between areas
   terminal.gd medpack.gd bullet.gd grenade.gd
   relic.gd             hidden relic: hold Interact for a permanent team bonus (or a vault key)
-  merchant.gd          the devil deal merchant (no deals yet)
+  merchant.gd deal_menu.gd   the devil deal merchants, their 3-deal menu
   res_stone.gd         the Crypt's resurrection stone (one use)
   boss_door.gd         boss room shutters
   hitbox.gd            pixel hitboxes (shots against the frame on screen)
@@ -474,7 +492,7 @@ tools/                 Python scripts that generate every sprite and sound
 
 ## Tweaking
 
-- Relic bonuses: `Game.RELICS`. Vault keys: `Game.VAULT_KEYS`. Riders of the apocalypse: `Game.RIDERS`.
+- Relic bonuses: `Game.RELICS`. Devil deals: `Game.DEALS`. Vault keys: `Game.VAULT_KEYS`. Riders of the apocalypse: `Game.RIDERS`.
 - Character stats: `Game.CHARACTERS`. Tool stats: `Game.WEAPONS` (red), `GREEN_TOOLS`, `WHITE_TOOLS`, `PURPLE_TOOLS`. XP thresholds: `Game.XP_LEVELS`. Default bindings: `Game.DEFAULT_BINDINGS`.
 - Enemy stats: the `_init()` of each enemy script (`make_boss()` for the Banshee and Prisoner bosses). Population per area: the `_populate_*` functions in `world.gd`.
 - Area layout, floors, corridor and wall tiles, darkness tint, fog and lamp colours: `Game.AREAS`. Flashlight: `_cone` in `player.gd`.

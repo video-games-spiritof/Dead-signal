@@ -95,13 +95,13 @@ func think(delta: float, to_p: Vector2, d: float) -> void:
 	elif d > 150.0:
 		desired = chase_dir(target_pos(), delta) * speed
 	if is_boss:
-		_silk_cd -= delta
+		_silk_cd -= delta * Game.boss_cd_rate()
 		if ready_to_attack() and _silk_cd <= 0.0 and d < 220.0 and _los:
 			_silk_cd = SILK_EVERY
 			_silk_t = 0.5
 			world.fx_ring(global_position, 18.0, _silk_t, SILK_TINT, true, self)
 			return
-	_spawn -= delta
+	_spawn -= delta * Game.boss_cd_rate()
 	if ready_to_attack() and _spawn <= 0.0 and d < 240.0 and _los:
 		_spawn = spawn_every
 		_scream()
