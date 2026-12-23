@@ -123,7 +123,7 @@ func _ready() -> void:
 
 	motion_mode = CharacterBody2D.MOTION_MODE_FLOATING
 	collision_layer = 0 if puppet else 2
-	collision_mask = 0 if puppet else 1 | 4
+	collision_mask = 0 if puppet else 1 | 4 | World.LAYER_LOW
 	var shape := CollisionShape2D.new()
 	var circle := CircleShape2D.new()
 	circle.radius = 5.0

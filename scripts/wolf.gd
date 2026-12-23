@@ -40,7 +40,7 @@ var _side := Vector2.ZERO  ## where it idles around its owner
 
 func _ready() -> void:
 	collision_layer = 0
-	collision_mask = 0 if puppet else 1  # walls only
+	collision_mask = 0 if puppet else 1 | World.LAYER_LOW  # walls and props
 	var shape := CollisionShape2D.new()
 	var circle := CircleShape2D.new()
 	circle.radius = 4.0

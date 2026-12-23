@@ -23,6 +23,7 @@ const T_JUNK_FENCE: Array[int] = [22, 22, 22, 23]  ## Junkyard: rusty sheet-meta
 const TILE_COUNT := 24
 ## physics layer of "bullet cover": shapes that only stop shots (Bullet), matching how tall props look
 const LAYER_BULLET_COVER := 32
+const LAYER_LOW := 64  ## low props (chairs, candles...): in the way of feet, not of shots or sight
 const DOG_PACKS := 2
 
 @export var area := "dormitory"
@@ -157,6 +158,8 @@ func _ready() -> void:
 	_spawn_boss()
 	_spawn_vault()
 	_spawn_merchant()
+	for n: Node in [station, relic, safe, res_stone, merchant] + terminals:
+		_block_body(n)
 	_dress_rooms()
 	_spawn_reachable()
 	_spawn_props()
@@ -474,9 +477,14 @@ func _random_cell(r: Rect2i, margin: int = 1) -> Vector2i:
 	for k in 30:
 		c = Vector2i(rng.randi_range(r.position.x + mx, r.end.x - 1 - mx),
 			rng.randi_range(r.position.y + my, r.end.y - 1 - my))
-		if gen.is_floor(c.x, c.y) and not _kept_clear(c):
-			break
-	return c
+		if is_open(c) and not _kept_clear(c):
+			return c
+	return _open_spot(r)
+
+
+## floor with nothing solid on it
+func is_open(c: Vector2i) -> bool:
+	return gen.is_floor(c.x, c.y) and not astar.is_point_solid(c)
 
 
 func _kept_clear(c: Vector2i) -> bool:
@@ -502,6 +510,7 @@ func _spawn_station() -> void:
 	car.texture = tex["train"]
 	car.position = cell_center(Vector2i(r.get_center().x, r.position.y)) + Vector2(0, -6)
 	decals.add_child(car)
+	_add_body(car, Vector2(0, 5), Vector2(54, 14), false)
 	station = Station.new()
 	station.world = self
 	station.position = cell_center(Vector2i(r.position.x + 1, r.position.y + 1)) + Vector2(0, 6)
@@ -580,7 +589,7 @@ func _open_spot(r: Rect2i) -> Vector2i:
 	for y in range(r.position.y, r.end.y):
 		for x in range(r.position.x, r.end.x):
 			var d := Vector2(Vector2i(x, y) - r.get_center()).length()
-			if d < best_d and gen.is_floor(x, y):
+			if d < best_d and is_open(Vector2i(x, y)):
 				best_d = d
 				best = Vector2i(x, y)
 	return best
@@ -864,24 +873,48 @@ func _dress_rooms() -> void:
 				_crypt_dressing(i)
 
 
-## Dormitory: bunks and lockers.
+## Dormitory: a row of beds along the north wall and one along the south wall, all evenly spaced, heads
+## to the wall, some with a locker beside them. An aisle runs between the rows.
 func _dormitory_dressing(i: int) -> void:
-	for k in rng.randi_range(2, 4):
-		_prop(tex["bunk"], cell_center(random_cell_in_room(i, 1)), Vector2(0, -4), true)
-	for k in rng.randi_range(0, 2):
-		_prop(tex["locker"], cell_center(random_cell_in_room(i, 1)), Vector2(0, -8), true)
+	var r := gen.rooms[i]
+	var n := (r.size.x + 1) / 3
+	var first := r.position.x + (r.size.x - (3 * n - 2)) / 2
+	for k in n:
+		var x := first + 3 * k
+		for south in [false, true]:
+			var row := r.end.y - 2 if south else r.position.y  # the upper of its two cells
+			var locker := rng.randf() < 0.5
+			if not _bed_fits(x, row, south):
+				continue
+			var at := Vector2(x + 0.5, row + 1) * TILE + Vector2(0, 2 if south else -2)
+			var bed := _solid_prop(tex["bunk"], at, Vector2.ZERO, Vector2(14, 24))
+			bed.flip_v = south
+			var by := Vector2i(x + 1, row)
+			if locker and not south and by.x < r.end.x - 1 and is_open(by) and not _kept_clear(by) and not _by_corridor(by, 1):
+				_solid_prop(tex["locker"], cell_center(by) + Vector2(0, 2), Vector2(0, -8), Vector2(12, 8))
+
+
+func _bed_fits(x: int, row: int, south: bool) -> bool:
+	for y in [row, row + 1]:
+		var c := Vector2i(x, y)
+		if not is_open(c) or _kept_clear(c) or _by_corridor(c, 1):
+			return false
+	var foot := row - 1 if south else row + 2
+	for dx in range(-1, 2):  # the aisle at its foot
+		if gen.is_floor(x + dx, row) and not is_open(Vector2i(x + dx, foot)):
+			return false
+	return true
 
 
 ## Laboratory: tanks, operating tables, green glow.
 func _lab_dressing(i: int) -> void:
 	var r := gen.rooms[i]
-	var used: Array[int] = []
 	for k in rng.randi_range(2, 4):  # tanks against the north wall
 		var x := rng.randi_range(r.position.x + 1, r.end.x - 2)
-		if x in used or _kept_clear(Vector2i(x, r.position.y)):
+		var at := cell_center(Vector2i(x, r.position.y)) + Vector2(0, 4)
+		if not _fits(Rect2(at - Vector2(7, 4), Vector2(14, 8)), true):
 			continue
-		used.append(x)
-		var tank := _prop(tex["tank"], cell_center(Vector2i(x, r.position.y)) + Vector2(0, 4), Vector2(0, -12), true)
+		var tank := _solid_prop(tex["tank"], at, Vector2(0, -12), Vector2(14, 8))
 		tank.hframes = 2
 		tank.frame = 1 if rng.randf() < 0.4 else 0
 		if tank.frame == 1:  # shattered: glass and fluid on the floor
@@ -899,11 +932,11 @@ func _lab_dressing(i: int) -> void:
 			l.position = tank.position + Vector2(0, -10)
 			add_child(l)
 	for k in rng.randi_range(0, 2):
-		var t := _prop(tex["optable"], cell_center(random_cell_in_room(i, 2)), Vector2(0, -6), true)
-		var tray := Sprite2D.new()
-		tray.texture = tex["tray"]
-		tray.position = t.position + Vector2(rng.randf_range(16, 20) * (1.0 if rng.randf() < 0.5 else -1.0), 4)
-		add_decal(tray)
+		var t := _place_prop(tex["optable"], i, 2, Vector2(0, -6), Vector2(24, 8), false, Vector2(50, 10))
+		if t == null:
+			continue
+		var side := 1.0 if rng.randf() < 0.5 else -1.0
+		_solid_prop(tex["tray"], t.position + Vector2(20.0 * side, 2), Vector2(0, -2), Vector2(8, 8), true)
 		for n in 2:
 			spawn_blood_decal(t.position + Vector2(rng.randf_range(-12, 12), rng.randf_range(2, 10)), false)
 
@@ -928,7 +961,7 @@ func _prison_dressing(i: int) -> void:
 func _cantina_dressing(i: int) -> void:
 	var hall := str(gen.infos[i].get("item", "")) == "computer"
 	for k in (rng.randi_range(9, 12) if hall else rng.randi_range(0, 2)):
-		_prop(tex["table"], cell_center(random_cell_in_room(i, 3 if hall else 2)), Vector2(0, -6), true)
+		_place_prop(tex["table"], i, 3 if hall else 2, Vector2(0, -6), Vector2(22, 8))
 
 
 ## Junkyard: car wrecks, stacks of crushed cars, tyre piles, scrap heaps and rusty drums behind
@@ -936,17 +969,18 @@ func _cantina_dressing(i: int) -> void:
 func _junkyard_dressing(i: int) -> void:
 	var r := gen.rooms[i]
 	for k in rng.randi_range(1, 2):
-		_solid_prop(tex["junk_car"], cell_center(random_cell_in_room(i, 2)), Vector2(0, -8), Vector2(34, 8))
+		_place_prop(tex["junk_car"], i, 2, Vector2(0, -8), Vector2(34, 8))
 	for k in rng.randi_range(0, 2):  # stacks of crushed cars against the north fence
 		var x := rng.randi_range(r.position.x + 1, r.end.x - 2)
-		if gen.is_wall(x - 1, r.position.y - 1) and gen.is_wall(x + 1, r.position.y - 1) and not _kept_clear(Vector2i(x, r.position.y)):
-			_solid_prop(tex["car_stack"], cell_center(Vector2i(x, r.position.y)) + Vector2(0, 6), Vector2(0, -13), Vector2(28, 8))
+		var at := cell_center(Vector2i(x, r.position.y)) + Vector2(0, 6)
+		if _fits(Rect2(at - Vector2(14, 4), Vector2(28, 8)), true):
+			_solid_prop(tex["car_stack"], at, Vector2(0, -13), Vector2(28, 8))
 	for k in rng.randi_range(0, 2):
-		_solid_prop(tex["scrap_heap"], cell_center(random_cell_in_room(i, 2)), Vector2(0, -6), Vector2(22, 6))
+		_place_prop(tex["scrap_heap"], i, 2, Vector2(0, -6), Vector2(22, 6))
 	for k in rng.randi_range(0, 2):
-		_solid_prop(tex["tires"], cell_center(random_cell_in_room(i, 1)), Vector2(0, -5), Vector2(14, 6))
+		_place_prop(tex["tires"], i, 1, Vector2(0, -5), Vector2(14, 6))
 	for k in rng.randi_range(0, 2):
-		_solid_prop(tex["rust_drum"], cell_center(random_cell_in_room(i, 1)), Vector2(0, -6), Vector2(9, 5))
+		_place_prop(tex["rust_drum"], i, 1, Vector2(0, -6), Vector2(9, 5))
 	if rng.randf() < 0.3:
 		spawn_blood_decal(cell_center(random_cell_in_room(i, 1)), false)
 
@@ -954,27 +988,27 @@ func _junkyard_dressing(i: int) -> void:
 ## Bridge: consoles, crew chairs and supply crates (some of the crates around are mimics).
 func _bridge_dressing(i: int) -> void:
 	var r := gen.rooms[i]
-	var used: Array[int] = []
 	for k in rng.randi_range(1, 3):  # consoles against the north wall
 		var x := rng.randi_range(r.position.x + 1, r.end.x - 2)
-		if x in used or _kept_clear(Vector2i(x, r.position.y)) or not gen.is_wall(x, r.position.y - 1):
+		var at := cell_center(Vector2i(x, r.position.y)) + Vector2(0, 2)
+		var chair := rng.randf() < 0.6
+		if not _fits(Rect2(at - Vector2(10, 3), Vector2(20, 26 if chair else 6)), true):
 			continue
-		used.append(x)
-		_solid_prop(tex["console"], cell_center(Vector2i(x, r.position.y)) + Vector2(0, 2), Vector2(0, -6), Vector2(20, 6))
-		if rng.randf() < 0.6:
-			_prop(tex["chair"], cell_center(Vector2i(x, r.position.y + 1)) + Vector2(0, 4), Vector2(0, -6), true)
+		_solid_prop(tex["console"], at, Vector2(0, -6), Vector2(20, 6))
+		if chair:
+			_solid_prop(tex["chair"], cell_center(Vector2i(x, r.position.y + 1)) + Vector2(0, 4), Vector2(0, -6), Vector2(10, 10), true)
 	for k in rng.randi_range(0, 2):
 		spawn_blood_decal(cell_center(random_cell_in_room(i, 1)), true)
 	for k in rng.randi_range(1, 3) + int((gen.infos[i].get("has", {}) as Dictionary).get("mimic", 0)):
-		_solid_prop(tex["crate"], cell_center(random_cell_in_room(i, 1)), Vector2(0, -12), Vector2(18, 8))
+		_place_prop(tex["crate"], i, 1, Vector2(0, -12), Vector2(18, 8))
 
 
 ## Asylum: restraint beds, wheelchairs, blood.
 func _asylum_dressing(i: int) -> void:
 	for k in rng.randi_range(0, 2):
-		_solid_prop(tex["hbed"], cell_center(random_cell_in_room(i, 1)), Vector2(0, -6), Vector2(24, 6))
+		_place_prop(tex["hbed"], i, 1, Vector2(0, -6), Vector2(24, 6))
 	if rng.randf() < 0.5:
-		_prop(tex["wheelchair"], cell_center(random_cell_in_room(i, 1)), Vector2(0, -6), true)
+		_place_prop(tex["wheelchair"], i, 1, Vector2(0, -6), Vector2(12, 12), true)
 	for k in rng.randi_range(0, 2):
 		spawn_blood_decal(cell_center(random_cell_in_room(i, 1)), false)
 
@@ -982,9 +1016,9 @@ func _asylum_dressing(i: int) -> void:
 ## Crypt: sarcophagi, candles and old bones.
 func _crypt_dressing(i: int) -> void:
 	for k in rng.randi_range(1, 2):
-		_solid_prop(tex["sarcophagus"], cell_center(random_cell_in_room(i, 2)), Vector2(0, -6), Vector2(22, 8))
+		_place_prop(tex["sarcophagus"], i, 2, Vector2(0, -6), Vector2(22, 8))
 	for k in rng.randi_range(1, 3):
-		_prop(tex["candles"], cell_center(random_cell_in_room(i, 1)), Vector2(0, -5), true)
+		_place_prop(tex["candles"], i, 1, Vector2(0, -5), Vector2(10, 10), true)
 	for k in rng.randi_range(0, 2):
 		_prop(tex["bones"], cell_center(random_cell_in_room(i, 1)), Vector2(0, -3), false)
 
@@ -1277,6 +1311,7 @@ func _round_column(texture: Texture2D, origin: Vector2i, block: Array) -> void:
 	cover_shape.shape = rect
 	cover.add_child(cover_shape)
 	entities.add_child(cover)
+	_block(Rect2(center - Vector2(radius, radius), Vector2(radius, radius) * 2.0))
 	_prop(texture, center + Vector2(0, radius), Vector2(0, -texture.get_height() / 2.0 + 4.0), true)
 
 
@@ -1298,6 +1333,7 @@ func _prop_group(texture: Texture2D, origin: Vector2i, group: Array) -> void:
 	body.position = top_left + size / 2.0 + Vector2(0, 2)
 	body.add_child(shape)
 	entities.add_child(body)
+	_block(Rect2(body.position - rect.size / 2.0, rect.size))
 	var lift := Vector2(0, -texture.get_height() / 2.0)
 	if hi.y == lo.y:  # horizontal: sprites side by side along the run
 		var count := maxi(1, roundi(size.x / texture.get_width()))
@@ -1417,18 +1453,95 @@ func spark_burst(at: Vector2) -> void:
 		spawn_spark(at + Vector2(randf_range(-8, 8), randf_range(-30, -6)))
 
 
-## a prop that blocks movement and bullets (so real crates feel like mimics until they bite)
-func _solid_prop(texture: Texture2D, pos: Vector2, offset: Vector2, size: Vector2) -> Sprite2D:
+## a prop with a body: every object blocks movement. Tall ones block shots and sight too, low ones don't.
+func _solid_prop(texture: Texture2D, pos: Vector2, offset: Vector2, size: Vector2, low: bool = false) -> Sprite2D:
 	var s := _prop(texture, pos, offset, true)
-	var body := StaticBody2D.new()
-	body.collision_layer = 1
-	var shape := CollisionShape2D.new()
-	var rect := RectangleShape2D.new()
-	rect.size = size
-	shape.shape = rect
-	body.add_child(shape)
-	s.add_child(body)
+	_add_body(s, Vector2.ZERO, size, low)
 	return s
+
+
+func _add_body(to: Node2D, at: Vector2, size: Vector2, low: bool) -> void:
+	var body := StaticBody2D.new()
+	body.collision_layer = LAYER_LOW if low else 1
+	body.collision_mask = 0
+	body.position = at
+	var shape := CollisionShape2D.new()
+	if low:  # round, so whoever walks into it slides past
+		var circle := CircleShape2D.new()
+		circle.radius = size.x / 2.0
+		shape.shape = circle
+	else:
+		var rect := RectangleShape2D.new()
+		rect.size = size
+		shape.shape = rect
+	body.add_child(shape)
+	to.add_child(body)
+	_block(Rect2(to.position + at - size / 2.0, size))
+
+
+## the same prop somewhere in a room, with a clear way all around it (null if there's no room left).
+## `reserve`: a bigger area to keep for it, when something goes with it
+func _place_prop(texture: Texture2D, room: int, margin: int, offset: Vector2, size: Vector2, low: bool = false,
+		reserve: Vector2 = Vector2.ZERO) -> Sprite2D:
+	var need := size.max(reserve)
+	for k in 12:
+		var at := cell_center(random_cell_in_room(room, margin))
+		if _fits(Rect2(at - need / 2.0, need), false):
+			return _solid_prop(texture, at, offset, size, low)
+	return null
+
+
+## the cells whose middle nobody can stand on with something solid over `rect`
+func _covered(rect: Rect2) -> Array[Vector2i]:
+	var out: Array[Vector2i] = []
+	var around := rect.grow(6.0)
+	var lo := Vector2i((around.position / TILE).floor())
+	var hi := Vector2i((around.end / TILE).floor())
+	for y in range(lo.y, hi.y + 1):
+		for x in range(lo.x, hi.x + 1):
+			if around.has_point(cell_center(Vector2i(x, y))):
+				out.append(Vector2i(x, y))
+	return out
+
+
+## paths go around what's there from now on
+func _block(rect: Rect2) -> void:
+	for c in _covered(rect):
+		if astar.is_in_boundsv(c):
+			astar.set_point_solid(c, true)
+
+
+func _block_body(n: Node) -> void:
+	if not is_instance_valid(n):
+		return
+	for body in n.find_children("*", "StaticBody2D", true, false):
+		for cs in body.get_children():
+			if cs is CollisionShape2D and cs.shape is RectangleShape2D:
+				_block(Rect2(cs.global_position - cs.shape.size / 2.0, cs.shape.size))
+
+
+## can a prop stand there? Every cell around it must stay free, so nothing can ever be walled in;
+## `at_wall`: except behind it, against the north wall
+func _fits(rect: Rect2, at_wall: bool) -> bool:
+	var cells := _covered(rect)
+	var top := cells[0].y
+	for c in cells:
+		if _kept_clear(c) or _by_corridor(c, 2):
+			return false
+		for dy in range(-1, 2):
+			for dx in range(-1, 2):
+				var n := c + Vector2i(dx, dy)
+				if at_wall and n.y < top:
+					if gen.is_floor(n.x, n.y):
+						return false
+				elif not is_open(n):
+					return false
+	return true
+
+
+## within `d` cells of a corridor: a prop there would be in its mouth
+func _by_corridor(c: Vector2i, d: int) -> bool:
+	return gen.halls.any(func(h: Rect2i) -> bool: return h.grow(d).has_point(c))
 
 
 func _prop(texture: Texture2D, pos: Vector2, offset: Vector2, solid_look: bool) -> Sprite2D:

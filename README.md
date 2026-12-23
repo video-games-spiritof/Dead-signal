@@ -139,7 +139,7 @@ The picker never opens in the middle of a fight. While an upgrade is waiting, th
 
 ## Hidden relics
 
-Every area except the Dormitory holds one relic in its own themed room (see [Hand-designed rooms](#hand-designed-rooms)), always in the same place. Most are behind a [locked door](#locked-doors-and-keys). The locator never points to it, and the minimap only shows it (a gold star) once you've explored that spot. Hold Interact for 1.5 s next to it to take it. That gives **the whole team** a bonus for the rest of the run. In solo, the team is just you. Three of them aren't bonuses but **floppy disks**, the keys to the Dormitory vault (see [The vault and the riders](#the-vault-and-the-riders)).
+Every area except the Dormitory holds one relic in its own themed room (see [Hand-designed rooms](#hand-designed-rooms)), always in the same place. Some are behind a [locked door](#locked-doors-and-keys). The locator never points to it, and the minimap only shows it (a gold star) once you've explored that spot. Hold Interact for 1.5 s next to it to take it. That gives **the whole team** a bonus for the rest of the run. In solo, the team is just you. Three of them aren't bonuses but **floppy disks**, the keys to the Dormitory vault (see [The vault and the riders](#the-vault-and-the-riders)).
 
 | Area | Relic | Team bonus | Its room |
 |---|---|---|---|
@@ -148,8 +148,8 @@ Every area except the Dormitory holds one relic in its own themed room (see [Han
 | Cantina | **Espresso machine** on the counter | Move speed +10% | Locked |
 | Junkyard | **Overclock chip** in a robot diagnostics rack | Attack speed +20% (every tool's cooldown) | Locked |
 | Bridge | **Captain's deflector**, a shield pylon | A shield of 25% of max health. It comes back after 8 s without getting hurt | Locked |
-| Asylum | **Blue floppy disk** in a disk reader | Vault key (no bonus) | Locked |
-| Crypt | **Green floppy disk** in a disk reader | Vault key (no bonus) | Locked |
+| Asylum | **Blue floppy disk** in a disk reader | Vault key (no bonus) | Open |
+| Crypt | **Green floppy disk** in a disk reader | Vault key (no bonus) | Open |
 
 - Each relic can be taken once per run. Once taken it goes dark, and walking up to it shows what it gave.
 - The floppy disks found so far show as small coloured disks at the top right of the HUD.
@@ -323,7 +323,7 @@ The ship has 8 areas. Each one is its own scene with its own fixed map, look and
 
 ## Locked doors and keys
 
-- **Keys** lie in fixed rooms. Walk over one to take it: it joins the team's keys (top right of the HUD). **Any key opens any locked door**, in any area, and is used up. There are 9 keys for 9 doors, but not always in the same area: the Cantina has 1 key for 2 doors, the Bridge 2 keys for 1, the Laboratory 1 key and no door.
+- **Keys** lie in fixed rooms. Walk over one to take it: it joins the team's keys (top right of the HUD). **Any key opens any locked door**, in any area, and is used up. There are 9 keys for 7 doors, but not always in the same area: the Cantina has 1 key for 2 doors, the Bridge 2 keys for 1, the Laboratory and the Crypt 1 key and no door.
 - **To open a door:** hold Interact next to it for 1 s. It stays open for the rest of the run.
 - **Behind a locked door**, monsters only appear when it opens, so they cost nothing until then.
 - **Sealed doors** (red lock: Bridge, Junkyard, Crypt) take no key: they open when the area's boss dies.
@@ -332,14 +332,14 @@ The ship has 8 areas. Each one is its own scene with its own fixed map, look and
 
 | Area | Keys | Locked doors |
 |---|---|---|
-| Dormitory | 1 | West wing: bunks, merchant and the way to the vault |
+| Dormitory | 1 | Merchant |
 | Cantina | 1 | Espresso machine; safe |
 | Prison | 1 | Merchant (and the green cell) |
 | Laboratory | 1 | (the white cell) |
 | Bridge | 2 (1 behind the boss) | Captain's deflector |
 | Junkyard | 1 | Overclock chip |
-| Asylum | 1 | Blue floppy disk; merchant |
-| Crypt | 1 | Green floppy disk |
+| Asylum | 1 | Merchant |
+| Crypt | 1 | — |
 
 ## The Death
 
@@ -353,9 +353,9 @@ A grim reaper roams the ship. It can't be killed, and its only job is to make yo
 
 ## The vault and the riders
 
-The Dormitory holds a sealed **vault**, at the end of its locked west wing: a big hall walled off inside its room, with one heavy door.
+The Dormitory holds a sealed **vault**, south of its west corridor: a big hall walled off inside its room, with one heavy door.
 
-- **The keys:** the door has three slots for the **red** (Prison), **blue** (Asylum) and **green** (Crypt) floppy disks. Each disk the team finds lights its slot. With all three, hold Interact at the door for 2 s to slot them in; the door slides open for good. Getting there also takes 3 normal keys: the Dormitory's west wing, the blue disk's cell and the green disk's reliquary.
+- **The keys:** the door has three slots for the **red** (Prison), **blue** (Asylum) and **green** (Crypt) floppy disks. Each disk the team finds lights its slot. With all three, hold Interact at the door for 2 s to slot them in; the door slides open for good. The disks are all it takes: no normal key is needed on the way.
 - **The rider:** one of the four riders of the apocalypse waits inside, asleep until the door opens. He never leaves the hall and, like every boss, heals 20% of his health per second while nobody is inside. Four round pillars stand in the hall to break charges and line of sight. Nothing moves a rider, and each is worth 40 XP.
 - **Which rider:** the riders come in order, one per run, by how many mask pieces you've saved: Conquest, then War, then Famine, then Death.
 
@@ -440,7 +440,9 @@ The 8 maps are fixed: same rooms, corridors, doors, keys and monsters every run.
 
 1. `scripts/mapgen.gd` turns an area's data into a 116×84-tile grid: rooms and corridors, then the hand-designed layouts, whose pillars become real walls. Round columns (the Barracks) also carry a "bullet cover" shape a little south of their base, so a shot that looks like it hits the column does.
 2. `scripts/world.gd` places the station, computer, boss, doors, keys and relic, then fills every room you can reach with its monsters and med packs. The rest is filled when its door opens.
-3. Furniture, corpses and lamps are still scattered at random, from the run seed (`Game.run_seed`).
+3. Furniture, corpses and lamps are still scattered at random, from the run seed (`Game.run_seed`). The Dormitory is the exception: its beds stand in evenly spaced rows along the north and south walls, heads to the wall, with an aisle between.
+
+**Every object is solid** (`World._solid_prop`): players and monsters walk around it. Tall ones (beds, lockers, tables, tanks, crates, cars, the subway car...) also stop shots and block sight; low ones (chairs, wheelchairs, candle stands, instrument trays) don't, and a lunging or charging monster leaps over them. What lies flat on the floor (corpses, bones, blood, glass, shackles) isn't in the way. Random furniture always keeps a clear way around it and stays out of corridor mouths, so nothing can be walled in, and monsters' paths go around it.
 
 A new run starts in the Dormitory's south room, not at the subway.
 

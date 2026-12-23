@@ -175,7 +175,7 @@ func think(delta: float, to_p: Vector2, d: float) -> void:
 
 
 func _end_charge() -> void:
-	collision_mask = 1 | 2 | 4
+	collision_mask = 1 | 2 | 4 | World.LAYER_LOW
 	sprite.self_modulate.a = 1.0
 	_state = "recover"
 	_t = 0.8
@@ -221,7 +221,7 @@ func _blink_spot(player_pos: Vector2) -> Vector2:
 		var p := Vector2(randf_range(home.position.x + 16.0, home.end.x - 16.0),
 			randf_range(home.position.y + 16.0, home.end.y - 16.0))
 		var c := Vector2i((p / World.TILE).floor())
-		if not world.gen.is_floor(c.x, c.y):
+		if not world.is_open(c):
 			continue
 		best = p
 		if p.distance_to(player_pos) > 90.0:

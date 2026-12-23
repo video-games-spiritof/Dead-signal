@@ -175,7 +175,7 @@ func _blink_spot(player_pos: Vector2) -> Vector2:
 		var p := Vector2(randf_range(home.position.x + 24.0, home.end.x - 24.0),
 			randf_range(home.position.y + 24.0, home.end.y - 24.0))
 		var c := Vector2i((p / World.TILE).floor())
-		if not world.gen.is_floor(c.x, c.y):
+		if not world.is_open(c):
 			continue
 		best = p
 		if p.distance_to(player_pos) > 90.0:

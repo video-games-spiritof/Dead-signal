@@ -52,6 +52,8 @@ var attack_pause := 0.0  ## bosses: no new attack (or summon) until this runs ou
 var sprite: Sprite2D
 var _path := PackedVector2Array()
 var _path_i := 0
+var _blocked_t := 0.0  ## time spent pushing against something
+var _detour_t := 0.0  ## follows the path for this long, even with the target in sight
 var _repath := 0.0
 var _wander := Vector2.ZERO
 var _wander_t := 0.0
@@ -69,7 +71,7 @@ var revealed_until := 0  ## msec: also shown on the minimap until then (snare ev
 func _ready() -> void:
 	motion_mode = CharacterBody2D.MOTION_MODE_FLOATING
 	collision_layer = 0 if puppet else 4
-	collision_mask = 0 if puppet else 1 | 2 | 4
+	collision_mask = 0 if puppet else 1 | 2 | 4 | World.LAYER_LOW
 	net_pos = position
 	var shape := CollisionShape2D.new()
 	var circle := CircleShape2D.new()
@@ -172,9 +174,23 @@ func _physics_process(delta: float) -> void:
 		desired *= 0.3  # 70% slow
 	if weaken > 0.0:
 		desired *= 0.5
+	if collision_mask & 1:  # lunges and charges leap over chairs and candles
+		var leap := desired.length() > speed * 1.5 * speed_mult
+		collision_mask = collision_mask & ~World.LAYER_LOW if leap else collision_mask | World.LAYER_LOW
 	velocity = desired + knock
 	knock = knock.move_toward(Vector2.ZERO, 700.0 * delta)
 	move_and_slide()
+	# it can see its target through a gap it doesn't fit in: go around
+	_detour_t = maxf(0.0, _detour_t - delta)
+	if desired.length() > 4.0 and get_slide_collision_count() > 0 and get_real_velocity().length() < desired.length() * 0.3:
+		_blocked_t += delta
+		if _blocked_t > 0.3 and _detour_t <= 0.0:
+			_blocked_t = 0.0
+			_detour_t = 1.5
+			_repath = 0.0
+			_path = PackedVector2Array()
+	else:
+		_blocked_t = 0.0
 	if absf(velocity.x) > 2.0:
 		sprite.flip_h = velocity.x < 0.0
 
@@ -240,14 +256,15 @@ func wander(delta: float) -> void:
 func chase_dir(target: Vector2, delta: float) -> Vector2:
 	var can_see := _los if target_player and target == target_player.global_position \
 		else world.has_los(global_position, target)
-	if can_see:
+	if can_see and _detour_t <= 0.0:
 		_path = PackedVector2Array()
 		return (target - global_position).normalized()
 	_repath -= delta
 	if _repath <= 0.0 or _path_i >= _path.size():
 		_repath = randf_range(0.35, 0.65)
+		var unstick := _detour_t > 0.0 and _path.is_empty()  # back to the middle of its cell first
 		_path = world.find_path(global_position, target)
-		_path_i = 1
+		_path_i = 0 if unstick else 1
 	while _path_i < _path.size() and global_position.distance_to(_path[_path_i]) < 6.0:
 		_path_i += 1
 	if _path_i < _path.size():
