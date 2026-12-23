@@ -53,8 +53,9 @@ func _ready() -> void:
 				who = c
 				_header("SIDE-GRADES: %s" % str(Game.CHARACTERS[c]["name"]))
 			var i := int(item.get_slice(":", 2))
-			var tool: Dictionary = Game.tools_for(c)[i].merged(Game.SIDE_GRADES[c][i]["set"], true)
-			_row(item, "%s  (%s)" % [Game.item_name(item), str(Game.tools_for(c)[i]["name"]).to_lower()],
+			var base: Dictionary = Game.tools_for(c)[i % Game.SIDE]
+			var tool: Dictionary = base.merged(Game.SIDE_GRADES[c][i]["set"], true)
+			_row(item, "%s  (%s)" % [Game.item_name(item), str(base["name"]).to_lower()],
 				(Game.CHARACTERS[c]["color"] as Color).lightened(0.25),
 				[_icon(TOOLS, Rect2(int(tool["icon"]) * 160, 0, 160, 80), Vector2(64, 32))])
 	_header("Side-grades you own join the 3 random upgrades offered when a computer comes online.")

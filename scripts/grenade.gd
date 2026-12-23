@@ -14,6 +14,8 @@ var dmg := 10.0
 var peer := 0  ## who threw it (World.attacker)
 var visual_only := false  ## client copy: the host sends the explosion
 var cluster := false  ## upgrade: 3 smaller blasts follow
+var flash := 0.0  ## flashbang: stuns for that long...
+var flash_radius := 100.0  ## ...within that
 var sticky := false  ## side-grade: sticks to the first monster it touches
 var stuck: Enemy
 var _t := 0.0
@@ -58,7 +60,10 @@ func _physics_process(delta: float) -> void:
 	if _t >= fuse:
 		if not visual_only:
 			world.attacker = peer
-			world.explode(to, radius, dmg)
+			if dmg > 0.0:
+				world.explode(to, radius, dmg)
+			if flash > 0.0:
+				world.flashbang(to, flash_radius, flash)
 			if cluster:
 				world.cluster_explode(to, radius, dmg)
 			world.attacker = 0
@@ -70,7 +75,7 @@ func _land() -> void:
 	_landed = true
 	_t = 0.0
 	_ring = Ring.new()
-	_ring.radius = radius
+	_ring.radius = radius if flash <= 0.0 else flash_radius
 	_ring.duration = fuse
 	_ring.color = Color(1.0, 0.6, 0.2)
 	_ring.target = self

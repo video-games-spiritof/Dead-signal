@@ -14,6 +14,7 @@ var peer := 0  ## the player it belongs to (World.attacker)
 var slow_on_hit := 0.0  ## sedative darts slow the player they hit
 var knock := 30.0
 var height := 11.0
+var bounces := 0  ## ricochet: walls left to bounce off
 var slam := false  ## breacher: what it hits is hurt if it flies into a wall
 var visual_only := false  ## client copy: no damage, just stops where the host's would
 var retarget := 0.0  ## > 0: after this many seconds of flight it turns once toward the nearest player
@@ -57,6 +58,15 @@ func _physics_process(delta: float) -> void:
 			queue_free()
 			return
 	if not hit.is_empty():
+		if bounces > 0:
+			bounces -= 1
+			dmg *= 1.5
+			life = maxf(life, 0.3)
+			vel = vel.bounce(hit["normal"])
+			ground = end + (hit["normal"] as Vector2) * 1.5
+			position = ground
+			world._spark_local(end)
+			return
 		if team == 0:
 			world._spark_local(end)  # each machine draws its own sparks
 		elif not visual_only:

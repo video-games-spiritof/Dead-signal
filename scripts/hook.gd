@@ -6,6 +6,8 @@ extends Node2D
 ## at his feet). As a harpoon (side-grade), it reels the monster in to Red instead; bosses and anything
 ## bolted down still pull him to them.
 
+const WIRE_REACH := 26.0  ## live wire: how far from the rope it still arcs
+
 var world: World
 var player: Player
 var ground := Vector2.ZERO  ## hook head on the ground plane
@@ -17,6 +19,8 @@ var stun := 0.5
 var pull_speed := 430.0
 var target_enemy: Enemy
 var harpoon := false
+var wire := 0.0  ## live wire: damage to every monster near the rope, once each
+var _zapped: Array = []
 var _reel_t := 0.0
 var carrying := false  ## bringing a med pack back
 var _state := "fly"  # fly | attached | retract
@@ -76,7 +80,23 @@ func _physics_process(delta: float) -> void:
 					_deliver_med()
 				queue_free()
 				return
+	if wire > 0.0 and _state != "retract":
+		_electrify()
 	global_position = ground
+
+
+func _electrify() -> void:
+	for e: Enemy in world.enemies.duplicate():
+		if e.dead or e.disguised or e in _zapped or not Hitbox.crosses(player.global_position, ground, e.global_position, e.hurt_radius + WIRE_REACH) \
+				or not world.has_los(player.global_position, e.global_position):
+			continue
+		_zapped.append(e)
+		world.attacker = player.peer_id
+		e.stun_for(0.4)
+		e.take_damage(wire, Vector2.ZERO, 0.0)
+		world.attacker = 0
+		world.fx_beam(player.global_position, e.global_position, 0.25, Color(0.55, 0.85, 1.0))
+		world.sfx_at("snap", e.global_position, -6.0, 0.2)
 
 
 func reeling() -> bool:
@@ -88,6 +108,8 @@ func _reel(delta: float) -> void:
 	if not is_instance_valid(target_enemy) or target_enemy.dead:
 		_state = "retract"
 		return
+	if _reel_t == 0.0 and player.tool(2).has("haste"):
+		player.boost(float(player.tool(2)["haste"]) + 0.3, 2.0)
 	_reel_t += delta
 	ground = target_enemy.global_position
 	var to := player.global_position - ground

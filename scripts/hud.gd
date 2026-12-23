@@ -214,6 +214,8 @@ func _tick_upgrade(delta: float) -> void:
 		if not e.dead and not e.disguised and e.global_position.distance_to(p.global_position) < 220.0:
 			danger = true
 			break
+	if Game.upgrade_offers(p.peer_id, p.char_id).is_empty():  # nothing to choose until he owns more side-grades
+		return
 	_calm_t = 0.0 if danger else _calm_t + delta
 	if _calm_t < 2.0:
 		if prompt == "":

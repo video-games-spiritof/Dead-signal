@@ -69,7 +69,7 @@ const PURPLE_TOOLS: Array[Dictionary] = [
 		"replay_speed": 2.0, "noise": 0.0},
 ]
 
-## Skill upgrades: each computer brought online gives every player one pick, one per tool.
+## Skill upgrades: each computer brought online gives every player one pick; a tool takes two at most.
 ## "set" overrides the tool's stats (Player.tool()); flags are read by the code using the tool.
 const UPGRADES: Dictionary = {
 	"red": [
@@ -116,9 +116,9 @@ const UPGRADES: Dictionary = {
 	],
 }
 
-## Side-grades: the other version of an upgrade, bought for good in the shop (`sides`). When a computer gives a
-## pick, a tool whose side-grade you own offers the upgrade above or this one. Same order and format as UPGRADES.
-## In `upgrades`, tool i with its side-grade is written i + SIDE.
+## Side-grades: other versions of an upgrade, bought for good in the shop (`sides`: indices in these lists).
+## Same format as UPGRADES; two rows of one per tool. A "pick" (what `upgrades` holds) is a tool (0-3) for its
+## upgrade, or SIDE + the side-grade's index: pick % SIDE is always the tool.
 const SIDE := 4
 const SIDE_GRADES: Dictionary = {
 	"red": [
@@ -131,8 +131,37 @@ const SIDE_GRADES: Dictionary = {
 			"set": {"name": "HARPOON", "harpoon": true, "stun": 1.0}},
 		{"desc": "Sticks to the first monster or boss it touches: 25 damage, small radius.",
 			"set": {"name": "STICKY GRENADE", "sticky": true, "dmg": 25.0, "radius": 30.0}},
+		{"desc": "Bullets bounce off walls twice, and hit 50% harder after each bounce.",
+			"set": {"name": "RICOCHET", "bounce": 2}},
+		{"desc": "Fires 2 shells at once, then takes longer to fire again.",
+			"set": {"name": "DOUBLE BARREL", "shells": 2, "interval": 1.3, "shake": 6.0}},
+		{"desc": "The rope electrocutes every monster near it: 6 damage.",
+			"set": {"name": "LIVE WIRE", "wire": 6.0}},
+		{"desc": "Stuns for 3 s in a wide radius, bosses for 1 s. No damage of its own.",
+			"set": {"name": "FLASHBANG", "flash": 3.0, "flash_radius": 100.0}},
+	],
+	"green": [
+		{"desc": "Each swing throws a cutting wave ahead: 3 damage to everything on its way.",
+			"set": {"name": "CLEAVE WAVES", "waves": 3.0}},
+		{"desc": "+50% damage and attack speed while it lasts.",
+			"set": {"name": "RAGE", "rage": 0.5}},
+		{"desc": "The dash goes forward instead, through monsters: 8 damage to each.",
+			"set": {"name": "RAM", "ram": 8.0, "dash": 430.0, "dash_time": 0.26}},
+		{"desc": "Everything around you, bosses included, takes +30% damage from the whole team for 4 s.",
+			"set": {"name": "EXPOSED", "expose": 4.0}},
+		{"desc": "Damage climbs up to x2.5 while you stay on the same target.",
+			"set": {"name": "GRINDER", "grind": 2.5}},
+		{"desc": "If you'd die while it's active, it ends and you come back at 30% health.",
+			"set": {"name": "SECOND HEART", "heart": 0.3}},
+		{"desc": "Lightning jumps between up to 5 monsters: 8 damage to each.",
+			"set": {"name": "CHAIN LIGHTNING", "chain": 5}},
+		{"desc": "1 point of shield per monster pulled, up to 8.",
+			"set": {"name": "MEAT SHIELD", "meat": 8}},
 	],
 }
+## picks that can't go together on one tool
+const CLASHES: Dictionary = {"red": [[0, 4]]}  # Eagle, machine gun
+const TOOL_PICKS := 2  ## upgrades and side-grades a tool can take in a run
 
 ## Playable characters. "ability" is what the Reload button does ("reload" for the gunner, nothing otherwise).
 const CHARACTERS: Dictionary = {
@@ -362,9 +391,10 @@ func deal_flag(peer: int, flag: String) -> bool:
 
 ## damage dealt to monsters by this player (0 = nobody in particular)
 func deal_damage(peer: int, to_boss: bool) -> float:
+	var m := float(rage.get(peer, 1.0))
 	if not deals.has(peer):
-		return 1.0
-	return deal_mult(peer, "dmg") * (deal_mult(peer, "boss_dmg") if to_boss else 1.0)
+		return m
+	return m * deal_mult(peer, "dmg") * (deal_mult(peer, "boss_dmg") if to_boss else 1.0)
 
 
 ## how fast boss cooldowns run (Hunter of Titans: -40% while anyone's malus is on)
@@ -627,7 +657,8 @@ var lobby_mode := "host"  ## title -> lobby: "host" or "join"
 var areas: Dictionary = {}  ## area id -> World (kept alive; out of the tree while you're elsewhere)
 var terminals_online: Dictionary = {}  ## area id -> true
 var player_state: Dictionary = {}  ## carried between areas: hp, ammo, weapon
-var upgrades: Dictionary = {}  ## peer -> Array of upgraded tool indices (host-owned, synced)
+var upgrades: Dictionary = {}  ## peer -> Array of picks (see SIDE_GRADES) (host-owned, synced)
+var rage: Dictionary = {}  ## host: peer -> damage multiplier while a stim with Rage lasts
 var picks: Dictionary = {}  ## peer -> upgrades still to choose
 var upgrades_version := 0  ## bumped on every change (players rebuild their tool stats)
 var relics: Dictionary = {}  ## area id -> true once its relic is taken (host-owned, synced)
@@ -677,6 +708,7 @@ func reset_run() -> void:
 	run_time = 0.0
 	run_seed = randi()
 	upgrades = {}
+	rage = {}
 	picks = {}
 	upgrades_version += 1
 	relics = {}
@@ -1293,45 +1325,73 @@ func tools() -> Array[Dictionary]:
 
 
 ## ------------------------------------------------------------------ skill upgrades
-## upgraded, one way or the other
+## the picks a player has taken for a tool, its upgrade first
+func picks_on(peer: int, tool_i: int) -> Array:
+	var on := (upgrades.get(peer, []) as Array).filter(func(k: int) -> bool: return k % SIDE == tool_i)
+	on.sort()
+	return on
+
+
+## upgraded, one way or another
 func has_upgrade(peer: int, tool_i: int) -> bool:
-	return tool_i in (upgrades.get(peer, []) as Array) or has_side(peer, tool_i)
+	return not picks_on(peer, tool_i).is_empty()
 
 
-## upgraded with its side-grade
-func has_side(peer: int, tool_i: int) -> bool:
-	return tool_i + SIDE in (upgrades.get(peer, []) as Array)
+## {"desc", "set"} of a pick
+func pick_info(char_id: String, pick: int) -> Dictionary:
+	return UPGRADES[char_id][pick] if pick < SIDE else SIDE_GRADES[char_id][pick - SIDE]
 
 
-## the upgrade (or side-grade) a player picked for a tool: {"desc", "set"}, empty if none
-func upgrade_of(peer: int, char_id: String, tool_i: int) -> Dictionary:
-	if has_side(peer, tool_i):
-		return SIDE_GRADES[char_id][tool_i]
-	return UPGRADES[char_id][tool_i] if has_upgrade(peer, tool_i) else {}
+## a tool's stats with everything picked for it
+func upgraded_tool(peer: int, char_id: String, tool_i: int) -> Dictionary:
+	var t: Dictionary = tools_for(char_id)[tool_i].duplicate()
+	var on := picks_on(peer, tool_i)
+	var names: Array[String] = []
+	for pick: int in on:
+		var info: Dictionary = pick_info(char_id, pick)["set"]
+		t.merge(info, true)
+		names.append(str(info["name"]).trim_suffix("+") if on.size() > 1 else str(info["name"]))
+	if not names.is_empty():
+		t["name"] = " + ".join(names)
+	if t.has("flash") and on.size() == 1:
+		t["dmg"] = 0.0  # a flashbang alone only stuns
+	return t
+
+
+## could this pick be added to what the player already has?
+func can_take(peer: int, char_id: String, pick: int) -> bool:
+	if pick < 0 or pick >= SIDE + (SIDE_GRADES.get(char_id, []) as Array).size():
+		return false
+	var on := picks_on(peer, pick % SIDE)
+	if pick in on or on.size() >= TOOL_PICKS:
+		return false
+	return not (CLASHES.get(char_id, []) as Array).any(func(c: Array) -> bool:
+		return pick in c and on.any(func(k: int) -> bool: return k in c))
 
 
 func picks_left(peer: int) -> int:
 	return int(picks.get(peer, 0))
 
 
-## What a computer offers the player at this machine: UPGRADE_CHOICES picks (tool, + SIDE for its side-grade)
-## drawn from the tools not upgraded yet and the side-grades they own; fewer when less is left. The draw
-## depends on the run and on how many upgrades they have: quitting and coming back doesn't change it.
+## What a computer offers the player at this machine: UPGRADE_CHOICES picks drawn from the upgrades and the
+## side-grades they own. Tools not upgraded yet come first; then a second pick for the others fills what's
+## left (always, once all 4 are upgraded). The draw depends on the run and on how many upgrades they have:
+## quitting and coming back doesn't change it.
 const UPGRADE_CHOICES := 3
 
 
 func upgrade_offers(peer: int, char_id: String) -> Array[int]:
-	var pool: Array[int] = []
-	for i in SIDE:
-		if not has_upgrade(peer, i):
-			pool.append(i)
-			if i in (sides.get(char_id, []) as Array):
-				pool.append(i + SIDE)
+	var first: Array[int] = []
+	var second: Array[int] = []
+	for pick in SIDE + (SIDE_GRADES.get(char_id, []) as Array).size():
+		if (pick < SIDE or pick - SIDE in (sides.get(char_id, []) as Array)) and can_take(peer, char_id, pick):
+			(second if has_upgrade(peer, pick % SIDE) else first).append(pick)
 	var r := RandomNumberGenerator.new()
 	r.seed = hash("%d upgrade %d %s" % [run_seed, (upgrades.get(peer, []) as Array).size(), _save_key(peer)])
 	var out: Array[int] = []
-	while out.size() < UPGRADE_CHOICES and not pool.is_empty():
-		out.append(pool.pop_at(r.randi() % pool.size()))
+	for pool: Array[int] in [first, second]:
+		while out.size() < UPGRADE_CHOICES and not pool.is_empty():
+			out.append(pool.pop_at(r.randi() % pool.size()))
 	return out
 
 
@@ -1339,7 +1399,7 @@ func upgrade_offers(peer: int, char_id: String) -> Array[int]:
 func grant_picks() -> void:
 	for peer in Net.player_ids():
 		var taken := (upgrades.get(peer, []) as Array).size()
-		if taken + picks_left(peer) < 4:
+		if taken + picks_left(peer) < SIDE * TOOL_PICKS:
 			picks[peer] = picks_left(peer) + 1
 	upgrades_version += 1
 	Net.mark_global_dirty()
@@ -1351,12 +1411,8 @@ func mastery_mult(peer: int) -> float:
 	return 1.0 + 0.01 * int(mastery.get(peer, 0))
 
 
-## `pick`: a tool (0-3), + SIDE for its side-grade
 func choose_upgrade(peer: int, pick: int) -> void:
-	var tool_i := pick % SIDE
-	if picks_left(peer) <= 0 or pick < 0 or pick >= SIDE * 2 or has_upgrade(peer, tool_i):
-		return
-	if pick >= SIDE and not SIDE_GRADES.has(Net.char_of(peer)):
+	if picks_left(peer) <= 0 or not can_take(peer, Net.char_of(peer), pick):
 		return
 	var list: Array = upgrades.get(peer, [])
 	list.append(pick)
@@ -1368,7 +1424,7 @@ func choose_upgrade(peer: int, pick: int) -> void:
 		var w := areas[id] as World
 		var p := w.player_by_peer(peer)
 		if p:
-			p.on_upgrade(tool_i)
+			p.on_upgrade(pick % SIDE)
 	if Net.is_host() and save_area != "":
 		save_run(save_area)  # the pick is kept too, not just the computers
 

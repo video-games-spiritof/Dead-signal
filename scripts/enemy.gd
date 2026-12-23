@@ -5,6 +5,7 @@ extends CharacterBody2D
 
 const RADAR_RANGE := 220.0  ## Blind Faith's bonus: always on the map this close
 const SLEEP_DISTANCE := 650.0
+const EXPOSED_MULT := 1.3
 const SLAM_DMG := 6.0  ## breacher: thrown against a wall
 const SLAM_STUN := 1.5
 const THROWN_MAX := 560.0  ## px/s: how fast the breacher can send it flying
@@ -48,6 +49,7 @@ var knock := Vector2.ZERO
 var flash := 0.0
 var stun := 0.0  ## cannot act while > 0
 var slow := 0.0  ## moves at 30% speed while > 0
+var exposed := 0.0  ## Exposed: takes EXPOSED_MULT damage while > 0
 var slam_t := 0.0  ## breacher: hurt and stunned if it hits a wall while > 0
 var _slam_peer := 0
 var weaken := 0.0  ## upgraded mirror: half speed and half attack speed while > 0
@@ -135,6 +137,7 @@ func _physics_process(delta: float) -> void:
 	stun = maxf(0.0, stun - delta)
 	slow = maxf(0.0, slow - delta)
 	weaken = maxf(0.0, weaken - delta)
+	exposed = maxf(0.0, exposed - delta)
 	attack_pause = maxf(0.0, attack_pause - delta * Game.boss_cd_rate())
 	sprite.modulate = status_tint()
 	_los_t -= delta
@@ -374,6 +377,8 @@ func status_tint() -> Color:
 		return Color(4, 4, 4)
 	if stun > 0.0:
 		return Color(0.7, 0.8, 1.6)
+	if exposed > 0.0:
+		return Color(1.5, 0.8, 0.45)
 	if slow > 0.0:
 		return Color(0.85, 0.85, 1.1)
 	if weaken > 0.0:
@@ -387,6 +392,8 @@ func take_damage(amount: float, dir: Vector2, knockback: float) -> void:
 	if amount < 1000.0:
 		amount *= Game.relic_mult("dmg")  # team relic bonus (everything that hurts monsters is the team's)
 		amount *= Game.deal_damage(world.attacker, is_boss)
+		if exposed > 0.0:
+			amount *= EXPOSED_MULT
 	hp -= amount
 	on_hurt()
 	if home_room >= 0:

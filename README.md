@@ -110,7 +110,12 @@ A masked assassin, unlocked for good by beating Purple in the Dormitory vault (s
 
 ## Skill upgrades
 
-Each computer brought online gives **every player one skill upgrade**, to choose among **3 drawn at random**: upgrades of the tools you haven't upgraded yet, and the [side-grades](#side-grades) you own for them. The same tool can show up in two versions. When fewer than 3 are left, you get what's left. The draw is fixed by the run: quitting and resuming doesn't change it, and each player has their own. A tool can be upgraded once, so the first 4 computers upgrade all 4 tools; the other 4 give no upgrade. You can upgrade a tool you haven't unlocked yet; it arrives upgraded.
+Each of the 8 computers brought online gives **every player one skill upgrade**, to choose among **3 drawn at random** from the upgrades below and the [side-grades](#side-grades) you own.
+
+- **A tool takes two** at most: two versions add up (Eagle + Ricochet, Chainsaw+ + Grinder...). Only the Eagle and the Machine gun can't go together, and are never offered on top of each other.
+- **Tools not upgraded yet come first.** A second pick for the others only fills the cards that are left, then all of them once your 4 tools are upgraded. It needs side-grades: without any, computers 5 to 8 have nothing to offer.
+- The draw is fixed by the run: quitting and resuming doesn't change it, and each player has their own.
+- You can upgrade a tool you haven't unlocked yet; it arrives upgraded.
 
 The picker never opens in the middle of a fight. While an upgrade is waiting, the HUD says **UPGRADE READY**, and the menu opens once no monster has been within about 220 px of you for 2 s. Solo pauses the game while you choose; online it keeps running.
 
@@ -135,36 +140,35 @@ The picker never opens in the middle of a fight. While an upgrade is waiting, th
 
 - **Shield:** shown as a blue bar left of the health spine. It absorbs damage before health and stays until broken. A new shield refills it to 25% of max health; it never stacks above that.
 - **White's builds** take the upgrade when they're built: rebuild older mines, turrets and mirrors (or cast the wolf again) to get it.
-- Some tools can take another upgrade instead: see [Side-grades](#side-grades).
 - Upgrade stats live in `Game.UPGRADES`.
 
 ## Side-grades
 
-A side-grade is a second version of a skill upgrade: another way to play the tool, not a stronger one. **Red's four are in the game.** Those of Green, White and Purple are planned: the list is decided, the numbers are starting points.
+A side-grade is another version of a skill upgrade: a different way to play the tool. There are two per tool. **Red's and Green's are in the game**; White's and Purple's are planned, their numbers are starting points.
 
 - **Buying:** each one costs **5,000 credits** in the [shop](#the-shop), or comes out of a chest, and is yours for good. The shop only offers those of the characters you've unlocked.
-- **Using it:** the side-grades you own join the draw of 3 when a computer gives you an upgrade (see [Skill upgrades](#skill-upgrades)). A tool takes one or the other, its usual upgrade or a side-grade, for the rest of the run, never both.
+- **Using it:** the side-grades you own join the draw of 3 when a computer gives you an upgrade, and add up with what the tool already has (see [Skill upgrades](#skill-upgrades)).
 - **Multiplayer:** everyone picks among the side-grades they own themselves.
-- They live in `Game.SIDE_GRADES`.
+- They live in `Game.SIDE_GRADES`, the pairs that can't go together in `Game.CLASHES`.
 
-| | Tool | A: upgrade | B: side-grade |
+| | Tool | First side-grade | Second side-grade |
 |---|---|---|---|
-| Red | Pistol | Eagle | **Machine gun:** 2 damage every 0.09 s, 30 rounds, 1.5 s reload. ±6°, so it misses more with distance |
-| | Shotgun | Trail of fire | **Breacher:** same damage, but it sends monsters flying. One thrown against a wall or a tall object takes 6 more and is stunned for 1.5 s. Bosses don't move |
-| | Grapple | ×2 speed and fire rate for 3 s | **Harpoon:** pulls the monster to you instead of you to it, stunned for 1 s. You still fly to walls, objects and bosses |
-| | Grenade | 3 smaller blasts | **Sticky grenade:** sticks to the first monster or boss it touches, in flight or on the floor, and goes off 1 s later: 25 damage, 30 px radius |
-| Green (planned) | Chainsaw | ×2 reach and damage, heals on kill | **Cleave waves:** each swing throws a cutting wave ahead |
-| | Stim pack | 1 s of invincibility, then a shield | **Rage:** bonus damage and attack speed while it lasts |
-| | Shock burst | 3 electric bolts circle you | **Ram:** the dash goes forward, through monsters, 8 damage to each |
-| | Aspiration | Circle of flames | **Exposed:** everything in the pull's radius, bosses included, takes +30% damage from the whole team for 4 s |
-| White (planned) | Cyber wolf | Stronger wolf and 2 small ones | **Alpha:** a single big wolf with twice your health, slow, that draws monsters to it |
-| | Mine | Runs at monsters and explodes | **Pact:** a monster killed while slowed by the mine gets up and fights for you for 15 s (3 at most) |
-| | Turret | Heals allies | **Shoulder turret:** only one, on your shoulder: it follows you and shoots |
-| | Mirror | Buffs allies, weakens monsters | **Three mirrors:** they make a loop, 1 → 2 → 3 → 1 |
-| Purple (planned) | Saber | Stronger charge that leaves smoke | **Parry:** a hit blocked in the defensive stance is sent back, and your next slash does ×3 |
-| | Clone | 2 clones | **Decoy:** the clone draws monsters and explodes when it dies (12 damage) |
-| | Vanish | Blink and slow healing | **Ambush:** you can walk unseen at half speed, and the first hit out of it does ×3 |
-| | Vision | Attack speed that grows with kills | **Echo:** a ghost replays the recording next to you while you keep playing, at 50% damage |
+| Red | Pistol | **Machine gun:** 2 damage every 0.09 s, 30 rounds, 1.5 s reload. ±6°, so it misses more with distance | **Ricochet:** bullets bounce off walls twice, +50% damage after each bounce |
+| | Shotgun | **Breacher:** same damage, but it sends monsters flying. One thrown against a wall or a tall object takes 6 more and is stunned for 1.5 s. Bosses don't move | **Double barrel:** 2 shells at once, then 1.3 s before the next shot instead of 0.8 |
+| | Grapple | **Harpoon:** pulls the monster to you instead of you to it, stunned for 1 s. You still fly to walls, objects and bosses | **Live wire:** the rope electrocutes every monster within 26 px of it: 6 damage, once each, and a 0.4 s stun |
+| | Grenade | **Sticky grenade:** sticks to the first monster or boss it touches, in flight or on the floor, and goes off 1 s later: 25 damage, 30 px radius | **Flashbang:** stuns for 3 s within 100 px, bosses for 1 s. No damage alone; with another version, the grenade keeps that one's damage and stuns too |
+| Green | Chainsaw | **Cleave waves:** each swing throws a cutting wave 120 px ahead, 3 damage to everything on its way | **Grinder:** +25% damage per hit in a row on the same target, up to ×2.5 |
+| | Stim pack | **Rage:** +50% damage and attack speed while it lasts | **Second heart:** if you'd die while it's active, it ends and you come back at 30% health |
+| | Shock burst | **Ram:** the dash goes forward, further, and through monsters: 8 damage to each | **Chain lightning:** jumps between up to 5 monsters, 95 px apart at most: 8 damage to each |
+| | Aspiration | **Exposed:** everything in the pull's radius, bosses included, takes +30% damage from the whole team for 4 s | **Meat shield:** 1 point of shield per monster pulled, up to 8 |
+| White (planned) | Cyber wolf | **Alpha:** a single big wolf with twice your health, slow, that draws monsters to it | **Martyr:** explodes when it dies, 12 damage |
+| | Mine | **Pact:** a monster killed while slowed by the mine gets up and fights for you for 15 s (3 at most) | **Bear trap:** holds monsters in place for 3 s |
+| | Turret | **Shoulder turret:** only one, on your shoulder: it follows you and shoots | **Tesla:** short range, its arc hits 3 monsters at once |
+| | Mirror | **Three mirrors:** they make a loop, 1 → 2 → 3 → 1 | **Razor mirror:** monsters going through take 8 damage and come out stunned |
+| Purple (planned) | Saber | **Parry:** a hit blocked in the defensive stance is sent back, and your next slash does ×3 | **Bloodrush:** a kill fully charges your next slash |
+| | Clone | **Decoy:** the clone draws monsters and explodes when it dies (12 damage) | **Crossing:** switching bodies slashes around both of them |
+| | Vanish | **Ambush:** you can walk unseen at half speed, and the first hit out of it does ×3 | **Dread:** when you reappear, monsters nearby flee for 2 s |
+| | Vision | **Echo:** a ghost replays the recording next to you while you keep playing, at 50% damage | **Rewind:** no recording; a tap takes you back to where you were 5 s ago, with the health you had then |
 
 ## Hidden relics
 
@@ -452,13 +456,13 @@ Open **SHOP** from the title screen. Everything bought there is yours for good, 
 
 | For sale | Price | What it does |
 |---|---|---|
-| **Side-grade** | 5,000 | The other version of a tool's upgrade, for a character you've unlocked (see [Side-grades](#side-grades)). Red's 4 for now |
+| **Side-grade** | 5,000 | The other version of a tool's upgrade, for a character you've unlocked (see [Side-grades](#side-grades)). Red's 8 and Green's 8 for now |
 | **First half of a cell key** | 2,000 | Green's or White's. With the half lying on the ship, it opens his cell (see [Green and White](#green-and-white)) |
 | **Chest** | 10,000 | 3 different things from this shop, at random |
 
-- **The chest** never gives something you already own. It needs at least 3 things left to buy: with only Red unlocked, there are 6 in all (his 4 side-grades and the 2 key halves).
+- **The chest** never gives something you already own. It needs at least 3 things left to buy: with only Red unlocked, there are 10 in all (his 8 side-grades and the 2 key halves).
 - **Trying other prices:** the [Stats menu](#stats-menu-balance-testing) has a **Shop** entry with the three prices. At 0, everything is free. What you buy that way stays bought: **Erase all progress** in the options takes it back, with everything else.
-- **Planned:** the side-grades of the other characters, character skins, and items that open hidden rooms.
+- **Planned:** the side-grades of White and Purple, character skins, and items that open hidden rooms.
 - What's for sale is in `Game.shop_items()`, the prices in `Game.PRICES`, the screen in `scripts/shop_menu.gd`.
 
 ## Vent bursts

@@ -36,7 +36,8 @@ func _card(pick: int) -> Button:
 	var i := pick % Game.SIDE
 	var side := pick >= Game.SIDE
 	var base: Dictionary = Game.tools_for(player.char_id)[i]
-	var up: Dictionary = (Game.SIDE_GRADES if side else Game.UPGRADES)[player.char_id][i]
+	var up := Game.pick_info(player.char_id, pick)
+	var adds := player.has_up(i)
 	var b := Button.new()
 	b.size = CARD
 	b.pressed.connect(_pick.bind(pick))
@@ -56,6 +57,8 @@ func _card(pick: int) -> Button:
 	_label(b, str(up["set"]["name"]), Vector2(6, 58), CARD.x - 12, 14, BLUE if side else Color.WHITE)
 	_label(b, "%s  -  %s" % [str(base["name"]), "SIDE-GRADE" if side else "UPGRADE"], Vector2(6, 78), CARD.x - 12, 9, BLUE if side else GOLD)
 	_label(b, str(up["desc"]), Vector2(10, 98), CARD.x - 20, 10, Color(0.8, 0.85, 0.9))
+	if adds:  # goes on top of what the tool already has
+		_label(b, "+ " + str(player.tool(i)["name"]), Vector2(6, 156), CARD.x - 12, 9, Color(0.5, 1.0, 0.6))
 	return b
 
 

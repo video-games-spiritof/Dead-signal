@@ -59,6 +59,10 @@ var _last_attack := 0
 var _regen_t := 0.0
 var _dash_t := 0.0
 var _dash_vel := Vector2.ZERO
+var _ram_dmg := 0.0  ## > 0: this dash is a ram
+var _rammed: Array = []
+var _ground: Enemy  ## Grinder: who the chainsaw is on
+var _grind_mult := 1.0
 var _hook: GrappleHook
 var _pull_t := 0.0
 var _build_tool := -1
@@ -133,6 +137,7 @@ func export_state() -> Dictionary:
 	_purple_clear()  # Purple's clones don't ride the subway: whichever body rides is the original now
 	body_no = 1
 	invisible = false
+	_rage(1.0)  # the stim stays behind
 	return {"hp": hp, "mhp": max_hp, "ammo": ammo.duplicate(), "weapon": weapon}
 
 
@@ -161,10 +166,9 @@ func tool(i: int) -> Dictionary:
 	if _tools_ver != Game.upgrades_version:
 		_tools_ver = Game.upgrades_version
 		_tools.clear()
-		var base := Game.tools_for(char_id)
 		var dmg_mult := Balance.char_stat(char_id, "dmg") / 100.0  # stats menu
-		for k in base.size():
-			var t: Dictionary = base[k].merged(Game.upgrade_of(peer_id, char_id, k).get("set", {}), true)
+		for k in Game.tools_for(char_id).size():
+			var t := Game.upgraded_tool(peer_id, char_id, k)
 			if t.has("dmg"):
 				t["dmg"] = float(t["dmg"]) * dmg_mult
 			_tools.append(t)
@@ -290,7 +294,7 @@ func boost(seconds: float, mult: float) -> void:
 
 ## attack speed: boosts, the Junkyard relic (the stim only doubles speed)
 func _atk_mult() -> float:
-	return (boost_mult if boost_t > 0.0 else 1.0) * Game.relic_mult("atk") * Game.deal_mult(peer_id, "atk") \
+	return float(Game.rage.get(peer_id, 1.0)) * (boost_mult if boost_t > 0.0 else 1.0) * Game.relic_mult("atk") * Game.deal_mult(peer_id, "atk") \
 		* Balance.char_stat(char_id, "atk") / 100.0  # stats menu
 
 
@@ -500,6 +504,8 @@ func _step(delta: float, real: float) -> void:
 		_dash_t -= delta
 		velocity = _dash_vel
 		move_and_slide()
+		if _ram_dmg > 0.0:
+			_tick_ram()
 		if _saber_pending and _dash_blocked_by_enemy():  # the first monster in the way takes the slash
 			_dash_t = 0.0
 		if _dash_t <= 0.0 and _saber_pending:  # Purple's charged dash ends in a slash
@@ -507,6 +513,9 @@ func _step(delta: float, real: float) -> void:
 			_saber_slash(true)
 		_animate(delta, Vector2.ZERO)
 		return
+
+	if _ram_dmg > 0.0:
+		_end_ram()  # cut short
 
 	# --- move
 	if stick.length() <= 0.3 and not inp.using_mouse and move.length() > 0.2:
@@ -590,8 +599,10 @@ func _try_fire() -> void:
 			_fire_hook(w)
 		"chainsaw":
 			_set_cd(interval)
-			world.melee(global_position, aim, float(w["range"]), float(w["arc"]), float(w["dmg"]),
+			world.melee(global_position, aim, float(w["range"]), float(w["arc"]), float(w["dmg"]) * _grind(w),
 				float(w["knock"]), float(w["stun"]))
+			if w.has("waves"):
+				world.saw_wave(global_position, aim, float(w["waves"]))
 			if world.melee_kills > 0 and w.has("heal_on_kill") and hp < max_hp:  # upgraded chainsaw
 				heal(int(w["heal_on_kill"]) * world.melee_kills)
 				world.spawn_spark(global_position + Vector2(0, -16))
@@ -610,6 +621,8 @@ func _try_fire() -> void:
 			if w.has("invuln"):
 				iframes = maxf(iframes, float(w["invuln"]))
 				add_shield(float(w["shield"]))
+			if w.has("rage"):
+				_rage(1.0 + float(w["rage"]))
 			select_weapon(_last_attack)
 		"burst":
 			_set_cd(interval)
@@ -618,6 +631,10 @@ func _try_fire() -> void:
 			_ring_fx(float(w["radius"]), 0.2, Color(1.0, 0.85, 0.4))
 			_dash_t = float(w["dash_time"])
 			_dash_vel = -aim * float(w["dash"])  # dash away from where you look
+			if w.has("ram"):
+				_start_ram(float(w["ram"]))
+			if w.has("chain"):
+				world.chain_lightning(global_position, int(w["chain"]), float(w["dmg"]))
 			iframes = maxf(iframes, _dash_t + 0.05)
 			if w.has("bolts"):
 				world.spawn_bolts(self, float(w["bolts"]))
@@ -627,6 +644,10 @@ func _try_fire() -> void:
 			world.fx_ring(global_position, float(w["radius"]), 0.35, Color(0.6, 0.85, 1.0), true, self)
 			if w.has("flames"):
 				world.spawn_hazard(global_position, float(w["radius"]), float(w["flames"]), 1.5, false, "flames")
+			if w.has("meat") and pulled > 0:
+				shield = maxf(shield, minf(shield + pulled, float(w["meat"])))
+			if w.has("expose"):
+				pulled += world.expose(global_position, float(w["radius"]), float(w["expose"]))
 			if pulled == 0:
 				world.say_to(self, "NOTHING TO PULL", Color(0.6, 0.7, 0.8))
 			select_weapon(_last_attack)
@@ -663,6 +684,7 @@ func _tick_stim(delta: float) -> void:
 		if hp < max_hp:
 			hp = minf(max_hp, hp + heal_mult())
 	if stim_t <= 0.0:
+		_rage(1.0)
 		world.say_to(self, "STIM WORE OFF", Color(0.6, 0.7, 0.6))
 
 
@@ -672,7 +694,8 @@ func _fire_gun(w: Dictionary) -> bool:
 	if ammo[weapon] <= 0:
 		start_reload()
 		return false
-	ammo[weapon] -= 1
+	var shells := mini(int(w.get("shells", 1)), ammo[weapon])
+	ammo[weapon] -= shells
 	var origin := muzzle_ground()
 	if not world.has_los(global_position, origin):
 		origin = global_position
@@ -680,11 +703,11 @@ func _fire_gun(w: Dictionary) -> bool:
 		world.spawn_grenade(origin, aim, w)
 	else:
 		var spread := float(w["spread"])
-		for i in int(w["pellets"]):
+		for i in int(w["pellets"]) * shells:
 			var ang := aim.angle() + deg_to_rad(randf_range(-spread, spread))
 			var spd := float(w["speed"]) * randf_range(0.9, 1.1)
 			world.spawn_bullet(origin, Vector2.from_angle(ang), spd, float(w["dmg"]), float(w["life"]),
-				0, float(w["knock"])).slam = w.has("slam")
+				0, float(w["knock"]), "bullet", 11.0, 0.0, int(w.get("bounce", 0))).slam = w.has("slam")
 		if w.get("fire_trail", false):  # fire down the middle of the blast cone
 			for k in [18.0, 36.0, 54.0]:
 				var at := world.ray_end(origin, origin + aim * k)
@@ -794,7 +817,7 @@ func _tick_sniper(delta: float, firing: bool, stick: Vector2) -> void:
 		origin = global_position
 	var dir := (target - origin).normalized() if target.distance_to(origin) > 2.0 else aim
 	world.spawn_bullet(origin, dir, float(w["speed"]), float(w["dmg"]) * AIMED_BONUS, float(w["life"]),
-		0, float(w["knock"]))
+		0, float(w["knock"]), "bullet", 11.0, 0.0, int(w.get("bounce", 0)))
 	muzzle_t = 0.07
 	world.emit(["muzzle", peer_id])
 	knock -= dir * float(w["shake"]) * 8.0
@@ -837,6 +860,7 @@ func _fire_hook(w: Dictionary) -> void:
 	_hook.stun = float(w["stun"])
 	_hook.pull_speed = float(w["pull"])
 	_hook.harpoon = w.has("harpoon")
+	_hook.wire = float(w.get("wire", 0.0))
 	world.glow.add_child(_hook)
 
 
@@ -1093,6 +1117,45 @@ func _vision_follow(before: Vector2) -> void:
 
 
 ## Purple's charged dash: is a living monster right in front of him (or did he bump into one)?
+## Grinder: +25% per hit in a row on the same target
+func _grind(w: Dictionary) -> float:
+	if not w.has("grind"):
+		return 1.0
+	var on := world.melee_target(global_position, aim, float(w["range"]), float(w["arc"]))
+	if on == null or on != _ground or _saw_t <= 0.0:
+		_ground = on
+		_grind_mult = 1.0
+	else:
+		_grind_mult = minf(float(w["grind"]), _grind_mult + 0.25)
+	if _grind_mult >= 1.75 and on:
+		world.spawn_spark(on.global_position + Vector2(0, -10))
+	return _grind_mult
+
+
+## Ram: the dash goes where he looks, through the monsters
+func _start_ram(dmg: float) -> void:
+	_ram_dmg = dmg
+	_rammed.clear()
+	_dash_vel = -_dash_vel
+	collision_mask &= ~(4 | World.LAYER_LOW)
+
+
+func _tick_ram() -> void:
+	for e: Enemy in world.enemies.duplicate():
+		if not e.dead and not e in _rammed and e.global_position.distance_to(global_position) < e.hurt_radius + 9.0:
+			_rammed.append(e)
+			var side := _dash_vel.orthogonal().normalized()
+			e.take_damage(_ram_dmg, side * signf(side.dot(e.global_position - global_position)), 160.0)
+	if _dash_t <= 0.0:
+		_end_ram()
+
+
+func _end_ram() -> void:
+	_ram_dmg = 0.0
+	_rammed.clear()
+	collision_mask |= 4 | World.LAYER_LOW
+
+
 func _dash_blocked_by_enemy() -> bool:
 	for i in get_slide_collision_count():
 		if get_slide_collision(i).get_collider() is Enemy:
@@ -1373,9 +1436,32 @@ func _undying() -> bool:
 	return true
 
 
+## Second heart: a stim still running keeps him from dying, once
+func _second_heart() -> bool:
+	if stim_t <= 0.0 or not tool(1).has("heart"):
+		return false
+	stim_t = 0.0
+	_rage(1.0)
+	hp = maxf(1.0, max_hp * float(tool(1)["heart"]))
+	iframes = 2.0
+	world.fx_ring(global_position, 26.0, 0.5, Color(0.5, 1.0, 0.5), false, self)
+	world.say_to(self, "SECOND HEART", Color(0.5, 1.0, 0.5))
+	_sfx("stim", 0.0, -0.3)
+	return true
+
+
+## damage and attack speed multiplier (Game.deal_damage, _atk_mult); 1 = none
+func _rage(mult: float) -> void:
+	if mult > 1.0:
+		Game.rage[peer_id] = mult
+	else:
+		Game.rage.erase(peer_id)
+
+
 func _die() -> void:
-	if _undying():
+	if _second_heart() or _undying():
 		return
+	_rage(1.0)
 	_purple_clear()
 	invisible = false
 	dead = true

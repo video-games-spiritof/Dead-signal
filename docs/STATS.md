@@ -10,7 +10,7 @@ Damage is in player health points. Speeds are in px/s. Cooldowns are in seconds.
 
 All characters use the same XP levels: **0 / 8 / 24 / 50 XP** unlock tools 1 to 4.
 Med packs heal 40% of max health. They only lie in fixed rooms: monsters never drop any.
-Each of the first 4 computers brought online gives one upgrade (one per tool), chosen among 3 drawn at random.
+Each computer brought online gives one upgrade, chosen among 3 drawn at random; a tool takes two at most, which add up.
 Everyone can sprint (hold Shift / L3): ×1.5 speed, no stamina. Keys 1–4 (D-pad) pick a tool directly.
 
 | | Red: Engineer | Green: Bruiser | White: Occultist | Purple (unlockable) |
@@ -29,7 +29,7 @@ Everyone can sprint (hold Shift / L3): ×1.5 speed, no stamina. Keys 1–4 (D-pa
 | 3 | Grapple | 230 px range, 0.9 s cooldown, 2 dmg and 0.5 s stun on a monster, pull speed 430 | **Grapple+:** 3 s of ×2 speed and ×2 fire rate after a hit |
 | 4 | Grenade | 10 dmg, 56 px radius, 1 s fuse, 130 px tap throw (220 px aimed), reload 2.2 s | **Cluster:** 3 smaller blasts around the first |
 
-**Side-grades** (bought in the shop, 5,000 credits each; picked instead of the upgrade):
+**Side-grades** (bought in the shop, 5,000 credits each; they add up with the upgrade):
 
 | Tool | Side-grade |
 |---|---|
@@ -37,6 +37,10 @@ Everyone can sprint (hold Shift / L3): ×1.5 speed, no stamina. Keys 1–4 (D-pa
 | Shotgun | **Breacher:** same damage, knockback up to 560 px/s; against a wall: 6 dmg and 1.5 s stun |
 | Grapple | **Harpoon:** same range and damage, reels the monster in, then a 1 s stun |
 | Grenade | **Sticky grenade:** 25 dmg, 30 px radius, 1 s fuse once stuck |
+| Pistol | **Ricochet:** 2 bounces, ×1.5 dmg after each. (The Eagle and the Machine gun can't go together) |
+| Shotgun | **Double barrel:** 2 shells per shot, 1.3 s/shot |
+| Grapple | **Live wire:** 6 dmg and 0.4 s stun within 26 px of the rope, once each |
+| Grenade | **Flashbang:** 3 s stun (bosses 0.9 s) within 100 px, 0 dmg alone |
 
 ### Green: Bruiser
 
@@ -46,6 +50,19 @@ Everyone can sprint (hold Shift / L3): ×1.5 speed, no stamina. Keys 1–4 (D-pa
 | 2 | Stim pack | ×2 speed, +1 HP every 1.5 s, lasts 10 s, 20 s cooldown | **Stim+:** also 1 s of invincibility, then a shield of 25% max HP |
 | 3 | Shock burst | 8 dmg in a 40 px radius, 0.4 s stun, then a dash backwards, 3 s cooldown | **Shock+:** 3 electric bolts orbit you for 5 s, hurting and slowing |
 | 4 | Aspiration | Pulls and stuns (0.7 s) monsters within 110 px, 10 s cooldown | **Aspiration+:** leaves a ring of flames as wide as the pull for 4 s |
+
+**Side-grades:**
+
+| Tool | Side-grade |
+|---|---|
+| Chainsaw | **Cleave waves:** 3 dmg per monster, one wave per swing, 120 px |
+| Stim pack | **Rage:** ×1.5 dmg, ×1.5 attack speed |
+| Shock burst | **Ram:** 0.26 s forward dash at 430 px/s, 8 dmg to each monster |
+| Aspiration | **Exposed:** ×1.3 damage taken for 4 s, bosses included |
+| Chainsaw | **Grinder:** +25% per hit on the same target, up to ×2.5 |
+| Stim pack | **Second heart:** back at 30% HP, 2 s of invincibility, ends the stim |
+| Shock burst | **Chain lightning:** 5 jumps of 95 px, 8 dmg and 0.3 s stun each |
+| Aspiration | **Meat shield:** +1 shield per monster, up to 8 |
 
 ### White: Occultist
 

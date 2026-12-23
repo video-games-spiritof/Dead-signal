@@ -1079,6 +1079,89 @@ func _cleave_local(at: Vector2, dir: Vector2, from: Enemy, visual: bool) -> void
 	glow.add_child(w)
 
 
+## Green's Cleave waves: one crescent that cuts the monsters
+func saw_wave(at: Vector2, dir: Vector2, dmg: float) -> void:
+	emit(["saw_wave", at, dir])
+	_saw_wave_local(at, dir, dmg, puppet)
+
+
+func _saw_wave_local(at: Vector2, dir: Vector2, dmg: float, visual: bool) -> void:
+	var w := CleaveWave.new()
+	w.world = self
+	w.position = at
+	w.dir = dir
+	w.saw = dmg
+	w.reach = CleaveWave.SAW_REACH
+	w.peer = attacker
+	w.visual_only = visual
+	glow.add_child(w)
+
+
+## who a melee swing would hit first (Grinder)
+func melee_target(origin: Vector2, dir: Vector2, reach: float, arc_deg: float) -> Enemy:
+	var best: Enemy = null
+	var best_d := INF
+	for e: Enemy in enemies:
+		var to := e.global_position - origin
+		var d := maxf(0.0, to.length() - e.hurt_radius)
+		if e.dead or d > reach or d >= best_d or (d > 4.0 and absf(dir.angle_to(to)) > deg_to_rad(arc_deg) / 2.0):
+			continue
+		if has_los(origin, e.global_position):
+			best = e
+			best_d = d
+	return best
+
+
+## Chain lightning: from `at` to the nearest monster, then from one to the next
+func chain_lightning(at: Vector2, jumps: int, dmg: float) -> void:
+	var hit: Array = []
+	var from := at
+	for i in jumps:
+		var next: Enemy = null
+		var best := 95.0
+		for e: Enemy in enemies:
+			if e.dead or e.disguised or e in hit:
+				continue
+			var d := e.global_position.distance_to(from) - e.hurt_radius
+			if d < best and has_los(from, e.global_position):
+				best = d
+				next = e
+		if next == null:
+			break
+		hit.append(next)
+		var to := next.global_position
+		fx_beam(from, to, 0.35, Color(0.55, 0.85, 1.0))
+		next.stun_for(0.3)
+		next.take_damage(dmg, (to - from).normalized(), 0.0)
+		from = to
+	if not hit.is_empty():
+		sfx_at("snap", at, 0.0, 0.2)
+
+
+## Exposed: everything within `radius` takes more damage for a while. Returns how many
+func expose(center: Vector2, radius: float, seconds: float) -> int:
+	var n := 0
+	for e: Enemy in enemies:
+		if not e.dead and not e.disguised and e.global_position.distance_to(center) < radius + e.hurt_radius \
+				and has_los(center, e.global_position):
+			e.exposed = maxf(e.exposed, seconds)
+			n += 1
+	return n
+
+
+## Flashbang: stuns everything that can see it
+func flashbang(at: Vector2, radius: float, seconds: float) -> void:
+	sfx_at("explosion", at, -4.0, 0.3)
+	make_noise(at, 200.0)
+	fx_ring(at, radius, 0.35, Color(1, 1, 1))
+	fx_ring(at, radius * 0.5, 0.25, Color(1, 1, 0.9))
+	for e: Enemy in enemies:
+		if not e.dead and not e.disguised and e.global_position.distance_to(at) < radius + e.hurt_radius * 0.5 \
+				and has_los(at, e.global_position):
+			e.stun_for(seconds)
+			e.alert()
+
+
 ## the Prisoner's cleaver flies from `at` to `to` and stays there until drop_cleaver()
 func throw_cleaver(from: Enemy, to: Vector2) -> void:
 	emit(["cleaver", from.global_position, to])
@@ -1744,15 +1827,16 @@ func make_noise(pos: Vector2, radius: float) -> void:
 # ------------------------------------------------------------------ spawns used by actors
 func spawn_bullet(ground_pos: Vector2, dir: Vector2, speed: float, dmg: float, life: float,
 		team: int, knock: float = 30.0, texture_name: String = "bullet", height: float = 11.0,
-		retarget: float = 0.0) -> Bullet:
+		retarget: float = 0.0, bounces: int = 0) -> Bullet:
 	dmg *= hostile_mult  # fired by a monster: its stats-menu damage multiplier
-	emit(["bullet", ground_pos, dir * speed, life, team, texture_name, height, retarget])
-	return _bullet_local(ground_pos, dir * speed, life, team, texture_name, height, dmg, knock, puppet, retarget)
+	emit(["bullet", ground_pos, dir * speed, life, team, texture_name, height, retarget, bounces])
+	return _bullet_local(ground_pos, dir * speed, life, team, texture_name, height, dmg, knock, puppet, retarget, bounces)
 
 
 ## `retarget` > 0: the shot turns once toward the nearest player after that many seconds
 func _bullet_local(ground_pos: Vector2, vel: Vector2, life: float, team: int, texture_name: String,
-		height: float, dmg: float, knock: float, visual: bool, retarget: float = 0.0) -> Bullet:
+		height: float, dmg: float, knock: float, visual: bool, retarget: float = 0.0,
+		bounces: int = 0) -> Bullet:
 	var b := Bullet.new()
 	b.world = self
 	b.ground = ground_pos
@@ -1764,6 +1848,7 @@ func _bullet_local(ground_pos: Vector2, vel: Vector2, life: float, team: int, te
 	b.height = height
 	b.visual_only = visual
 	b.retarget = retarget
+	b.bounces = bounces
 	b.peer = attacker
 	b.slow_on_hit = 2.0 if texture_name == "dart" else 0.0
 	b.look = texture_name
@@ -1779,14 +1864,18 @@ func spawn_grenade(ground_pos: Vector2, dir: Vector2, w: Dictionary) -> void:
 func spawn_grenade_at(ground_pos: Vector2, target: Vector2, w: Dictionary) -> void:
 	var dir := (target - ground_pos).normalized()
 	var to := ray_end(ground_pos, target) - dir * 6.0
-	emit(["grenade", ground_pos, to, float(w["fuse"]), float(w["radius"]), w.has("sticky")])
+	emit(["grenade", ground_pos, to, float(w["fuse"]), float(w["radius"]), w.has("sticky"),
+		float(w.get("flash", 0.0)), float(w.get("flash_radius", 0.0))])
 	_grenade_local(ground_pos, to, float(w["fuse"]), float(w["radius"]), float(w["dmg"]), puppet,
-		bool(w.get("cluster", false)), w.has("sticky"))
+		bool(w.get("cluster", false)), w.has("sticky"), float(w.get("flash", 0.0)), float(w.get("flash_radius", 0.0)))
 
 
 func _grenade_local(from: Vector2, to: Vector2, fuse: float, radius: float, dmg: float, visual: bool,
-		cluster: bool = false, sticky: bool = false) -> void:
+		cluster: bool = false, sticky: bool = false, flash: float = 0.0,
+		flash_radius: float = 0.0) -> void:
 	var g := Grenade.new()
+	g.flash = flash
+	g.flash_radius = flash_radius
 	g.sticky = sticky
 	g.cluster = cluster
 	g.world = self
@@ -2748,9 +2837,9 @@ func apply_event(ev: Array) -> void:
 			_glob_local(ev[1], ev[2], true)
 		"bullet":
 			_bullet_local(ev[1], ev[2], float(ev[3]), int(ev[4]), str(ev[5]), float(ev[6]), 0.0, 0.0, true,
-				float(ev[7]) if ev.size() > 7 else 0.0)
+				float(ev[7]), int(ev[8]))
 		"grenade":
-			_grenade_local(ev[1], ev[2], float(ev[3]), float(ev[4]), 0.0, true, false, bool(ev[5]))
+			_grenade_local(ev[1], ev[2], float(ev[3]), float(ev[4]), 0.0, true, false, bool(ev[5]), float(ev[6]), float(ev[7]))
 		"slash":
 			var s := Slash.new()
 			s.global_position = ev[1]
@@ -2802,6 +2891,8 @@ func apply_event(ev: Array) -> void:
 				vn.modulate = ev[5]
 		"cleave":
 			_cleave_local(ev[1], ev[2], null, true)
+		"saw_wave":
+			_saw_wave_local(ev[1], ev[2], 1.0, true)
 		"cleaver":
 			_cleaver_local(ev[1], ev[2], null, true)
 		"cleaver_gone":
