@@ -10,6 +10,8 @@ func _ready() -> void:
 	get_parent().remove_child.call_deferred(self); await tree_exited
 	Engine.get_main_loop().root.add_child(self)
 	seed(3)
+	Game.rivals = {"green": Game.BEATEN, "white": Game.BEATEN}  # a locked character would be played as Red
+	Game.purple_unlocked = true
 	var chars := ["red","green","white","purple"]
 	var all: Array[float] = []
 	for ci in 4:

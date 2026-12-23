@@ -158,9 +158,48 @@ const SIDE_GRADES: Dictionary = {
 		{"desc": "1 point of shield per monster pulled, up to 8.",
 			"set": {"name": "MEAT SHIELD", "meat": 8}},
 	],
+	"white": [
+		{"desc": "One big, slow wolf with twice your health. Monsters go for it first.",
+			"set": {"name": "ALPHA", "alpha": true, "hp_frac": 2.0}},
+		{"desc": "A monster killed while slowed by the mine gets up and fights for you for 15 s.",
+			"set": {"name": "PACT", "pact": true}},
+		{"desc": "Only one, but it sits on your shoulder: it follows you and shoots.",
+			"set": {"name": "SHOULDER TURRET", "shoulder": true, "max": 1}},
+		{"desc": "A third mirror: they make a loop, 1 to 2 to 3 to 1.",
+			"set": {"name": "THREE MIRRORS", "max": 3}},
+		{"desc": "Explodes when it's killed: 12 damage.",
+			"set": {"name": "MARTYR", "martyr": 12.0}},
+		{"desc": "Holds everything in the blast in place for 3 s.",
+			"set": {"name": "BEAR TRAP", "root": 3.0}},
+		{"desc": "Short range, but its arc hits 3 monsters at once.",
+			"set": {"name": "TESLA", "tesla": 3, "dmg": 2.0}},
+		{"desc": "Monsters going through take 8 damage and come out stunned.",
+			"set": {"name": "RAZOR MIRROR", "razor": 8.0}},
+	],
+	"purple": [
+		{"desc": "A hit blocked in the defensive stance is sent back, and your next slash deals x3.",
+			"set": {"name": "PARRY", "parry": 8.0}},
+		{"desc": "Monsters go for your clones first, and a clone explodes when it's killed: 12 damage.",
+			"set": {"name": "DECOY", "decoy": 12.0}},
+		{"desc": "Walk unseen at half speed. The slash that breaks it deals x3.",
+			"set": {"name": "AMBUSH", "ambush": true}},
+		{"desc": "A ghost replays the recording next to you while you keep playing, at half damage.",
+			"set": {"name": "ECHO", "echo": 0.5}},
+		{"desc": "A kill fully charges your next slash.",
+			"set": {"name": "BLOODRUSH", "rush": true}},
+		{"desc": "Switching bodies slashes around both of them (every 2 s).",
+			"set": {"name": "CROSSING", "crossing": 2.0}},
+		{"desc": "When you reappear, monsters nearby flee for 2 s.",
+			"set": {"name": "DREAD", "dread": 2.0}},
+		{"desc": "No recording: tap to go back to where you were 5 s ago, with the health you had then.",
+			"set": {"name": "REWIND", "rewind": 15.0}},
+	],
 }
 ## picks that can't go together on one tool
-const CLASHES: Dictionary = {"red": [[0, 4]]}  # Eagle, machine gun
+const CLASHES: Dictionary = {
+	"red": [[0, 4]],  # Eagle, machine gun
+	"purple": [[3, 11], [7, 11]],  # Rewind has no recording for the Mastery or the Echo to play
+}
 const TOOL_PICKS := 2  ## upgrades and side-grades a tool can take in a run
 
 ## Playable characters. "ability" is what the Reload button does ("reload" for the gunner, nothing otherwise).
@@ -572,6 +611,7 @@ func use_deal_charge(peer: int, id: String) -> bool:
 
 ## host: this player killed a monster (Leech heals 1 every 10 kills)
 func on_player_kill(p: Player) -> void:
+	p.on_kill()
 	for d: Dictionary in deals.get(p.peer_id, []):
 		if d["id"] == "leech" and d["on"]:
 			d["n"] = int(d["n"]) + 1

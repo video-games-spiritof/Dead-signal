@@ -50,6 +50,11 @@ var flash := 0.0
 var stun := 0.0  ## cannot act while > 0
 var slow := 0.0  ## moves at 30% speed while > 0
 var exposed := 0.0  ## Exposed: takes EXPOSED_MULT damage while > 0
+var rooted := 0.0  ## bear trap: can't move while > 0
+var fear := 0.0  ## Dread: runs away from `_fear_from` while > 0
+var _fear_from := Vector2.ZERO
+var pact_t := 0.0  ## Pact: if it dies while > 0, it gets up on `pact_peer`'s side
+var pact_peer := 0
 var slam_t := 0.0  ## breacher: hurt and stunned if it hits a wall while > 0
 var _slam_peer := 0
 var weaken := 0.0  ## upgraded mirror: half speed and half attack speed while > 0
@@ -68,6 +73,7 @@ var foe: Enemy  ## another monster it fights before anyone else (Green's and Whi
 var rogue := false  ## White's stolen creations: what they hit in `foe` really hurts
 var _struct: Node2D  ## a nearby Occultist build this monster attacks instead of the player
 var _struct_t := 0.0
+var _lured := false  ## `_struct` is an alpha wolf or a decoy: it goes for it even if the player is closer
 var _next_hit_fx := 0
 var _los := false  ## cached line of sight to the player (refreshed ~5 times a second)
 var _los_t := 0.0
@@ -138,6 +144,9 @@ func _physics_process(delta: float) -> void:
 	slow = maxf(0.0, slow - delta)
 	weaken = maxf(0.0, weaken - delta)
 	exposed = maxf(0.0, exposed - delta)
+	rooted = maxf(0.0, rooted - delta)
+	fear = maxf(0.0, fear - delta)
+	pact_t = maxf(0.0, pact_t - delta)
 	attack_pause = maxf(0.0, attack_pause - delta * Game.boss_cd_rate())
 	sprite.modulate = status_tint()
 	_los_t -= delta
@@ -157,8 +166,11 @@ func _physics_process(delta: float) -> void:
 		_struct_t -= delta
 		if _struct_t <= 0.0:
 			_struct_t = 0.3
-			_struct = world.structure_target(global_position, 70.0)
-		if _struct_alive() and global_position.distance_to(_struct.global_position) < d:
+			_struct = null if is_boss else world.lure_for(global_position)
+			_lured = _struct != null
+			if not _lured:
+				_struct = world.structure_target(global_position, 70.0)
+		if _struct_alive() and (_lured or global_position.distance_to(_struct.global_position) < d):
 			to_p = _struct.global_position - global_position
 			d = to_p.length()
 		else:
@@ -166,6 +178,8 @@ func _physics_process(delta: float) -> void:
 	desired = Vector2.ZERO
 	if stun > 0.0:
 		pass
+	elif fear > 0.0:
+		desired = (global_position - _fear_from).normalized() * maxf(speed, 60.0)
 	elif world.state == "play" and not p.dead:
 		world.hostile_mult = dmg_mult
 		think(delta * (0.5 if weaken > 0.0 else 1.0), to_p, d)  # weakened: attacks wind up twice as slow
@@ -181,6 +195,8 @@ func _physics_process(delta: float) -> void:
 		desired *= 0.3  # 70% slow
 	if weaken > 0.0:
 		desired *= 0.5
+	if rooted > 0.0:
+		desired = Vector2.ZERO
 	if collision_mask & 1:  # lunges and charges leap over chairs and candles
 		var leap := desired.length() > speed * 1.5 * speed_mult
 		collision_mask = collision_mask & ~World.LAYER_LOW if leap else collision_mask | World.LAYER_LOW
@@ -368,6 +384,21 @@ func slow_for(t: float) -> void:
 	slow = maxf(slow, t)
 
 
+## bear trap: held in place (it can still attack what's in reach)
+func root_for(t: float) -> void:
+	rooted = maxf(rooted, t * (0.3 if heavy else 1.0))
+
+
+## Dread: runs away from `from` (bosses don't, nor does a skeleton lying in a pile)
+func flee_from(from: Vector2, t: float) -> void:
+	if heavy or disguised or (kind == "skeleton" and sprite.frame == 6):
+		return
+	fear = maxf(fear, t)
+	_fear_from = from
+	if kind != "mimic" and sprite.frame >= 4:
+		sprite.frame = 0  # it drops what it was doing
+
+
 func weaken_for(t: float) -> void:
 	weaken = maxf(weaken, t)
 
@@ -377,6 +408,8 @@ func status_tint() -> Color:
 		return Color(4, 4, 4)
 	if stun > 0.0:
 		return Color(0.7, 0.8, 1.6)
+	if fear > 0.0:
+		return Color(1.35, 0.6, 1.5)
 	if exposed > 0.0:
 		return Color(1.5, 0.8, 0.45)
 	if slow > 0.0:
@@ -437,6 +470,8 @@ func die(dir: Vector2) -> void:
 	world.hostile_mult = dmg_mult  # e.g. the fury baby's rot
 	on_death()
 	world.hostile_mult = prev_mult
+	if pact_t > 0.0 and not heavy:
+		world.raise_thrall(self)
 	queue_free()
 
 

@@ -16,6 +16,8 @@ var dmg := 2.0
 var blast := 30.0
 var slow_time := 4.0
 var seek := false
+var root := 0.0  ## bear trap: holds what it catches for this long
+var pact := false  ## what dies while it slows it gets up on White's side
 var emerged := false  ## seek: out of the ground, running
 var buried := false  ## seek: underground, invisible to monsters
 var net_pos := Vector2.ZERO
@@ -88,13 +90,24 @@ func _detonate() -> void:
 	if dead:
 		return
 	dead = true
+	var caught := world.enemies.filter(func(e: Enemy) -> bool:
+		return not e.dead and e.global_position.distance_to(global_position) <= blast + e.hurt_radius)
+	if pact:  # before the blast: what it kills counts
+		for e: Enemy in caught:
+			e.pact_t = slow_time
+			e.pact_peer = int(get_meta("owner", 0))
 	world.attacker = int(get_meta("owner", 0))
 	world.explode(global_position, blast, dmg)
 	world.attacker = 0
-	for e: Enemy in world.enemies:
-		if not e.dead and e.global_position.distance_to(global_position) <= blast + e.hurt_radius:
+	for e: Enemy in caught:
+		if not e.dead:
 			e.slow_for(slow_time)
 			e.reveal(REVEAL_TIME)
+			if root > 0.0:
+				e.root_for(root)
+	if root > 0.0:
+		world.sfx_at("snap", global_position, 2.0, -0.3)
+		world.fx_ring(global_position, blast, 0.4, Color(1.0, 0.75, 0.35), true)
 	world.minimap_ping(global_position, Color(0.3, 1.0, 0.35))
 	queue_free()
 

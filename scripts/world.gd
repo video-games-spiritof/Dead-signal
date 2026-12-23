@@ -195,11 +195,11 @@ func remove_player(peer: int) -> void:
 
 ## White's mines, turrets, mirrors and wolves don't stay behind when White leaves the area
 func _remove_builds_of(p: Player) -> void:
-	for what in ["mine", "turret", "mirror"]:
+	for what in ["mine", "turret", "mirror", "echo"]:
 		for n in structure_list(what):
 			if int(n.get_meta("owner", 0)) == p.peer_id:
 				n.queue_free()
-	for wf in structure_list("wolf"):
+	for wf in structure_list("wolf") + structure_list("thrall"):
 		if (wf as Wolf).owner_player == p:
 			wf.queue_free()
 
@@ -224,6 +224,14 @@ func alive_players() -> Array[Player]:
 		if is_instance_valid(p) and not p.dead:
 			out.append(p)
 	return out
+
+
+## a wall or a shut door at this spot?
+func is_blocked(pos: Vector2) -> bool:
+	var q := PhysicsPointQueryParameters2D.new()
+	q.position = pos
+	q.collision_mask = 1
+	return not get_world_2d().direct_space_state.intersect_point(q, 1).is_empty()
 
 
 ## closest living player (monsters chase this one)
@@ -2114,7 +2122,8 @@ func place_structure(w: Dictionary, pos: Vector2, owner_peer: int = 0) -> void:
 		"slow_time": w.get("slow_time", 0.0),
 		"haste": w.get("haste", false), "blast": w.get("blast", 0.0), "seek": w.get("seek", false),
 		"rounds": w.get("rounds", 0), "reload_time": w.get("reload_time", 0.0),
-		"heal_radius": w.get("heal_radius", 0.0), "owner": owner_peer}
+		"heal_radius": w.get("heal_radius", 0.0), "root": w.get("root", 0.0), "pact": w.get("pact", false),
+		"shoulder": w.get("shoulder", false), "tesla": w.get("tesla", 0), "razor": w.get("razor", 0.0), "owner": owner_peer}
 	var id := new_id()
 	emit(["st_add", id, what, pos, params])
 	_structure_local(id, what, pos, params)
@@ -2132,6 +2141,8 @@ func _structure_local(id: int, what: String, pos: Vector2, w: Dictionary) -> voi
 			mn.blast = float(w["blast"])
 			mn.slow_time = float(w["slow_time"])
 			mn.seek = bool(w["seek"])
+			mn.root = float(w["root"])
+			mn.pact = bool(w["pact"])
 			n = mn
 			decals.add_child(mn)
 		"turret":
@@ -2142,12 +2153,15 @@ func _structure_local(id: int, what: String, pos: Vector2, w: Dictionary) -> voi
 			tu.rounds = int(w["rounds"])
 			tu.reload_time = float(w["reload_time"])
 			tu.heal_radius = float(w["heal_radius"])
+			tu.shoulder = bool(w["shoulder"])
+			tu.tesla = int(w["tesla"])
 			n = tu
 			entities.add_child(tu)
 		"mirror":
 			var m := Mirror.new()
 			m.world = self
 			m.haste = bool(w.get("haste", false))
+			m.razor = float(w["razor"])
 			n = m
 			entities.add_child(m)
 		"clone":
@@ -2161,6 +2175,13 @@ func _structure_local(id: int, what: String, pos: Vector2, w: Dictionary) -> voi
 			cb.invisible = bool(w["iv"])
 			n = cb
 			entities.add_child(cb)
+		"echo":
+			var ec := Echo.new()
+			ec.world = self
+			ec.owner_peer = int(w["owner"])
+			ec.owner_player = player_by_peer(ec.owner_peer)
+			n = ec
+			entities.add_child(ec)
 	if n:
 		n.set("puppet", puppet)
 		n.set_meta("net_id", id)
@@ -2173,11 +2194,17 @@ func _structure_local(id: int, what: String, pos: Vector2, w: Dictionary) -> voi
 	_structures[what] = list
 
 
-## Minions mirrored to clients (the "bat" channel): kind 1 wolf, 2 small wolf, 3 spider.
+## Minions mirrored to clients (the "bat" channel): kind 1 wolf, 2 small wolf, 3 spider,
+## 4 alpha, 10 and up a thrall (Wolf.THRALLS).
 static func minion_kind(n: Node) -> int:
-	if n is Wolf and (n as Wolf).spider:
+	var wf := n as Wolf
+	if wf.thrall != "":
+		return 10 + Wolf.THRALLS.find(wf.thrall)
+	if wf.spider:
 		return 3
-	return 2 if n is Wolf and (n as Wolf).pup else 1
+	if wf.alpha:
+		return 4
+	return 2 if wf.pup else 1
 
 
 ## White's cyber wolf (only one at a time: casting again replaces the pack)
@@ -2185,23 +2212,25 @@ func summon_wolves(p: Player, w: Dictionary) -> void:
 	for old in structure_list("wolf"):
 		(old as Node).queue_free()
 	var list: Array = []
-	var lead := _make_wolf(p, p.global_position + p.aim * 10.0, float(w["hp_frac"]), float(w["dmg"]), false, null)
+	var lead := _make_wolf(p, p.global_position + p.aim * 10.0, float(w["hp_frac"]), float(w["dmg"]), false, null, w)
 	list.append(lead)
 	var base: Dictionary = Game.WHITE_TOOLS[0]
 	for i in int(w["pups"]):  # upgrade: small wolves with the base stats follow the leader
 		var at := p.global_position + p.aim.rotated(0.8 * (1 - 2 * i)) * 10.0
-		list.append(_make_wolf(p, at, float(base["hp_frac"]), float(base["dmg"]), true, lead))
+		list.append(_make_wolf(p, at, float(base["hp_frac"]), float(base["dmg"]), true, lead, w))
 	_structures["wolf"] = list
 	spawn_spark(p.global_position + p.aim * 10.0)
 
 
-func _make_wolf(p: Player, pos: Vector2, hp_frac: float, dmg: float, pup: bool, lead: Wolf) -> Wolf:
+func _make_wolf(p: Player, pos: Vector2, hp_frac: float, dmg: float, pup: bool, lead: Wolf, w: Dictionary) -> Wolf:
 	var wf := Wolf.new()
 	wf.world = self
 	wf.owner_player = p
 	wf.hp = p.max_hp * hp_frac
 	wf.dmg = dmg
-	wf.run_speed = p.speed * 2.0
+	wf.alpha = w.has("alpha") and not pup
+	wf.martyr = float(w.get("martyr", 0.0))
+	wf.run_speed = p.speed * (0.9 if wf.alpha else 2.0)
 	wf.pup = pup
 	wf.leader = lead
 	wf.position = ray_end(p.global_position, pos)
@@ -2212,14 +2241,84 @@ func _make_wolf(p: Player, pos: Vector2, hp_frac: float, dmg: float, pup: bool, 
 	return wf
 
 
+## Pact: a monster that just died gets up on White's side (3 at most, the oldest one falls)
+const THRALL_MAX := 3
+
+
+func raise_thrall(e: Enemy) -> void:
+	var p := player_by_peer(e.pact_peer)
+	if p == null or not e.kind in Wolf.THRALLS:
+		return
+	var list := structure_list("thrall")
+	while list.size() >= THRALL_MAX:
+		(list.pop_front() as Node).queue_free()
+	var wf := Wolf.new()
+	wf.world = self
+	wf.owner_player = p
+	wf.thrall = e.kind
+	wf.hp = e.max_hp
+	wf.dmg = 3.0
+	wf.run_speed = clampf(e.speed * 1.3, 70.0, 150.0)
+	wf.position = e.global_position
+	entities.add_child(wf)
+	wf.net_id = new_id()
+	bat_by_id[wf.net_id] = wf
+	emit(["bat_add", wf.net_id, wf.position, minion_kind(wf)])
+	list.append(wf)
+	_structures["thrall"] = list
+	fx_ring(wf.position, 18.0, 0.5, Color(0.75, 0.45, 1.0), true)
+	sfx_at("summon", wf.position, -2.0, -0.3)
+
+
+## what makes monsters forget the players: the closest alpha wolf, or clone of a Purple with the Decoy
+const LURE_RANGE := 160.0
+
+
+func lure_for(pos: Vector2) -> Node2D:
+	var best: Node2D = null
+	var best_d := LURE_RANGE
+	for n: Node2D in structure_list("wolf") + structure_list("clone"):
+		if n is Wolf and not ((n as Wolf).alpha and not (n as Wolf).dead):
+			continue
+		if n is PurpleBody and not (n as PurpleBody).is_decoy():
+			continue
+		var d := n.global_position.distance_to(pos)
+		if d < best_d and has_los(pos, n.global_position):
+			best_d = d
+			best = n
+	return best
+
+
+## Dread: the monsters around flee
+func frighten(center: Vector2, radius: float, seconds: float) -> void:
+	for e: Enemy in enemies:
+		if not e.dead and e.global_position.distance_to(center) < radius and has_los(center, e.global_position):
+			e.flee_from(center, seconds)
+	fx_ring(center, radius, 0.35, Color(0.8, 0.3, 1.0))
+	sfx_at("scream", center, -8.0, -0.3)
+
+
+## Echo: a ghost plays Purple's recording from `pos`
+func spawn_echo(p: Player, pos: Vector2, rel: Array[Vector2], hits: Array) -> Echo:
+	var params := {"owner": p.peer_id}
+	var id := new_id()
+	emit(["st_add", id, "echo", pos, params])
+	_structure_local(id, "echo", pos, params)
+	var ec := struct_by_id[id] as Echo
+	ec.start = pos
+	ec.rel = rel.duplicate()
+	ec.hits = hits.duplicate()
+	return ec
+
+
 ## closest Occultist build near a monster, for monsters to attack instead of the player
 func structure_target(pos: Vector2, radius: float) -> Node2D:
 	var best: Node2D = null
 	var best_d := radius
-	for what in ["mirror", "wolf", "mine", "turret", "clone", "spider"]:
+	for what in ["mirror", "wolf", "mine", "turret", "clone", "spider", "thrall"]:
 		for node in structure_list(what):
 			if node.get("buried") or node.get("invisible"):
-				continue  # seeker mine underground, Purple's body unseen
+				continue  # seeker mine underground, turret on a shoulder, Purple's body unseen
 			var n := node as Node2D
 			if n == null or bool(n.get("dead")):
 				continue
@@ -2230,11 +2329,10 @@ func structure_target(pos: Vector2, radius: float) -> Node2D:
 	return best
 
 
+## where a mirror leads: the next one (with two, the other)
 func other_mirror(m: Mirror) -> Mirror:
-	for node in structure_list("mirror"):
-		if node != m:
-			return node as Mirror
-	return null
+	var all := structure_list("mirror")
+	return all[(all.find(m) + 1) % all.size()] as Mirror if all.size() > 1 else null
 
 
 func can_teleport(b: Node) -> bool:
@@ -2613,7 +2711,7 @@ func build_snapshot() -> Dictionary:
 		else:
 			struct_by_id.erase(id)
 	var crawlers := PackedFloat32Array()  # builds that move: id, x, y, flags
-	for node in structure_list("clone"):  # Purple's bodies (flags: number * 2 + invisible)
+	for node in structure_list("clone") + structure_list("echo"):  # Purple's bodies (flags: number * 2 + invisible)
 		var cb := node as PurpleBody
 		crawlers.append_array([int(cb.get_meta("net_id", 0)), cb.position.x, cb.position.y,
 			cb.body_no * 2 + (1 if cb.invisible else 0)])
@@ -2800,6 +2898,8 @@ func _bat_local(id: int, pos: Vector2, kind: int) -> Node2D:
 	var wf := Wolf.new()
 	wf.pup = kind == 2
 	wf.spider = kind == 3
+	wf.alpha = kind == 4
+	wf.thrall = Wolf.THRALLS[kind - 10] if kind >= 10 else ""
 	var b: Node2D = wf
 	b.set("world", self)
 	b.set("puppet", true)

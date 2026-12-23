@@ -1,14 +1,16 @@
 class_name Mirror
 extends Node2D
 ## White's mirror (max 2, a new one replaces the oldest; destructible). With two mirrors up, anything
-## that walks into one (player or monster) comes out of the other.
+## that walks into one (player or monster) comes out of the other. Three mirrors (side-grade) make a loop.
 
 const ENTER_RADIUS := 9.0
 const EXIT_DIST := 16.0
+const RAZOR_STUN := 1.5
 
 var world: World
 var puppet := false  ## client copy: drawn only
 var haste := false  ## upgrade: allies +50% speed and attack speed, monsters -50%, for 5 s
+var razor := 0.0  ## side-grade: what monsters take going through (they come out stunned)
 var hp := 4.0
 var dead := false
 var _flash := 0.0
@@ -58,6 +60,12 @@ func _physics_process(_delta: float) -> void:
 					(b as Player).boost(5.0, 1.5)
 				elif b is Enemy:
 					(b as Enemy).weaken_for(5.0)
+			if razor > 0.0 and b is Enemy:
+				world.attacker = int(get_meta("owner", 0))
+				(b as Enemy).stun_for(RAZOR_STUN)
+				(b as Enemy).take_damage(razor, dir, 0.0)
+				world.attacker = 0
+				world.fx_slash(out, dir.angle(), 18.0, TAU, Color(0.8, 0.9, 1.0))
 			world.sfx_at("portal", global_position, -2.0)
 			world.spawn_spark(global_position + Vector2(0, -12))
 			world.spawn_spark(out + Vector2(0, -12))

@@ -120,7 +120,7 @@ Upgrades come from the **slot machine** in the Laboratory (the Casino, east of t
 - **Three upgrades a run**, for 6 chips; four with the Loaded machine. The 8th computer starts the evacuation, so 7 chips can be spent.
 - **Rerolls:** the shop sells two, each usable once per run. A reroll replaces the 3 cards with another set.
 - **Chips are personal:** in co-op everyone gets their own, and pays their own prices. They're shown top right and don't stay between runs.
-- **A tool takes two** at most: two versions add up (Eagle + Ricochet, Chainsaw+ + Grinder...). Only the Eagle and the Machine gun can't go together, and are never offered on top of each other.
+- **A tool takes two** at most: two versions add up (Eagle + Ricochet, Chainsaw+ + Grinder...). A few can't go together, and are never offered on top of each other: the Eagle with the Machine gun, and Rewind with Mastery or Echo, which need a recording.
 - Every draw is fully random, so a second upgrade for the same tool can come up from the second spin on. It needs side-grades: without any, a tool only has its own upgrade.
 - The draw is fixed by the run: quitting and resuming doesn't change it, and each player has their own.
 - You can upgrade a tool you haven't unlocked yet; it arrives upgraded.
@@ -152,7 +152,7 @@ Solo pauses the game while you choose; online it keeps running. If you quit befo
 
 ## Side-grades
 
-A side-grade is another version of a skill upgrade: a different way to play the tool. There are two per tool. **Red's and Green's are in the game**; White's and Purple's are planned, their numbers are starting points.
+A side-grade is another version of a skill upgrade: a different way to play the tool. There are two per tool. All 32 are in the game.
 
 - **Buying:** each one costs **5,000 credits** in the [shop](#the-shop), or comes out of a chest, and is yours for good. The shop only offers those of the characters you've unlocked.
 - **Using it:** the side-grades you own join the draws of the slot machine, and add up with what the tool already has (see [Skill upgrades](#skill-upgrades)).
@@ -169,14 +169,16 @@ A side-grade is another version of a skill upgrade: a different way to play the 
 | | Stim pack | **Rage:** +50% damage and attack speed while it lasts | **Second heart:** if you'd die while it's active, it ends and you come back at 30% health |
 | | Shock burst | **Ram:** the dash goes forward, further, and through monsters: 8 damage to each | **Chain lightning:** jumps between up to 5 monsters, 95 px apart at most: 8 damage to each |
 | | Aspiration | **Exposed:** everything in the pull's radius, bosses included, takes +30% damage from the whole team for 4 s | **Meat shield:** 1 point of shield per monster pulled, up to 8 |
-| White (planned) | Cyber wolf | **Alpha:** a single big wolf with twice your health, slow, that draws monsters to it | **Martyr:** explodes when it dies, 12 damage |
-| | Mine | **Pact:** a monster killed while slowed by the mine gets up and fights for you for 15 s (3 at most) | **Bear trap:** holds monsters in place for 3 s |
-| | Turret | **Shoulder turret:** only one, on your shoulder: it follows you and shoots | **Tesla:** short range, its arc hits 3 monsters at once |
-| | Mirror | **Three mirrors:** they make a loop, 1 → 2 → 3 → 1 | **Razor mirror:** monsters going through take 8 damage and come out stunned |
-| Purple (planned) | Saber | **Parry:** a hit blocked in the defensive stance is sent back, and your next slash does ×3 | **Bloodrush:** a kill fully charges your next slash |
-| | Clone | **Decoy:** the clone draws monsters and explodes when it dies (12 damage) | **Crossing:** switching bodies slashes around both of them |
-| | Vanish | **Ambush:** you can walk unseen at half speed, and the first hit out of it does ×3 | **Dread:** when you reappear, monsters nearby flee for 2 s |
-| | Vision | **Echo:** a ghost replays the recording next to you while you keep playing, at 50% damage | **Rewind:** no recording; a tap takes you back to where you were 5 s ago, with the health you had then |
+| White | Cyber wolf | **Alpha:** one big wolf with twice your health, a little slower than you. Monsters within 160 px that can see it go for it first (bosses don't) | **Martyr:** a wolf explodes when it's killed: 12 damage, 40 px radius |
+| | Mine | **Pact:** a monster killed while slowed by the mine gets up (violet) and fights for you for 15 s, 3 at most. Not bosses, nor White's stolen creations | **Bear trap:** holds everything in the blast in place for 3 s, bosses for about 1 s |
+| | Turret | **Shoulder turret:** only one, on your shoulder: it follows you, shoots, and nothing can hit it. With the Medic, it heals every 6 s instead of 2 | **Tesla:** 90 px range, an arc every 0.6 s that deals 2 damage to 3 monsters at once |
+| | Mirror | **Three mirrors:** they make a loop, 1 → 2 → 3 → 1 | **Razor mirror:** monsters going through take 8 damage and come out stunned for 1.5 s |
+| Purple | Saber | **Parry:** a hit blocked in the defensive stance sends 8 damage back to whoever stands on that side, and your next slash does ×3 | **Bloodrush:** a kill fully charges your next slash: a tap is enough for the longest dash |
+| | Clone | **Decoy:** monsters within 160 px go for the clones you're not in first, and a clone explodes when it's killed (12 damage) | **Crossing:** switching bodies slashes all around both of them, once every 2 s |
+| | Vanish | **Ambush:** you can walk unseen at half speed (no sprint). The slash that breaks it does ×3 | **Dread:** when you reappear, monsters within 110 px flee for 2 s, except bosses |
+| | Vision | **Echo:** a ghost replays the recording next to you at normal speed while you keep playing, its slashes at 50% damage. Nothing can hit it. Tap again to call it back | **Rewind:** no recording; a tap takes you back to where you were 5 s ago, with the health you had then. 15 s cooldown |
+
+- **×3 bonuses add up**, they don't multiply: a Parry on top of a Saber+ dash is ×5, with an Ambush as well ×7. A ring around Purple shows that the next slash is a strong one.
 
 ## Hidden relics
 
@@ -468,7 +470,7 @@ Open **SHOP** from the title screen. Everything bought there is yours for good, 
 
 | For sale | Price | What it does |
 |---|---|---|
-| **Side-grade** | 5,000 | The other version of a tool's upgrade, for a character you've unlocked (see [Side-grades](#side-grades)). Red's 8 and Green's 8 for now |
+| **Side-grade** | 5,000 | The other version of a tool's upgrade, for a character you've unlocked (see [Side-grades](#side-grades)). 8 per character |
 | **First half of a cell key** | 2,000 | Green's or White's. With the half lying on the ship, it opens his cell (see [Green and White](#green-and-white)) |
 | **Second chance**, **Third chance** | 5,000 each | One reroll at the [slot machine](#skill-upgrades) each, every run |
 | **Loaded machine** | 15,000 | Every spin of the slot machine costs 1 chip less, every run |
@@ -480,7 +482,7 @@ Open **SHOP** from the title screen. Everything bought there is yours for good, 
 
 - **The chest** never gives something you already own, nor the Loaded machine, which is worth more than the chest. It needs at least 3 things left to give: with only Red unlocked, there are 17 in all (his 8 side-grades, the 2 key halves, the 2 rerolls and the 5 devil deal items).
 - **Trying other prices:** the [Stats menu](#stats-menu-balance-testing) has a **Shop** entry with all the prices. At 0, everything is free. What you buy that way stays bought: **Erase all progress** in the options takes it back, with everything else.
-- **Planned:** the side-grades of White and Purple, character skins, and items that open hidden rooms.
+- **Planned:** character skins, and items that open hidden rooms.
 - What's for sale is in `Game.shop_items()`, the prices in `Game.PRICES`, the screen in `scripts/shop_menu.gd`.
 
 ## Vent bursts
@@ -660,7 +662,7 @@ scripts/
   stats_menu.gd        stats menu: edit any character's / monster's stats (balance testing)
   hook.gd              Engineer grapple
   wolf.gd mine.gd turret.gd mirror.gd   Occultist creations (wolf.gd also makes Purple's spiders)
-  purple_body.gd purple_net.gd   Purple's clone bodies; the net thrown by Purple the boss and the Banshee
+  purple_body.gd echo.gd purple_net.gd   Purple's clone bodies; the ghost of his Echo; the net thrown by Purple the boss and the Banshee
   purple_boss.gd mech_spider.gd  Purple the boss (and his clones), his net's spiders
   upgrade_menu.gd      slot machine screen: the reels, the 3 cards, the reroll
   hazard.gd bolts.gd   upgrade effects: fire / poison patches, electric bolts; hostile floors: aliens' acid,

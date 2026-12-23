@@ -75,6 +75,19 @@ All of these creations can be destroyed. Monsters near them attack them instead 
 | 3 | Turret | 3 s channel, up to 3. 8 HP, 210 px range, 1 dmg per shot, 12 rounds, 2 s reload | **Medic turret:** 24 rounds, heals allies within 96 px for 1 HP every 2 s (0.67 each when several heal the same ally) |
 | 4 | Mirror | Instant, up to 2, 4 HP. Teleports anything except bosses between the pair. 1.5 s cooldown | **Mirror+:** allies get +50% speed and attack speed for 5 s; monsters get −50% |
 
+**Side-grades:**
+
+| Tool | Side-grade |
+|---|---|
+| Cyber wolf | **Alpha:** 200% of your HP, speed ×0.9 of yours, draws monsters within 160 px (not bosses) |
+| Cyber wolf | **Martyr:** 12 dmg, 40 px, when killed (pups too) |
+| Mine | **Pact:** a slowed monster that dies gets up with its full HP, bites for 3 per second, 15 s, 3 at most |
+| Mine | **Bear trap:** held for 3 s (bosses 0.9 s) |
+| Turret | **Shoulder turret:** 1, follows you, can't be hit; as a Medic, 1 HP every 6 s |
+| Turret | **Tesla:** 90 px, 2 dmg to 3 monsters every 0.6 s, same rounds and reload |
+| Mirror | **Three mirrors:** up to 3, in a loop |
+| Mirror | **Razor mirror:** 8 dmg and 1.5 s stun |
+
 ### Purple (unlocked by beating Purple in the vault)
 
 | Lv | Tool | Base stats | Upgrade |
@@ -83,6 +96,19 @@ All of these creations can be destroyed. Monsters near them attack them instead 
 | 2 | Clone | 1 clone (bodies I and II), 12 s cooldown. If body I dies, every clone dies too | **Clone+:** 2 clones (bodies I, II and III) |
 | 3 | Vanish | Stand still for 1 s to turn invisible until you move or get hit. 4 s cooldown | **Vanish+:** a 72 px blink toward your aim, and +0.5 HP/s while unseen |
 | 4 | Vision | Hold 3 s to record (up to 10 s of moves, saber, tools and knockbacks), tap to stop. Tap to replay it on the body you control, from where it stands, 2× faster. Holding 3 s again erases it | **Mastery:** +1% saber attack speed per monster killed during a replay, for the rest of the run, no limit |
+
+**Side-grades:**
+
+| Tool | Side-grade |
+|---|---|
+| Saber | **Parry:** 8 dmg sent back up to 260 px, 0.4 s between two; next slash ×3 |
+| Saber | **Bloodrush:** next slash charged to the maximum (170 px dash) |
+| Clone | **Decoy:** draws monsters within 160 px (not bosses); 12 dmg, 40 px, when killed |
+| Clone | **Crossing:** saber damage within 40 px of both bodies, every 2 s |
+| Vanish | **Ambush:** half speed unseen; next slash ×3 |
+| Vanish | **Dread:** 110 px, 2 s |
+| Vision | **Echo:** 50% dmg, normal speed |
+| Vision | **Rewind:** 5 s back, 15 s cooldown |
 
 ### Devil deals
 

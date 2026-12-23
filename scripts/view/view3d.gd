@@ -421,7 +421,8 @@ func _adopt(n: Node) -> void:
 	elif n is Enemy:
 		_actor(n, (n as Enemy).kind)
 	elif n is Wolf:
-		_actor(n, "spider" if (n as Wolf).spider else ("pup" if (n as Wolf).pup else "wolf"))
+		var wf := n as Wolf
+		_actor(n, wf.thrall if wf.thrall != "" else ("spider" if wf.spider else ("pup" if wf.pup else ("alpha" if wf.alpha else "wolf"))))
 	elif n is Mine:
 		_actor(n, "mine")
 	elif n is Turret:

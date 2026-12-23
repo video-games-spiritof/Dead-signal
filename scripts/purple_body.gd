@@ -45,6 +45,15 @@ func _process(delta: float) -> void:
 			* Game.deal_mult(owner_peer, "heal"))
 
 
+func is_decoy_blast() -> bool:
+	return body_no > 1 and owner_player.tool(1).has("decoy")
+
+
+## Decoy: monsters go for the clones first (never the original, nor one they can't see)
+func is_decoy() -> bool:
+	return body_no > 1 and not dead and not invisible and is_instance_valid(owner_player) and owner_player.tool(1).has("decoy")
+
+
 ## monsters attack it like a build (structure_target skips it while invisible)
 func take_damage(amount: float, _attacker: Node = null) -> void:
 	if dead or puppet or invisible:
@@ -57,5 +66,7 @@ func take_damage(amount: float, _attacker: Node = null) -> void:
 		dead = true
 		world.spawn_gibs(global_position, 4)
 		if is_instance_valid(owner_player):
+			if is_decoy_blast():
+				owner_player.decoy_blast(global_position)
 			owner_player.purple_body_lost(self)
 		queue_free()

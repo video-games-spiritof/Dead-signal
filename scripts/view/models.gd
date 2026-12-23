@@ -26,8 +26,8 @@ const KINDS := {
 	"pale_rider": {"move": "ride", "aim": true}, "rogue_turret": {"move": "still"}, "rogue_mine": {"move": "still"},
 }
 ## what a kind is drawn as, when it isn't its own model
-const SAME := {"banshee_boss": "banshee", "prisoner_boss": "prisoner", "fury_baby": "baby", "mech_spider": "spider"}
-const SIZES := {"banshee_boss": 1.5, "prisoner_boss": 1.6, "purple_boss": 1.45, "purple_clone": 1.0, "green_boss": 1.25, "white_boss": 1.25}
+const SAME := {"banshee_boss": "banshee", "prisoner_boss": "prisoner", "fury_baby": "baby", "mech_spider": "spider", "alpha": "wolf"}
+const SIZES := {"banshee_boss": 1.5, "prisoner_boss": 1.6, "purple_boss": 1.45, "purple_clone": 1.0, "green_boss": 1.25, "white_boss": 1.25, "alpha": 1.55}
 
 ## kind -> pose (the number in Pose.frame) -> part -> how it's turned (radians) from rest.
 ## "rest" is added all the time.

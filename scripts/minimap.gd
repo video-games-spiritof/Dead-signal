@@ -128,10 +128,12 @@ func _markers(c: CanvasItem, xf: Callable, s: float) -> void:
 	var p := world.player
 	# occultist builds
 	var marks := {"mirror": Color(0.75, 0.8, 1.0), "mine": Color(0.3, 1.0, 0.35),
-		"turret": Color(1.0, 0.8, 0.35), "wolf": Color(0.4, 0.9, 1.0)}
+		"turret": Color(1.0, 0.8, 0.35), "wolf": Color(0.4, 0.9, 1.0), "thrall": Color(0.75, 0.45, 1.0)}
 	for what in marks:
-		var box := (2.0 if what in ["mine", "wolf"] else 3.0) * s
+		var box := (2.0 if what in ["mine", "wolf", "thrall"] else 3.0) * s
 		for node in world.structure_list(what):
+			if node is Turret and (node as Turret).shoulder:
+				continue
 			var m: Variant = xf.call((node as Node2D).global_position, false)
 			if m != null:
 				c.draw_rect(Rect2(m - Vector2(box, box) / 2.0, Vector2(box, box)), marks[what])

@@ -95,6 +95,22 @@ const STANCE_TIME := 2.0  ## Purple's defensive stance: the first 2 s of a saber
 var _saber_pending := false  ## a charged dash is on: slash when it ends
 var _vanish_t := -1.0  ## seconds into the vanish channel (-1: not channelling)
 var _switch_cd := 0.0
+# Purple's side-grades
+const MULT := 3.0  ## parry, ambush: the slash that follows
+const PARRY_RANGE := 260.0
+const DREAD_RADIUS := 110.0
+const DECOY_BLAST := 40.0
+const REWIND_STEPS := 50  ## one every REWIND_EVERY: 5 s
+const REWIND_EVERY := 0.1
+var _riposte := false  ## Parry: a hit was sent back, the next slash is stronger
+var _parry_cd := 0.0
+var _rush := false  ## Bloodrush: the next slash is fully charged
+var _ambush := false  ## Ambush: this dash started unseen
+var _cross_cd := 0.0
+var _echo: Echo
+var _vision_hits: Array = []  ## Echo: [frame, aim, charged] of the slashes recorded
+var _past: Array = []  ## Rewind: [position, health], the oldest first
+var _past_t := 0.0
 var _clone_held := false
 var _chan_ring: Ring
 var _saw_phase := 0.0
@@ -469,6 +485,10 @@ func _step(delta: float, real: float) -> void:
 	if slowed_t <= 0.0:
 		slowed_mult = 0.5
 	_switch_cd = maxf(0.0, _switch_cd - delta)
+	_parry_cd = maxf(0.0, _parry_cd - delta)
+	_cross_cd = maxf(0.0, _cross_cd - delta)
+	if char_id == "purple" and tool(3).has("rewind"):
+		_remember(delta)
 	if invisible:
 		var regen := float(tool(2).get("regen", 0.0)) if char_id == "purple" else 0.0
 		if regen > 0.0 and hp < max_hp:  # upgraded vanish: health comes back while unseen
@@ -527,14 +547,17 @@ func _step(delta: float, real: float) -> void:
 		mult *= boost_mult
 	if slowed_t > 0.0:
 		mult *= slowed_mult
-	if inp.sprint and move.length() > 0.1:
+	var sneaking: bool = invisible and tool(2).has("ambush")
+	if sneaking:
+		mult *= 0.5
+	elif inp.sprint and move.length() > 0.1:
 		mult *= 1.0 + (SPRINT_MULT - 1.0) * Game.deal_mult(peer_id, "sprint")
 	if _in_stance():
 		mult *= 0.5  # Purple's defensive stance
 	if building:
 		mult = 0.0
 	_last_move = move
-	if invisible and move.length() > 0.2:
+	if invisible and move.length() > 0.2 and not sneaking:
 		_set_invisible(false)  # moving gives Purple away
 	velocity = move * speed * mult + knock
 	knock = knock.move_toward(Vector2.ZERO, 500.0 * delta)
@@ -974,7 +997,7 @@ func _tick_saber(delta: float, firing: bool) -> void:
 	var w := current()
 	if firing and tool_cd[weapon] <= 0.0 and _dash_t <= 0.0:
 		if _saber_hold < 0.0:
-			_saber_hold = 0.0
+			_saber_hold = 0.0 if not _rush else float(w["charge_max"])  # Bloodrush: already charged
 		var before := int(_saber_hold)
 		_saber_hold = minf(_saber_hold + delta, float(w["charge_max"]))
 		if int(_saber_hold) > before:  # each charge level clicks in
@@ -983,7 +1006,10 @@ func _tick_saber(delta: float, firing: bool) -> void:
 		chan = _saber_hold / float(w["charge_max"]) if _saber_hold >= SABER_TAP else 0.0
 		return
 	if _saber_hold < 0.0:
+		if _rush or _riposte:
+			chan = 1.0  # the ring says the next slash is a strong one
 		return
+	_rush = false
 	var level := int(_saber_hold)  # 0 = a plain slash
 	_saber_hold = -1.0
 	chan = 0.0
@@ -996,6 +1022,7 @@ func _tick_saber(delta: float, firing: bool) -> void:
 	_dash_vel = aim * 420.0
 	_dash_t = global_position.distance_to(to) / 420.0
 	iframes = maxf(iframes, _dash_t + 0.05)
+	_ambush = invisible and tool(2).has("ambush")
 	_set_invisible(false)  # dashing is moving
 	_sfx("drag", -2.0, 0.3)
 	if _dash_t <= 0.02:
@@ -1019,6 +1046,11 @@ func _vision_input(real: float) -> void:
 	var vt := tool(3)
 	var is_vision_tool := str(current()["kind"]) == "vision"
 	var btn := Game.level >= 4 and (inp.vision or (is_vision_tool and inp.fire))
+	if vt.has("rewind"):  # one tap, nothing to record
+		if btn and _vision_hold <= 0.0:
+			_rewind()
+		_vision_hold = 1.0 if btn else 0.0
+		return
 	if btn:
 		_vision_hold += real
 		if not _vision_armed and _vision_hold >= float(vt["hold"]):
@@ -1074,6 +1106,7 @@ func _vision_input(real: float) -> void:
 func _vision_start_recording() -> void:
 	_vision_frames.clear()
 	_vision_rel.clear()
+	_vision_hits.clear()
 	_vision_origin = global_position
 	_vision_rec_t = 0.0
 	_vision_state = "recording"
@@ -1090,6 +1123,9 @@ func _vision_stop_recording() -> void:
 func _vision_start_replay() -> void:
 	if _vision_frames.is_empty():
 		world.say_to(self, "NO VISION YET: HOLD 3 S TO RECORD ONE", Color(0.7, 0.6, 0.85))
+		return
+	if tool(3).has("echo"):
+		_start_echo()
 		return
 	_vision_state = "replay"
 	_vision_i = 0
@@ -1172,19 +1208,123 @@ func _dash_blocked_by_enemy() -> bool:
 
 func _saber_slash(charged: bool) -> void:
 	var w := tool(0)
-	var dmg := float(w["dmg"]) * (float(w["charged_mult"]) if charged else 1.0)
-	var reach := float(w["range"]) + (8.0 if charged else 0.0)
-	world.melee(global_position, aim, reach, float(w["arc"]), dmg, float(w["knock"]), 0.0)
-	if world.melee_kills > 0 and _vision_state == "replay" and tool(3).get("mastery", false):
-		Game.mastery[peer_id] = int(Game.mastery.get(peer_id, 0)) + world.melee_kills
-		world.say_to(self, "MASTERY: SABER +%d%% SPEED" % int(Game.mastery[peer_id]), Color(0.85, 0.6, 1.0))
-	world.fx_slash(global_position, aim.angle(), reach, deg_to_rad(float(w["arc"])),
-		Color(0.85, 0.45, 1.0) if charged else Color(0.9, 0.8, 1.0))
-	_sfx(str(w["sfx"]), -2.0 if charged else -4.0)
+	if _vision_state == "recording":
+		_vision_hits.append([_vision_rel.size(), aim, charged])
+	var extra := 0.0  # these bonuses add up with a charged slash's, they don't multiply
+	if _riposte:
+		_riposte = false
+		chan = 0.0
+		extra += MULT - 1.0
+	if _ambush or (invisible and tool(2).has("ambush")):
+		_ambush = false
+		_set_invisible(false)
+		extra += MULT - 1.0
+	saber_hit(global_position, aim, charged, 1.0, extra)
 	_shake(float(w["shake"]) * (2.0 if charged else 1.0))
-	world.make_noise(global_position, float(w["noise"]))
 	if charged and w.has("smoke"):  # upgrade: a smoke cloud hides him where he lands
 		world.spawn_smoke(global_position, float(w["smoke"]))
+
+
+## one slash of the saber, his own or his Echo's (`part` of the damage)
+func saber_hit(at: Vector2, dir: Vector2, charged: bool, part: float, extra: float = 0.0) -> void:
+	var w := tool(0)
+	var dmg := float(w["dmg"]) * ((float(w["charged_mult"]) if charged else 1.0) + extra) * part
+	var reach := float(w["range"]) + (8.0 if charged else 0.0)
+	world.melee(at, dir, reach, float(w["arc"]), dmg, float(w["knock"]), 0.0)
+	if world.melee_kills > 0 and (_vision_state == "replay" or part < 1.0) and tool(3).get("mastery", false):
+		Game.mastery[peer_id] = int(Game.mastery.get(peer_id, 0)) + world.melee_kills
+		world.say_to(self, "MASTERY: SABER +%d%% SPEED" % int(Game.mastery[peer_id]), Color(0.85, 0.6, 1.0))
+	world.fx_slash(at, dir.angle(), reach, deg_to_rad(float(w["arc"])),
+		Color(1.0, 0.35, 0.6) if extra > 0.0 else (Color(0.85, 0.45, 1.0) if charged else Color(0.9, 0.8, 1.0)))
+	world.sfx_at(str(w["sfx"]), at, -2.0 if charged else -4.0)
+	world.make_noise(at, float(w["noise"]))
+
+
+## a monster died by my hand (or by something of mine)
+func on_kill() -> void:
+	if char_id == "purple" and tool(0).has("rush") and not _rush and not dead:
+		_rush = true
+		world.fx_ring(global_position, 14.0, 0.3, Color(1.0, 0.3, 0.45), true, self)
+
+
+## Parry: what the stance just blocked goes back to whoever stands on that side
+func _parry(from_dir: Vector2) -> void:
+	var dmg := float(tool(0).get("parry", 0.0))
+	if dmg <= 0.0 or _parry_cd > 0.0 or from_dir == Vector2.ZERO:
+		return
+	_parry_cd = 0.4
+	_riposte = true
+	_sfx("clank", 0.0, 0.3)
+	world.fx_ring(global_position, 16.0, 0.25, Color(1.0, 0.85, 0.5), false, self)
+	var foe: Enemy = null
+	var best := PARRY_RANGE
+	for e: Enemy in world.enemies:
+		var to := e.global_position - global_position
+		if not e.dead and to.length() < best and absf(to.angle_to(-from_dir)) < deg_to_rad(35.0) \
+				and world.has_los(global_position, e.global_position):
+			best = to.length()
+			foe = e
+	if foe:
+		var turn := world.attacker  # we're in the middle of that monster's attack
+		world.attacker = peer_id
+		world.fx_beam(global_position, foe.global_position, 0.2, Color(1.0, 0.85, 0.5))
+		foe.take_damage(dmg, -from_dir, 80.0)
+		world.attacker = turn
+
+
+## Decoy: a clone was killed
+func decoy_blast(at: Vector2) -> void:
+	var turn := world.attacker
+	world.attacker = peer_id
+	world.explode(at, DECOY_BLAST, float(tool(1)["decoy"]))
+	world.attacker = turn
+
+
+## Echo: the ghost sets off next to him (a tap while it's out calls it back)
+func _start_echo() -> void:
+	if is_instance_valid(_echo) and not _echo.dead:
+		_echo.dead = true
+		_echo.queue_free()
+		world.say_to(self, "ECHO GONE", Color(0.7, 0.6, 0.85))
+		return
+	_echo = world.spawn_echo(self, world.ray_end(global_position, global_position + aim.orthogonal() * 14.0),
+		_vision_rel, _vision_hits)
+	_sfx("portal", -2.0, 0.4)
+
+
+## Rewind: where he was and how he was doing, ten times a second
+func _remember(delta: float) -> void:
+	_past_t -= delta
+	if _past_t > 0.0:
+		return
+	_past_t = REWIND_EVERY
+	_past.append([global_position, hp])
+	if _past.size() > REWIND_STEPS:
+		_past.pop_front()
+
+
+func _rewind() -> void:
+	while not _past.is_empty() and world.is_blocked(_past[0][0]):
+		_past.pop_front()  # a door has shut there since
+	if tool_cd[3] > 0.0 or _past.is_empty():
+		world.say_to(self, "REWIND: %d S" % ceili(tool_cd[3]), Color(0.7, 0.6, 0.85))
+		_sfx("denied", -4.0, 0.0)
+		return
+	tool_cd[3] = float(tool(3)["rewind"]) * Game.deal_mult(peer_id, "cd")
+	tool_cd_total[3] = tool_cd[3]
+	world.fx_ring(global_position, 18.0, 0.4, Color(0.85, 0.6, 1.0), true)
+	global_position = _past[0][0]
+	hp = minf(float(_past[0][1]), max_hp)
+	_past.clear()
+	_dash_t = 0.0
+	_saber_pending = false
+	_saber_hold = -1.0
+	chan = 0.0
+	knock = Vector2.ZERO
+	velocity = Vector2.ZERO
+	iframes = maxf(iframes, 0.5)
+	world.fx_ring(global_position, 18.0, 0.4, Color(0.85, 0.6, 1.0), false, self)
+	_sfx("portal", 0.0, -0.3)
 
 
 ## Vanish: stand still for `channel` seconds, then invisible until he moves or gets hurt. With a
@@ -1218,6 +1358,8 @@ func _set_invisible(on: bool) -> void:
 	invisible = on
 	world.fx_ring(global_position, 12.0, 0.3, Color(0.8, 0.45, 1.0), on, self)
 	_sfx("zip", -6.0, 0.4 if on else -0.2)
+	if not on and not puppet and char_id == "purple" and tool(2).has("dread"):
+		world.frighten(global_position, DREAD_RADIUS, float(tool(2)["dread"]))
 
 
 ## host: Purple's bodies left standing (clones), not counting the one he's in
@@ -1237,6 +1379,7 @@ func _clone_press(w: Dictionary) -> void:
 		for b in bodies:
 			used.append((b as PurpleBody).body_no)
 		var new_no := 2 if not (2 in used) else 3
+		_past.clear()  # Rewind never goes back to another body's past
 		world.spawn_clone_body(self, global_position, hp, 1, invisible)  # the original stays here
 		body_no = new_no
 		invisible = false
@@ -1248,7 +1391,9 @@ func _clone_press(w: Dictionary) -> void:
 		if _switch_cd > 0.0:
 			return
 		_switch_cd = 0.3
+		var left := global_position
 		_switch_to(_next_body())
+		_cross(left)
 	elif tool_cd[weapon] <= 0.0:
 		world.say_to(self, "ONLY THE ORIGINAL CAN CLONE", Color(0.7, 0.6, 0.8))
 		_set_cd(0.5)
@@ -1268,10 +1413,24 @@ func _next_body() -> PurpleBody:
 	return best if best else lowest
 
 
+## Crossing: a full slash around the body he leaves and the one he takes
+func _cross(left: Vector2) -> void:
+	var every := float(tool(1).get("crossing", 0.0))
+	if every <= 0.0 or _cross_cd > 0.0:
+		return
+	_cross_cd = every
+	var w := tool(0)
+	for at in [left, global_position]:
+		world.melee(at, aim, float(w["range"]) + 8.0, 360.0, float(w["dmg"]), float(w["knock"]), 0.0)
+		world.fx_slash(at, 0.0, float(w["range"]) + 8.0, TAU, Color(0.85, 0.45, 1.0))
+	_sfx(str(w["sfx"]), -2.0)
+
+
 ## take over another body: we trade places, health, numbers and invisibility
 func _switch_to(b: PurpleBody) -> void:
 	if b == null:
 		return
+	_past.clear()
 	var pos := global_position
 	var h := hp
 	var n := body_no
@@ -1314,6 +1473,9 @@ func _purple_survive() -> bool:
 		return false
 	var nb := _next_body()
 	world.spawn_gibs(global_position, 4)
+	if tool(1).has("decoy"):
+		decoy_blast(global_position)
+	_past.clear()
 	global_position = nb.global_position
 	hp = nb.hp
 	body_no = nb.body_no
@@ -1356,6 +1518,7 @@ func hurt(amount: float, from_dir: Vector2) -> void:
 		return
 	if _in_stance() and not pierce_stance:
 		world.spawn_spark(global_position + Vector2(0, -28))  # the blade turns it aside
+		_parry(from_dir)
 		return
 	_cancel_build()
 	_calm_t = 0.0
