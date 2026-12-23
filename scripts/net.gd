@@ -22,7 +22,7 @@ const SNAP_RATE := 0.05
 
 var online := false
 var my_id := 1
-## peer -> {"name", "char", "prog" (Game.rivals: their key halves and unlocks), "area", "view", "dead", "down", "gone", "spectate", "hp", "mhp"}
+## peer -> {"name", "char", "prog" (Game.shared_progress: key halves, unlocks, perks), "area", "view", "dead", "down", "gone", "spectate", "hp", "mhp"}
 ## dead: not standing (down or gone); down: seconds left to be revived (0 = not down);
 ## gone: died for good this run
 var players: Dictionary = {}
@@ -61,7 +61,7 @@ func host_game(player_name: String) -> Error:
 	online = true
 	my_id = 1
 	my_name = player_name
-	players = {1: _new_player(player_name, Game.character, Game.rivals.duplicate())}
+	players = {1: _new_player(player_name, Game.character, Game.shared_progress())}
 	lobby_changed.emit()
 	invite.start_host()
 	return OK
@@ -114,11 +114,11 @@ func update_me(player_name: String, char_id: String) -> void:
 	if is_host():
 		players[1]["name"] = player_name
 		players[1]["char"] = char_id
-		players[1]["prog"] = Game.rivals.duplicate()
+		players[1]["prog"] = Game.shared_progress()
 		_h_lobby.rpc(players)
 		lobby_changed.emit()
 	else:
-		_c_hello.rpc_id(1, player_name, char_id, Game.rivals)
+		_c_hello.rpc_id(1, player_name, char_id, Game.shared_progress())
 
 
 func _new_player(player_name: String, char_id: String, prog: Dictionary) -> Dictionary:
@@ -129,7 +129,7 @@ func _new_player(player_name: String, char_id: String, prog: Dictionary) -> Dict
 func _on_connected() -> void:
 	_joining = false
 	my_id = multiplayer.get_unique_id()
-	_c_hello.rpc_id(1, my_name, Game.character, Game.rivals)
+	_c_hello.rpc_id(1, my_name, Game.character, Game.shared_progress())
 
 
 func _on_connect_failed() -> void:
@@ -148,7 +148,7 @@ func _on_peer_disconnected(id: int) -> void:
 		return
 	var area := str(players[id]["area"])
 	players.erase(id)
-	for dict: Dictionary in [Game.chips, Game.spins, Game.rerolls]:
+	for dict: Dictionary in [Game.chips, Game.spins, Game.rerolls, Game.redraws]:
 		dict.erase(id)
 	Game.coins.erase(id)
 	Game.deals.erase(id)  # a team malus doesn't outlive whoever took it
@@ -406,7 +406,7 @@ func _host_tick(delta: float) -> void:
 		_h_global.rpc({"xp": Game.xp, "kills": Game.kills, "time": Game.run_time,
 			"online": Game.terminals_online, "players": players, "ups": Game.upgrades, "picks": Game.picks, "chips": Game.chips, "spins": Game.spins, "rr": Game.rerolls,
 			"relics": Game.relics, "mask": Game.mask_this_run, "vault": Game.vault_open, "pw": Game.purple_won,
-			"rs": Game.res_stone_used, "bosses": Game.bosses_killed, "deals": Game.deals, "coins": Game.coins,
+			"rs": Game.res_stone_used, "bosses": Game.bosses_killed, "deals": Game.deals, "coins": Game.coins, "rd": Game.redraws,
 			"keys": Game.keys, "kt": Game.keys_taken, "do": Game.doors_open, "safes": Game.safes_open,
 			"cells": Game.cells, "hf": Game.halves_found, "rb": Game.rivals_beaten})
 
@@ -517,6 +517,7 @@ func _h_global(d: Dictionary) -> void:
 		Game.purple_won = true
 		Game.unlock_purple()  # everyone who was there gets Purple
 	Game.coins = d["coins"]
+	Game.redraws = d["rd"]
 	var deals: Dictionary = d.get("deals", {})
 	if deals != Game.deals:
 		Game.deals = deals
@@ -583,11 +584,37 @@ func _c_deal(id: String, coin: bool) -> void:
 
 
 func _take_deal(peer: int, id: String, coin: bool) -> void:
+	var area := _merchant_area(peer)
+	if area != "":
+		Game.choose_deal(peer, area, id, coin)
+
+
+## the area a living player is in, if a merchant is there ("" otherwise)
+func _merchant_area(peer: int) -> String:
 	var area := str(players.get(peer, {}).get("area", "")) if online else Game.current_area
 	var w := Game.areas.get(area) as World
 	var p: Player = w.player_by_peer(peer) if w else null
-	if p and not p.dead and w.merchant:
-		Game.choose_deal(peer, area, id, coin)
+	return area if p and not p.dead and w.merchant else ""
+
+
+## the local player asks that merchant for other deals
+func request_redraw() -> void:
+	if is_host():
+		_redraw(my_id)
+	else:
+		_c_redraw.rpc_id(1)
+
+
+@rpc("any_peer", "reliable")
+func _c_redraw() -> void:
+	if is_host():
+		_redraw(multiplayer.get_remote_sender_id())
+
+
+func _redraw(peer: int) -> void:
+	var area := _merchant_area(peer)
+	if area != "":
+		Game.redraw_deals(peer, area)
 
 
 # ------------------------------------------------------------------ messages

@@ -1,9 +1,9 @@
 class_name DealMenu
 extends Control
-## The merchant's offer: 3 deal cards, a stat, a skill and an item (Game.deal_offers), or walk away. Each card shows its malus, then
-## the bonus that replaces it once a boss dies. With a devil coin (Game.coins), the bonus comes at once. Pauses the game while open (solo).
+## The merchant's offer: 3 deal cards, 4 with the Fourth card (Game.deal_offers), or walk away; with the Second offer, he
+## can be asked for others once. Each card shows its malus, then the bonus that replaces it once a boss dies. With a devil coin (Game.coins), the bonus comes at once. Pauses the game while open (solo).
 
-const CARD := Vector2(184, 178)
+const CARD_H := 178.0
 const RED := Color(1.0, 0.45, 0.35)
 const GREEN := Color(0.5, 1.0, 0.6)
 const GOLD := Color(1.0, 0.82, 0.4)
@@ -12,6 +12,9 @@ var area := ""
 var _coin := false  ## pay with one
 var _cards: Array[Button] = []
 var _quote: Label
+var _card_w := 184.0
+var _others: Button  ## Second offer
+var _no: Button
 
 
 func _ready() -> void:
@@ -47,11 +50,33 @@ func _ready() -> void:
 			_show_cards(false))
 		add_child(pay)
 	var no := Button.new()
+	_no = no
 	no.text = "Walk away"
 	no.position = Vector2(265, 310)
+	if Game.can_redraw(Net.my_id, area):
+		_others = Button.new()
+		_others.text = "Other deals"
+		_others.position = Vector2(205, 310)
+		_others.size = Vector2(110, 24)
+		_others.pressed.connect(_ask_others)
+		add_child(_others)
+		no.position.x = 325
 	no.size = Vector2(110, 24)
 	no.pressed.connect(_close)
 	add_child(no)
+
+
+func _ask_others() -> void:
+	_others.disabled = true
+	for b in _cards:
+		b.disabled = true
+	Sfx.play("beep", -2.0, -0.4)
+	Net.request_redraw()
+	while not Game.deal_redrawn(Net.my_id, area):  # online, the host answers
+		await get_tree().process_frame
+	_others.hide()
+	_no.position.x = 265
+	_show_cards()
 
 
 func _show_cards(grab: bool = true) -> void:
@@ -60,10 +85,12 @@ func _show_cards(grab: bool = true) -> void:
 	_cards.clear()
 	_quote.text = "\"A guardian's coin. Then you owe me nothing.\"" if _coin else "\"Suffer first. Then I pay.\""
 	var offers := Game.deal_offers(Net.my_id, area)
-	var x0 := (640.0 - offers.size() * CARD.x - (offers.size() - 1) * 14.0) / 2.0
+	var gap := 14.0 if offers.size() < 4 else 8.0
+	_card_w = 184.0 if offers.size() < 4 else 150.0
+	var x0 := (640.0 - offers.size() * _card_w - (offers.size() - 1) * gap) / 2.0
 	for i in offers.size():
 		var b := _card(offers[i])
-		b.position = Vector2(x0 + i * (CARD.x + 14.0), 92)
+		b.position = Vector2(x0 + i * (_card_w + gap), 92)
 		_cards.append(b)
 		if i == 0 and grab:
 			b.grab_focus()
@@ -72,22 +99,22 @@ func _show_cards(grab: bool = true) -> void:
 func _card(id: String) -> Button:
 	var d: Dictionary = Game.DEALS[id]
 	var b := Button.new()
-	b.size = CARD
+	b.size = Vector2(_card_w, CARD_H)
 	b.pressed.connect(_pick.bind(id))
 	b.mouse_entered.connect(b.grab_focus)
 	add_child(b)
-	_label(b, str(d["name"]), Vector2(8, 10), CARD.x - 16, 13, Color.WHITE)
-	_label(b, str(d["type"]), Vector2(8, 28), CARD.x - 16, 9, GOLD)
+	_label(b, str(d["name"]), Vector2(8, 10), _card_w - 16, 13, Color.WHITE)
+	_label(b, str(d["type"]), Vector2(8, 28), _card_w - 16, 9, GOLD)
 	if _coin:
-		_label(b, "NO CURSE", Vector2(8, 60), CARD.x - 16, 11, Color(0.5, 0.45, 0.45))
-		_label(b, "RIGHT NOW, FOR THE REST OF THE RUN", Vector2(8, 104), CARD.x - 16, 8, Color(0.65, 0.7, 0.65))
-		_label(b, str(d["bonus"]), Vector2(8, 116), CARD.x - 16, 11, GREEN)
+		_label(b, "NO CURSE", Vector2(8, 60), _card_w - 16, 11, Color(0.5, 0.45, 0.45))
+		_label(b, "NOW, FOR THE REST OF THE RUN", Vector2(8, 104), _card_w - 16, 8, Color(0.65, 0.7, 0.65))
+		_label(b, str(d["bonus"]), Vector2(8, 116), _card_w - 16, 11, GREEN)
 		return b
 	var team := Net.online and bool(d.get("team", false))
-	_label(b, "FOR THE WHOLE TEAM, UNTIL A BOSS DIES" if team else "UNTIL A BOSS DIES", Vector2(8, 48), CARD.x - 16, 8, Color(0.7, 0.65, 0.65))
-	_label(b, str(d["malus"]), Vector2(8, 60), CARD.x - 16, 11, RED)
-	_label(b, "THEN, FOR THE REST OF THE RUN", Vector2(8, 104), CARD.x - 16, 8, Color(0.65, 0.7, 0.65))
-	_label(b, str(d["bonus"]), Vector2(8, 116), CARD.x - 16, 11, GREEN)
+	_label(b, "WHOLE TEAM, UNTIL A BOSS DIES" if team else "UNTIL A BOSS DIES", Vector2(8, 48), _card_w - 16, 8, Color(0.7, 0.65, 0.65))
+	_label(b, str(d["malus"]), Vector2(8, 60), _card_w - 16, 11, RED)
+	_label(b, "THEN, FOR THE REST OF THE RUN", Vector2(8, 104), _card_w - 16, 8, Color(0.65, 0.7, 0.65))
+	_label(b, str(d["bonus"]), Vector2(8, 116), _card_w - 16, 11, GREEN)
 	return b
 
 

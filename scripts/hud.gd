@@ -404,7 +404,8 @@ func show_end(won: bool, mask_piece: bool, pay: Dictionary) -> void:
 		money = "CREDITS  +%d    (total %d)\nTime +%d    Bosses (%d) +%d%s%s\n\n" % [pay["total"], Game.credits,
 			pay["time"], Game.bosses_killed.size(), pay["bosses"],
 			"  (all killed: x%s)" % Game.CREDITS_ALL_BOSSES if pay["all"] else "",
-			"    Safes +%d" % pay["safe"] if pay["safe"] > 0 else ""]
+			("    Safes +%d" % pay["safe"] if pay["safe"] > 0 else "")
+			+ ("    Blood Money +%d" % pay["deal"] if pay["deal"] > 0 else "")]
 	_panel_body.text = "Time %d:%02d    Kills %d    Level %d    Computers %d/%d\n\n%s%s%s" % [
 		t / 60, t % 60, Game.kills, Game.level, Game.online_count(), Game.AREA_ORDER.size(), money, mask, actions]
 
@@ -471,7 +472,7 @@ func open_subway_menu() -> void:
 	_open_menu(m)
 
 
-## the merchant's 3 deals
+## the merchant's deals
 func open_deal_menu() -> void:
 	if _panel_kind != "" or is_instance_valid(_subway) or is_instance_valid(_upgrade):
 		return

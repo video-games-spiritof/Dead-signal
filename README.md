@@ -200,11 +200,12 @@ Every area except the Dormitory holds one relic in its own themed room (see [Han
 
 **Three merchants** wait in each run, always in the **Dormitory**, the **Prison** and the **Asylum**, each behind a [locked door](#locked-doors-and-keys): figures in a black monk's habit, their face hidden by a tarnished brass coin, behind a table covered in money. Each has his own candle-lit room, where no monster starts (they can still follow you in).
 
-- **The deal:** interact with a merchant to see 3 deals, one of each type (stats, skill, item), and pick one or walk away (they don't change if you come back). You suffer the **malus** first. As soon as **any boss dies** (vault bosses included), it turns into the **bonus**, for the rest of the run.
-- **One deal per merchant**, so 3 per run at most. The Strange Key is the only item for now: once you have it, merchants only offer a stat and a skill. While a malus is on, no other merchant deals with you ("Still on the curse?") unless you pay with a coin: one malus at a time, but bonuses add up.
+- **The deal:** interact with a merchant to see 3 deals (one stat, one skill, and a third of either type), and pick one or walk away (they don't change if you come back). A deal you've already taken never comes up again. You suffer the **malus** first. As soon as **any boss dies** (vault bosses included), it turns into the **bonus**, for the rest of the run.
+- **One deal per merchant**, so 3 per run at most. While a malus is on, no other merchant deals with you ("Still on the curse?") unless you pay with a coin: one malus at a time, but bonuses add up.
 - **Devil coins:** every boss killed (vault bosses, Green and White included) gives each player one devil coin, for this run only. Give one to a merchant and the deal comes **without its malus**: the bonus starts at once. So killing the bosses before meeting a merchant is never wasted, even when none is left. A switch in his menu chooses between the coin and the curse. Your coins show at the top right of the HUD, and are kept in the autosave.
 - **Multiplayer:** each player has their own coins and makes their own deals with each merchant, and only they are affected, except by the maluses marked (T), which hit the whole team (once, even if two players took them). A boss killed by anyone pays everyone's deal.
 - Your malus (red) and bonuses (green) are listed under the minimap. Deals are kept in the autosave.
+- **From the [shop](#the-shop):** a coin at the start of every run, a fourth card, other deals on request (once per merchant, none of the first ones comes back), and two contracts that join the draw. In co-op, everyone has the ones they bought.
 - The locator never points to a merchant. Once you've explored his spot, he shows on the minimap as a red coin with a gold rim, dimmed once you've dealt with him.
 
 | Deal | Type | Malus (until a boss dies) | Bonus (rest of the run) |
@@ -220,7 +221,8 @@ Every area except the Dormitory holds one relic in its own themed room (see [Han
 | **Marked Soul** (T) | Skill | The Death always knows where you are: it rides toward your area and stays with you | The Death ignores you, unless you attack it (it forgets when it moves on) |
 | **Leech** | Skill | Nothing heals you | Every 10th kill heals 1 health |
 | **Broken Ankle** | Skill | No sprint | Sprint is ×1.8 instead of ×1.5 |
-| **Strange Key** | Item | -30% max health | A key (it opens nothing yet) |
+| **Glass Cannon** ([shop](#the-shop)) | Stats | -50% max health | +30% damage |
+| **Blood Money** ([shop](#the-shop)) | Stats | +25% damage taken | +50% credits if the run is won |
 
 - Damage deals count for everything you own: shots, blades, grenades, fire, bolts, mines, turrets and wolves.
 - Deals live in `Game.DEALS`, the merchants' places in `ShipMaps.MAPS`, their room in `RoomTemplates.MERCHANT_ROOM`.
@@ -267,7 +269,7 @@ Open Options from the title screen or the pause menu:
   - Esc cancels the capture, and Delete clears a keyboard binding.
   - If you assign an input that another action already uses, it's removed from that other action.
 - **Reset to defaults** (bindings only).
-- **Erase all progress** (title screen only; press twice): unlocked characters, credits, key halves, side-grades, mask pieces and saved runs. Bindings and the Stats menu's values stay. Handy for tests.
+- **Erase all progress** (title screen only; press twice): unlocked characters, credits, everything from the shop, mask pieces and saved runs. Bindings and the Stats menu's values stay. Handy for tests.
 
 Settings are saved to `user://settings.cfg`. On macOS that's `~/Library/Application Support/Godot/app_userdata/Dead Signal/`.
 
@@ -276,7 +278,7 @@ Settings are saved to `user://settings.cfg`. On macOS that's `~/Library/Applicat
 Open **Stats** from the title screen to change the stats of every character, monster and boss, and the prices of the shop:
 
 - **Characters:** HP, speed, damage (% of every tool's damage) and attack speed (%).
-- **Shop:** the price of a side-grade, a key half, a chest, a reroll and the slot machine discount (0 = free).
+- **Shop:** the price of a side-grade, a key half, a chest, and everything for the slot machine and the devil deals (0 = free).
 - **Monsters and bosses:** HP, speed (% of all their movement), damage (% of everything they deal: hits, shots, globs, pools, trails, drains) and XP.
 - Pick an entry on the left, then LEFT / RIGHT on a stat (or the − / + buttons). Hold Shift, or use LB / RB, for steps ×10.
 - Changed entries are marked with `*`, and a changed value shows the game's own value next to it. **Reset this one** / **Reset everything** go back to the code's values.
@@ -455,6 +457,7 @@ Each **won** run pays **credits** (a lost run pays nothing), kept between runs a
 - **Bosses:** +20 per boss killed, Green and White included. Killing **every area boss** (7: the Cantina has none) multiplies the boss credits by 1.5.
 - The vault's boss (a rider or Purple) is optional: not needed for the ×1.5, but he pays 20 too, and the ×1.5 applies to him.
 - **Safes** (Cantina, Bridge): +100 for each one cracked.
+- **Blood Money** (a [devil deal](#devil-deals)), once paid: +50% on the whole total, for the player who took it.
 - Rebooting a computer without killing the area's boss pays nothing for that boss, nor do bosses that die in the final evacuation.
 - In multiplayer, every player still connected at the end gets the full amount, on their own machine.
 - Quitting to the title pays nothing: a saved run pays when it is won. Credits live in `user://progress.cfg`, the amounts in `Game.CREDITS_*`.
@@ -469,9 +472,13 @@ Open **SHOP** from the title screen. Everything bought there is yours for good, 
 | **First half of a cell key** | 2,000 | Green's or White's. With the half lying on the ship, it opens his cell (see [Green and White](#green-and-white)) |
 | **Second chance**, **Third chance** | 5,000 each | One reroll at the [slot machine](#skill-upgrades) each, every run |
 | **Loaded machine** | 15,000 | Every spin of the slot machine costs 1 chip less, every run |
+| **Loyal customer** | 10,000 | Start every run with 1 devil coin (see [Devil deals](#devil-deals)) |
+| **Second offer** | 5,000 | Once per merchant, ask him for other deals |
+| **Fourth card** | 8,000 | Merchants show 4 deals instead of 3 |
+| **Contracts:** Glass Cannon, Blood Money | 3,000 each | A new deal that merchants can offer you |
 | **Chest** | 10,000 | 3 different things from this shop, at random |
 
-- **The chest** never gives something you already own, nor the Loaded machine, which is worth more than the chest. It needs at least 3 things left to give: with only Red unlocked, there are 12 in all (his 8 side-grades, the 2 key halves and the 2 rerolls).
+- **The chest** never gives something you already own, nor the Loaded machine, which is worth more than the chest. It needs at least 3 things left to give: with only Red unlocked, there are 17 in all (his 8 side-grades, the 2 key halves, the 2 rerolls and the 5 devil deal items).
 - **Trying other prices:** the [Stats menu](#stats-menu-balance-testing) has a **Shop** entry with all the prices. At 0, everything is free. What you buy that way stays bought: **Erase all progress** in the options takes it back, with everything else.
 - **Planned:** the side-grades of White and Purple, character skins, and items that open hidden rooms.
 - What's for sale is in `Game.shop_items()`, the prices in `Game.PRICES`, the screen in `scripts/shop_menu.gd`.
@@ -627,7 +634,7 @@ scripts/
   reaper.gd            the Death: unkillable reaper that hops between areas
   terminal.gd medpack.gd bullet.gd grenade.gd
   relic.gd             hidden relic: hold Interact for a permanent team bonus (or a vault key)
-  merchant.gd deal_menu.gd   the devil deal merchants, their 3-deal menu
+  merchant.gd deal_menu.gd   the devil deal merchants, their menu
   res_stone.gd         the Crypt's resurrection stone (one use)
   boss_door.gd         boss room shutters
   cleave_wave.gd thrown_cleaver.gd   the Prisoner's waves and his thrown cleaver
@@ -649,7 +656,7 @@ scripts/
   conquest.gd war.gd famine.gd pale_rider.gd   the four riders
   hud.gd               health, ammo, XP, terminals, boss bar, pause menu, end screens
   options.gd           options menu: rebinding (keyboard + controller)
-  shop_menu.gd         shop (title screen): spends the credits: side-grades, halves of the cell keys, slot machine perks, the chest
+  shop_menu.gd         shop (title screen): spends the credits: side-grades, halves of the cell keys, slot machine and devil deal perks, the chest
   stats_menu.gd        stats menu: edit any character's / monster's stats (balance testing)
   hook.gd              Engineer grapple
   wolf.gd mine.gd turret.gd mirror.gd   Occultist creations (wolf.gd also makes Purple's spiders)

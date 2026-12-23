@@ -31,6 +31,10 @@ const SHOP_STATS := {
 	"chest": ["CHEST", 100.0, 0.0, 999999.0, 0, " credits"],
 	"reroll": ["SLOT REROLL", 100.0, 0.0, 999999.0, 0, " credits"],
 	"discount": ["SLOT DISCOUNT", 100.0, 0.0, 999999.0, 0, " credits"],
+	"loyal": ["LOYAL CUSTOMER", 100.0, 0.0, 999999.0, 0, " credits"],
+	"reoffer": ["SECOND OFFER", 100.0, 0.0, 999999.0, 0, " credits"],
+	"card4": ["FOURTH CARD", 100.0, 0.0, 999999.0, 0, " credits"],
+	"deal": ["DEAL CONTRACT", 100.0, 0.0, 999999.0, 0, " credits"],
 }
 
 ## [kind, name] in menu order (kinds are World.create_enemy's)
@@ -90,7 +94,7 @@ func default_value(id: String, stat: String) -> float:
 	return float(_defaults[id].get(stat, 0.0))
 
 
-## a price in the shop: "side", "half" or "chest"
+## a price in the shop (a SHOP_STATS key)
 func price(what: String) -> int:
 	return int(value("shop", what))
 

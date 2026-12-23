@@ -327,7 +327,9 @@ func tick_death(delta: float) -> void:
 ##   hp / speed / dmg / atk: as named; taken: damage taken; cd: tool cooldowns; boss_dmg: damage to bosses
 ##   heal: healing received; noise: how far your noise carries; sprint: scales sprint's extra speed
 ## "team": the malus hits the whole team (once, however many players took it).
+##   credits: what a won run pays
 ## "n": charges the bonus starts with.
+## "perk": only offered to those who bought this contract in the shop (PERKS).
 const DEALS: Dictionary = {
 	"titans": {"name": "HUNTER OF TITANS", "type": "STATS", "team": true,
 		"malus": "Boss cooldowns -40%", "bonus": "+20% damage to bosses",
@@ -362,9 +364,12 @@ const DEALS: Dictionary = {
 	"ankle": {"name": "BROKEN ANKLE", "type": "SKILL",
 		"malus": "You can't sprint", "bonus": "Sprint is x1.8 instead of x1.5",
 		"m": {"sprint": 0.0}, "b": {"sprint": 1.6}},
-	"key": {"name": "STRANGE KEY", "type": "ITEM",  # opens nothing yet
-		"malus": "-30% max health", "bonus": "A key. Who knows what it opens?",
-		"m": {"hp": 0.7}, "b": {"key": true}},
+	"cannon": {"name": "GLASS CANNON", "type": "STATS", "perk": "deal:cannon",
+		"malus": "-50% max health", "bonus": "+30% damage",
+		"m": {"hp": 0.5}, "b": {"dmg": 1.3}},
+	"blood": {"name": "BLOOD MONEY", "type": "STATS", "perk": "deal:blood",
+		"malus": "You take +25% damage", "bonus": "+50% credits if you win the run",
+		"m": {"taken": 1.25}, "b": {"credits": 1.5}},
 }
 
 
@@ -439,24 +444,72 @@ func deal_refusal(peer: int, area: String) -> String:
 	return ""
 
 
-## What the merchant of `area` offers this player: one deal of each type (DEAL_TYPES), never one they
-## already took (a type with nothing left is skipped). Always the same for a given run.
-const DEAL_TYPES: Array[String] = ["STATS", "SKILL", "ITEM"]
+## What the merchant of `area` offers this player: a STATS deal, a SKILL deal and a third of either type
+## (a fourth with the Fourth card), never one they already took, nor a contract they don't own. It's the same for a
+## given run, until they ask for others (Second offer): then none of the first ones comes back.
+const DEAL_CHOICES := 3
 
 
 func deal_offers(peer: int, area: String) -> Array[String]:
 	var r := RandomNumberGenerator.new()
 	r.seed = hash(str(run_seed) + area + _save_key(peer))
+	var mine := perks_of(peer)
 	var taken: Array = (deals.get(peer, []) as Array).map(func(d: Dictionary) -> String: return d["id"])
-	var out: Array[String] = []
-	for type in DEAL_TYPES:
-		var pool := DEALS.keys().filter(func(id: String) -> bool: return DEALS[id]["type"] == type)
-		while not pool.is_empty():
-			var id: String = pool.pop_at(r.randi() % pool.size())
-			if not (id in taken):
-				out.append(id)
-				break
+	var out := _draw_deals(taken, mine, r)
+	if deal_redrawn(peer, area):
+		out = _draw_deals(taken + out, mine, r)
 	return out
+
+
+func _draw_deals(without: Array, mine: Array, r: RandomNumberGenerator) -> Array[String]:
+	# every deal goes in the shuffle, so taking one elsewhere doesn't change the others
+	var ids := DEALS.keys()
+	for i in range(ids.size() - 1, 0, -1):
+		var k := r.randi() % (i + 1)
+		var swap: String = ids[i]
+		ids[i] = ids[k]
+		ids[k] = swap
+	var pool := ids.filter(func(id: String) -> bool:
+		return not (id in without) and (not DEALS[id].has("perk") or DEALS[id]["perk"] in mine))
+	var out: Array[String] = []
+	for type in ["STATS", "SKILL", ""]:
+		for id: String in pool:
+			if not (id in out) and (type == "" or DEALS[id]["type"] == type):
+				out.append(id)
+				if type != "" or out.size() >= DEAL_CHOICES + (1 if "card4" in mine else 0):
+					break
+	return out
+
+
+## this player already asked the merchant of `area` for other deals
+func deal_redrawn(peer: int, area: String) -> bool:
+	return area in (redraws.get(peer, []) as Array)
+
+
+func can_redraw(peer: int, area: String) -> bool:
+	return "reoffer" in perks_of(peer) and not deal_redrawn(peer, area) and not dealt_in(peer, area)
+
+
+## host: `peer` asks the merchant of `area` for other deals
+func redraw_deals(peer: int, area: String) -> void:
+	if not can_redraw(peer, area):
+		return
+	redraws[peer] = (redraws.get(peer, []) as Array) + [area]
+	Net.mark_global_dirty()
+	if save_area != "":
+		save_run(save_area)
+
+
+## the PERKS this player owns (online, everyone's are sent with their progress in the lobby)
+func perks_of(peer: int) -> Array:
+	if not Net.online or peer == Net.my_id:
+		return perks
+	return (Net.players.get(peer, {}).get("prog", {}) as Dictionary).get("perks", [])
+
+
+## what the others need to know of this machine's progress: key halves, unlocks, perks
+func shared_progress() -> Dictionary:
+	return rivals.merged({"perks": perks.duplicate()})
 
 
 func _deals_changed() -> void:
@@ -575,12 +628,18 @@ const RIVALS: Dictionary = {
 	"white": {"kind": "white_boss", "cell": "laboratory", "half": "junkyard", "color": Color(0.92, 0.92, 1.0)},
 }
 ## prices in the shop (the Stats menu can override them: Balance.price)
-const PRICES: Dictionary = {"half": 2000, "side": 5000, "chest": 10000, "reroll": 5000, "discount": 15000}
-## permanent things that change every run ("reroll:1" / "reroll:2" / "discount")
+const PRICES: Dictionary = {"half": 2000, "side": 5000, "chest": 10000, "reroll": 5000, "discount": 15000,
+	"loyal": 10000, "reoffer": 5000, "card4": 8000, "deal": 3000}
+## permanent things that change every run, for the slot machine or the devil deals
 const PERKS: Dictionary = {
-	"reroll:1": {"name": "SECOND CHANCE", "desc": "One reroll at the slot machine, every run."},
-	"reroll:2": {"name": "THIRD CHANCE", "desc": "One more reroll at the slot machine, every run."},
-	"discount": {"name": "LOADED MACHINE", "desc": "Every spin costs 1 chip less: the first one is free."},
+	"reroll:1": {"name": "SECOND CHANCE", "for": "slot", "desc": "One reroll at the slot machine, every run."},
+	"reroll:2": {"name": "THIRD CHANCE", "for": "slot", "desc": "One more reroll at the slot machine, every run."},
+	"discount": {"name": "LOADED MACHINE", "for": "slot", "desc": "Every spin costs 1 chip less: the first one is free."},
+	"loyal": {"name": "LOYAL CUSTOMER", "for": "deal", "desc": "Start every run with 1 devil coin."},
+	"reoffer": {"name": "SECOND OFFER", "for": "deal", "desc": "Once per merchant, ask him for other deals."},
+	"card4": {"name": "FOURTH CARD", "for": "deal", "desc": "Merchants show 4 deals instead of 3."},
+	"deal:cannon": {"name": "CONTRACT: GLASS CANNON", "for": "deal", "desc": "New deal: -50% max health, then +30% damage."},
+	"deal:blood": {"name": "CONTRACT: BLOOD MONEY", "for": "deal", "desc": "New deal: you take +25% damage, then +50% credits if you win the run."},
 }
 const CHEST_ITEMS := 3
 ## what a player has of a rival (bit flags, `rivals`)
@@ -671,6 +730,7 @@ var spins: Dictionary = {}  ## peer -> spins paid this run
 var rerolls: Dictionary = {}  ## peer -> rerolls used this run
 var upgrades_version := 0  ## bumped on every change (players rebuild their tool stats)
 var relics: Dictionary = {}  ## area id -> true once its relic is taken (host-owned, synced)
+var redraws: Dictionary = {}  ## peer -> areas whose merchant they asked for other deals (host-owned, synced)
 var deals: Dictionary = {}  ## peer -> Array of {"id", "area", "on" (bonus time), "n" (charges / count)} (host-owned, synced)
 var coins: Dictionary = {}  ## peer -> devil coins: one per boss killed this run, for the merchants (host-owned, synced)
 var relics_version := 0  ## bumped on every change (players rebuild their max health / speed)
@@ -726,6 +786,7 @@ func reset_run() -> void:
 	upgrades_version += 1
 	relics = {}
 	deals = {}
+	redraws = {}
 	coins = {}
 	relics_version += 1
 	mask_this_run = false
@@ -1006,10 +1067,11 @@ func all_bosses_killed() -> bool:
 		return str(AREAS[a]["boss"]) == "" or bosses_killed.has(a))
 
 
-## what this run is worth: {"time", "bosses" (credits, bonus included), "all" (bonus applied), "safe", "total"}
+## what this run is worth to the player at this machine: {"time", "bosses" (credits, bonus included), "all" (bonus
+## applied), "safe", "deal" (Blood Money), "total"}
 func run_credits(won: bool) -> Dictionary:
 	if not won:
-		return {"time": 0, "bosses": 0, "all": false, "safe": 0, "total": 0}
+		return {"time": 0, "bosses": 0, "all": false, "safe": 0, "deal": 0, "total": 0}
 	var for_time := CREDITS_SLOW
 	for line in CREDITS_TIME:
 		if run_time < float(line[0]):
@@ -1020,8 +1082,10 @@ func run_credits(won: bool) -> Dictionary:
 	if all:
 		for_bosses = roundi(for_bosses * CREDITS_ALL_BOSSES)
 	var for_safe := CREDITS_SAFE * safes_open.size()
+	var sum := for_time + for_bosses + for_safe
+	var for_deal := roundi(sum * (deal_mult(Net.my_id, "credits") - 1.0))
 	return {"time": for_time, "bosses": for_bosses, "all": all, "safe": for_safe,
-		"total": for_time + for_bosses + for_safe}
+		"deal": for_deal, "total": sum + for_deal}
 
 
 ## end of the run: pay its credits, once. In multiplayer every player gets the full amount.
@@ -1067,6 +1131,9 @@ func start_run(seed_value: int = 0, start_area: String = "dormitory", save: Dict
 		run_seed = seed_value
 	terminals_online = {}
 	player_state = {}
+	if Net.is_host():
+		for peer in Net.player_ids():
+			coins[peer] = 1 if "loyal" in perks_of(peer) else 0
 	if not save.is_empty():
 		_apply_save(save)
 	elif Net.is_host():
@@ -1138,7 +1205,7 @@ func save_run(area: String) -> void:
 		people[_save_key(peer)] = {"char": Net.char_of(peer), "state": st,
 			"ups": upgrades.get(peer, []), "picks": picks.get(peer, 0),
 			"chips": chips_of(peer), "spins": spins.get(peer, 0), "rerolls": rerolls.get(peer, 0), "mastery": mastery.get(peer, 0),
-			"deals": deals.get(peer, []), "coins": coins_of(peer)}
+			"deals": deals.get(peer, []), "coins": coins_of(peer), "redraws": redraws.get(peer, [])}
 	var data := {"seed": run_seed, "area": area, "xp": xp, "kills": kills, "time": run_time,
 		"online": terminals_online.keys(), "relics": relics.keys(), "vault": vault_open,
 		"mask": mask_this_run, "pw": purple_won, "hf": halves_found.keys(), "rb": rivals_beaten.keys(), "rs": res_stone_used,
@@ -1195,6 +1262,7 @@ func _apply_save(s: Dictionary) -> void:
 		rerolls[peer] = int(who.get("rerolls", 0))
 		mastery[peer] = int(who.get("mastery", 0))
 		coins[peer] = int(who.get("coins", 0))
+		redraws[peer] = (who.get("redraws", []) as Array).duplicate()
 		if not (who.get("deals", []) as Array).is_empty():
 			deals[peer] = (who["deals"] as Array).duplicate(true).filter(
 				func(d: Dictionary) -> bool: return DEALS.has(d["id"]))  # a deal since removed from the game

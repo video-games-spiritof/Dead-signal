@@ -86,7 +86,7 @@ All of these creations can be destroyed. Monsters near them attack them instead 
 
 ### Devil deals
 
-3 merchants per run (Dormitory, Prison, Asylum), one deal per player with each. The malus lasts until any boss dies, then the bonus until the end of the run. Every boss killed gives each player a devil coin (this run only): a deal paid with one has no malus. (T) = the malus hits the whole team. Multipliers apply on top of relics.
+3 merchants per run (Dormitory, Prison, Asylum), one deal per player with each. The malus lasts until any boss dies, then the bonus until the end of the run. Every boss killed gives each player a devil coin (this run only): a deal paid with one has no malus. The shop's Loyal customer gives one at the start of every run, the Fourth card shows 4 deals instead of 3, the Second offer redraws them once per merchant. (T) = the malus hits the whole team. Multipliers apply on top of relics.
 
 | Deal | Type | Malus (until a boss dies) | Bonus (rest of the run) |
 |---|---|---|---|
@@ -101,7 +101,8 @@ All of these creations can be destroyed. Monsters near them attack them instead 
 | **Marked Soul** (T) | Skill | The Death always knows where you are: it rides toward your area and stays with you | The Death ignores you, unless you attack it (it forgets when it moves on) |
 | **Leech** | Skill | Nothing heals you | Every 10th kill heals 1 health |
 | **Broken Ankle** | Skill | No sprint | Sprint is ×1.8 instead of ×1.5 |
-| **Strange Key** | Item | -30% max health | A key (it opens nothing yet) |
+| **Glass Cannon** (shop) | Stats | -50% max health | +30% damage |
+| **Blood Money** (shop) | Stats | +25% damage taken | +50% credits if the run is won |
 
 ---
 
