@@ -40,6 +40,9 @@ var _things: Dictionary = {}  ## node -> Node3D (doors, computer, keys...)
 var _lamps: Array = []  ## [Lamp, OmniLight3D, height, what it belongs to]
 var _look := Vector2.INF
 var _shake_t := 0.0
+var _env: Environment
+var _sun: DirectionalLight3D
+var _lights := -1.0  ## the area's lights: 0 out .. 1 on (-1: not looked at yet)
 var _doors_key := ""
 var _vent_nodes: Array = []  ## per vent: its cover (or null)
 var _rattle: Dictionary = {}
@@ -114,12 +117,14 @@ func _air() -> void:
 	env.glow_hdr_threshold = 1.3
 	var we := WorldEnvironment.new()
 	we.environment = env
+	_env = env
 	add_child(we)
 	var sun := DirectionalLight3D.new()  # a hint of light so that shapes read
 	sun.rotation_degrees = Vector3(-60, 35, 0)
 	sun.light_color = Color(.65, .74, .9)
 	sun.light_energy = .018
 	add_child(sun)
+	_sun = sun
 	var layer := CanvasLayer.new()  # vignette, grain, red pulse when hurt
 	layer.layer = 1
 	add_child(layer)
@@ -137,7 +142,7 @@ func _air() -> void:
 	layer.add_child(_count)
 
 
-# ------------------------------------------------------------------ the ship
+# ------------------------------------------------------------------ the facility
 static func _bake(from: Dictionary, x: float, z: float, ground: bool) -> Bake:
 	var c := Vector2i(int(x) / CHUNK, int(z) / CHUNK)
 	if not from.has(c):
@@ -439,6 +444,10 @@ func _adopt(n: Node) -> void:
 		_thing(n, "safe")
 	elif n is SlotMachine:
 		_thing(n, "slot")
+	elif n is Dispenser:
+		_thing(n, "dispenser")
+	elif n is DroppedItem:
+		_thing(n, "drop")
 	elif n is ResStone:
 		_thing(n, "stone")
 	elif n is KeyItem or n is HalfKey:
@@ -550,7 +559,21 @@ func _measure() -> void:
 		_worst_t = 0.0
 
 
+## The lights of the whole area come on, stuttering, once its computer is back (World.lit): rooms and corridors
+## can all be made out, even those he doesn't see into. Monsters out of his sight still aren't shown.
+func _tick_lights(delta: float) -> void:
+	var goal := 1.0 if world.lit() else 0.0
+	_lights = goal if _lights < 0.0 else move_toward(_lights, goal, delta / 1.6)
+	var k := _lights * _lights
+	if _lights > 0.0 and _lights < 1.0 and randf() < .3:
+		k *= .25
+	_env.ambient_light_energy = lerpf(.018, .5, k)
+	_sun.light_energy = lerpf(.018, .85, k)
+	Bake.set_lit(.38 * k)
+
+
 func _tick(delta: float) -> void:
+	_tick_lights(delta)
 	_follow(1.0 - exp(-delta * 7.0))
 	var key := ""
 	for d in world.locked_doors:
@@ -639,10 +662,10 @@ func _tick_thing(n: Node2D, r: Node3D) -> void:
 			state = str(Game.safes_open.has(world.area))
 		"stone":
 			state = str(Game.res_stone_used)
-		"key", "medpack":
+		"key", "medpack", "drop":
 			var t := Time.get_ticks_msec() * .001
-			r.position = Fx3D.flat(n.global_position, (.75 if id == "key" else .12) + sin(t * 3.0) * .07)
-			r.rotation.y = t * 1.8 if id == "key" else 0.0
+			r.position = Fx3D.flat(n.global_position, (.75 if id == "key" else (.12 if id == "medpack" or n.get("kind") == "medkit" else .4)) + sin(t * 3.0) * .07)
+			r.rotation.y = t * 1.8 if id != "medpack" else 0.0
 			state = "-"
 		_:
 			state = "-"
@@ -659,6 +682,10 @@ func _tick_thing(n: Node2D, r: Node3D) -> void:
 			m.mesh = Props3D.safe(state == "true")
 		"slot":
 			m.mesh = Props3D.slot_machine()
+		"dispenser":
+			m.mesh = Props3D.dispenser()
+		"drop":
+			m.mesh = Props3D.dropped((n as DroppedItem).kind)
 		"stone":
 			m.mesh = Props3D.res_stone(state == "true")
 		"station":

@@ -1,7 +1,7 @@
 class_name PaleRider
 extends Rider
 ## Death, the fourth rider: the reaper himself on a pale horse. While he's awake the roaming
-## Death is gone from the ship (Game.death_suspended); his scythe hurts here, it doesn't kill.
+## Death is gone from the facility (Game.death_suspended); his scythe hurts here, it doesn't kill.
 ## - Scythe sweep: a wide, heavy arc (4).
 ## - Ghost charge: rears up, then charges straight through pillars (4 to whoever he hits).
 ## - Raise: calls 2 wraiths (up to 4 alive).
@@ -44,7 +44,7 @@ func on_alert() -> void:
 	super.on_alert()
 	world.sfx_at("wail", global_position, 4.0, 0.0)
 	if not puppet:
-		Game.death_suspended = true  # the roaming Death leaves the ship: it's here
+		Game.death_suspended = true  # the roaming Death leaves the facility: it's here
 
 
 func on_enraged() -> void:
@@ -228,4 +228,4 @@ func _blink_spot(player_pos: Vector2) -> Vector2:
 func on_rider_down() -> void:
 	world.set_dark(false)
 	if not puppet:
-		Game.death_suspended = false  # the roaming Death comes back to the ship
+		Game.death_suspended = false  # the roaming Death comes back to the facility

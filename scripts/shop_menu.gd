@@ -143,7 +143,7 @@ func _refresh() -> void:
 		var ship := flags & Game.HALF_SHIP != 0
 		(row["icons"][0] as Control).modulate = Color.WHITE if owned else Color(0.22, 0.22, 0.26)
 		(row["icons"][1] as Control).modulate = Color.WHITE if ship else Color(0.22, 0.22, 0.26)
-		state.text = "Other half, on the ship: %s" % ("found" if ship else "not found yet")
+		state.text = "Other half, hidden in the facility: %s" % ("found" if ship else "not found yet")
 		if flags & Game.BEATEN:
 			state.text = "Beaten: he's yours to play"
 		elif owned and ship:

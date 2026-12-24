@@ -1,6 +1,6 @@
 class_name Flicker
 extends Lamp
-## Broken ship lamp: mostly steady, sometimes stutters off.
+## Broken lamp: mostly steady, sometimes stutters off.
 
 var base_energy := 0.9
 var _t := 0.0

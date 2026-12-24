@@ -1,6 +1,6 @@
 class_name World
 extends Node2D
-## One area of the ship (Dormitory, Laboratory, Prison, Cantina, Junkyard, Bridge, Asylum or Crypt),
+## One area of the facility (Dormitory, Laboratory, Prison, Cantina, Junkyard, Bridge, Asylum or Crypt),
 ## set by `area`.
 ## Builds its map (ShipMaps), lighting, monsters, its boss, its computer and its subway
 ## station. Areas are kept alive by Game while nobody is there.
@@ -54,6 +54,8 @@ var relic: Relic = null  ## hidden team bonus (every area but the dormitory)
 var res_stone: ResStone = null  ## Crypt only: brings a dead teammate back, once
 var locked_doors: Array[LockedDoor] = []
 var key_items: Array[KeyItem] = []
+var dispenser: Dispenser = null  ## Asylum
+var _drop_nodes: Dictionary = {}  ## Game.drops id -> DroppedItem
 var slots: SlotMachine = null  ## Cantina
 var safe: Safe = null  ## Cantina and Bridge
 var half_key: HalfKey = null  ## Crypt and Junkyard
@@ -117,7 +119,7 @@ func _ready() -> void:
 	_spawn_vault()
 	_spawn_merchant()
 	_plan_vents()
-	for n: Node in [station, relic, safe, slots, res_stone, merchant] + terminals:
+	for n: Node in [station, relic, safe, slots, dispenser, res_stone, merchant] + terminals:
 		_block_body(n)
 	_dress_rooms()
 	_light_cells()
@@ -464,9 +466,9 @@ func _spawn_terminal(room: int) -> void:
 
 ## a cell against the north wall, the nearest to the middle with solid wall behind it (never in a
 ## corridor's mouth). The room's centre if there is none.
-func _wall_spot(room: int) -> Vector2i:
+func _wall_spot(room: int, near_x: int = -1) -> Vector2i:
 	var r := gen.rooms[room]
-	var mid := r.get_center().x
+	var mid := near_x if near_x >= 0 else r.get_center().x
 	var best := -1
 	var behind := r.position.y - 1
 	for x in range(r.position.x + 1, r.end.x - 1):
@@ -493,6 +495,11 @@ func _spawn_items() -> void:
 			slots.world = self
 			slots.position = cell_center(sc)
 			entities.add_child(slots)
+		if gen.infos[i].get("drugs", false):
+			dispenser = Dispenser.new()
+			dispenser.world = self
+			dispenser.position = cell_center(_wall_spot(i, gen.rooms[i].position.x + 2)) + Vector2(0, 2)  # clear of the shelves
+			entities.add_child(dispenser)
 		match str(gen.infos[i].get("item", "")):
 			"computer":
 				_spawn_terminal(i)
@@ -1025,7 +1032,7 @@ func _junkyard_dressing(i: int) -> void:
 		spawn_blood_decal(cell_center(random_cell_in_room(i, 1)), false)
 
 
-## Bridge: consoles, crew chairs and supply crates (some of the crates around are mimics).
+## Bridge: consoles, office chairs and supply crates (some of the crates around are mimics).
 func _bridge_dressing(i: int) -> void:
 	var r := gen.rooms[i]
 	for k in rng.randi_range(1, 3):  # consoles against the north wall
@@ -1551,7 +1558,7 @@ func _tick_revives(delta: float) -> void:
 		if helper == null:
 			body.revive_progress = maxf(0.0, body.revive_progress - delta)
 			continue
-		var health := helper.hp + helper.shield
+		var health := helper.hp + helper.shield + helper.armor
 		if health < float(body.get_meta("rv_health", health)):
 			body.revive_progress = 0.0  # hit while reviving: start over
 		body.set_meta("rv_health", health)
@@ -1865,7 +1872,7 @@ func add_enemy(e: Enemy, id: int = 0) -> void:
 
 
 func _spawn_props() -> void:
-	# dead crew & lamps
+	# the dead & lamps
 	var lamps: Array = data["lamps"]
 	for i in gen.rooms.size():
 		if i == merchant_room:  # he keeps his room tidy, and has his own light
@@ -2779,7 +2786,34 @@ func _vent_local(i: int) -> void:
 		view.burst_vent(i)
 
 
+## what players put down here (Game.drops): the same on every machine
+func _sync_drops() -> void:
+	for id: int in Game.drops:
+		var d: Array = Game.drops[id]
+		if d[0] == area and not is_instance_valid(_drop_nodes.get(id)):
+			var n := DroppedItem.new()
+			n.world = self
+			n.id = id
+			n.kind = d[1]
+			n.position = d[2]
+			n.by = int(d[3])
+			entities.add_child(n)
+			_drop_nodes[id] = n
+	for id: int in _drop_nodes.keys():
+		var d: Array = Game.drops.get(id, [])
+		var n := _drop_nodes[id] as DroppedItem
+		if d.is_empty() or d[0] != area or d[1] != n.kind or d[2] != n.position:
+			n.queue_free()
+			_drop_nodes.erase(id)
+
+
+## its computer is back online: the lights are on (but where the pale rider put them out)
+func lit() -> bool:
+	return Game.terminals_online.has(area) and not dark
+
+
 func _process(delta: float) -> void:
+	_sync_drops()
 	if state == "play" and is_displayed() and Net.is_host():
 		Game.run_time += delta
 		Game.tick_death(delta)

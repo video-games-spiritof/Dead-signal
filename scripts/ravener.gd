@@ -1,7 +1,7 @@
 class_name Ravener
 extends Enemy
 ## The Ravener, boss of the Cantina: a huge green mutant hound with no lair. It prowls the whole area until
-## it finds someone. Little health for a boss, but its bite is the worst on the ship.
+## it finds someone. Little health for a boss, but its bite is the worst in the facility.
 ## - Heavy bite: no warning at all, on whoever it can reach.
 ## - Pounce: it crouches (red ring), charges, then leaps where you stand (a ring marks the spot) and bites
 ##   whoever is still there.

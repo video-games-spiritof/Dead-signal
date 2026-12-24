@@ -1,6 +1,6 @@
 class_name Minimap
 extends Control
-## Round minimap (top-left). Reveals the ship around the player as it's explored.
+## Round minimap (top-left). Reveals the facility around the player as it's explored.
 ## Shows the computer and the subway station (both clamped to the rim when far away), the occultist's builds
 ## (snares = small green boxes), pings, the player (blue arrow) and monsters (red dots)
 ## only while you can see them or after a snare caught them / they destroyed one.
@@ -189,6 +189,17 @@ func _markers(c: CanvasItem, xf: Callable, s: float) -> void:
 		if sm != null:
 			c.draw_rect(Rect2(sm - Vector2.ONE * 3.0 * s, Vector2.ONE * 6.0 * s), Color(1.0, 0.8, 0.35))
 			c.draw_rect(Rect2(sm - Vector2.ONE * 2.0 * s, Vector2.ONE * 4.0 * s), Color(0.95, 0.3, 0.7))
+
+	# the drug dispenser, once explored: a green cross
+	if world.dispenser and explored_at(world.dispenser.global_position):
+		var dm: Variant = xf.call(world.dispenser.global_position, false)
+		if dm != null:
+			for arm: Vector2 in [Vector2(6, 2), Vector2(2, 6)]:
+				c.draw_rect(Rect2(dm - arm * s / 2.0, arm * s), Dispenser.GLOW)
+	for id in world._drop_nodes:
+		var dn: Variant = xf.call(world._drop_nodes[id].global_position, false)
+		if dn != null:
+			c.draw_circle(dn, 1.5 * s, DroppedItem.COLORS[world._drop_nodes[id].kind])
 
 	# the merchant, once explored: a red coin with a gold rim (dim once you've dealt with him)
 	if world.merchant and explored_at(world.merchant.global_position):

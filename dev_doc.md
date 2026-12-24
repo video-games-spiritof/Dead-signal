@@ -4,7 +4,7 @@ Everything there is to know about the game and its code: building it, how each s
 
 - **Run and build:** [Run it](#run-it) · [Multiplayer](#multiplayer-up-to-3-players) · [Performance](#performance) · [Project layout](#project-layout) · [Tweaking](#tweaking) · [Art and sounds](#regenerating-the-art-and-sounds)
 - **Players:** [Characters](#characters) · [Skill upgrades](#skill-upgrades) · [Side-grades](#side-grades) · [Relics](#hidden-relics) · [Devil deals](#devil-deals) · [Inventory](#inventory) · [Controls](#controls-defaults-all-rebindable) · [Rules](#rules) · [Credits](#credits) · [Shop](#the-shop)
-- **The ship:** [Monsters](#monsters) · [Areas and the subway](#areas-and-the-subway) · [Doors and keys](#locked-doors-and-keys) · [Green and White](#green-and-white) · [The Death](#the-death) · [The vault](#the-vault-and-the-riders) · [Vents](#vent-bursts) · [Rooms](#hand-designed-rooms) · [Maps](#the-maps)
+- **The facility:** [Monsters](#monsters) · [Areas and the subway](#areas-and-the-subway) · [Doors and keys](#locked-doors-and-keys) · [Green and White](#green-and-white) · [The Death](#the-death) · [The vault](#the-vault-and-the-riders) · [Vents](#vent-bursts) · [Rooms](#hand-designed-rooms) · [Maps](#the-maps)
 
 ## Run it
 
@@ -68,12 +68,12 @@ The **Code or IP** field also accepts a plain address: the host's local IP on th
   - If nobody makes it in time, the player **dies for good**: they spectate a living friend (LB/RB or Q/E to switch) for the rest of the run. Riding the subway no longer brings anyone back; only the Crypt's **resurrection stone** can (see below).
   - The run is lost when nobody is left standing.
   - In solo, losing all your health still ends the run.
-- **Pause** doesn't stop the game online. At the end screen, only the host can start a new ship.
+- **Pause** doesn't stop the game online. At the end screen, only the host can start a new run.
 - Monsters don't scale with the number of players, except bosses: a boss (riders and Purple included) has +100% health per extra player in the lobby (×2 with two players, ×3 with three).
 
 ## Characters
 
-You start with only **Red**. **Green** and **White** are locked in cells on the ship: beat them there to play them (see [Green and White](#green-and-white)); until then their cards are dark shapes. Purple is the last one to unlock (see below). They all share the same XP levels: each level unlocks their next tool (not equipped automatically), LB/RB switch between unlocked tools, and every tool has its own cooldown.
+You start with only **Red**. **Green** and **White** are locked in cells in the facility: beat them there to play them (see [Green and White](#green-and-white)); until then their cards are dark shapes. Purple is the last one to unlock (see below). They all share the same XP levels: each level unlocks their next tool (not equipped automatically), LB/RB switch between unlocked tools, and every tool has its own cooldown.
 
 | | Red: **Engineer** | Green: **Bruiser** | White: **Occultist** |
 |---|---|---|---|
@@ -194,7 +194,7 @@ Every area except the Dormitory holds one relic in its own themed room (see [Han
 | Prison | **Red floppy disk** in a disk reader | Vault key (no bonus) | Open, 4 inmates |
 | Cantina | **Espresso machine** on the counter | Move speed +10% | Locked |
 | Junkyard | **Overclock chip** in a robot diagnostics rack | Attack speed +20% (every tool's cooldown) | Locked |
-| Bridge | **Captain's deflector**, a shield pylon | A shield of 25% of max health. It comes back after 8 s without getting hurt | Locked |
+| Bridge | **Commander's deflector**, a shield pylon | A shield of 25% of max health. It comes back after 8 s without getting hurt | Locked |
 | Asylum | **Blue floppy disk** in a disk reader | Vault key (no bonus) | Open |
 | Crypt | **Green floppy disk** in a disk reader | Vault key (no bonus) | Open |
 
@@ -236,17 +236,31 @@ Every area except the Dormitory holds one relic in its own themed room (see [Han
 
 Press **I** (controller: **R3**, click the right stick) to open it; the same key, Esc or B closes it. Solo pauses the game; online it keeps running.
 
+- **Dropping:** medkits, shields, chips and keys have a **Drop** button that puts one on the ground, for a teammate or for later. Walk over it to take it back (step away first if you dropped it). It stays there for the whole run, resumed or not (`Game.drops`, `scripts/dropped_item.gd`). What belongs to the whole team and gives a bonus (slot machine, disks, relics, cell keys) can't be dropped.
+- **99 of an item at most** (`Game.MAX_STACK`): beyond that, it stays on the ground.
 - **Medkits:** each med pack you walk over is stored here. Use one from the menu, or with **H** (controller: **LT**) without opening it. It isn't spent if you're at full health or if nothing can heal you. When your health is low, the HUD reminds you that you have one.
-- **Slot machine and chips:** once someone has taken the machine from the Cantina, spin it from here (see [Skill upgrades](#skill-upgrades)).
-- **Collected:** door keys, halves of the cell keys, floppy disks, the mask piece and relics, with what each one does.
+- **Shields:** bought from the [drug dispenser](#the-drug-dispenser). Each absorbs 30 damage, and only one can be active at a time: a pale bar left of your health.
+- **Slot machine:** nothing shows until someone has taken it from the Cantina; then spin it from here (see [Skill upgrades](#skill-upgrades)).
+- **Collected:** door keys, chips, halves of the cell keys, floppy disks, the mask piece and relics, with what each one does.
 - **Devil deals:** your malus and bonuses.
 - Medkits and chips are your own; the machine, keys, disks and relics are the team's. All of it is kept in the autosave. The code is `scripts/inventory_menu.gd`.
+
+### The drug dispenser
+
+In the Asylum's pharmacy. Interact with it to spend the credits you've **already earned** in earlier runs:
+
+| | Price | |
+|---|---|---|
+| **Medkit** | 50 credits | Gives back 40% of your max health |
+| **Shield** | 100 credits | Absorbs 30 damage, one active at a time |
+
+They go straight into your inventory. In co-op everyone pays with their own credits. A run saved by a computer is saved again after each purchase, so nothing paid is lost. A green cross marks it on the minimap once explored. The list is `Game.DRUGS`, the prices are in `Game.PRICES` and in the Stats menu's shop entry; the code is `scripts/dispenser.gd` and `scripts/dispenser_menu.gd`.
 
 ## Minimap
 
 A round minimap sits in the top-left corner:
 
-- It reveals the ship as you explore.
+- It reveals the facility as you explore.
 - The area's computer (diamond) and the subway station (cyan square) are always shown, pinned to the rim when they're far away.
 - The area's relic (gold star, dim once taken) only shows once you've explored the spot where it stands, and is never pinned to the rim.
 - You're the blue arrow. Mines are small green boxes, wolves small cyan boxes, and turrets and mirrors have their own colours.
@@ -323,7 +337,7 @@ Changes are saved right away to `user://balance.cfg` (same folder as above) and 
 
 ## Monsters
 
-- **Shambler (zombie):** slow, dead crewmen, mechanics and medics with bare, clawed hands. It telegraphs each swipe (0.45 s wind-up), lurches faster when close, and groans when it notices you.
+- **Shambler (zombie):** slow, dead staff, mechanics and medics with bare, clawed hands. It telegraphs each swipe (0.45 s wind-up), lurches faster when close, and groans when it notices you.
 - **Hell dogs:** come in **packs of 3** (Dormitory, Prison). A leader wanders and the others follow. When one notices you, the whole pack comes. Each dog sprints, crouches, then lunges in a straight line (2 damage).
 - **Mutated hound:** bigger, red, faster, tougher, and bites for 3. Some guard rooms, others burst out of vents (see [Vent bursts](#vent-bursts)).
 - **Undead babies** (laboratory): fast and fragile, bite for 1, give no XP. They wait in the dark until they notice you.
@@ -334,7 +348,7 @@ Changes are saved right away to `user://balance.cfg` (same folder as above) and 
 - **Spitter** (bridge): purple alien that keeps its distance and lobs acid globs where you're heading. The landing spot is marked on the floor while the glob flies. Each glob leaves an acid pool for 4 s that burns players (half a point about once a second).
 - **Mimic** (bridge): looks exactly like the supply crates around it. It doesn't move, isn't on the minimap, and gunfire doesn't wake it. When someone comes within about 3 tiles, or it gets hit, it splits open, shrieks, and rushes them to bite for 1.5. Real crates block bullets; a mimic takes the hit and wakes up. Aim assist, wolves, turrets, seeker mines, mirrors and the aspiration ignore a mimic until it's revealed.
 - **The Foreman** (Junkyard boss): 300 HP cargo-loader mech. It sweeps an arc of bolts across you with its rotary gun, launches 2 turret drones (up to 3 alive), and stomps when you're close (watch the red ring). Below 50% HP it overheats: faster, with wider sweeps. It never leaves its room.
-- **The Ravener** (Cantina boss): a huge green mutant hound with no lair: it prowls the whole area, from room to room, until it finds you, then never lets go. 120 HP, little for a boss, but the worst bite on the ship. **Heavy bite:** 7 damage, instantly, to whoever is within reach: keep away. **Pounce:** it crouches (red ring closing in), charges, then leaps where you stand (a ring marks the spot) and bites for 9: run sideways when it takes off. In between it circles you at a distance. Below 50% HP it enrages: faster, a shorter crouch, and two pounces in a row.
+- **The Ravener** (Cantina boss): a huge green mutant hound with no lair: it prowls the whole area, from room to room, until it finds you, then never lets go. 120 HP, little for a boss, but the worst bite in the facility. **Heavy bite:** 7 damage, instantly, to whoever is within reach: keep away. **Pounce:** it crouches (red ring closing in), charges, then leaps where you stand (a ring marks the spot) and bites for 9: run sideways when it takes off. In between it circles you at a distance. Below 50% HP it enrages: faster, a shorter crouch, and two pounces in a row.
 - **The Brood Queen** (Bridge boss): 320 HP alien matriarch. She lobs 3 acid globs on and around you, and charges in a straight line after rearing up (red ring), slamming for 2. Below 50% HP she gets faster, lobs 5 globs, and births 2 spitters with each barrage (up to 4). She never leaves her room.
 - **Straitjacket patient** (asylum): shuffles toward you, shakes for half a second, then charges headfirst in a straight line and hits for 1.5. If it misses and slams into a wall, it's dazed for 1.4 s.
 - **Screamer** (asylum): a frail patient that never attacks and keeps its distance. When it sees you it raises its arms (yellow ring) and shrieks: everyone inside the ring who can see it is frozen for 0.8 s (no moving, no tools), and every monster within earshot comes running.
@@ -350,7 +364,7 @@ Noise matters: gunshots and explosions wake every monster within earshot. Melee 
 
 ## Areas and the subway
 
-The ship has 8 areas. Each one is its own scene with its own fixed map, look and monsters:
+The facility has 8 areas. Each one is its own scene with its own fixed map, look and monsters:
 
 | Area | Look | Monsters | Boss (in his own room, but the Ravener) |
 |---|---|---|---|
@@ -359,8 +373,8 @@ The ship has 8 areas. Each one is its own scene with its own fixed map, look and
 | **Prison** | stone floors, many small cells with bars, shackles, cold blue tint | inmates (zombies), 1 dog pack, 3 mutated hounds on the key, Green in his cell | **The Prisoner** (300 HP) |
 | **Cantina** | one huge checkered hall full of tables, small side rooms, warm tint | 20 zombies and 4 mutated hounds in the hall, more in the side rooms | **The Ravener** (120 HP), which roams the whole area |
 | **Junkyard** | packed dirt and gravel with oil puddles, rusty sheet-metal fences, dirt-track corridors, car wrecks on blocks, stacks of crushed cars, tyre piles, scrap heaps, rusty drums, sodium-orange floodlights | sentry robots, pairs of turret drones, a few zombies | **The Foreman** (300 HP) |
-| **Bridge** | dark blue deck plates crusted with alien resin, consoles, crew chairs, supply crates, blue and violet lamps | spitters, mimics hiding among the crates, a few zombies | **The Brood Queen** (320 HP) |
-| **Asylum** | cracked, grimy white tiles, many small padded cells, restraint beds, wheelchairs, sickly green lamps | straitjacket patients, screamers | **The Head Doctor** (310 HP) |
+| **Bridge** | dark blue plates crusted with alien resin, consoles, office chairs, supply crates, blue and violet lamps | spitters, mimics hiding among the crates, a few zombies | **The Brood Queen** (320 HP) |
+| **Asylum** | the [drug dispenser](#the-drug-dispenser); cracked, grimy white tiles, many small padded cells, restraint beds, wheelchairs, sickly green lamps | straitjacket patients, screamers | **The Head Doctor** (310 HP) |
 | **Crypt** | old brown flagstones, sarcophagi, candles, bone piles, candle-orange and violet lamps | skeleton archers, wraiths, and 24 zombies in the locked cemetery | **The Lich** (320 HP, with his skeleton mages) |
 
 - **Subway:**
@@ -401,7 +415,7 @@ The ship has 8 areas. Each one is its own scene with its own fixed map, look and
 | Cantina | 1 | Espresso machine; safe |
 | Prison | 1 | Merchant (and the green cell) |
 | Laboratory | 1 | (the white cell) |
-| Bridge | 1 | Captain's deflector (and a safe behind the boss) |
+| Bridge | 1 | Commander's deflector (and a safe behind the boss) |
 | Junkyard | 1 | Overclock chip |
 | Asylum | 1 | Merchant |
 | Crypt | 1 | The cemetery |
@@ -417,7 +431,7 @@ Green (the Bruiser) and White (the Occultist) start locked away. Each has a cell
 | **Green** | Prison | Shop, 2,000 credits | Crypt, behind the Lich |
 | **White** | Laboratory | Shop, 2,000 credits | Junkyard, behind the Foreman |
 
-- **Both halves are kept for good**, even if the run is lost. The one on the ship goes to everyone in the run. They show in the inventory; a complete key isn't used up if you lose the fight: you can try again next run.
+- **Both halves are kept for good**, even if the run is lost. The one in the facility goes to everyone in the run. They show in the inventory; a complete key isn't used up if you lose the fight: you can try again next run.
 - **Opening a cell** (hold Interact for 1 s): he's in there killing the monsters locked up with him. When they're all dead, or as soon as you hurt him, he turns on you and hunts you through the whole area.
 - **Beating him** makes him playable for good, for everyone in the run, win or lose. He counts as a boss: +20 credits at the end of the run.
 - **On later runs** his cell stays open, with a med pack inside.
@@ -432,7 +446,7 @@ Green (the Bruiser) and White (the Occultist) start locked away. Each has a cell
 
 ## The Death
 
-A grim reaper roams the ship. It can't be killed, and its only job is to make you afraid of meeting it.
+A grim reaper roams the facility. It can't be killed, and its only job is to make you afraid of meeting it.
 
 - **Where it is:** it starts somewhere away from the Dormitory and the Cantina. Every 60 s it moves on to one of the stations next to its own on the subway map, wherever the players are. 3 s before it leaves, it stops where it is and black smoke gathers around it: it's about to vanish (and won't attack meanwhile). It keeps going along the line rather than turning straight back to the area it just left (except at the end of a line), so leaving an area it's in really leaves it behind for a while.
 - **Arriving:** when it reaches your area (or you ride into its area), it appears in a room away from everyone (never the station). The Death never shows a message: you hear a sharp **gasp**, then slow, tense music fades in and keeps playing until it leaves.
@@ -455,7 +469,7 @@ The Dormitory holds a sealed **vault**, south of its west corridor: a big hall w
 | **Famine** (black horse, hooded rider with scales) | 1,400 | **Weighing:** a sickly ring closes in, then a pulse drains 1 HP from everyone inside (120 px) and heals him 25 for each. **Grain clouds:** rotten grain on and around you, half speed inside for 6 s. **Rot:** a med pack left in his hall rots away after 3 s. | Faster; **all healing in the hall is halved** (med packs, stim, medic turret, regen); calls 3 undead babies every 10 s (up to 6) |
 | **Death** (pale horse, the reaper) | 1,600 | **Scythe sweep:** a wide arc for 4 (it hurts here, it doesn't kill). **Ghost charge:** rears up, then charges straight through the pillars (4). **Raise:** calls 2 wraiths (up to 4). **Reaping mark:** marks a player; unless the team deals him 60 damage within 5 s, that player drops to 1 HP. | Faster; blinks around the hall like the Lich; **the lights die**, leaving only flashlights |
 
-- While Death the rider is awake, the roaming Death is gone from the ship; it comes back once he falls.
+- While Death the rider is awake, the roaming Death is gone from the facility; it comes back once he falls.
 - **The purple mask:** beating the rider gives the team a **piece of the purple mask** (shown in the inventory). It's only kept if the run is **won**: the end screen then says *Mask piece saved*, and the title screen shows the pieces you have.
   - Saved pieces live in `user://progress.cfg`. In multiplayer each player keeps their own progress, and the vault holds the rider that comes next for the host.
 - **Purple, the last fight:** with all four pieces saved, the vault holds **Purple** himself, fully upgraded (2,000 HP). He dashes and slashes out of a charge (purple ring) and leaves smoke where he lands, splits into two clones (120 HP each; they vanish when he dies), fades out and slips toward you unseen before reappearing with a cut (hitting him brings him back), and throws nets: whoever is caught is dazed and gets 4 mechanical spiders on them (shoot the net in flight to tear it). Below 50% he's faster, dashes twice in a row and calls his clones back sooner.
@@ -490,7 +504,7 @@ Open **SHOP** from the title screen. Everything bought there is yours for good, 
 | For sale | Price | What it does |
 |---|---|---|
 | **Side-grade** | 5,000 | The other version of a tool's upgrade, for a character you've unlocked (see [Side-grades](#side-grades)). 8 per character |
-| **First half of a cell key** | 2,000 | Green's or White's. With the half lying on the ship, it opens his cell (see [Green and White](#green-and-white)) |
+| **First half of a cell key** | 2,000 | Green's or White's. With the half lying in the facility, it opens his cell (see [Green and White](#green-and-white)) |
 | **Second chance**, **Third chance** | 5,000 each | One reroll at the [slot machine](#skill-upgrades) each, every run |
 | **Loaded machine** | 15,000 | Every spin of the slot machine costs 1 chip less, every run |
 | **Loyal customer** | 10,000 | The first deal of every run has no malus (see [Devil deals](#devil-deals)) |
@@ -526,10 +540,11 @@ The game targets old integrated GPUs (Intel Macs):
 
 ## Atmosphere
 
-- The ship is almost black. You see what your flashlight and the small light around you reach, and it casts real shadows.
+- **Rebooting an area's computer turns its lights on**, for the rest of the run: rooms and corridors can all be made out, even those you don't see into, and the minimap shows monsters further away. Monsters out of your sight still don't show (`World.lit`, `View3D._tick_lights`). Death the rider still puts out the lights of the Dormitory.
+- Until then, it's almost black. You see what your flashlight and the small light around you reach, and it casts real shadows.
 - **What you can't see is black:** other rooms, around corners, behind a shut door. Walls are twice your height, and those between the camera and you sink out of the way.
 - Vignette, film grain and a red pulse when your health is low.
-- Dead crew lie in blood pools across the ship.
+- Dead staff lie in blood pools across the facility.
 - The title screen looks onto an empty subway station (`scripts/view/title_scene.gd`, drawn live).
 - Broken lamps flicker in some rooms, some of them red emergency lights.
 
@@ -544,7 +559,7 @@ Each area's map uses rooms drawn in detail (`scripts/room_templates.gd`):
 | Prison | **The Yard:** four thick pillars to lead the slow Prisoner around | **Solitary Wing:** a corridor of tiny cells | **Warden's Office:** lockers and a desk |
 | Cantina | — (the Ravener roams) | **The Kitchen:** long counters | **Staff Room:** tables |
 | Junkyard | **The Crusher Yard:** stacks of crushed cars and pillars against the Foreman's sweeps | **Oil Pits:** black oil slicks between tyre piles | **Scrapper's Shack:** workbenches and rusty drums |
-| Bridge | **The Hatchery:** egg pillars to make the Queen's charge slam into, ringed with acid that hurts | **Command Deck:** a ring of consoles around the captain's chair | **Captain's Quarters:** consoles and a bunk |
+| Bridge | **The Hatchery:** egg pillars to make the Queen's charge slam into, ringed with acid that hurts | **Command Room:** a ring of consoles around the commander's chair | **Commander's Quarters:** consoles and a bunk |
 | Asylum | **Operating Theatre:** a ring of pillars around the Head Doctor's table | **Padded Cells:** four tiny cells | **Pharmacy:** shelves and wheelchairs |
 | Crypt | **The Tomb:** sarcophagi around the Lich's altar | **The Ossuary:** walls of bones | **Chapel:** pews and candles, and the resurrection stone |
 
@@ -601,7 +616,7 @@ The computer is straight ahead, south of the hall. The serum store can be reache
 
 #### Bridge
 
-Two ways to the computer: through the crate hold (4 mimics) or through the junction (2 vents). The boss is east, and guards the safe.
+Two ways to the computer: through the crate store (4 mimics) or through the junction (2 vents). The boss is east, and guards the safe.
 
 ![Plan of the Bridge](docs/maps/bridge.svg)
 
@@ -645,6 +660,8 @@ scripts/
   ship_maps.gd         the 8 maps: rooms, corridors, doors, keys, monsters, vents
   mapgen.gd            turns a map into tiles (pure data), stamps the hand-designed rooms
   locked_door.gd key_item.gd safe.gd   locked doors, keys, safes
+  dispenser.gd dispenser_menu.gd   the Asylum's drug dispenser and its menu
+  dropped_item.gd      what players put on the ground
   slot_machine.gd      the slot machine in the Cantina's hall, until someone takes it
   inventory_menu.gd    inventory: medkits, slot machine, chips, keys, disks, relics, deals
   room_templates.gd    hand-designed rooms: boss arenas, set pieces, relic rooms
@@ -676,7 +693,7 @@ scripts/
     title_scene.gd     the subway station behind the title screen
     sight.gd bake.gd   what the player sees; mesh builder and the shader
   vault_door.gd        the Dormitory vault door: three disk slots, opens with all three
-  half_key.gd          the half of a cell key lying on the ship
+  half_key.gd          the half of a cell key lying in the facility
   rival.gd green_boss.gd white_boss.gd   Green and White in their cells
   rogue_wolf.gd rogue_turret.gd rogue_mine.gd   White's creations, set on you
   rider.gd             base of the riders of the apocalypse (vault bosses)

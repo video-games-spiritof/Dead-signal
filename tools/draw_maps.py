@@ -16,8 +16,8 @@ ROOMS = {
     "key": "Key room", "bunks": "Bunks", "merchant": "Merchant", "vault": "Vault", "hall": "Hall", "kitchen": "Kitchen",
     "pantry": "Pantry", "store": "Storeroom", "relic": "Staff room", "safe": "Safe room", "disk": "Warden's office",
     "green": "Green's cell", "wing": "Solitary wing", "infirmary": "Infirmary", "yard": "Yard", "serum": "Serum store",
-    "white": "White's cell", "crates": "Crate hold", "deck": "Command deck", "junction": "Junction",
-    "cabin": "Captain's cabin", "nest": "Drone nest", "maze": "Scrap maze", "shack": "Scrapper's shack",
+    "white": "White's cell", "crates": "Crate store", "deck": "Command room", "junction": "Junction",
+    "cabin": "Commander's quarters", "nest": "Drone nest", "maze": "Scrap maze", "shack": "Scrapper's shack",
     "half": "Sealed room", "reception": "Reception", "cell_1": "Cell 1", "cell_2": "Cell 2", "cell_3": "Cell 3",
     "pharmacy": "Pharmacy", "day": "Day room", "nave": "Nave", "ossuary": "Ossuary", "catacomb": "Catacomb",
     "chapel": "Chapel", "reliquary": "Reliquary", "cemetery": "Cemetery",
@@ -91,6 +91,8 @@ def draw(area, m):
         if v.get("stone"):
             lines.append(("Resurrection stone", "#ffd94a", "bold"))
         lines += [(s, "#c3c9d6", "normal") for s in count(v.get("has", {}))]
+        if v.get("drugs"):
+            lines.append(("Drug dispenser", "#7fe0b0", "bold"))
         if v.get("heal"):
             lines.append(("%d med pack%s" % (v["heal"], "s" * (v["heal"] > 1)) + (" (once beaten)" if v.get("tag") == "cell" else ""),
                           "#7fe08a", "normal"))

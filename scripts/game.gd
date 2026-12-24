@@ -294,7 +294,7 @@ func subway_links(id: String) -> Array[String]:
 	return out
 
 
-## The Death: one unkillable reaper roaming the ship. It starts away from the Dormitory and the
+## The Death: one unkillable reaper roaming the facility. It starts away from the Dormitory and the
 ## Cantina, and every DEATH_HOP seconds it moves on to a station next to its own (host-owned).
 const DEATH_HOP := 60.0
 const DEATH_WARN := 3.0  ## it gathers black smoke this long before it leaves an area
@@ -632,7 +632,7 @@ const RELICS: Dictionary = {
 		"color": Color(1.0, 0.25, 0.25)},
 	"cantina": {"name": "ESPRESSO MACHINE", "frame": 2, "stat": "speed", "bonus": 0.1, "desc": "SPEED +10%"},
 	"junkyard": {"name": "OVERCLOCK CHIP", "frame": 3, "stat": "atk", "bonus": 0.2, "desc": "ATTACK SPEED +20%"},
-	"bridge": {"name": "CAPTAIN'S DEFLECTOR", "frame": 4, "stat": "shield", "bonus": 0.25,
+	"bridge": {"name": "COMMANDER'S DEFLECTOR", "frame": 4, "stat": "shield", "bonus": 0.25,
 		"desc": "SHIELD 25% OF HEALTH, REFILLS"},
 	"asylum": {"name": "BLUE FLOPPY DISK", "frame": 5, "stat": "key", "bonus": 0.0, "desc": "VAULT KEY",
 		"color": Color(0.3, 0.55, 1.0)},
@@ -656,7 +656,7 @@ const RIDERS: Array[Dictionary] = [
 const MASK_PIECES := 4
 const PROGRESS_PATH := "user://progress.cfg"
 
-## Green and White, each locked in a cell of the ship until someone beats them there (scripts/rival.gd),
+## Green and White, each locked in a cell of the facility until someone beats them there (scripts/rival.gd),
 ## which makes them playable for good. The cell's key is in two halves: one sold in the shop, the other
 ## lying in the last area of the opposite line. Both are kept for good. "cell" / "half": the areas.
 const RIVALS: Dictionary = {
@@ -665,7 +665,7 @@ const RIVALS: Dictionary = {
 }
 ## prices in the shop (the Stats menu can override them: Balance.price)
 const PRICES: Dictionary = {"half": 2000, "side": 5000, "chest": 10000, "reroll": 5000, "discount": 15000,
-	"loyal": 10000, "reoffer": 5000, "card4": 8000, "deal": 3000}
+	"loyal": 10000, "reoffer": 5000, "card4": 8000, "deal": 3000, "drug_medkit": 50, "drug_shield": 100}
 ## permanent things that change every run, for the slot machine or the devil deals
 const PERKS: Dictionary = {
 	"reroll:1": {"name": "SECOND CHANCE", "for": "slot", "desc": "One reroll at the slot machine, every run."},
@@ -678,6 +678,13 @@ const PERKS: Dictionary = {
 	"deal:blood": {"name": "CONTRACT: BLOOD MONEY", "for": "deal", "desc": "New deal: you take +25% damage, then +50% credits if you win the run."},
 }
 const CHEST_ITEMS := 3
+## what the Asylum's drug dispenser sells, straight into the inventory ("price": a PRICES key)
+const DRUGS: Dictionary = {
+	"medkit": {"name": "MEDKIT", "price": "drug_medkit", "desc": "Gives back 40% of your max health."},
+	"shield": {"name": "SHIELD", "price": "drug_shield", "desc": "Absorbs 30 damage. One active at a time."},
+}
+const SHIELD_HP := 30.0
+const MAX_STACK := 99  ## of one item in the inventory
 ## what a player has of a rival (bit flags, `rivals`)
 const HALF_SHOP := 1
 const HALF_SHIP := 2
@@ -773,16 +780,18 @@ var relics: Dictionary = {}  ## area id -> true once its relic is taken (host-ow
 var redraws: Dictionary = {}  ## peer -> areas whose merchant they asked for other deals (host-owned, synced)
 var deals: Dictionary = {}  ## peer -> Array of {"id", "area", "on" (bonus time), "until" (run time when the malus ends), "n" (charges / count)} (host-owned, synced)
 var medkits: Dictionary = {}  ## peer -> med packs carried (host-owned, synced)
+var shields: Dictionary = {}  ## peer -> dispenser shields carried (host-owned, synced)
+var drops: Dictionary = {}  ## id -> [area, kind, place, peer]: items put down from the inventory (host-owned, synced)
 var has_slots := false  ## the team carries the slot machine (synced)
 var relics_version := 0  ## bumped on every change (players rebuild their max health / speed)
 var mask_pieces := 0  ## pieces of the purple mask saved by won runs (this machine's progress)
 var purple_unlocked := false  ## Purple beaten in the vault: playable (this machine's progress)
 var rivals: Dictionary = {"green": 0, "white": 0}  ## key halves and victories (this machine's progress)
-var halves_found: Dictionary = {}  ## rival -> true: its half was found on the ship this run (synced: everyone keeps it)
+var halves_found: Dictionary = {}  ## rival -> true: its half was found in the facility this run (synced: everyone keeps it)
 var rivals_beaten: Dictionary = {}  ## rival -> true: beaten this run (synced: everyone unlocks him)
 ## the team's cells, worked out by the host from everyone's progress (synced), each {rival: true}:
 ## "open": everyone has already beaten him, his cell stays open; "keys": someone holds the whole key;
-## "halves": someone still lacks the half lying on the ship
+## "halves": someone still lacks the half lying in the facility
 var cells: Dictionary = {"open": {}, "keys": {}, "halves": {}}
 var purple_won := false  ## Purple was beaten this run (synced: every player unlocks him)
 var mask_this_run := false  ## the team took this run's rider's piece (kept only if the run is won)
@@ -831,6 +840,8 @@ func reset_run() -> void:
 	deals = {}
 	redraws = {}
 	medkits = {}
+	shields = {}
+	drops = {}
 	has_slots = false
 	relics_version += 1
 	mask_this_run = false
@@ -1018,7 +1029,7 @@ func sync_rivals(found: Dictionary, beaten: Dictionary) -> void:
 		_keep_rival(id, BEATEN)
 
 
-## host: someone picked up the half lying on the ship
+## host: someone picked up the half lying in the facility
 func find_half(id: String) -> void:
 	halves_found[id] = true
 	_team_gains(id, HALF_SHIP)
@@ -1256,15 +1267,15 @@ func save_run(area: String) -> void:
 		var p: Player = w.player_by_peer(peer) if w else null
 		var st := {}
 		if p:
-			st = {"hp": p.hp, "mhp": p.max_hp, "ammo": p.ammo.duplicate(), "weapon": p.weapon}
+			st = {"armor": p.armor, "hp": p.hp, "mhp": p.max_hp, "ammo": p.ammo.duplicate(), "weapon": p.weapon}
 		people[_save_key(peer)] = {"char": Net.char_of(peer), "state": st,
 			"ups": upgrades.get(peer, []), "picks": picks.get(peer, 0),
 			"chips": chips_of(peer), "spins": spins.get(peer, 0), "rerolls": rerolls.get(peer, 0), "mastery": mastery.get(peer, 0),
-			"deals": deals.get(peer, []), "medkits": medkits_of(peer), "redraws": redraws.get(peer, [])}
+			"deals": deals.get(peer, []), "medkits": medkits_of(peer), "shields": item_count(peer, "shield"), "redraws": redraws.get(peer, [])}
 	var data := {"seed": run_seed, "area": area, "xp": xp, "kills": kills, "time": run_time,
 		"online": terminals_online.keys(), "relics": relics.keys(), "vault": vault_open,
 		"mask": mask_this_run, "pw": purple_won, "hf": halves_found.keys(), "rb": rivals_beaten.keys(), "rs": res_stone_used, "slots": has_slots,
-		"keys": keys, "kt": keys_taken.keys(), "do": doors_open.keys(), "safes": safes_open.keys(),
+		"keys": keys, "kt": keys_taken.keys(), "do": doors_open.keys(), "safes": safes_open.keys(), "drops": drops.values(),
 		"bosses": bosses_killed.keys(), "death": [death_area, death_prev, death_t], "people": people}
 	var cfg := ConfigFile.new()
 	cfg.set_value("run", "data", data)
@@ -1302,6 +1313,8 @@ func _apply_save(s: Dictionary) -> void:
 		safes_open[str(a)] = true
 	for a in s.get("bosses", []):
 		bosses_killed[str(a)] = true
+	for q: Array in s.get("drops", []):
+		drops[drops.size() + 1] = q.duplicate()
 	var d: Array = s.get("death", [])
 	if d.size() == 3:
 		death_area = str(d[0])
@@ -1318,6 +1331,7 @@ func _apply_save(s: Dictionary) -> void:
 		rerolls[peer] = int(who.get("rerolls", 0))
 		mastery[peer] = int(who.get("mastery", 0))
 		medkits[peer] = int(who.get("medkits", 0))
+		shields[peer] = int(who.get("shields", 0))
 		redraws[peer] = (who.get("redraws", []) as Array).duplicate()
 		if not (who.get("deals", []) as Array).is_empty():
 			deals[peer] = (who["deals"] as Array).duplicate(true).filter(
@@ -1544,10 +1558,59 @@ func medkits_of(peer: int) -> int:
 	return int(medkits.get(peer, 0))
 
 
+## how many of an item ("medkit", "shield", "chip" or "key") a player carries; the keys are the team's
+func item_count(peer: int, kind: String) -> int:
+	match kind:
+		"medkit":
+			return medkits_of(peer)
+		"shield":
+			return int(shields.get(peer, 0))
+		"chip":
+			return chips_of(peer)
+		"key":
+			return keys
+	return 0
+
+
+func room_for(peer: int, kind: String) -> bool:
+	return item_count(peer, kind) < MAX_STACK
+
+
 ## host
-func add_medkits(peer: int, n: int) -> void:
-	medkits[peer] = maxi(0, medkits_of(peer) + n)
+func add_item(peer: int, kind: String, n: int) -> void:
+	var now := clampi(item_count(peer, kind) + n, 0, MAX_STACK)
+	match kind:
+		"medkit":
+			medkits[peer] = now
+		"shield":
+			shields[peer] = now
+		"chip":
+			chips[peer] = now
+		"key":
+			keys = now
 	Net.mark_global_dirty()
+
+
+## host: `peer` puts one down at `at` (DroppedItem)
+func drop_item(peer: int, kind: String, area: String, at: Vector2) -> void:
+	if item_count(peer, kind) <= 0:
+		return
+	add_item(peer, kind, -1)
+	var id := 1
+	while drops.has(id):
+		id += 1
+	drops[id] = [area, kind, at, peer]
+
+
+func pick_drop(id: int) -> void:
+	drops.erase(id)
+	Net.mark_global_dirty()
+
+
+## the credits of the player at this machine
+func spend_credits(n: int) -> void:
+	credits = maxi(0, credits - n)
+	_save_progress()
 
 
 func chips_of(peer: int) -> int:

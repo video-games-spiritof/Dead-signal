@@ -35,6 +35,8 @@ const SHOP_STATS := {
 	"reoffer": ["SECOND OFFER", 100.0, 0.0, 999999.0, 0, " credits"],
 	"card4": ["FOURTH CARD", 100.0, 0.0, 999999.0, 0, " credits"],
 	"deal": ["DEAL CONTRACT", 100.0, 0.0, 999999.0, 0, " credits"],
+	"drug_medkit": ["DISPENSER MEDKIT", 10.0, 0.0, 999999.0, 0, " credits"],
+	"drug_shield": ["DISPENSER SHIELD", 10.0, 0.0, 999999.0, 0, " credits"],
 }
 
 ## [kind, name] in menu order (kinds are World.create_enemy's)

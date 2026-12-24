@@ -310,6 +310,9 @@ func draw_widgets(c: Control) -> void:
 	if p.shield > 0.0:
 		var sk := clampf(p.shield / p.max_hp, 0.0, 1.0)
 		c.draw_rect(Rect2(9, 236 + 112 * (1.0 - sk), 3, 112 * sk), Color(0.45, 0.75, 1.0))
+	if p.armor > 0.0:  # the dispenser's shield, further left
+		var ak := p.armor / Game.SHIELD_HP
+		c.draw_rect(Rect2(4, 236 + 112 * (1.0 - ak), 3, 112 * ak), Color(0.8, 0.95, 1.0))
 	# ammo pips (guns) or cooldown bar (melee / summons), bottom-right
 	var w := p.current()
 	if not p.uses_ammo():
@@ -354,16 +357,17 @@ func show_end(won: bool, mask_piece: bool, pay: Dictionary) -> void:
 	_panel_title.text = "EVAC SIGNAL SENT" if won else "SIGNAL LOST"
 	_panel_title.add_theme_color_override("font_color", Color(0.4, 1.0, 0.85) if won else Color(1.0, 0.3, 0.25))
 	var t := int(Game.run_time)
-	var actions := "%s  New ship        %s  Title" % [Game.btn("A", "ENTER"), Game.btn("B", "BACKSPACE")]
+	var actions := "%s  New run        %s  Title" % [Game.btn("A", "ENTER"), Game.btn("B", "ESC")]
 	if Net.online and not Net.is_host():
-		actions = "Waiting for the host to start a new ship…        %s  Leave" % Game.btn("B", "BACKSPACE")
+		actions = "Waiting for the host to start a new run…        %s  Leave" % Game.btn("B", "ESC")
 	var mask := ""
 	if mask_piece:
 		mask = "MASK PIECE SAVED  %d / %d\n\n" % [Game.mask_pieces, Game.MASK_PIECES]
 	elif Game.mask_this_run:
-		mask = "The mask piece is lost with the ship\n\n"
-	var money := "CREDITS  +%d%s    (total %d)\nTime +%d    Bosses (%d) +%d%s%s\n\n" % [pay["total"],
-			"" if won else ", half for a lost ship", Game.credits, pay["time"], Game.bosses_killed.size(), pay["bosses"],
+		mask = "The mask piece is lost\n\n"
+	var money := "CREDITS  +%d\n\n" % pay["total"]
+	if won:
+		money = "CREDITS  +%d    (total %d)\nTime +%d    Bosses (%d) +%d%s%s\n\n" % [pay["total"], Game.credits, pay["time"], Game.bosses_killed.size(), pay["bosses"],
 			"  (all killed: x%s)" % Game.CREDITS_ALL_BOSSES if pay["all"] else "",
 			("    Safes +%d" % pay["safe"] if pay["safe"] > 0 else "")
 			+ ("    Blood Money +%d" % pay["deal"] if pay["deal"] > 0 else "")]
@@ -413,8 +417,8 @@ func _unhandled_input(event: InputEvent) -> void:
 				Net.restart()
 			else:
 				Game.launch()
-		elif event.is_action_pressed("back"):
-			_to_title()
+		elif event.is_action_pressed("back") and (not event is InputEventKey or event.is_action_pressed("ui_cancel")):
+			_to_title()  # Escape or B, not Backspace
 
 
 func _to_title() -> void:
@@ -440,6 +444,11 @@ func open_subway_menu() -> void:
 ## a menu over the game (the pause and the end screens stop the player by themselves)
 func menu_open() -> bool:
 	return is_instance_valid(_subway) or is_instance_valid(_upgrade)
+
+
+func open_dispenser() -> void:
+	if _panel_kind == "" and not menu_open():
+		_open_menu(DispenserMenu.new())
 
 
 ## the merchant's deals

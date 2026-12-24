@@ -20,7 +20,7 @@ func _process(_delta: float) -> void:
 	if world.puppet:
 		return  # the host decides who picks it up
 	for p in world.alive_players():
-		if p.global_position.distance_to(global_position) < 13.0:
-			p.take_medkit()
+		if p.global_position.distance_to(global_position) < 13.0 and Game.room_for(p.peer_id, "medkit"):
+			p.take_item("medkit")
 			queue_free()
 			return

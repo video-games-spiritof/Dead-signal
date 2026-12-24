@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Check the ship's maps in scripts/ship_maps.gd.
+"""Check the facility's maps in scripts/ship_maps.gd.
 
 Rooms and corridors must not overlap, rooms need a wall between them, every corridor must join at
 least two places, doors and vents must lie in a corridor, everything must be reachable, and no

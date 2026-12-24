@@ -6,7 +6,7 @@ config_version=5
 [application]
 
 config/name="Dead Signal"
-config/description="Top-down survival horror. Reboot 3 terminals on a derelict ship."
+config/description="Top-down survival horror. Reboot the 8 computers in a dead facility."
 run/main_scene="res://scenes/title.tscn"
 config/features=PackedStringArray("4.5", "GL Compatibility")
 config/icon="res://icon.png"

@@ -516,6 +516,69 @@ static func slot_machine() -> ArrayMesh:
 	return b.mesh()
 
 
+## the Asylum's drug dispenser: a glass front with its shelves of bottles, a lit cross, a tray
+static func dispenser() -> ArrayMesh:
+	var b := Bake.new()
+	var shell := Color(.62, .68, .68)
+	var glow := Color(.30, .95, .62)
+	b.box(Vector3(1.4, .3, .7), shell.darkened(.55), Vector3(0, .15, 0))
+	b.box(Vector3(1.36, 2.0, .62), shell, Vector3(0, 1.3, -.03))
+	b.box(Vector3(1.46, .12, .72), shell.darkened(.35), Vector3(0, 2.34, -.01))
+	b.box(Vector3(.86, 1.2, .04), Color(.03, .05, .05), Vector3(-.17, 1.55, .29))
+	for i in 3:
+		var y := 1.08 + i * .38
+		b.box(Vector3(.84, .03, .10), shell.darkened(.2), Vector3(-.17, y - .1, .33))
+		for k in 4:
+			var c: Color = [Color(.85, .30, .22), Color(.90, .88, .80), Color(.25, .55, .85), Color(.85, .62, .18)][(i + k) % 4]
+			b.cyl(.06, .06, .18, c, Vector3(-.47 + k * .2, y, .35), Vector3.ZERO, 7)
+			b.cyl(.035, .035, .06, Color(.92, .92, .9), Vector3(-.47 + k * .2, y + .12, .35), Vector3.ZERO, 6)
+	for q in [[Vector3(.3, .09, .04), 0.0], [Vector3(.09, .3, .04), 0.0]]:
+		b.box(q[0], glow, Vector3(.46, 1.92, .30), Vector3.ZERO, true)
+	b.box(Vector3(.24, .16, .04), glow.darkened(.2), Vector3(.46, 1.54, .30), Vector3.ZERO, true)
+	for i in 6:
+		b.box(Vector3(.06, .05, .03), Color(.9, .92, .9), Vector3(.38 + (i % 3) * .08, 1.36 - (i / 3) * .08, .30))
+	b.box(Vector3(.9, .26, .06), Color(.03, .04, .04), Vector3(-.12, .62, .29))
+	b.box(Vector3(.94, .05, .2), shell.darkened(.3), Vector3(-.12, .47, .36))
+	return b.mesh()
+
+
+## what a player put on the ground
+static func dropped(kind: String) -> ArrayMesh:
+	match kind:
+		"medkit":
+			return medpack()
+		"key":
+			return key(KeyItem.GLOW, false)
+		"chip":
+			return chip()
+	return shield()
+
+
+static func chip() -> ArrayMesh:
+	var b := Bake.new()
+	var pink := Color(.80, .16, .50)
+	b.cyl(.24, .24, .08, Color(.95, .95, .95), Vector3.ZERO, Vector3(90, 0, 0), 16)
+	b.cyl(.17, .17, .09, pink, Vector3.ZERO, Vector3(90, 0, 0), 14)
+	b.cyl(.07, .07, .10, Color(.95, .95, .95), Vector3.ZERO, Vector3(90, 0, 0), 10)
+	for a in 6:
+		b.box(Vector3(.06, .07, .09), pink, Vector3(cos(TAU * a / 6), sin(TAU * a / 6), 0) * .21, Vector3(0, 0, 60 * a - 90))
+	return b.mesh()
+
+
+## the dispenser's shield: a cell full of blue light
+static func shield() -> ArrayMesh:
+	var b := Bake.new()
+	var steel := Color(.42, .46, .52)
+	b.cyl(.13, .13, .34, Color(.18, .50, .95), Vector3.ZERO, Vector3.ZERO, 8, true)
+	for y in [-.21, .21]:
+		b.cyl(.18, .18, .1, steel, Vector3(0, y, 0), Vector3.ZERO, 8)
+	b.cyl(.07, .1, .08, steel.darkened(.3), Vector3(0, .3, 0), Vector3.ZERO, 8)
+	for a in 4:
+		var d := Vector3(cos(TAU * a / 4 + .4), 0, sin(TAU * a / 4 + .4)) * .155
+		b.box(Vector3(.035, .36, .035), steel, d)
+	return b.mesh()
+
+
 static func res_stone(spent: bool) -> ArrayMesh:
 	var b := Bake.new()
 	var c := Color(.40, .42, .48)
@@ -590,7 +653,7 @@ static func medpack() -> ArrayMesh:
 	return b.mesh()
 
 
-## `half`: only the teeth (the piece of Green's or White's key found on the ship)
+## `half`: only the teeth (the piece of Green's or White's key found in the facility)
 static func key(c: Color, half: bool) -> ArrayMesh:
 	var b := Bake.new()
 	if not half:

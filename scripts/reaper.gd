@@ -1,6 +1,6 @@
 class_name Reaper
 extends Enemy
-## The Death: an unkillable grim reaper roaming the ship (Game.death_area). Every Game.DEATH_HOP
+## The Death: an unkillable grim reaper roaming the facility (Game.death_area). Every Game.DEATH_HOP
 ## seconds it moves on to a station next to its own. It drifts around until it sees a player, then
 ## runs at them, then raises its scythe for 3 s (a ring closes in); whoever is still within REACH,
 ## in its sight, when the blade comes down takes REAP_DAMAGE and drops.
@@ -166,6 +166,7 @@ const REAP_DAMAGE := 200.0  ## far more than anyone's health: one hit drops you
 func _reap(p: Player) -> void:
 	p.iframes = 0.0
 	p.shield = 0.0
+	p.armor = 0.0
 	p.pierce_stance = true  # not even Purple's defensive stance stops it
 	p.hurt(REAP_DAMAGE, (p.global_position - global_position).normalized())
 	p.pierce_stance = false

@@ -1,7 +1,7 @@
 class_name ResStone
 extends Node2D
 ## The resurrection stone (Crypt, in the Chapel). Online, hold Interact next to it to bring back a
-## teammate who died for good (or, if nobody has, one who's down anywhere on the ship): they rise
+## teammate who died for good (or, if nobody has, one who's down anywhere in the facility): they rise
 ## at its feet at half health. It cracks after one use (Game.res_stone_used).
 
 const RANGE := 26.0

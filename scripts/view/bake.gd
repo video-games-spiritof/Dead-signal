@@ -13,6 +13,7 @@ render_mode %s;
 uniform sampler2D sight : filter_linear, repeat_disable;
 uniform vec2 map;
 uniform vec2 eye;
+uniform float lit = 0.0;  // the lights are on: what he can't see is dim instead of black
 uniform vec3 tint = vec3(1.0);
 varying vec2 at;
 void vertex() {
@@ -29,7 +30,7 @@ void vertex() {
 	if (!OUTPUT_IS_SRGB) { COLOR.rgb = pow(COLOR.rgb, vec3(2.2)); }
 }
 void fragment() {
-	float seen = smoothstep(0.25, 0.75, texture(sight, at / map).r);
+	float seen = max(lit, smoothstep(0.25, 0.75, texture(sight, at / map).r));
 	ALBEDO = COLOR.rgb * tint * seen;
 	%s
 }"
@@ -49,6 +50,7 @@ static var _mats: Dictionary = {}  ## "kind tint" -> ShaderMaterial, kept for go
 static var _cache: Dictionary = {}  ## primitive -> its triangles
 static var _sight: Texture2D
 static var _map := Vector2.ONE
+static var _lit := 0.0
 
 var wall_z := -1.0  ## set while adding a wall: the z of its middle (the shader sinks it), else -1
 var ground := false  ## what is added is floor or wall
@@ -72,6 +74,7 @@ static func mat(kind: String, tint: Color = Color.WHITE) -> ShaderMaterial:
 		m.set_shader_parameter("tint", Vector3(c.r, c.g, c.b))
 		m.set_shader_parameter("sight", _sight)
 		m.set_shader_parameter("map", _map)
+		m.set_shader_parameter("lit", _lit)
 		_mats[key] = m
 	return _mats[key]
 
@@ -83,6 +86,14 @@ static func set_sight(t: Texture2D, map: Vector2) -> void:
 	for m: ShaderMaterial in _mats.values():
 		m.set_shader_parameter("sight", t)
 		m.set_shader_parameter("map", map)
+
+
+static func set_lit(k: float) -> void:
+	if k == _lit:
+		return
+	_lit = k
+	for m: ShaderMaterial in _mats.values():
+		m.set_shader_parameter("lit", k)
 
 
 static func set_eye(eye: Vector2) -> void:

@@ -151,6 +151,7 @@ func _on_peer_disconnected(id: int) -> void:
 	for dict: Dictionary in [Game.chips, Game.spins, Game.rerolls, Game.redraws]:
 		dict.erase(id)
 	Game.medkits.erase(id)
+	Game.shields.erase(id)
 	Game.deals.erase(id)  # a team malus doesn't outlive whoever took it
 	var w := Game.areas.get(area) as World
 	if w:
@@ -190,7 +191,7 @@ func _h_lobby(all: Dictionary) -> void:
 	lobby_changed.emit()
 
 
-## host: everybody into the dormitory with a fresh ship
+## host: everybody into the dormitory with a fresh run
 func start_game() -> void:
 	if is_host():
 		_h_start.rpc(randi() | 1)
@@ -406,7 +407,7 @@ func _host_tick(delta: float) -> void:
 		_h_global.rpc({"xp": Game.xp, "kills": Game.kills, "time": Game.run_time,
 			"online": Game.terminals_online, "players": players, "ups": Game.upgrades, "picks": Game.picks, "chips": Game.chips, "spins": Game.spins, "rr": Game.rerolls,
 			"relics": Game.relics, "mask": Game.mask_this_run, "vault": Game.vault_open, "pw": Game.purple_won,
-			"rs": Game.res_stone_used, "bosses": Game.bosses_killed, "deals": Game.deals, "med": Game.medkits, "slots": Game.has_slots, "rd": Game.redraws,
+			"rs": Game.res_stone_used, "bosses": Game.bosses_killed, "deals": Game.deals, "med": Game.medkits, "shl": Game.shields, "drops": Game.drops, "slots": Game.has_slots, "rd": Game.redraws,
 			"keys": Game.keys, "kt": Game.keys_taken, "do": Game.doors_open, "safes": Game.safes_open,
 			"cells": Game.cells, "hf": Game.halves_found, "rb": Game.rivals_beaten})
 
@@ -517,6 +518,8 @@ func _h_global(d: Dictionary) -> void:
 		Game.purple_won = true
 		Game.unlock_purple()  # everyone who was there gets Purple
 	Game.medkits = d["med"]
+	Game.shields = d["shl"]
+	Game.drops = d["drops"]
 	Game.has_slots = bool(d["slots"])
 	Game.redraws = d["rd"]
 	var deals: Dictionary = d.get("deals", {})
@@ -552,6 +555,37 @@ func request_medkit() -> void:
 	var p: Player = w.player_by_peer(my_id) if w else null
 	if p and not p.dead and w.state == "play":
 		p.use_medkit()
+
+
+## the local player and an item of the inventory. `what`: "use" (a shield) | "drop" | "bought" (at the dispenser,
+## already paid here: credits are each player's own)
+func request_item(what: String, kind: String) -> void:
+	if is_host():
+		var w := Game.areas.get(Game.current_area) as World
+		_item(w.player_by_peer(my_id) if w else null, what, kind)
+	else:
+		_c_item.rpc_id(1, what, kind)
+
+
+@rpc("any_peer", "reliable")
+func _c_item(what: String, kind: String) -> void:
+	_item(_remote_player(multiplayer.get_remote_sender_id()), what, kind)
+
+
+func _item(p: Player, what: String, kind: String) -> void:
+	if p == null or not kind in DroppedItem.COLORS:
+		return
+	if what == "bought":  # even if he just went down: it's paid
+		Game.add_item(p.peer_id, kind, 1)
+		if Game.save_area != "":
+			Game.save_run(Game.save_area)
+	elif p.dead or p.world.state != "play":
+		return
+	elif what == "drop":
+		Game.drop_item(p.peer_id, kind, p.world.area, p.global_position + Vector2(randf_range(-4, 4), randf_range(-3, 3)))
+		p.world.sfx_from(p, "drag", -12.0, 0.5)
+	elif what == "use" and kind == "shield":
+		p.use_shield()
 
 
 ## the local player pays the slot machine, or draws again
@@ -830,7 +864,7 @@ func _h_end(won: bool) -> void:
 		w.end_screen(won)
 
 
-## host: new ship for the same group
+## host: new run for the same group
 func restart() -> void:
 	if is_host():
 		start_game()

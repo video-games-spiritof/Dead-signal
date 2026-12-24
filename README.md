@@ -1,4 +1,4 @@
-<p align="center"><img src="docs/images/squad.jpg" alt="The four survivors in a corridor of the ship" width="100%"></p>
+<p align="center"><img src="docs/images/squad.jpg" alt="The four survivors in a corridor" width="100%"></p>
 
 <h1 align="center">Dead Signal</h1>
 
@@ -11,7 +11,7 @@ A top-down survival horror game in the dark, alone or with two friends.<br>
 
 ---
 
-Something got out aboard the ship. The crew is dead, and most of it is still walking. Eight areas, linked by a subway that somehow still runs. Eight computers to bring back online. One flashlight.
+Something got out of the laboratory. The staff is dead, and most of it is still walking. Eight areas, linked by a subway that somehow still runs. Eight computers to bring back online. One flashlight.
 
 What your light doesn't reach, you don't see. You only hear it.
 
@@ -23,11 +23,12 @@ What your light doesn't reach, you don't see. You only hear it.
 - **Upgrade by luck.** Find the slot machine, feed it chips, and build a different survivor each time out of dozens of upgrades and side-grades.
 - **Sign a deal with the devil.** His merchants give real power. The price comes first.
 - **Never quite safe.** Hounds burst out of vents. Some vents only rattle. The Death itself rides the subway, and nothing kills it.
+- **Bring back the light.** Reboot an area's computer and its lights come on. Until then, all you have is your flashlight.
 - **Better together.** Up to three players online, with a code to share. Get your friends back up, or leave them there.
 
 ## Four survivors
 
-You start as Red. The others are on the ship, and they won't join you before you've beaten them.
+You start as Red. The others are in the facility, and they won't join you before you've beaten them.
 
 | ![Red](docs/images/red.jpg) | ![Green](docs/images/green.jpg) | ![White](docs/images/white.jpg) | ![Purple](docs/images/purple.jpg) |
 |---|---|---|---|
@@ -47,7 +48,7 @@ Zombies, hell dogs, mimics, ghosts that walk through walls... and a boss in ever
 |---|---|
 | When the ring appears, move. | Not all of them stay buried. |
 
-## Explore the ship
+## Explore the facility
 
 ![The Crypt, seen from above](docs/images/crypt.jpg)
 

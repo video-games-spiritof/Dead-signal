@@ -135,7 +135,7 @@ func _grab_med(med: Node2D) -> void:
 
 ## the med pack reached Red
 func _deliver_med() -> void:
-	player.take_medkit()
+	player.take_item("medkit")
 
 
 func _attach(point: Vector2) -> void:

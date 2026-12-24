@@ -204,6 +204,8 @@ func _height() -> float:
 		return lerpf(.5, 0.0, k * k) + sin(k * PI) * .35
 	if model in ["war", "ravener"] and node is Enemy:
 		return maxf(0.0, (node as Enemy).sprite_offset.y - pose().offset.y) / 16.0
+	if move == "float":  # off the ground, however low they bob and lean
+		return .85 if model == "banshee" else .22
 	return 0.0
 
 

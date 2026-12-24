@@ -1,9 +1,9 @@
 class_name HalfKey
 extends Node2D
-## The half of Green's or White's cell key lying on the ship (ShipMaps "item": "half"). Walk over it:
+## The half of Green's or White's cell key lying in the facility (ShipMaps "item": "half"). Walk over it:
 ## everyone in the run keeps it for good. Only there while someone in the team still lacks it.
 
-const SHEET := preload("res://assets/icons/key_halves.png")  ## green shop, green ship, white shop, white ship (menus)
+const SHEET := preload("res://assets/icons/key_halves.png")  ## green shop, green found, white shop, white found (menus)
 
 var world: World
 var id := ""  ## Game.RIVALS

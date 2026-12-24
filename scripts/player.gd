@@ -36,6 +36,7 @@ var reload_total := 1.0
 var iframes := 0.0
 var hurt_flash := 0.0
 var stim_t := 0.0  ## bruiser stim: x2 speed, regen
+var armor := 0.0  ## what's left of a shield from the drug dispenser (Game.SHIELD_HP), used up after `shield`
 var shield := 0.0  ## absorbs damage before health (upgraded stim / fountain), never above 25% max hp
 var boost_t := 0.0  ## upgraded grapple / mirror: speed and attack speed x boost_mult
 var boost_mult := 1.0
@@ -154,13 +155,14 @@ func export_state() -> Dictionary:
 	body_no = 1
 	invisible = false
 	_rage(1.0)  # the stim stays behind
-	return {"hp": hp, "mhp": max_hp, "ammo": ammo.duplicate(), "weapon": weapon}
+	return {"armor": armor, "hp": hp, "mhp": max_hp, "ammo": ammo.duplicate(), "weapon": weapon}
 
 
 func import_state(s: Dictionary) -> void:
 	hp = float(s.get("hp", hp))
 	if hp > 0.0:  # max health changed on the way (a relic, a deal): same rule as _sync_relics
 		hp = minf(hp + maxf(0.0, max_hp - float(s.get("mhp", max_hp))), max_hp)
+	armor = float(s.get("armor", 0.0))
 	var a: Array = s.get("ammo", [])
 	for i in mini(a.size(), ammo.size()):
 		ammo[i] = int(a[i])
@@ -252,6 +254,15 @@ func dot(kind: String, dps: float, speed_mult: float) -> void:
 		hurt(dps, Vector2.ZERO)
 
 
+## what the shields let through
+func _soak(amount: float) -> float:
+	var a := minf(shield, amount)
+	shield -= a
+	var b := minf(armor, amount - a)
+	armor -= b
+	return amount - a - b
+
+
 ## life drained by a skeleton mage: no knockback and no invincibility frames (a steady leak);
 ## a shield soaks it first. Returns the health actually taken.
 func drain(amount: float) -> float:
@@ -259,10 +270,7 @@ func drain(amount: float) -> float:
 		return 0.0
 	amount *= world.hostile_mult  # the draining monster's stats-menu damage multiplier
 	amount *= Game.deal_mult(peer_id, "taken")
-	if shield > 0.0:
-		var absorbed := minf(shield, amount)
-		shield -= absorbed
-		amount -= absorbed
+	amount = _soak(amount)
 	var taken := minf(hp, amount)
 	if taken <= 0.0:
 		return 0.0
@@ -1529,10 +1537,8 @@ func hurt(amount: float, from_dir: Vector2) -> void:
 	amount *= world.hostile_mult  # hit by a monster during its turn: its stats-menu damage multiplier
 	amount *= maxf(0.2, 2.0 - Game.relic_mult("armor"))  # relic "armor" bonus (none in the game right now)
 	amount *= Game.deal_mult(peer_id, "taken")
-	if shield > 0.0:
-		var absorbed := minf(shield, amount)
-		shield -= absorbed
-		amount -= absorbed
+	if shield + armor > 0.0:
+		amount = _soak(amount)
 		if amount <= 0.0:
 			iframes = 0.5
 			hurt_flash = 0.12
@@ -1583,18 +1589,30 @@ func use_medkit() -> void:
 		world.say_to(self, why, Color(1.0, 0.6, 0.5))
 		_sfx("denied", -6.0, 0.0)
 		return
-	Game.add_medkits(peer_id, -1)
+	Game.add_item(peer_id, "medkit", -1)
 	var before := hp
 	heal(heal_amount())
 	world.sfx_from(self, "heal", 0.0, 0.0)
 	world.say_to(self, "+%d HP" % ceili(hp - before), Color(0.5, 1.0, 0.6))
 
 
-## a med pack goes in the inventory
-func take_medkit() -> void:
-	Game.add_medkits(peer_id, 1)
+## a shield from the inventory: one at a time
+func use_shield() -> void:
+	if armor > 0.0 or Game.item_count(peer_id, "shield") <= 0:
+		_sfx("denied", -6.0, 0.0)
+		return
+	Game.add_item(peer_id, "shield", -1)
+	armor = Game.SHIELD_HP
+	world.sfx_from(self, "levelup", -4.0, 0.3)
+	world.say_to(self, "SHIELD  +%d" % int(armor), DroppedItem.COLORS["shield"])
+
+
+## something on the floor goes in the inventory
+func take_item(kind: String) -> void:
+	Game.add_item(peer_id, kind, 1)
 	world.sfx_from(self, "heal", -8.0, 0.4)
-	world.say_to(self, "MEDKIT  x%d" % Game.medkits_of(peer_id), Color(0.5, 1.0, 0.6))
+	world.say_to(self, "%s  x%d" % [kind.to_upper(), Game.item_count(peer_id, kind)],
+		Color(0.5, 1.0, 0.6) if kind == "medkit" else DroppedItem.COLORS[kind])
 
 
 ## Undying Fool: instead of dying, back at this area's subway station with half my health
@@ -1663,6 +1681,7 @@ func _die() -> void:
 func revive(hp_frac: float) -> void:
 	hp = maxf(1.0, max_hp * hp_frac)
 	shield = 0.0
+	armor = 0.0
 	iframes = 1.5
 	revive_progress = 0.0
 	_revive_visual()
@@ -1728,7 +1747,7 @@ func net_state() -> Dictionary:
 		"sw": _saw_t, "bd": building, "bp": build_progress, "bx": _build_pos, "am": ammo,
 		"rl": reloading, "rlt": reload_total, "cd": tool_cd, "cdt": tool_cd_total,
 		"hk": hook_pos, "hf": hurt_flash, "wf": wolf_count(),
-		"sh": shield, "bt": boost_t, "rv": revive_progress, "iv": invisible, "bn": body_no, "ch": chan}
+		"sh": shield, "ar": armor, "bt": boost_t, "rv": revive_progress, "iv": invisible, "bn": body_no, "ch": chan}
 
 
 func apply_net_state(d: Dictionary) -> void:
@@ -1760,6 +1779,7 @@ func apply_net_state(d: Dictionary) -> void:
 		tool_cd_total[i] = float(cdt[i])
 	hurt_flash = float(d["hf"])
 	shield = float(d["sh"])
+	armor = float(d["ar"])
 	boost_t = float(d["bt"])
 	rope_to = d["hk"]
 	revive_progress = float(d.get("rv", 0.0))

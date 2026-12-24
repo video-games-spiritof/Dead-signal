@@ -169,13 +169,9 @@ func _items() -> void:
 			"slots":
 				n.mesh = Props3D.slot_machine()
 			"chip":
-				var b := Bake.new()
-				b.cyl(.5, .5, .16, Color(.95, .95, .95), Vector3.ZERO, Vector3(90, 0, 0), 16)
-				b.cyl(.36, .36, .18, Color(.80, .16, .50), Vector3.ZERO, Vector3(90, 0, 0), 14)
-				b.cyl(.15, .15, .20, Color(.95, .95, .95), Vector3.ZERO, Vector3(90, 0, 0), 10)
-				for a in 6:
-					b.box(Vector3(.12, .15, .19), Color(.80, .16, .50), Vector3(cos(TAU * a / 6), sin(TAU * a / 6), 0) * .43, Vector3(0, 0, 60 * a - 90))
-				n.mesh = b.mesh()
+				n.mesh = Props3D.chip()
+			"shield":
+				n.mesh = Props3D.shield()
 			_:
 				n.mesh = Props3D.relic(InventoryMenu.ITEM_ORDER[i], false)
 		n.rotation.y = .4

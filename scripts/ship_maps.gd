@@ -1,6 +1,6 @@
 class_name ShipMaps
 extends RefCounted
-## The ship's 8 maps, the same every run. All in tiles; x, y, w, h. Check them after any change:
+## The facility's 8 maps, the same every run. All in tiles; x, y, w, h. Check them after any change:
 ##     python3 tools/check_maps.py
 ## rooms: "r" the rectangle, plus any of
 ##   "tag"    metro (subway station) | start (where a run begins) | boss | vault (the rider's)
@@ -10,7 +10,7 @@ extends RefCounted
 ##   "item"   computer | key | relic | merchant | safe | half (of a cell key)
 ##   "has"    monsters: {kind: count}. 3 "dog" make a pack; "mutant" is the red hound
 ##   "heal"   med packs         "stone"  the resurrection stone stands here too
-##   "slot"   the slot machine stands in the middle
+##   "slot"   the slot machine stands in the middle          "drugs"  the drug dispenser is on its wall
 ##   "stamps" layouts from RoomTemplates: "set" / "relic", or ["set", dx, dy] (default: centred).
 ##            Boss rooms, the vault and merchants get theirs by themselves
 ## halls: corridors ("r", "has"). Each one touches exactly the two or more places it joins.
@@ -213,7 +213,7 @@ const MAPS: Dictionary = {
 			"cell_1": {"r": [22, 11, 9, 9], "has": {"screamer": 1}},
 			"cell_2": {"r": [35, 11, 9, 9], "item": "key", "has": {"patient": 2}},
 			"cell_3": {"r": [48, 11, 9, 9], "item": "relic"},
-			"pharmacy": {"r": [24, 37, 16, 11], "has": {"screamer": 2}, "heal": 2, "stamps": ["relic"]},
+			"pharmacy": {"r": [24, 37, 16, 11], "drugs": true, "has": {"screamer": 2}, "heal": 2, "stamps": ["relic"]},
 			"day": {"r": [62, 18, 16, 14], "item": "computer", "has": {"patient": 6}},
 			"boss": {"r": [58, 42, 23, 17], "tag": "boss"},
 			"merchant": {"r": [26, 56, 13, 11], "item": "merchant"},

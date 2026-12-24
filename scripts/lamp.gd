@@ -1,6 +1,6 @@
 class_name Lamp
 extends Node2D
-## A light of the ship (View3D draws it). `reach` is its radius in tiles. Lamps don't cast shadows:
+## A light of the facility (View3D draws it). `reach` is its radius in tiles. Lamps don't cast shadows:
 ## only the flashlight does, for old GPUs.
 
 var color := Color.WHITE

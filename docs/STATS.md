@@ -9,7 +9,7 @@ Damage is in player health points. Speeds are in px/s. Cooldowns are in seconds.
 ## 1. Characters
 
 All characters use the same XP levels: **0 / 8 / 24 / 50 XP** unlock tools 1 to 4.
-Med packs go in the inventory and heal 40% of max health. They only lie in fixed rooms: monsters never drop any.
+Med packs go in the inventory and heal 40% of max health. The Asylum's drug dispenser sells them for 50 credits, and shields that absorb 30 damage (one active at a time) for 100. 99 of an item at most. They only lie in fixed rooms: monsters never drop any.
 Each computer brought online gives one chip. The slot machine (Cantina, then in the inventory) sells upgrades, one chosen among 3 drawn at random: 1 chip for the first spin of a run, then 2, 3... (1 less each with the Loaded machine). A tool takes two upgrades at most, which add up.
 Everyone can sprint (hold Shift / L3): ×1.5 speed, no stamina. Keys 1–4 (D-pad) pick a tool directly.
 
@@ -305,7 +305,7 @@ Between attacks it circles its target at about 125 px.
 **Enraged:** speed 42. Weighing every 3 s. 2 extra clouds around you, every 3.5 s. **All healing in the hall is halved.** Calls 3 undead babies (max 6 alive), every 10 s.
 
 #### Death (pale rider)
-**1,600 HP · speed 44** · While he's awake, the roaming Death leaves the ship.
+**1,600 HP · speed 44** · While he's awake, the roaming Death leaves the facility.
 
 | Attack | Details |
 |---|---|

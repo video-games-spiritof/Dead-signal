@@ -195,7 +195,7 @@ const SET_PIECES: Dictionary = {
 		"..........",
 		"..........",
 	]},
-	"bridge": {"name": "Command Deck", "props": {"o": "console", "p": "chair"}, "rows": [
+	"bridge": {"name": "Command Room", "props": {"o": "console", "p": "chair"}, "rows": [
 		"..........",
 		"..oooooo..",
 		".o......o.",
@@ -268,7 +268,7 @@ const RELIC_ROOMS: Dictionary = {
 		"..........",
 		"..........",
 	]},
-	"bridge": {"name": "Captain's Quarters", "props": {"o": "console", "p": "bunk"}, "rows": [
+	"bridge": {"name": "Commander's Quarters", "props": {"o": "console", "p": "bunk"}, "rows": [
 		"..........",
 		".o..R...o.",
 		"..........",
