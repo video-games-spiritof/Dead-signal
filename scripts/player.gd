@@ -1235,7 +1235,7 @@ func saber_hit(at: Vector2, dir: Vector2, charged: bool, part: float, extra: flo
 	world.melee(at, dir, reach, float(w["arc"]), dmg, float(w["knock"]), 0.0)
 	if world.melee_kills > 0 and (_vision_state == "replay" or part < 1.0) and tool(3).get("mastery", false):
 		Game.mastery[peer_id] = int(Game.mastery.get(peer_id, 0)) + world.melee_kills
-		world.say_to(self, "MASTERY: SABER +%d%% SPEED" % int(Game.mastery[peer_id]), Color(0.85, 0.6, 1.0))
+		world.say_to(self, "MASTERY: KATANA +%d%% SPEED" % int(Game.mastery[peer_id]), Color(0.85, 0.6, 1.0))
 	world.fx_slash(at, dir.angle(), reach, deg_to_rad(float(w["arc"])),
 		Color(1.0, 0.35, 0.6) if extra > 0.0 else (Color(0.85, 0.45, 1.0) if charged else Color(0.9, 0.8, 1.0)))
 	world.sfx_at(str(w["sfx"]), at, -2.0 if charged else -4.0)

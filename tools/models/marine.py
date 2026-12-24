@@ -126,6 +126,19 @@ def helm(who,F,q):
         hull([F(k) for k in((0,-.215,-.055),(-.09,-.10,-.125),(.09,-.10,-.125),(-.125,-.06,.02),(.125,-.06,.02),(0,-.185,.035),(0,-.10,-.13))],m*.9); [slab(F,[(sx*.008,-.004),(sx*.120,.058),(sx*.120,.022),(sx*.008,-.034)],-.08,-.193,V,.0) for sx in(-1,1)]; [hull([F(k) for k in((sx*.012,-.208,.004),(sx*.012,-.208,-.030),(sx*.112,-.196,.064),(sx*.112,-.196,.034),(sx*.05,-.16,.01))],eye,1) for sx in(-1,1)]
         hull([F(k) for k in((0,-.19,.045),(-.018,-.10,.12),(.018,-.10,.12),(0,.06,.265),(0,.16,.24),(-.015,.10,.12),(.015,.10,.12))],tr); [hull([F(k) for k in((sx*.125,-.05,.05),(sx*.125,.04,.05),(sx*.125,-.01,-.02),(sx*.175,.16,.17),(sx*.15,.04,.07))],d*1.3) for sx in(-1,1)]
 ST_=G(.55,.56,.60)
+def katana(K):                                                # a katana: long wrapped handle, round guard, one curved edge (down)
+    WR=G(.13,.10,.18); BL=G(.78,.80,.88)
+    box(K,(0,.09,0),(.036,.36,.050),G(.62,.58,.50),.35)     # ray skin, under the wrap
+    for i in range(8):
+        y=.245-i*.043
+        for sx in(-1,1): hull([K((sx*e,y+d+q,z)) for e in(.012,.0235) for d,z in((-.021,-.030),(.021,.030)) for q in(-.0125,.0125)],WR); hull([K((sx*e,y-d+q,z)) for e in(.012,.0225) for d,z in((-.021,-.030),(.021,.030)) for q in(-.0125,.0125)],WR*1.25)
+    tube(K,(0,.262,0),(0,.30,0),.034,.030,GOLD*.8,8); tube(K,(0,-.082,0),(0,-.104,0),.088,.088,G(.16,.15,.17),12); tube(K,(0,-.088,0),(0,-.098,0),.096,.096,GOLD*.8,12); box(K,(0,-.125,.002),(.022,.05,.058),GOLD,.2)
+    N=9; pts=[(-.14-1.12*t,.115*t*t) for t in np.linspace(0,1,N)]; h=lambda i:.031-.007*i/(N-1)
+    for i,(a,b) in enumerate(zip(pts,pts[1:])):
+        c=[(a[0],a[1],h(i)),(b[0],b[1],h(i+1))]
+        hull([K((sx,y,z+w)) for sx in(-.0085,.0085) for y,z,w in c]+[K((sx,y,z-w*.15)) for sx in(-.0105,.0105) for y,z,w in c]+[K((sx,y,z-w*.62)) for sx in(-.006,.006) for y,z,w in c],BL)
+        hull([K((sx,y,z-w*.60)) for sx in(-.0062,.0062) for y,z,w in c]+[K((0,y,z-w)) for y,z,w in c],(.62,.16,1),1)
+    y,z=pts[-1]; w=h(N-1); hull([K((sx,y,z+w)) for sx in(-.0085,.0085)]+[K((sx,y,z-w*.62)) for sx in(-.006,.006)]+[K((0,y,z-w)),K((0,y-.075,z+w*1.45)),K((0,y-.045,z+w*.1))],BL*1.1)
 def tools(who,q,HF,T):
     (R,rd),(L,ld)=HF[-1],HF[1]; d,m,eye=q['dark'],q['main'],q['eye']; ST=G(.40,.41,.45); g=d*1.5+.01
     if who in('red','green'):
@@ -142,7 +155,6 @@ def tools(who,q,HF,T):
         hand(R,rd,(0,0,1),g,d); K=look(R+rd*.10,(-.10,-1,.12)); box(K,(0,-.10,.07),(.13,.36,.13),m*.8,.2); tube(K,(0,-.28,.07),(0,-.46,.07),.055,.075,d*1.3,9); tube(K,(0,-.46,.07),(0,-.468,.07),.055,.055,eye,9,1); [box(K,(0,-.02-i*.075,.142),(.085,.040,.016),eye,.1,1) for i in range(3)]
         hand(L,ld,(0,0,-1),g,d); M=Fr(L+ld*.05+[0,0,.10]); loft(M,[(0,.14,.14),(.035,.165,.165),(.065,.10,.10)],[d*1.3,m*.8],10,2); ball(M,(0,0,.075),(.055,.055,.035),eye,1); [hull([M((.13*math.cos(a+k),.13*math.sin(a+k),z)) for k in(-.14,.14) for z in(.02,.045)]+[M((.215*math.cos(a),.215*math.sin(a),.01))],ST) for a in(.5,2.07,3.64,5.21)]
     if who=='purple':
-        K=look(R+rd*.09,q['blade']); hand(R,rd,np.cross(K.R@np.array([0,-1,0]),rd),g,d); hand(L,ld,(1,0,0),g,d); tube(K,(0,.16,0),(0,-.12,0),.028,.028,un_,8); ball(K,(0,.18,0),.036,GOLD); hull([K(a) for a in((-.13,-.10,.035),(.13,-.10,.035),(-.11,-.14,0),(.11,-.14,0),(0,-.10,-.03),(0,-.19,0),(0,-.12,.05))],GOLD); pts=[(-.14-1.05*t,.10*t*t,.062*(1-.45*t) if t<.95 else .008) for t in np.linspace(0,1,7)]
-        for a,b in zip(pts,pts[1:]): hull([K((sx,y,z-w)) for sx in(-.006,.006) for y,z,w in(a,b)]+[K((sx,y,z+w*.6)) for sx in(-.014,.014) for y,z,w in(a,b)],G(.80,.80,.90)); hull([K((sx,y,z-w-e)) for sx in(-.007,.007) for y,z,w in(a,b) for e in(-.004,.018)],(.70,.16,1),1)
+        K=look(R+rd*.09,q['blade']); hand(R,rd,np.cross(K.R@np.array([0,-1,0]),rd),g,d); hand(L,ld,(1,0,0),g,d); katana(K)
         robe([(T((.05,.24,.60)),.24,.05),(T((.10,.36,.30)),.27,.06),(T((.14,.46,-.10)),.31,.07),(T((.17,.60,-.52)),.34,.08)],q['main']*.45,14,4,.18,.14,seed=4)
 un_=G(.13,.13,.15)

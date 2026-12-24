@@ -4,7 +4,7 @@ extends Node3D
 ## its Pose shows (Models.POSES). It only uses what the network sends (place, pose, tint), so friends
 ## see the same as the host.
 
-const TALL := ["boss", "foreman", "queen", "conquest", "war", "famine", "pale_rider", "prisoner", "lich", "doctor", "banshee", "death"]
+const TALL := ["boss", "ravener", "foreman", "queen", "conquest", "war", "famine", "pale_rider", "prisoner", "lich", "doctor", "banshee", "death"]
 const TALL_LAYER := 2
 
 var view: View3D
@@ -168,6 +168,12 @@ func _animate(delta: float, f: int) -> void:
 			if top and model != "mimic":
 				top.position.y = _home("top") + absf(sin(_ph)) * .06 * go
 			_set_x("jaw", .5 if speed > 8.0 or leap > 0.0 else .12 + .08 * sin(_t * 5.0))
+			if model == "ravener":
+				_set_x("jaw", [.15, .75, .1][f - 4] if f >= 4 else .3 + .12 * sin(_t * 6.0))
+				if f == 4:  # low on its legs, ready to spring
+					top.position.y = _home("top") - .16
+				elif f == 5:
+					_ph = 1.2
 			if parts.has("tail"):
 				(parts["tail"] as Node3D).rotation.y = sin(_t * 6.0) * .3
 		"float":
@@ -196,7 +202,7 @@ func _height() -> float:
 		var k := 1.0 - leap
 		body.rotation.x = lerpf(-.35, .3, k) if leap > 0.0 else 0.0
 		return lerpf(.5, 0.0, k * k) + sin(k * PI) * .35
-	if model == "war" and node is Enemy:
+	if model in ["war", "ravener"] and node is Enemy:
 		return maxf(0.0, (node as Enemy).sprite_offset.y - pose().offset.y) / 16.0
 	return 0.0
 

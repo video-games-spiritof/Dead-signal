@@ -21,8 +21,7 @@ func _ready() -> void:
 	_shade(Rect2(0, 0, 400, 360), Vector2(0, 0), Vector2(1, 0), .82)  # behind the words
 
 	_title = _label("DEAD SIGNAL", Vector2(LEFT, 30), 44, Color(0.85, 0.15, 0.12))
-	_label("The ship is dead. Reboot its %d computers. Survive." % Game.AREA_ORDER.size(), Vector2(LEFT, 88), 12,
-		Color(0.7, 0.75, 0.8))
+	_label("The experiment went wrong. Reboot the computers. Survive.", Vector2(LEFT, 88), 12, Color(0.7, 0.75, 0.8))
 
 	if Game.mask_pieces > 0:  # pieces of the purple mask kept by won runs
 		_label("MASK  %d / %d" % [Game.mask_pieces, Game.MASK_PIECES], Vector2(LEFT, 106), 11,
@@ -97,7 +96,7 @@ func _on_continue() -> void:
 	var c := Game.saved_char(save, "solo")
 	if c != "":
 		Game.character = c
-	Game.start_run(int(save["seed"]), str(save["area"]), save)
+	Game.launch(int(save["seed"]), str(save["area"]), save)
 
 
 func _on_lobby(mode: String) -> void:

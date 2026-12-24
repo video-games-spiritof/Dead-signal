@@ -58,7 +58,7 @@ const WHITE_TOOLS: Array[Dictionary] = [
 ##   if you have a clone, control passes to the next body.
 ## - Net: thrown in a line, stuns the first monster it catches for 2 s; enemy shots destroy it.
 const PURPLE_TOOLS: Array[Dictionary] = [
-	{"name": "SABER", "icon": 15, "kind": "saber", "dmg": 8.0, "interval": 1.0, "range": 32.0, "arc": 120.0,
+	{"name": "KATANA", "icon": 15, "kind": "saber", "dmg": 8.0, "interval": 1.0, "range": 32.0, "arc": 120.0,
 		"knock": 60.0, "charge_max": 3.0, "dashes": [70.0, 120.0, 170.0], "charged_mult": 1.0,
 		"sfx": "swing", "shake": 1.0, "noise": 60.0},
 	{"name": "CLONE", "icon": 16, "kind": "clone", "interval": 12.0, "max": 1,
@@ -106,12 +106,12 @@ const UPGRADES: Dictionary = {
 	],
 	"purple": [
 		{"desc": "Base damage +50%. A charged slash deals x3 and leaves a smoke cloud for 3 s that hides you.",
-			"set": {"name": "SABER+", "dmg": 12.0, "charged_mult": 3.0, "smoke": 3.0}},
+			"set": {"name": "KATANA+", "dmg": 12.0, "charged_mult": 3.0, "smoke": 3.0}},
 		{"desc": "A second clone: up to three bodies (I, II, III).",
 			"set": {"name": "CLONE+", "max": 2}},
 		{"desc": "Once invisible, blink a short way toward your aim; health slowly comes back while unseen.",
 			"set": {"name": "VANISH+", "blink": 72.0, "regen": 0.5}},
-		{"desc": "Mastery: each monster killed during a Vision replay gives +1% saber attack speed for the rest of the run (no limit).",
+		{"desc": "Mastery: each monster killed during a Vision replay gives +1% katana attack speed for the rest of the run (no limit).",
 			"set": {"name": "VISION+", "mastery": true}},
 	],
 }
@@ -215,7 +215,7 @@ const CHARACTERS: Dictionary = {
 		"blurb": "Builder: cyber wolf, mines, turrets, mirror portals. Fragile."},
 	"purple": {"name": "PURPLE", "color": Color(0.7, 0.35, 1.0), "hp": 15, "speed": 94.3,
 		"ability": "", "texture": "res://assets/icons/hero_purple.png",
-		"blurb": "Assassin: charged saber dash, clones, invisibility, nets. Fragile and fast."},
+		"blurb": "Assassin: charged katana dash, clones, invisibility, nets. Fragile and fast."},
 }
 const CHARACTER_ORDER: Array[String] = ["red", "green", "white", "purple"]
 
@@ -245,7 +245,7 @@ const AREAS: Dictionary = {
 	"prison": {"name": "PRISON", "scene": "res://scenes/prison.tscn", "boss": "prisoner",
 		"floor": [12],
 		"lamps": [Color(0.7, 0.8, 1.0), Color(1.0, 0.25, 0.2)]},
-	"cantina": {"name": "CANTINA", "scene": "res://scenes/cantina.tscn", "boss": "",
+	"cantina": {"name": "CANTINA", "scene": "res://scenes/cantina.tscn", "boss": "ravener",
 		"floor": [11],
 		"lamps": [Color(1.0, 0.75, 0.45)]},
 	"junkyard": {"name": "JUNKYARD", "scene": "res://scenes/junkyard.tscn", "boss": "foreman",
@@ -758,6 +758,7 @@ var run_seed := 0
 var character := "red"
 var current_area := ""
 var lobby_mode := "host"  ## title -> lobby: "host" or "join"
+var loading: Loading  ## the loading screen
 var areas: Dictionary = {}  ## area id -> World (kept alive; out of the tree while you're elsewhere)
 var terminals_online: Dictionary = {}  ## area id -> true
 var player_state: Dictionary = {}  ## carried between areas: hp, ammo, weapon
@@ -809,6 +810,8 @@ func _ready() -> void:
 	_setup_fixed_input()
 	load_settings()
 	load_progress()
+	loading = Loading.new()
+	add_child(loading)
 
 
 func reset_run() -> void:
@@ -1168,7 +1171,18 @@ var _bg_ports: Dictionary = {}  ## area id -> SubViewport
 
 ## New run (solo from the character select, or for everybody when the host starts).
 ## A new run, or (host, `save` from load_save()) a saved one resumed at `start_area`'s station.
+## start_run() from a menu, solo: the loading screen gets two frames of its own first
+func launch(seed_value: int = 0, start_area: String = "dormitory", save: Dictionary = {}) -> void:
+	if loading.on:
+		return
+	loading.open()
+	for i in 2:
+		await get_tree().process_frame
+	start_run(seed_value, start_area, save)
+
+
 func start_run(seed_value: int = 0, start_area: String = "dormitory", save: Dictionary = {}) -> void:
+	loading.open()
 	get_tree().paused = false
 	reset_run()
 	if seed_value != 0:

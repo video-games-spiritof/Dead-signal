@@ -148,6 +148,34 @@ static func add(b: Bake, floor_b: Bake, prop: Prop) -> void:
 			b.box(Vector3(.12, .05, .5), c.darkened(.2), p + Vector3(-w * .12, .89, .16 if open else 0.0))
 			if open:
 				b.box(Vector3(w - .2, .02, .2), Color(.02, .02, .02), p + Vector3(0, .73, -.36))
+		"tomb":
+			_tomb(b, p, prop.variant)
+		"grave":
+			b.ball(.5, Color(.17, .135, .095), p + Vector3(0, -.05, 0), Vector3(.86, .42, 1.5), 8)
+			for i in 5:
+				b.box(Vector3(.12, .07, .1), Color(.21, .17, .12).darkened(r(0, .3)), p + Vector3(r(-.35, .35), .1, r(-.6, .6)), Vector3(r(-20, 20), r(0, 90), 0))
+			if _rng.randf() < .3:  # flowers, long dead
+				for i in 3:
+					b.limb(p + Vector3(.05 * i, .15, .3), p + Vector3(.2 - .15 * i, .28, .55), .012, .02, Color(.30, .22, .12), 4)
+		"open_grave":
+			b.box(Vector3(.8, .02, 1.3), Color(.008, .007, .006), p + Vector3(0, .02, 0))
+			for x in [-.47, .47]:
+				b.box(Vector3(.16, .16, 1.45), Color(.17, .135, .095), p + Vector3(x, .05, 0), Vector3(0, r(-3, 3), r(-14, 14)))
+			b.box(Vector3(1.0, .14, .15), Color(.15, .12, .085), p + Vector3(0, .05, .7), Vector3(r(-10, 10), 0, 0))
+			b.ball(.4, Color(.18, .145, .10), p + Vector3(.72, 0, .1), Vector3(.7, .8, 1.3), 7)
+			b.box(Vector3(.7, .06, 1.1), WOOD.darkened(.25), p + Vector3(-.5, .22, .25), Vector3(0, r(-25, 25), 24))  # the lid
+		"dead_tree":
+			_dead_tree(b, p)
+		"lantern":
+			b.box(Vector3(.3, .16, .3), Color(.26, .26, .28), p + Vector3(0, .08, 0))
+			b.box(Vector3(.08, 1.3, .08), IRON.darkened(.4), p + Vector3(0, .75, 0))
+			b.box(Vector3(.24, .3, .24), Color(.62, .85, 1), p + Vector3(0, 1.5, 0), Vector3.ZERO, true)
+			for x in [-.13, .13]:
+				for z in [-.13, .13]:
+					b.box(Vector3(.035, .34, .035), IRON.darkened(.4), p + Vector3(x, 1.5, z))
+			b.cyl(.02, .24, .18, IRON.darkened(.4), p + Vector3(0, 1.75, 0), Vector3(0, 45, 0), 4)
+		"mausoleum":
+			_mausoleum(b, p, s)
 		"candles":
 			candles(b, p)
 		"bones":
@@ -250,6 +278,60 @@ static func candles(b: Bake, p: Vector3) -> void:
 	for q in [[-.12, .5, 0.0], [.06, .7, -.08], [.12, .38, .12]]:
 		b.cyl(.06, .07, q[1], Color(.90, .86, .72), p + Vector3(q[0], q[1] / 2.0, q[2]), Vector3.ZERO, 6)
 		b.cyl(0, .035, .13, Color(1, .72, .25), p + Vector3(q[0], q[1] + .08, q[2]), Vector3.ZERO, 5, true)
+
+
+static func _tomb(b: Bake, p: Vector3, look: int) -> void:
+	var c := Color(.36, .37, .37).darkened(r(0, .3))
+	var lean := Vector3(r(-7, 7), r(-6, 6), r(-8, 8))
+	b.box(Vector3(.86, .14, .4), c.darkened(.3), p + Vector3(0, .06, 0), Vector3(0, lean.y, 0))
+	match look:
+		0:  # a rounded slab
+			b.box(Vector3(.66, .7, .16), c, p + Vector3(0, .45, 0), lean)
+			b.cyl(.33, .33, .16, c, p + Vector3(0, .8, 0), Vector3(90, 0, 0) + lean, 12)
+			b.box(Vector3(.36, .04, .02), c.darkened(.5), p + Vector3(0, .72, .09), lean)
+			b.box(Vector3(.26, .03, .02), c.darkened(.5), p + Vector3(0, .6, .09), lean)
+		1:  # a cross
+			b.box(Vector3(.16, 1.15, .14), c, p + Vector3(0, .65, 0), Vector3(0, lean.y, 0))
+			b.box(Vector3(.62, .16, .14), c, p + Vector3(0, .9, 0), Vector3(0, lean.y, 0))
+		2:  # an obelisk
+			b.box(Vector3(.46, .3, .36), c.darkened(.12), p + Vector3(0, .26, 0))
+			b.cyl(.13, .24, 1.0, c, p + Vector3(0, .9, 0), Vector3(0, 45, 0), 4)
+			b.cyl(0, .13, .16, c.lightened(.08), p + Vector3(0, 1.48, 0), Vector3(0, 45, 0), 4)
+		_:  # broken in two
+			b.box(Vector3(.66, .4, .16), c, p + Vector3(0, .3, 0), lean)
+			b.prism(Vector3(.66, .2, .16), c, p + Vector3(0, .58, 0), lean)
+			b.box(Vector3(.6, .12, .42), c.lightened(.04), p + Vector3(.3, .08, .5), Vector3(0, 28, 5))
+
+
+static func _dead_tree(b: Bake, p: Vector3) -> void:
+	var c := Color(.17, .13, .10)
+	var top := p + Vector3(r(-.15, .15), 1.5, r(-.1, .1))
+	b.limb(p, top, .2, .12, c, 6)
+	for i in 5:
+		var a := TAU * i / 5 + r(-.4, .4)
+		b.limb(p + Vector3(0, .05, 0), p + Vector3(cos(a) * .45, 0, sin(a) * .4), .09, .02, c, 5)
+	for i in 4:
+		var a := TAU * i / 4 + r(-.5, .5)
+		var from := p.lerp(top, r(.65, 1.0))
+		var mid := from + Vector3(cos(a) * .5, r(.3, .5), sin(a) * .4)
+		b.limb(from, mid, .08, .045, c, 5)
+		b.limb(mid, mid + Vector3(cos(a + .7) * .35, r(.1, .4), sin(a + .7) * .3), .045, .008, c, 4)
+		b.limb(mid, mid + Vector3(cos(a - .8) * .3, r(.05, .35), sin(a - .8) * .25), .04, .008, c, 4)
+
+
+static func _mausoleum(b: Bake, p: Vector3, s: Vector2) -> void:  # its door faces the way in, on the left
+	var c := Color(.33, .33, .35)
+	b.box(Vector3(s.x + .3, .16, s.y + .3), c.darkened(.3), p + Vector3(0, .08, 0))
+	b.box(Vector3(s.x - .3, 1.7, s.y - .3), c, p + Vector3(0, 1.0, 0))
+	b.box(Vector3(s.x + .1, .2, s.y + .1), c.lightened(.08), p + Vector3(0, 1.95, 0))
+	b.prism(Vector3(s.y + .1, .7, s.x), c.darkened(.12), p + Vector3(0, 2.4, 0), Vector3(0, 90, 0))
+	var f := -s.x / 2
+	for z in [-s.y / 2 + .18, s.y / 2 - .18]:
+		b.cyl(.13, .15, 1.75, c.lightened(.12), p + Vector3(f + .02, 1.0, z), Vector3.ZERO, 8)
+	b.box(Vector3(.06, 1.35, .8), Color(.015, .015, .02), p + Vector3(f + .14, .84, 0))
+	b.box(Vector3(.05, 1.3, .36), IRON.darkened(.35), p + Vector3(f - .05, .8, .52), Vector3(0, 35, 0))  # its gate, forced open
+	b.box(Vector3(.06, .5, .1), c.lightened(.25), p + Vector3(f + .1, 2.45, 0))
+	b.box(Vector3(.06, .1, .32), c.lightened(.25), p + Vector3(f + .1, 2.52, 0))
 
 
 static func _bed(b: Bake, p: Vector3, f: float, long: bool) -> void:

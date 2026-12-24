@@ -43,9 +43,13 @@
 <g transform="rotate(-90 558.0 398.0)"><text x="558.0" y="402.0" font-size="12" fill="#c3c9d6" font-weight="normal" text-anchor="middle">2 zombies</text></g>
 <text x="828.0" y="570.0" font-size="12" fill="#c3c9d6" font-weight="normal" text-anchor="middle">3 zombies</text>
 <circle cx="444.0" cy="398.0" r="11" fill="#e8703a" stroke="#14161b" stroke-width="2"/>
-<text x="444.0" y="403.0" font-size="13" fill="#14161b" font-weight="bold" text-anchor="middle">1</text>
+<text x="444.0" y="403.0" font-size="13" fill="#14161b" font-weight="bold" text-anchor="middle">?</text>
 <circle cx="648.0" cy="566.0" r="11" fill="#e8703a" stroke="#14161b" stroke-width="2"/>
-<text x="648.0" y="571.0" font-size="13" fill="#14161b" font-weight="bold" text-anchor="middle">1</text>
+<text x="648.0" y="571.0" font-size="13" fill="#14161b" font-weight="bold" text-anchor="middle">?</text>
+<circle cx="558.0" cy="452.0" r="11" fill="#e8703a" stroke="#14161b" stroke-width="2"/>
+<text x="558.0" y="457.0" font-size="13" fill="#14161b" font-weight="bold" text-anchor="middle">?</text>
+<circle cx="954.0" cy="488.0" r="11" fill="#e8703a" stroke="#14161b" stroke-width="2"/>
+<text x="954.0" y="493.0" font-size="13" fill="#14161b" font-weight="bold" text-anchor="middle">?</text>
 <rect x="24.0" y="675.0" width="14.0" height="14.0" rx="1" fill="#ffb02e" stroke="#14161b" stroke-width="1"/>
 <text x="45.0" y="687.0" font-size="13" fill="#c3c9d6" font-weight="normal" text-anchor="start">locked door (any key)</text>
 <rect x="202.6" y="675.0" width="14.0" height="14.0" rx="1" fill="#ff4d4d" stroke="#14161b" stroke-width="1"/>
@@ -55,5 +59,5 @@
 <rect x="513.6" y="675.0" width="14.0" height="14.0" rx="1" fill="#ffffff" stroke="#14161b" stroke-width="1"/>
 <text x="534.6" y="687.0" font-size="13" fill="#c3c9d6" font-weight="normal" text-anchor="start">White's key</text>
 <rect x="626.2" y="675.0" width="14.0" height="14.0" rx="7" fill="#e8703a" stroke="#14161b" stroke-width="1"/>
-<text x="647.2" y="687.0" font-size="13" fill="#c3c9d6" font-weight="normal" text-anchor="start">vent trap: number of hounds</text>
+<text x="647.2" y="687.0" font-size="13" fill="#c3c9d6" font-weight="normal" text-anchor="start">vent: hounds, or nothing</text>
 </svg>

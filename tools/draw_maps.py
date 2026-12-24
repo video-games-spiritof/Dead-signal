@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Draw the plan of each area for the README, from scripts/ship_maps.gd -> docs/maps/<area>.svg.
+"""Draw the plan of each area for dev_doc.md, from scripts/ship_maps.gd -> docs/maps/<area>.svg.
 Run it after any change to the maps:
 
     python3 tools/draw_maps.py
@@ -20,7 +20,7 @@ ROOMS = {
     "cabin": "Captain's cabin", "nest": "Drone nest", "maze": "Scrap maze", "shack": "Scrapper's shack",
     "half": "Sealed room", "reception": "Reception", "cell_1": "Cell 1", "cell_2": "Cell 2", "cell_3": "Cell 3",
     "pharmacy": "Pharmacy", "day": "Day room", "nave": "Nave", "ossuary": "Ossuary", "catacomb": "Catacomb",
-    "chapel": "Chapel", "reliquary": "Reliquary",
+    "chapel": "Chapel", "reliquary": "Reliquary", "cemetery": "Cemetery",
 }
 BOSS = {"dormitory": "Meat-bag guardian", "laboratory": "The Banshee", "prison": "The Prisoner", "junkyard": "The Foreman",
         "bridge": "The Brood Queen", "asylum": "The Head Doctor", "crypt": "The Lich"}
@@ -34,7 +34,7 @@ MONSTERS = {"zombie": ("zombie", "zombies"), "dog": ("dog", "dogs"), "mutant": (
 # fill, outline
 LOOK = {"": ("#2a2f3a", "#5b6475"), "metro": ("#12414a", "#35c4d8"), "start": ("#1d3b2c", "#5fd08a"),
         "boss": ("#4a1b1f", "#e2555c"), "vault": ("#3a2150", "#b27be8"), "cell": ("#3b3420", "#d8b84a"),
-        "computer": ("#1c3560", "#5b9bff")}
+        "computer": ("#1c3560", "#5b9bff"), "cemetery": ("#26301f", "#8fa86a")}
 DOORS = {"normal": "#ffb02e", "boss": "#ff4d4d", "green": "#55e06a", "white": "#ffffff"}
 ITEM_COLOR = {"computer": "#8fbcff", "key": "#ffb02e", "relic": "#ffd94a", "merchant": "#ff8a8a", "safe": "#7fe0b0", "half": "#ffd94a"}
 
@@ -113,10 +113,11 @@ def draw(area, m):
     for v in m["vents"]:
         x, y, vw, vh = px(v["r"])
         o.append('<circle cx="%.1f" cy="%.1f" r="11" fill="#e8703a" stroke="#14161b" stroke-width="2"/>' % (x + vw / 2, y + vh / 2))
-        o.append(text(x + vw / 2, y + vh / 2 + 5, str(v.get("n", 1)), 13, "#14161b", "bold"))
+        # only the vents set off by a key always do the same: the others are dealt again every run
+        o.append(text(x + vw / 2, y + vh / 2 + 5, str(v.get("n", 1)) if "after" in v else "?", 13, "#14161b", "bold"))
     x, y = M, h - 26
     for color, name in [(DOORS["normal"], "locked door (any key)"), (DOORS["boss"], "opens when the boss dies"),
-                        (DOORS["green"], "Green's key"), (DOORS["white"], "White's key"), ("#e8703a", "vent trap: number of hounds")]:
+                        (DOORS["green"], "Green's key"), (DOORS["white"], "White's key"), ("#e8703a", "vent: hounds, or nothing")]:
         o.append(rect(x, y - 11, 14, 14, color, "#14161b", 7 if "vent" in name else 1, 1))
         o.append(text(x + 21, y + 1, name, 13, "#c3c9d6", anchor="start"))
         x += 40 + len(name) * 6.6

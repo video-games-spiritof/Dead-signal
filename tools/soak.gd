@@ -3,7 +3,7 @@ extends Node
 ##   godot --headless --path . --fixed-fps 60 res://tools/soak.tscn
 ## It changes the progress saved on this machine (user://progress.cfg).
 const KINDS := ["zombie","dog","mutant","baby","fury_baby","robot","drone","spitter","mimic","patient","screamer","skeleton","wraith","skeleton_mage","mech_spider","rogue_wolf","rogue_turret","rogue_mine","death",
- "boss","banshee_boss","prisoner_boss","foreman","queen","doctor","lich","conquest","war","famine","pale_rider","purple_boss","green_boss","white_boss"]
+ "boss","banshee_boss","prisoner_boss","foreman","ravener","queen","doctor","lich","conquest","war","famine","pale_rider","purple_boss","green_boss","white_boss"]
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	await get_tree().process_frame

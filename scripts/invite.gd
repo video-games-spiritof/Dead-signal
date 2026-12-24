@@ -18,7 +18,7 @@ signal code_changed(code: String)
 signal status(text: String)
 
 ## Free noray instance run by the netfox project for testing (no uptime guarantee,
-## traffic limits). Replace with your own server for anything serious, see the README.
+## traffic limits). Replace with your own server for anything serious, see dev_doc.md.
 const RELAY_HOST := "tomfol.io"
 const RELAY_PORT := 8890
 const RELAY_REGISTRAR := 8809

@@ -1,714 +1,77 @@
-# Dead Signal
+<p align="center"><img src="docs/images/squad.jpg" alt="The four survivors in a corridor of the ship" width="100%"></p>
 
-A top-down low-poly survival horror game made in Godot 4. Play solo or with up to 2 friends. Start as the Engineer on a derelict ship split into 8 areas linked by a subway, and unlock the other survivors by beating them. Reboot the computer of each area while zombies, hell dogs and worse try to stop you.
+<h1 align="center">Dead Signal</h1>
 
-## Run it
+<p align="center"><b>The experiment went wrong. Reboot the computers. Survive.</b></p>
 
-1. Install **Godot 4.5** (standard build, not .NET). Godot 4.4 also works.
-2. In the Project Manager, click **Import**, pick `project.godot`, then press **F5** (or ▶).
-3. The first import takes a few seconds while Godot processes the sounds and pictures.
+<p align="center">
+A top-down survival horror game in the dark, alone or with two friends.<br>
+<a href="https://github.com/video-games-spiritof/dead-signal/releases/latest"><b>Download it</b></a> for Windows, macOS and Linux. It's free, and it runs on old laptops.
+</p>
 
-The game uses the **Compatibility (OpenGL 3)** renderer, so it runs on Intel Macs and other low-end machines. The window opens at 1280×720 and can be resized.
+---
 
-### Ready-made builds
+Something got out aboard the ship. The crew is dead, and most of it is still walking. Eight areas, linked by a subway that somehow still runs. Eight computers to bring back online. One flashlight.
 
-The easiest way to play: open the repository's **[Releases](https://github.com/video-games-spiritof/dead-signal/releases/latest)** page and download the file for your system. The **latest** release is rebuilt on every push to `main`.
+What your light doesn't reach, you don't see. You only hear it.
 
-- **DeadSignal-windows.zip:** `DeadSignal.exe` (64-bit).
-- **DeadSignal-macos.zip:** a universal app that runs on Intel Macs and Apple Silicon (M1 and later).
-- **DeadSignal-linux.tar.gz:** a 64-bit binary for any distribution, Arch included.
+![A horde pours out of the crypt's cemetery](docs/images/horde.jpg)
 
-Unzip it and run it.
+## Every run is yours to plan
 
-Every push to any branch also builds the game (`.github/workflows/build.yml`, Godot 4.5.2): to test a branch, open the repository's **Actions** tab, click the latest **Build** run for that branch, and download an artifact from the bottom of the page.
+- **Go where you want.** Ride the subway to any area, in any order: rush the computers, or hunt the bosses for more credits.
+- **Upgrade by luck.** Find the slot machine, feed it chips, and build a different survivor each time out of dozens of upgrades and side-grades.
+- **Sign a deal with the devil.** His merchants give real power. The price comes first.
+- **Never quite safe.** Hounds burst out of vents. Some vents only rattle. The Death itself rides the subway, and nothing kills it.
+- **Better together.** Up to three players online, with a code to share. Get your friends back up, or leave them there.
 
-The builds aren't signed, so the first launch needs one extra step:
+## Four survivors
 
-- **macOS:** run `xattr -cr "Dead Signal.app"` in Terminal, or try to open the app once and then click **Open Anyway** in System Settings → Privacy & Security.
-- **Windows:** in the SmartScreen warning, click **More info**, then **Run anyway**.
-- **Linux:** `tar -xzf DeadSignal-linux.tar.gz && ./DeadSignal.x86_64`.
+You start as Red. The others are on the ship, and they won't join you before you've beaten them.
 
-Export presets live in `export_presets.cfg`. To build locally, use **Project → Export** in Godot.
-
-## Multiplayer (up to 3 players)
-
-From the title screen, pick **HOST GAME** or **JOIN GAME**. Everyone chooses a name and a survivor; the host presses **START**.
-
-### Inviting friends
-
-1. The host clicks **HOST GAME**. After a few seconds the lobby shows an **invite code**; click **COPY** and send it to your friends (Discord, text…).
-2. A friend clicks **JOIN GAME**, clicks **PASTE** (or types the code) and presses **CONNECT**.
-
-The game tries three ways in, in this order:
-
-1. **Direct:** the host's game asks the router to open UDP port **24680** (UPnP). If the router agrees, the code contains the host's public IP and friends connect straight to it.
-2. **Punch-through:** a small relay server ([noray](https://github.com/foxssake/noray)) introduces the two computers so they can talk directly, even without UPnP.
-3. **Relayed:** if that fails too, the traffic goes through the relay server. This works on almost any network, with a bit more lag.
-
-The **Code or IP** field also accepts a plain address: the host's local IP on the same network (shown in the host's lobby), a Tailscale / ZeroTier IP, or a public IP with UDP 24680 forwarded by hand.
-
-**Relay server:** the game uses `tomfol.io:8890`, a free noray server run by the netfox project for testing. It has traffic limits and no uptime guarantee. To use your own:
-
-1. On any small Linux server with Docker, open TCP 8890 and UDP 8809 plus UDP 49152–51200, then run:
-   `docker run -d --restart unless-stopped --network host -e NORAY_UDP_RELAY_MAX_INDIVIDUAL_TRAFFIC=1Mb ghcr.io/foxssake/noray:main`
-2. Set `RELAY_HOST` (and `RELAY_PORT` if needed) at the top of `scripts/invite.gd`, then push so the builds update. Everyone must use builds pointing to the same server.
-
-### How it plays
-
-- **Host-authoritative:** the host runs the game; friends send their inputs and receive the world. Expect a little delay on clients with a slow connection.
-- **Free roaming:** each player can ride the subway alone, so the team can be in different areas at once. The top of the HUD lists friends with their health and area; teammates show as light-blue dots on the minimap.
-- **Shared progress:** XP, level, kills, computers, relics, keys and opened doors are shared by the team.
-- **Down, revive, death:**
-  - A player who loses all their health is **down**: they lie on the floor and monsters ignore them. Everyone is told, and the team list shows a countdown.
-  - A teammate has **30 s** to stand next to the body and **hold Interact (F / A) for 2 s**. A green ring shows the progress; letting go drains it, and getting hit while reviving starts it over. The player gets back up at **half health**.
-  - If nobody makes it in time, the player **dies for good**: they spectate a living friend (LB/RB or Q/E to switch) for the rest of the run. Riding the subway no longer brings anyone back; only the Crypt's **resurrection stone** can (see below).
-  - The run is lost when nobody is left standing.
-  - In solo, losing all your health still ends the run.
-- **Pause** doesn't stop the game online. At the end screen, only the host can start a new ship.
-- Monsters don't scale with the number of players, except bosses: a boss (riders and Purple included) has +100% health per extra player in the lobby (×2 with two players, ×3 with three).
-
-## Characters
-
-You start with only **Red**. **Green** and **White** are locked in cells on the ship: beat them there to play them (see [Green and White](#green-and-white)); until then their cards are dark shapes. Purple is the last one to unlock (see below). They all share the same XP levels: each level unlocks their next tool (not equipped automatically), LB/RB switch between unlocked tools, and every tool has its own cooldown.
-
-| | Red: **Engineer** | Green: **Bruiser** | White: **Occultist** |
+| ![Red](docs/images/red.jpg) | ![Green](docs/images/green.jpg) | ![White](docs/images/white.jpg) | ![Purple](docs/images/purple.jpg) |
 |---|---|---|---|
-| Health | 20 | 25 (×1.25) | 15 (×0.75) |
-| Speed | normal | normal | normal |
-| X / R | reload early (reload is automatic when empty) | — | — |
-| Lv 1 | Pistol | **Chainsaw**: heavy, steady damage (4.4 per hit, 2.5 hits a second) in a 60° arc in front of you; held down, the blade sweeps left to right and back, with one continuous engine sound, no knockback so enemies stay in reach. with a two-stroke engine sound while it runs | **Cyber wolf** (instant, 1 at a time) |
-| Lv 2 | Shotgun | **Stim pack**: ×2 speed, +1 HP every 1.5 s, for 10 s (20 s cooldown) | **Mine** (3 s channel, max 5) |
-| Lv 3 | **Grapple** | **Shock burst**: damage all around, then a dash backwards (away from where you aim), 3 s cooldown | **Turret** (3 s channel, max 3) |
-| Lv 4 | Grenade (tap: quick throw; hold: aim the landing spot, release to throw) | **Aspiration**: pulls every monster within a medium radius next to you and stuns them, 10 s cooldown | **Mirror** (instant, max 2) |
+| **Red**, the Engineer. Pistol, shotgun, grenades, and a hook to get out of trouble. | **Green**, the Bruiser. A chainsaw, a stim, and no sense of distance. | **White**, the Occultist. Lets his wolf, turrets, mines and mirrors do the work. | **Purple**, the assassin. A katana, clones, and a grudge. Nobody knows where he is. |
 
-- **Grapple:** fires a hook (230 px range). When it hits a wall, object or monster, you're reeled in fast. A med pack is the other way round: the hook snatches it and brings it back to you (it goes in your [inventory](#inventory)). A hooked monster takes a little damage and is stunned.
-- **Bruiser utilities:** after using the stim or aspiration, you switch back to your last attack tool automatically.
-- **Every Occultist creation is destructible:** a monster that comes near one attacks it instead of you, and creations destroyed this way flash red on the minimap.
-- **Cyber wolf:** appears right away and runs at the nearest monster (bites for 2 every second). It has half your health and twice your speed, and stays near you when there's nothing to hunt. Casting it again replaces it (6 s cooldown).
-- **Channelling (Occultist):** for the mine and the turret, hold RT and stand still for 3 s. Moving, releasing RT or getting hit cancels the build.
-  - **Mine:** explodes when a monster steps on it: small damage (2), slows everything in the blast by 70% for 4 s and shows them on the minimap for 5 s. Up to 5; a 6th replaces the oldest. 3 HP.
-  - **Turret:** shoots the closest monster it can see (210 px range): 12 rounds, then 2 s to reload. Up to 3; a 4th replaces the oldest. 8 HP.
-  - **Mirror:** it has 4 HP. With two placed, anything that walks into one (you or a monster, not bosses) comes out of the other. A third mirror replaces the oldest.
-- Bosses shrug off most of a stun or slow, can't be pulled, and are never knocked back: no shot, blast or shove moves them.
-- **Boss room doors:** every entrance of a boss room has a shutter. Once a player has stood inside for 3 s (and nobody is in a doorway), they all slam shut: nothing gets in or out, shots included, so only what followed you in the first 3 s (and what the boss calls) fights you there. A teammate who waits in front of a shut door for 1 s gets it opened; it closes again once they're through. They all open as soon as the boss is dead or nobody living is inside (online: if everyone inside is down, so the others can come and help).
-- **Bosses pace themselves:** after any attack or summon, a boss waits 4 s before starting the next one (it still moves). Riders and Purple too.
-- A boss can't be whittled down from outside its room: while no living player is inside, it heals 20% of its health per second.
-- Med packs restore 40% of the survivor's max health. Walking over one puts it in your [inventory](#inventory); use it when you want. They only lie in fixed rooms: monsters never drop any.
+## What's waiting for you
 
-### Purple (unlockable)
+![The Ravener, in the Cantina](docs/images/ravener.jpg)
 
-A masked assassin, unlocked for good by beating Purple in the Dormitory vault (see [The vault and the riders](#the-vault-and-the-riders)). **15 HP, +15% speed.**
+*The Ravener prowls the whole Cantina. It dies fast. So do you.*
 
-| Level | Tool | What it does |
-|---|---|---|
-| 1 | **Saber** | **Tap:** a slash in an arc in front (8), one per second. **Hold** up to 3 s, then release: he dashes toward your aim and slashes at the end, or at the first monster in the way (the dash stops there). The charge ring only shows once the button is really held, not on a quick tap. While charging, Purple holds the katana flat above his head in a **defensive stance** for the first 2 s of the charge: he walks at half speed and nothing hurts him except the Death. After that the charge goes on, unprotected. 1 s of charge = short dash (70 px), 2 s = medium (120 px), 3 s = long (170 px). A purple ring shows the charge. |
-| 2 | **Clone** | Summons a clone of himself and takes control of it; the body you leave stands still where it is. Press again to switch bodies. Clones have your health, damage and tools (but can't clone). 12 s cooldown. |
-| 3 | **Vanish** | Stand still for 1 s: you turn invisible and monsters lose you, until you move or get hurt. Charging the saber doesn't give you away. |
-| 4 | **Vision** | Purple records himself and plays it back. **Hold** the Vision button (the 4 key / D-pad left, or Attack with Vision selected) for 3 s: recording starts (holding it again later erases the old one). Play normally (moves, saber, every tool; knockbacks too) and **tap** it to stop, or it stops on its own at 10 s. **Tap** it again: whichever body you control replays the whole sequence from where it stands, twice as fast. Body switches and everything else in the recording are replayed too; only a tap on Vision stops it early. |
+Zombies, hell dogs, mimics, ghosts that walk through walls... and a boss in every area, each with its own way to kill you:
 
-- **Bodies:** you're **I** (the original), your clones are **II** and **III**. Only you see the numbers. Switching (only with the clone skill) moves you to the next number. If the body you control dies, control passes to the next body; if **I** dies, every clone dies with him. Monsters attack bodies that stand near them (unless they're invisible). Clones don't ride the subway.
+![The eight area bosses](docs/images/bosses.jpg)
 
-## Skill upgrades
-
-Upgrades come from the **slot machine** that shines in the middle of the **Cantina's hall**, with the whole zombie mass around it. Hold Interact for 1 s to take it: from then on, the whole team can use it from the [inventory](#inventory), anywhere, until the end of the run. Each computer brought online gives **every player one chip**; the machine takes chips and shows **3 upgrades drawn at random**, from the list below and the [side-grades](#side-grades) you own. You keep one.
-
-| Spin | 1st | 2nd | 3rd | 4th |
-|---|---|---|---|---|
-| Chips | 1 | 2 | 3 | 4 |
-| With the **Loaded machine** ([shop](#the-shop)) | free | 1 | 2 | 3 |
-
-- **Three upgrades a run**, for 6 chips; four with the Loaded machine. The 8th computer starts the evacuation, so 7 chips can be spent.
-- **Rerolls:** the shop sells two, each usable once per run. A reroll replaces the 3 cards with another set.
-- **Chips are personal:** in co-op everyone gets their own, and pays their own prices. They're shown in the inventory and don't stay between runs.
-- **A tool takes two** at most: two versions add up (Eagle + Ricochet, Chainsaw+ + Grinder...). A few can't go together, and are never offered on top of each other: the Eagle with the Machine gun, and Rewind with Mastery or Echo, which need a recording.
-- Every draw is fully random, so a second upgrade for the same tool can come up from the second spin on. It needs side-grades: without any, a tool only has its own upgrade.
-- The draw is fixed by the run: quitting and resuming doesn't change it, and each player has their own.
-- You can upgrade a tool you haven't unlocked yet; it arrives upgraded.
-
-Solo pauses the game while you choose; online it keeps running. If you quit before choosing, the paid draw is waiting when you resume.
-
-| | Tool | Upgrade |
-|---|---|---|
-| Red | Pistol | **Eagle** (sniper rifle): 20 damage (5x the pistol), 5 rounds, 0.9 s between shots. Tap to fire where you aim; hold to show a red crosshair, move it (mouse, or right stick with the tilt setting the distance, up to 320 px), and release to fire at it with perfect accuracy for 30 damage (+50%) |
-| | Shotgun | A trail of fire down the middle of the blast, 3 s, damage over time |
-| | Grapple | A successful grapple gives 3 s of x2 speed and x2 fire rate |
-| | Grenade | **Cluster:** 3 smaller blasts go off around the first one |
-| Green | Chainsaw | x2 reach and damage, and each kill heals 1 HP |
-| | Stim pack | Also 1 s of invincibility, then a shield of 25% of max health |
-| | Shock burst | 3 electric bolts circle you for 5 s, hurting and slowing monsters |
-| | Aspiration | Leaves a circle of flames as wide as the pull, 4 s |
-| White | Cyber wolf | **Wolf pack:** the wolf gets your full health and bites for 4, and 2 small wolves (base stats) follow it |
-| | Mine | **Seeker mine:** hidden underground (monsters can't see or attack it); when a monster comes within ~80 px, it pops out and runs at it to explode |
-| | Turret | **Medic turret:** 24 rounds, and heals allies within 96 px (1 HP every 2 s; 0.67 each when several medic turrets heal the same ally) |
-| | Mirror | Allies going through get +50% speed and attack speed for 5 s; monsters get -50% |
-| Purple | Saber | Base damage +50% (12). A charged slash deals x3 and leaves a smoke cloud for 3 s; monsters can't see whoever stands in it |
-| | Clone | A second clone: up to three bodies (I, II, III) |
-| | Vanish | Once invisible, blink a short way toward your aim (still unseen); health slowly comes back (0.5 HP/s) while unseen |
-| | Vision | **Mastery:** every monster killed during a Vision replay gives +1% saber attack speed for the rest of the run, with no limit (kept in the save) |
-
-- **Shield:** shown as a blue bar left of the health spine. It absorbs damage before health and stays until broken. A new shield refills it to 25% of max health; it never stacks above that.
-- **White's builds** take the upgrade when they're built: rebuild older mines, turrets and mirrors (or cast the wolf again) to get it.
-- Upgrade stats live in `Game.UPGRADES`.
-
-## Side-grades
-
-A side-grade is another version of a skill upgrade: a different way to play the tool. There are two per tool. All 32 are in the game.
-
-- **Buying:** each one costs **5,000 credits** in the [shop](#the-shop), or comes out of a chest, and is yours for good. The shop only offers those of the characters you've unlocked.
-- **Using it:** the side-grades you own join the draws of the slot machine, and add up with what the tool already has (see [Skill upgrades](#skill-upgrades)).
-- **Multiplayer:** everyone picks among the side-grades they own themselves.
-- They live in `Game.SIDE_GRADES`, the pairs that can't go together in `Game.CLASHES`.
-
-| | Tool | First side-grade | Second side-grade |
-|---|---|---|---|
-| Red | Pistol | **Machine gun:** 2 damage every 0.09 s, 30 rounds, 1.5 s reload. ±6°, so it misses more with distance | **Ricochet:** bullets bounce off walls twice, +50% damage after each bounce |
-| | Shotgun | **Breacher:** same damage, but it sends monsters flying. One thrown against a wall or a tall object takes 6 more and is stunned for 1.5 s. Bosses don't move | **Double barrel:** 2 shells at once, then 1.3 s before the next shot instead of 0.8 |
-| | Grapple | **Harpoon:** pulls the monster to you instead of you to it, stunned for 1 s. You still fly to walls, objects and bosses | **Live wire:** the rope electrocutes every monster within 26 px of it: 6 damage, once each, and a 0.4 s stun |
-| | Grenade | **Sticky grenade:** sticks to the first monster or boss it touches, in flight or on the floor, and goes off 1 s later: 25 damage, 30 px radius | **Flashbang:** stuns for 3 s within 100 px, bosses for 1 s. No damage alone; with another version, the grenade keeps that one's damage and stuns too |
-| Green | Chainsaw | **Cleave waves:** each swing throws a cutting wave 120 px ahead, 3 damage to everything on its way | **Grinder:** +25% damage per hit in a row on the same target, up to ×2.5 |
-| | Stim pack | **Rage:** +50% damage and attack speed while it lasts | **Second heart:** if you'd die while it's active, it ends and you come back at 30% health |
-| | Shock burst | **Ram:** the dash goes forward, further, and through monsters: 8 damage to each | **Chain lightning:** jumps between up to 5 monsters, 95 px apart at most: 8 damage to each |
-| | Aspiration | **Exposed:** everything in the pull's radius, bosses included, takes +30% damage from the whole team for 4 s | **Meat shield:** 1 point of shield per monster pulled, up to 8 |
-| White | Cyber wolf | **Alpha:** one big wolf with twice your health, a little slower than you. Monsters within 160 px that can see it go for it first (bosses don't) | **Martyr:** a wolf explodes when it's killed: 12 damage, 40 px radius |
-| | Mine | **Pact:** a monster killed while slowed by the mine gets up (violet) and fights for you for 15 s, 3 at most. Not bosses, nor White's stolen creations | **Bear trap:** holds everything in the blast in place for 3 s, bosses for about 1 s |
-| | Turret | **Shoulder turret:** only one, on your shoulder: it follows you, shoots, and nothing can hit it. With the Medic, it heals every 6 s instead of 2 | **Tesla:** 90 px range, an arc every 0.6 s that deals 2 damage to 3 monsters at once |
-| | Mirror | **Three mirrors:** they make a loop, 1 → 2 → 3 → 1 | **Razor mirror:** monsters going through take 8 damage and come out stunned for 1.5 s |
-| Purple | Saber | **Parry:** a hit blocked in the defensive stance sends 8 damage back to whoever stands on that side, and your next slash does ×3 | **Bloodrush:** a kill fully charges your next slash: a tap is enough for the longest dash |
-| | Clone | **Decoy:** monsters within 160 px go for the clones you're not in first, and a clone explodes when it's killed (12 damage) | **Crossing:** switching bodies slashes all around both of them, once every 2 s |
-| | Vanish | **Ambush:** you can walk unseen at half speed (no sprint). The slash that breaks it does ×3 | **Dread:** when you reappear, monsters within 110 px flee for 2 s, except bosses |
-| | Vision | **Echo:** a ghost replays the recording next to you at normal speed while you keep playing, its slashes at 50% damage. Nothing can hit it. Tap again to call it back | **Rewind:** no recording; a tap takes you back to where you were 5 s ago, with the health you had then. 15 s cooldown |
-
-- **×3 bonuses add up**, they don't multiply: a Parry on top of a Saber+ dash is ×5, with an Ambush as well ×7. A ring around Purple shows that the next slash is a strong one.
-
-## Hidden relics
-
-Every area except the Dormitory holds one relic in its own themed room (see [Hand-designed rooms](#hand-designed-rooms)), always in the same place. Some are behind a [locked door](#locked-doors-and-keys). The locator never points to it, and the minimap only shows it (a gold star) once you've explored that spot. Hold Interact for 1.5 s next to it to take it. That gives **the whole team** a bonus for the rest of the run. In solo, the team is just you. Three of them aren't bonuses but **floppy disks**, the keys to the Dormitory vault (see [The vault and the riders](#the-vault-and-the-riders)).
-
-| Area | Relic | Team bonus | Its room |
-|---|---|---|---|
-| Laboratory | **Vitality serum** in a specimen cabinet | Max health +20% (Engineer 24, Bruiser 30, Occultist 18). The extra health comes filled. | Open |
-| Prison | **Red floppy disk** in a disk reader | Vault key (no bonus) | Open, 4 inmates |
-| Cantina | **Espresso machine** on the counter | Move speed +10% | Locked |
-| Junkyard | **Overclock chip** in a robot diagnostics rack | Attack speed +20% (every tool's cooldown) | Locked |
-| Bridge | **Captain's deflector**, a shield pylon | A shield of 25% of max health. It comes back after 8 s without getting hurt | Locked |
-| Asylum | **Blue floppy disk** in a disk reader | Vault key (no bonus) | Open |
-| Crypt | **Green floppy disk** in a disk reader | Vault key (no bonus) | Open |
-
-- Each relic can be taken once per run. Once taken it goes dark, and walking up to it shows what it gave.
-- What you found shows in the [inventory](#inventory).
-- Bonuses from different relics add up. Relic stats live in `Game.RELICS`.
-
-## Devil deals
-
-**Three merchants** wait in each run, always in the **Dormitory**, the **Prison** and the **Asylum**, each behind a [locked door](#locked-doors-and-keys): figures in a black monk's habit, their face hidden by a tarnished brass coin, behind a table covered in money. Each has his own candle-lit room, where no monster starts (they can still follow you in).
-
-- **The deal:** interact with a merchant to see 3 deals (one stat, one skill, and a third of either type), and pick one or walk away (they don't change if you come back). A deal you've already taken never comes up again. You suffer the **malus** first. **After 2 minutes** it turns into the **bonus**, for the rest of the run. The clock is the run's: solo, it stops while a menu is open.
-- **One deal per merchant**, so 3 per run at most. While a malus is on, no other merchant deals with you ("Still on the curse?"): one malus at a time, but bonuses add up.
-- **Multiplayer:** each player makes their own deals with each merchant, and only they are affected, except by the maluses marked (T), which hit the whole team (once, even if two players took them).
-- Your malus shows in red under the minimap, with the time left, and your bonuses in green. Deals are kept in the autosave.
-- **From the [shop](#the-shop):** a first deal without malus in every run, a fourth card, other deals on request (once per merchant, none of the first ones comes back), and two contracts that join the draw. In co-op, everyone has the ones they bought.
-- The locator never points to a merchant. Once you've explored his spot, he shows on the minimap as a red coin with a gold rim, dimmed once you've dealt with him.
-
-| Deal | Type | Malus (2 minutes) | Bonus (rest of the run) |
-|---|---|---|---|
-| **Hunter of Titans** (T) | Stats | Boss cooldowns -40% (the pause between attacks too) | +20% damage to bosses |
-| **Protein Shake** | Stats | +40% damage taken | +20% max health |
-| **Lead Boots** | Stats | -20% move speed | +15% damage |
-| **Blunt Blade** | Stats | -30% damage | +10% move speed |
-| **Rusty Trigger** | Stats | Tool cooldowns +40% | +15% attack speed |
-| **Undying Fool** | Skill | Limited to 1 health | When you die, you come back at once at the area's subway station with half your health (2 charges) |
-| **Blind Faith** | Skill | No minimap, full map or locator | Monsters within 220 px always show on the map (not disguised mimics) |
-| **Loud Mouth** | Skill | Your noise carries twice as far | Your attacks make no noise (a monster you hit still wakes up) |
-| **Marked Soul** (T) | Skill | The Death always knows where you are: it rides toward your area and stays with you | The Death ignores you, unless you attack it (it forgets when it moves on) |
-| **Leech** | Skill | Nothing heals you | Every 10th kill heals 1 health |
-| **Broken Ankle** | Skill | No sprint | Sprint is ×1.8 instead of ×1.5 |
-| **Glass Cannon** ([shop](#the-shop)) | Stats | -50% max health | +30% damage |
-| **Blood Money** ([shop](#the-shop)) | Stats | +25% damage taken | +50% credits if the run is won |
-
-- Damage deals count for everything you own: shots, blades, grenades, fire, bolts, mines, turrets and wolves.
-- Deals live in `Game.DEALS`, the merchants' places in `ShipMaps.MAPS`, their room in `RoomTemplates.MERCHANT_ROOM`.
-
-## Inventory
-
-Press **I** (controller: **R3**, click the right stick) to open it; the same key, Esc or B closes it. Solo pauses the game; online it keeps running.
-
-- **Medkits:** each med pack you walk over is stored here. Use one from the menu, or with **H** (controller: **LT**) without opening it. It isn't spent if you're at full health or if nothing can heal you. When your health is low, the HUD reminds you that you have one.
-- **Slot machine and chips:** once someone has taken the machine from the Cantina, spin it from here (see [Skill upgrades](#skill-upgrades)).
-- **Collected:** door keys, halves of the cell keys, floppy disks, the mask piece and relics, with what each one does.
-- **Devil deals:** your malus and bonuses.
-- Medkits and chips are your own; the machine, keys, disks and relics are the team's. All of it is kept in the autosave. The code is `scripts/inventory_menu.gd`.
-
-## Minimap
-
-A round minimap sits in the top-left corner:
-
-- It reveals the ship as you explore.
-- The area's computer (diamond) and the subway station (cyan square) are always shown, pinned to the rim when they're far away.
-- The area's relic (gold star, dim once taken) only shows once you've explored the spot where it stands, and is never pinned to the rim.
-- You're the blue arrow. Mines are small green boxes, wolves small cyan boxes, and turrets and mirrors have their own colours.
-- Monsters are red dots, shown only while you can see them (your light plus line of sight) or for 5 s after a mine hits them or they destroy one of White's creations.
-- Pings flash when a mine goes off (green) or one of White's creations gets destroyed (red).
-- The slot machine (a pink square with a gold rim) shows once you've explored its spot, until it's taken.
-- A merchant (a red coin with a gold rim) shows once you've explored the spot where he stands.
-- The Dormitory vault door (a purple bar) shows once you've explored it, brighter once it's open.
-- Locked doors show as bars once explored (gold: any key; green / white: the cells; red: opens when the boss dies), and keys you've seen but not taken as dots (gold, or green / white for a half of a cell key).
-- **Full-screen map:** press **M** (controller: **Back**) to show the whole explored area with the same markers, in solo or online; press again (or Esc / Start) to close. The game keeps running.
-
-## Controls (defaults, all rebindable)
-
-| Action | Controller | Keyboard / mouse |
-|---|---|---|
-| Move | Left stick | WASD |
-| Inventory | R3 (click the right stick) | I |
-| Use a medkit | LT | H |
-| Sprint (hold, ×1.5 speed) | L3 (click the left stick) | Shift |
-| Aim | Right stick (light aim assist) | Mouse |
-| Attack / use tool | RT | Left click |
-| Previous / next tool | LB / RB | Q / E, mouse wheel |
-| Tool 1 / 2 / 3 / 4 (if unlocked) | D-pad up / right / down / left | 1 / 2 / 3 / 4 |
-| Reload early (Engineer only) | X | R |
-| Full-screen map (press again, or Esc, to close) | Back | M |
-| Interact (hold on a computer or a relic, use the subway console) | A | F |
-| Locator: trail to this area's computer (or the subway once it's online) | Y | Tab |
-| Pause | Start | P / Esc |
-
-On AZERTY and other layouts, keys are bound by **position**: WASD is ZQSD on an AZERTY keyboard, and menus show the key printed on your keyboard. The map is the exception: it follows the **letter M** on any layout.
-
-### Options menu
-
-Open Options from the title screen or the pause menu:
-
-- **Rebinding:** each action has one keyboard/mouse input and one controller input. Select one, then press the new key, mouse button, controller button, stick direction or trigger.
-  - Esc cancels the capture, and Delete clears a keyboard binding.
-  - If you assign an input that another action already uses, it's removed from that other action.
-- **Reset to defaults** (bindings only).
-- **Erase all progress** (title screen only; press twice): unlocked characters, credits, everything from the shop, mask pieces and saved runs. Bindings and the Stats menu's values stay. Handy for tests.
-
-Settings are saved to `user://settings.cfg`. On macOS that's `~/Library/Application Support/Godot/app_userdata/Dead Signal/`.
-
-### Stats menu (balance testing)
-
-Open **Stats** from the title screen to change the stats of every character, monster and boss, and the prices of the shop:
-
-- **Characters:** HP, speed, damage (% of every tool's damage) and attack speed (%).
-- **Shop:** the price of a side-grade, a key half, a chest, and everything for the slot machine and the devil deals (0 = free).
-- **Monsters and bosses:** HP, speed (% of all their movement), damage (% of everything they deal: hits, shots, globs, pools, trails, drains) and XP.
-- Pick an entry on the left, then LEFT / RIGHT on a stat (or the − / + buttons). Hold Shift, or use LB / RB, for steps ×10.
-- Changed entries are marked with `*`, and a changed value shows the game's own value next to it. **Reset this one** / **Reset everything** go back to the code's values.
-
-Changes are saved right away to `user://balance.cfg` (same folder as above) and stay after restarting the game: delete that file to clear them all. Online, the host's values rule the monsters; each player's own file rules their character.
-
-## Rules
-
-- **Autosave:** every time a computer comes online the run is saved (solo and online keep separate saves), and again whenever someone uses the slot machine. After a crash, **CONTINUE SOLO** on the title screen, or **CONTINUE SAVED RUN** in the host's lobby, picks it up at that area's station: computers stay online and their bosses gone, relics taken, the vault open (its rider gone if beaten), the resurrection stone used or not, keys, opened doors and safes, and everyone keeps their character, health, ammo, XP, medkits, chips and upgrades (online, players are matched by name). Monsters, med packs and White's builds start fresh. The save is deleted when the run ends or a new one starts.
-- **Resurrection stone** (Crypt, in the Chapel): online, hold Interact next to it for 2 s to bring back a teammate who died for good (or, if nobody has, one who's down anywhere). They rise at its feet at half health. It cracks after one use.
-
-- **Goal:** bring the 8 area computers online (Dormitory, Laboratory, Prison, Cantina, Junkyard, Bridge, Asylum, Crypt), in any order. A computer is never behind a locked door, and never in its area's boss room: rush the computers for a fast run, or fight the bosses for more credits. Hold Interact for 2.5 s to reboot it. It turns cyan when it's online.
-- **Health:** depends on the character, shown as the 5-segment bar at the bottom left and by the RIG light on the suit (green → yellow → red). Med packs heal 40% of max health. Monsters never drop any.
-- **Ammo:** unlimited. Guns reload automatically when the magazine is empty (even one you switched away from mid-reload), and Reload (R / X) reloads early.
-- **Sprint:** hold Shift (L3 on a controller) to run 1.5× faster. No stamina: it's always there.
-- **Hitboxes:** each body is a circle on the floor (`hurt_radius` of a monster), and a shot hits the first one it touches. Melee reach is measured to the edge of that circle.
-- **XP and levels:** kills give XP (zombie 1; dog, robot, drone, spitter, patient, screamer, skeleton and wraith 2; mimic 3; boss 12; rider 40). Each level unlocks the next tool. Switch to it yourself with LB/RB. The Engineer's weapons:
-
-| Level | XP | New weapon |
-|---|---|---|
-| 1 | 0 | **Pistol**: precise (±1.5°), 4 damage, one shot every 0.6 s, 12-round magazine |
-| 2 | 8 | **Shotgun**: 7 pellets of 2 damage, wide spread (±24°), one shot every 0.8 s, 4 shells per reload |
-| 3 | 24 | **Grapple**: hook that reels you in to whatever it hits (wall, object or monster), 0.9 s cooldown |
-| 4 | 50 | **Grenade**: 1 at a time, explodes 1 s after landing, area damage blocked by walls. **Tap** to throw about 130 px ahead. **Hold** to show a landing reticle and aim it (mouse position, or right-stick direction with the tilt setting the distance, up to 220 px), then release to throw there |
-
-## Monsters
-
-- **Shambler (zombie):** slow, dead crewmen, mechanics and medics with bare, clawed hands. It telegraphs each swipe (0.45 s wind-up), lurches faster when close, and groans when it notices you.
-- **Hell dogs:** come in **packs of 3** (Dormitory, Prison). A leader wanders and the others follow. When one notices you, the whole pack comes. Each dog sprints, crouches, then lunges in a straight line (2 damage).
-- **Mutated hound:** bigger, red, faster, tougher, and bites for 3. Some guard rooms, others burst out of vents (see [Vent bursts](#vent-bursts)).
-- **Undead babies** (laboratory): fast and fragile, bite for 1, give no XP. They wait in the dark until they notice you.
-- **The Banshee** (Laboratory boss, a failed experiment): 180 HP. Floats around her room and keeps her distance. When she sees you she screams and births 3 babies every 3.5 s (up to 8 alive), and every 7 s she throws a **silk trap** in a line: whoever it catches is dazed for 1.5 s and gets 4 mechanical spiders on them (shoot it in flight to tear it). Below 40% HP she enrages: faster, she births **fury babies** (twice the health, speed and bite) that leave a pool of rot for 2 s when they die (half speed, 1 damage a second), and when the silk trap catches someone, every baby within 140 px pounces on them. She never leaves her room.
-- **The Prisoner** (Prison boss): huge executioner with an iron cage over his head and a giant cleaver. He has 300 HP, walks slowly, and swings very slowly (1.2 s wind-up), but hits for 8 at arm's length, and each swing sends **three waves** ahead of him in a fan (4, walls stop them): slip between two of them. He also **throws his cleaver** in a straight line (5, through players): it lands on the floor, he runs to it at 4 times his speed, then takes 1.5 s to wrench it out. He can't attack until he has it back: that's the moment to hurt him. When you keep your distance he does a **run and smash**: a 2 s wind-up (red ring), then he runs at you at twice his speed for up to 3 s; if he reaches you, his punch stuns you for 2 s (8 s cooldown). Below 40% HP he enrages: faster, and he swings the cleaver twice before recovering. Enraged, when he drops below 10% he screams and heals back to 40%, twice per fight. He shrugs off stuns, can't be pulled or teleported, and never leaves his room.
-- **Sentry robot** (junkyard): slow security bot that keeps its distance and strafes. It locks on (its eye turns amber and it whines for 0.6 s), then fires a 3-round burst of red bolts (1 each). Sparks instead of blood, and it blows up when it dies.
-- **Turret drone** (junkyard): fast and fragile (3 HP), comes in pairs. It circles you about 85 px away and rakes you with 6 quick shots (half a point each), then circles again. It follows corridors like everything else.
-- **Spitter** (bridge): purple alien that keeps its distance and lobs acid globs where you're heading. The landing spot is marked on the floor while the glob flies. Each glob leaves an acid pool for 4 s that burns players (half a point about once a second).
-- **Mimic** (bridge): looks exactly like the supply crates around it. It doesn't move, isn't on the minimap, and gunfire doesn't wake it. When someone comes within about 3 tiles, or it gets hit, it splits open, shrieks, and rushes them to bite for 1.5. Real crates block bullets; a mimic takes the hit and wakes up. Aim assist, wolves, turrets, seeker mines, mirrors and the aspiration ignore a mimic until it's revealed.
-- **The Foreman** (Junkyard boss): 300 HP cargo-loader mech. It sweeps an arc of bolts across you with its rotary gun, launches 2 turret drones (up to 3 alive), and stomps when you're close (watch the red ring). Below 50% HP it overheats: faster, with wider sweeps. It never leaves its room.
-- **The Brood Queen** (Bridge boss): 320 HP alien matriarch. She lobs 3 acid globs on and around you, and charges in a straight line after rearing up (red ring), slamming for 2. Below 50% HP she gets faster, lobs 5 globs, and births 2 spitters with each barrage (up to 4). She never leaves her room.
-- **Straitjacket patient** (asylum): shuffles toward you, shakes for half a second, then charges headfirst in a straight line and hits for 1.5. If it misses and slams into a wall, it's dazed for 1.4 s.
-- **Screamer** (asylum): a frail patient that never attacks and keeps its distance. When it sees you it raises its arms (yellow ring) and shrieks: everyone inside the ring who can see it is frozen for 0.8 s (no moving, no tools), and every monster within earshot comes running.
-- **Skeleton archer** (crypt): keeps its distance, draws its bow for 0.7 s and looses a bone arrow (2 damage). The first time it dies it collapses into a pile of bones and gets back up 4 s later at half health, unless any hit finishes the pile off.
-- **Wraith** (crypt): a ghost that drifts straight at you through walls and senses you through stone. In contact it drains half a point every 0.8 s and heals itself by as much. Bullets still stop at walls, so shoot it once it's in the open.
-- **The Head Doctor** (Asylum boss): 310 HP. Fires fans of 3 sedative darts (half a point, and half speed for 2 s), lunges with his orbitoclast for 2.5 when you're close (red ring), and calls 2 straitjacket patients (up to 4 alive). Below 50% HP he gets faster and fires 5 darts. He never leaves his room.
-- **Skeleton mage** (raised by the Lich): 40 HP, hooded skeleton with an ice staff. It keeps its distance and, while you're within 140 px and in its sight, drains 1 HP a second from you (a blue beam; no knockback, it ignores invincibility frames) and gives it to the Lich. Mages crumble when the Lich dies.
-- **The Lich** (Crypt boss): 320 HP. Casts a **frozen trail**: a line of ice races from his staff toward you and stays on the floor for 4 s; inside it you move at half speed and take 1 damage a second. He **raises 2 skeleton mages** (up to 4 alive). If you crowd him or hit him hard, he vanishes in a purple flash and reappears elsewhere in his tomb, at most once every 6 s (he can't be hurt while blinking). Below 50% HP he gets faster, his trail turns to deep frost (1.5 damage a second, 70% slow) and ends in a big circle of ice, and he raises 4 mages at a time (up to 6 alive). He never leaves his room.
-- **The riders of the apocalypse** (the Dormitory vault): Conquest, War, Famine and Death; see [The vault and the riders](#the-vault-and-the-riders).
-- **Meat-bag guardian** (Dormitory boss): 200 HP. It sleeps until you enter its room. Its belly maw swells for 3 s (a green ring closing in), then fires a bile volley (5 globs, 4 each), at most every 8 s. When you're close it does a belly slam for 8 (watch for the red ring), at most every 10 s. Below 40% HP it enrages: faster, cooldowns cut by a quarter (volley 6 s, slam 7.5 s), wider volleys (8 globs), and 1.5 s after each volley the globs turn and fly at where you are now. It never leaves its room.
-
-Noise matters: gunshots and explosions wake every monster within earshot. Melee and the grapple are quieter.
-
-## Areas and the subway
-
-The ship has 8 areas. Each one is its own scene with its own fixed map, look and monsters:
-
-| Area | Look | Monsters | Boss (in his own room) |
-|---|---|---|---|
-| **Dormitory** (start) | metal plates, bunk beds, lockers, warm and red lamps, a sealed vault | zombies, 1 dog pack | **Meat-bag guardian** (and a rider of the apocalypse in the vault) |
-| **Laboratory** | clinical white tiles, green-glowing specimen tanks (some shattered), operating tables, green tint | undead babies, mutated hounds, a few zombies, White in his cell | **The Banshee** (180 HP) |
-| **Prison** | stone floors, many small cells with bars, shackles, cold blue tint | inmates (zombies), 1 dog pack, 3 mutated hounds on the key, Green in his cell | **The Prisoner** (300 HP) |
-| **Cantina** | one huge checkered hall full of tables, small side rooms, warm tint | 20 zombies and 4 mutated hounds in the hall, more in the side rooms | none: the zombie mass is enough |
-| **Junkyard** | packed dirt and gravel with oil puddles, rusty sheet-metal fences, dirt-track corridors, car wrecks on blocks, stacks of crushed cars, tyre piles, scrap heaps, rusty drums, sodium-orange floodlights | sentry robots, pairs of turret drones, a few zombies | **The Foreman** (300 HP) |
-| **Bridge** | dark blue deck plates crusted with alien resin, consoles, crew chairs, supply crates, blue and violet lamps | spitters, mimics hiding among the crates, a few zombies | **The Brood Queen** (320 HP) |
-| **Asylum** | cracked, grimy white tiles, many small padded cells, restraint beds, wheelchairs, sickly green lamps | straitjacket patients, screamers | **The Head Doctor** (310 HP) |
-| **Crypt** | old brown flagstones, sarcophagi, candles, bone piles, candle-orange and violet lamps | skeleton archers, wraiths | **The Lich** (320 HP, with his skeleton mages) |
-
-- **Subway:**
-  - Every area starts at its subway station: a track along the north wall that runs into a tunnel at each end, a parked car, the platform and a route console.
-  - Interact with the console to open the **subway map**. Your station glows red, the stations one ride away are green, and the ones further down the lines are blue. A cyan dot marks an area whose computer is online.
-  - You can only ride to a green station. Pick one with the mouse, or with the stick / arrow keys and Interact (A / Enter), then ride the subway. The short ride also covers the loading time.
-  - The line starts at the Dormitory, goes to the Cantina, then forks in two:
-
-    ```
-                          Prison —— Bridge —— Junkyard
-                         /
-    Dormitory —— Cantina
-                         \
-                          Laboratory —— Asylum —— Crypt
-    ```
-
-    - **Line A:** Dormitory – Cantina – Prison – Bridge – Junkyard
-    - **Line B:** Cantina – Laboratory – Asylum – Crypt
-  - You can travel anytime. The network lives in `Game.SUBWAY_LINES`, and the map layout in `Game.STATION_POS`.
-- **Kept as you left it:** each area is built the first time you visit and then stays in memory. Dead monsters stay dead and your computer progress stays. White's builds (mines, turrets, mirrors, wolves) don't: they vanish when White leaves the area.
-- **Carried between areas:** your health, ammo, XP and level.
-- **Cantina hall:** a hall zombie only leaves the hall once it has seen you or been hit; gunshots alone only make it stir.
-- **Locator** (Y / Tab): shows the way to this area's computer, or to the subway once it's online. It never shows the relic.
-- **On the minimap:** the station is a cyan square and the computer is a diamond.
-
-## Locked doors and keys
-
-- **Keys** lie in fixed rooms. Walk over one to take it: it joins the team's keys (see the [inventory](#inventory)). **Any key opens any locked door**, in any area, and is used up. There are 8 keys for 7 doors, but not always in the same area: the Cantina has 1 key for 2 doors, the Laboratory and the Crypt 1 key and no door.
-- **To open a door:** hold Interact next to it for 1 s. It stays open for the rest of the run.
-- **Behind a locked door**, monsters only appear when it opens, so they cost nothing until then.
-- **Sealed doors** (red lock: Bridge, Junkyard, Crypt) take no key: they open when the area's boss dies.
-- **The green cell** (Prison) and **the white cell** (Laboratory) need their own two-part keys: see [Green and White](#green-and-white).
-- **Safes:** one behind a locked door in the Cantina, one in the Bridge's sealed room, behind the boss. Hold Interact for 3 s to crack one: **100 credits** each at the end of the run.
-
-| Area | Keys | Locked doors |
-|---|---|---|
-| Dormitory | 1 | Merchant |
-| Cantina | 1 | Espresso machine; safe |
-| Prison | 1 | Merchant (and the green cell) |
-| Laboratory | 1 | (the white cell) |
-| Bridge | 1 | Captain's deflector (and a safe behind the boss) |
-| Junkyard | 1 | Overclock chip |
-| Asylum | 1 | Merchant |
-| Crypt | 1 | — |
-
-## Green and White
-
-Green (the Bruiser) and White (the Occultist) start locked away. Each has a cell with its own key, in **two halves**:
-
-| | Cell | First half | Second half |
-|---|---|---|---|
-| **Green** | Prison | Shop, 2,000 credits | Crypt, behind the Lich |
-| **White** | Laboratory | Shop, 2,000 credits | Junkyard, behind the Foreman |
-
-- **Both halves are kept for good**, even if the run is lost. The one on the ship goes to everyone in the run. They show in the inventory; a complete key isn't used up if you lose the fight: you can try again next run.
-- **Opening a cell** (hold Interact for 1 s): he's in there killing the monsters locked up with him. When they're all dead, or as soon as you hurt him, he turns on you and hunts you through the whole area.
-- **Beating him** makes him playable for good, for everyone in the run, win or lose. He counts as a boss: +20 credits at the end of the run.
-- **On later runs** his cell stays open, with a med pack inside.
-- **In multiplayer,** one player with the whole key is enough to open a cell. It only starts open once everyone in the team has beaten him.
-
-| Rival | HP | Attacks | Below 50% |
-|---|---|---|---|
-| **The Bruiser** | 500 | **Chainsaw:** cuts whatever stays in front of him (2). **Stim:** ×1.7 speed for 3.5 s, heals a little. **Shock burst:** a green ring closes in, then a blast (4) throws you back. **Aspiration:** a wide ring closes in for 1 s, then drags everyone inside to him, dazed. | Faster, attacks come back sooner, the aspiration leaves flames |
-| **The Occultist** | 380 | Keeps his distance and lets his creations fight: a **cyber wolf** (2), a **turret** (1.5 a shot), **mines** (3, and half speed for 2 s). Get close and he steps through a **mirror**. They can all be destroyed, and die with him. | Three wolves, two turrets, more mines |
-
-- The shared code is `scripts/rival.gd`, the prices and places are in `Game.RIVALS`, and each player's halves and unlocks are in `user://progress.cfg`.
-
-## The Death
-
-A grim reaper roams the ship. It can't be killed, and its only job is to make you afraid of meeting it.
-
-- **Where it is:** it starts somewhere away from the Dormitory and the Cantina. Every 60 s it moves on to one of the stations next to its own on the subway map, wherever the players are. 3 s before it leaves, it stops where it is and black smoke gathers around it: it's about to vanish (and won't attack meanwhile). It keeps going along the line rather than turning straight back to the area it just left (except at the end of a line), so leaving an area it's in really leaves it behind for a while.
-- **Arriving:** when it reaches your area (or you ride into its area), it appears in a room away from everyone (never the station). The Death never shows a message: you hear a sharp **gasp**, then slow, tense music fades in and keeps playing until it leaves.
-- **Hunting:** it drifts around the area, even far from you, until it sees someone. Then it runs at them at speed 70, a little slower than a survivor (82), so you can outrun it. If it reaches you, it raises its scythe for 3 s (a ring closes in) and swings: anyone still within 18 px, in its sight, takes 200 damage, through shield and invincibility: you drop at once. Then it stands over its victim for 4 s before hunting again, so a team standing together gets time to scatter instead of dropping one after another (down in multiplayer, where a teammate can still revive you; the end of the run in solo).
-- **Fighting back:** 100 damage knocks it down for 5 s (it slumps, scythe on the floor). Then it gets up at full strength and hunts again. It's never knocked back, pulled or teleported, and gives no XP.
-- The hop timer is `Game.DEATH_HOP`, and its behaviour lives in `scripts/reaper.gd`.
-
-## The vault and the riders
-
-The Dormitory holds a sealed **vault**, south of its west corridor: a big hall walled off inside its room, with one heavy door.
-
-- **The keys:** the door has three slots for the **red** (Prison), **blue** (Asylum) and **green** (Crypt) floppy disks. Each disk the team finds lights its slot. With all three, hold Interact at the door for 2 s to slot them in; the door slides open for good. The disks are all it takes: no normal key is needed on the way.
-- **The rider:** one of the four riders of the apocalypse waits inside, asleep until the door opens. He never leaves the hall and, like every boss, heals 20% of his health per second while nobody is inside. Four round pillars stand in the hall to break charges and line of sight. Nothing moves a rider, and each is worth 40 XP.
-- **Which rider:** the riders come in order, one per run, by how many mask pieces you've saved: Conquest, then War, then Famine, then Death.
-
-| Rider | HP | Attacks | Below 50% |
-|---|---|---|---|
-| **Conquest** (white horse, crowned archer) | 1,200 | **Volley:** a fan of 7 gold arrows (1.5 each). **Charge:** rears up (red ring), then gallops in a straight line, trampling for 5. **Arrow rain:** red rings on and around you; arrows land there 1.1 s later (2 each). | Faster; two fans of 9 arrows; charges twice in a row; calls 2 hell hounds every 12 s (up to 4) |
-| **War** (red horse, horned knight, great sword) | 1,400 | **Sweep:** a red cone flashes, then his sword sweeps it (3). **Leap:** a ring marks a spot near you; he lands there (3 under him) and leaves a ring of fire that burns for 4 s. **War horn:** calls 3 zombies (up to 6). | Faster; every sweep comes twice; patches of the floor glow, then burst into fire for 5 s |
-| **Famine** (black horse, hooded rider with scales) | 1,400 | **Weighing:** a sickly ring closes in, then a pulse drains 1 HP from everyone inside (120 px) and heals him 25 for each. **Grain clouds:** rotten grain on and around you, half speed inside for 6 s. **Rot:** a med pack left in his hall rots away after 3 s. | Faster; **all healing in the hall is halved** (med packs, stim, medic turret, regen); calls 3 undead babies every 10 s (up to 6) |
-| **Death** (pale horse, the reaper) | 1,600 | **Scythe sweep:** a wide arc for 4 (it hurts here, it doesn't kill). **Ghost charge:** rears up, then charges straight through the pillars (4). **Raise:** calls 2 wraiths (up to 4). **Reaping mark:** marks a player; unless the team deals him 60 damage within 5 s, that player drops to 1 HP. | Faster; blinks around the hall like the Lich; **the lights die**, leaving only flashlights |
-
-- While Death the rider is awake, the roaming Death is gone from the ship; it comes back once he falls.
-- **The purple mask:** beating the rider gives the team a **piece of the purple mask** (shown in the inventory). It's only kept if the run is **won**: the end screen then says *Mask piece saved*, and the title screen shows the pieces you have.
-  - Saved pieces live in `user://progress.cfg`. In multiplayer each player keeps their own progress, and the vault holds the rider that comes next for the host.
-- **Purple, the last fight:** with all four pieces saved, the vault holds **Purple** himself, fully upgraded (2,000 HP). He dashes and slashes out of a charge (purple ring) and leaves smoke where he lands, splits into two clones (120 HP each; they vanish when he dies), fades out and slips toward you unseen before reappearing with a cut (hitting him brings him back), and throws nets: whoever is caught is dazed and gets 4 mechanical spiders on them (shoot the net in flight to tear it). Below 50% he's faster, dashes twice in a row and calls his clones back sooner.
-  - Beating him **unlocks Purple as a playable character** right away, for everyone who was in the run (saved in `user://progress.cfg`). After that the vault keeps Purple, with no new reward.
-- The riders live in `Game.RIDERS`, the keys in `Game.VAULT_KEYS`. Shared rider code is `scripts/rider.gd`; each rider has his own script.
-
-## Credits
-
-Each run pays **credits**, in full if it's **won** and half if it's **lost**, kept between runs and shown at the end screen and in [the shop](#the-shop), where they're spent.
-
-| Run time | Credits |
+| ![Leaping, in the Cantina](docs/images/cantina.jpg) | ![In the Crypt's cemetery](docs/images/cemetery.jpg) |
 |---|---|
-| Under 2 min | 800 |
-| Under 5 min | 250 |
-| Under 10 min | 100 |
-| Under 15 min | 50 |
-| 15 min or more | 30 |
+| When the ring appears, move. | Not all of them stay buried. |
 
-- **Bosses:** +20 per boss killed, Green and White included. Killing **every area boss** (7: the Cantina has none) multiplies the boss credits by 1.5.
-- The vault's boss (a rider or Purple) is optional: not needed for the ×1.5, but he pays 20 too, and the ×1.5 applies to him.
-- **Safes** (Cantina, Bridge): +100 for each one cracked.
-- **Blood Money** (a [devil deal](#devil-deals)), once paid: +50% on the whole total, for the player who took it.
-- Rebooting a computer without killing the area's boss pays nothing for that boss, nor do bosses that die in the final evacuation.
-- **Lost run:** 50% of the credits for bosses and safes. The time bonus only counts for the share of the computers you brought online (4 of 8 = half of it), before the 50%: dying right away pays nothing. Blood Money needs a win.
-- In multiplayer, every player still connected at the end gets the full amount, on their own machine.
-- Quitting to the title pays nothing: a saved run pays when it ends. Credits live in `user://progress.cfg`, the amounts in `Game.CREDITS_*`.
+## Explore the ship
 
-## The shop
+![The Crypt, seen from above](docs/images/crypt.jpg)
 
-Open **SHOP** from the title screen. Everything bought there is yours for good, on this machine.
+Metal dormitories, a clinical laboratory, a prison, a scrapyard, an alien nest on the bridge... Every area has its own monsters, its own boss, its locked doors and what's hidden behind them. Some doors are better left shut.
 
-| For sale | Price | What it does |
+## Play
+
+1. **[Download the latest version](https://github.com/video-games-spiritof/dead-signal/releases/latest)**, unzip it, run it.
+2. The game isn't signed, so the first launch needs one more click:
+   - **macOS:** try to open it once, then **Open Anyway** in System Settings → Privacy & Security.
+   - **Windows:** **More info**, then **Run anyway**.
+3. **To play with friends:** one clicks **HOST GAME** and sends the code, the others click **JOIN GAME**.
+
+| | Keyboard and mouse | Controller |
 |---|---|---|
-| **Side-grade** | 5,000 | The other version of a tool's upgrade, for a character you've unlocked (see [Side-grades](#side-grades)). 8 per character |
-| **First half of a cell key** | 2,000 | Green's or White's. With the half lying on the ship, it opens his cell (see [Green and White](#green-and-white)) |
-| **Second chance**, **Third chance** | 5,000 each | One reroll at the [slot machine](#skill-upgrades) each, every run |
-| **Loaded machine** | 15,000 | Every spin of the slot machine costs 1 chip less, every run |
-| **Loyal customer** | 10,000 | The first deal of every run has no malus (see [Devil deals](#devil-deals)) |
-| **Second offer** | 5,000 | Once per merchant, ask him for other deals |
-| **Fourth card** | 8,000 | Merchants show 4 deals instead of 3 |
-| **Contracts:** Glass Cannon, Blood Money | 3,000 each | A new deal that merchants can offer you |
-| **Chest** | 10,000 | 3 different things from this shop, at random |
+| Move, aim, attack | WASD, mouse, left click | Sticks, RT |
+| Change tool | Q / E | LB / RB |
+| Sprint | Shift | L3 |
+| Interact | F | A |
+| Inventory, medkit | I, H | R3, LT |
+| Show the way, map | Tab, M | Y, Back |
 
-- **The chest** never gives something you already own, nor the Loaded machine, which is worth more than the chest. It needs at least 3 things left to give: with only Red unlocked, there are 17 in all (his 8 side-grades, the 2 key halves, the 2 rerolls and the 5 devil deal items).
-- **Trying other prices:** the [Stats menu](#stats-menu-balance-testing) has a **Shop** entry with all the prices. At 0, everything is free. What you buy that way stays bought: **Erase all progress** in the options takes it back, with everything else.
-- **Planned:** character skins, and items that open hidden rooms.
-- What's for sale is in `Game.shop_items()`, the prices in `Game.PRICES`, the screen in `scripts/shop_menu.gd`.
+Everything can be rebound in the options.
 
-## Vent bursts
+---
 
-Fixed traps, the same every run. Vents can be seen on the walls. Step into certain corridors and the nearest one's cover starts to rattle, then flies off across the floor, and a mutated hound (sometimes 2 or 3) leaps out of the hole. Most rattle for 2 s first, and the hound waits up to 5 s for you to be near enough to see it; some only go off once you've taken a key, on your way out. Each goes off once per run. They're the `vents` of each map in `ShipMaps.MAPS` (the spot that sets one off); `World._plan_vents` picks the wall, always one that faces the camera.
-
-## Performance
-
-The game targets old integrated GPUs (Intel Macs):
-
-- **F3** shows the frames per second and the slowest frame of the last 3 seconds (about 17 ms at a steady 60 FPS).
-- **Few draw calls:** floors, walls and furniture are merged into 14×14-tile meshes; blood, chunks, sparks, flames and smoke are one draw call each; every ring, warning and beam is one mesh.
-- **Few materials:** the whole game uses one small shader in a few variants, with flat colours and no textures.
-- **Lighting:** only your own flashlight casts shadows. Lamps don't.
-- **Loading:** the first area of a session builds every model and shows every material behind a black screen, so nothing is prepared in the middle of a fight.
-- **Monsters:** those out of sight or more than 21 tiles away aren't drawn. Those more than 650 px (40 tiles) away are paused, even when hunting. Line of sight is cached and refreshed about 5 times a second.
-- **Effects:** rapid hits such as the chainsaw share one blood splash and sound per monster every 0.12 s, blood bursts are capped per frame, and floor stains at 400.
-
-## Atmosphere
-
-- The ship is almost black. You see what your flashlight and the small light around you reach, and it casts real shadows.
-- **What you can't see is black:** other rooms, around corners, behind a shut door. Walls are twice your height, and those between the camera and you sink out of the way.
-- Vignette, film grain and a red pulse when your health is low.
-- Dead crew lie in blood pools across the ship.
-- The title screen looks onto the Dormitory's subway station (`scripts/view/title_scene.gd`, drawn live with the game's models).
-- Broken lamps flicker in some rooms, some of them red emergency lights.
-
-## Hand-designed rooms
-
-Each area's map uses rooms drawn in detail (`scripts/room_templates.gd`):
-
-| Area | Boss arena (21×16) | Set piece (10×8) | Relic room (10×8) |
-|---|---|---|---|
-| Dormitory | **The Barracks:** four round stone pillars that stop the Meat-bag's bile | **Shower Block:** rows of stalls, narrow lanes | — |
-| Laboratory | **Specimen Hall:** pillars that break the Banshee's line of sight | **Cryo Vault:** rows of cryo pods | **Serum Store:** shelves and lab benches |
-| Prison | **The Yard:** four thick pillars to lead the slow Prisoner around | **Solitary Wing:** a corridor of tiny cells | **Warden's Office:** lockers and a desk |
-| Cantina | — (no boss) | **The Kitchen:** long counters | **Staff Room:** tables |
-| Junkyard | **The Crusher Yard:** stacks of crushed cars and pillars against the Foreman's sweeps | **Oil Pits:** black oil slicks between tyre piles | **Scrapper's Shack:** workbenches and rusty drums |
-| Bridge | **The Hatchery:** egg pillars to make the Queen's charge slam into, ringed with acid that hurts | **Command Deck:** a ring of consoles around the captain's chair | **Captain's Quarters:** consoles and a bunk |
-| Asylum | **Operating Theatre:** a ring of pillars around the Head Doctor's table | **Padded Cells:** four tiny cells | **Pharmacy:** shelves and wheelchairs |
-| Crypt | **The Tomb:** sarcophagi around the Lich's altar | **The Ossuary:** walls of bones | **Chapel:** pews and candles, and the resurrection stone |
-
-The Dormitory also gets **the Vault** (22×16): a ring of wall with a 3-tile door (`D`) on its south side, four round pillars inside, and the rider's start (`B`).
-
-The Dormitory, the Prison and the Asylum also have **a Merchant's room** (11×8): candles in the corners and a devil deal merchant (`M`) behind his table.
-
-- Boss rooms are a little bigger than their arena, which keeps open floor around it, and the boss never leaves his room. He starts where the layout says.
-- Layouts use a few symbols: `#` pillar, `o` / `p` themed props (solid cover), `~` hazard floor, `C` unused (it marked the computer when bosses guarded it), `B` boss start, `R` relic, `D` vault door, `M` merchant. Every layout keeps its outer ring clear, so corridors can enter anywhere, and every floor cell reachable. `python3 tools/check_templates.py` checks all of them.
-
-## The maps
-
-The 8 maps are fixed: same rooms, corridors, doors, keys and monsters every run. They live in `scripts/ship_maps.gd` (`ShipMaps.MAPS`), in tiles, with the format explained at the top of the file.
-
-1. `scripts/mapgen.gd` turns an area's data into a 116×84-tile grid: rooms and corridors, then the hand-designed layouts, whose pillars become real walls. Round columns (the Barracks) also carry a "bullet cover" shape a little south of their base, so a shot that looks like it hits the column does.
-2. `scripts/world.gd` places the station, computer, boss, doors, keys and relic, then fills every room you can reach with its monsters and med packs. The rest is filled when its door opens.
-3. Furniture, corpses and lamps are still scattered at random, from the run seed (`Game.run_seed`). The Dormitory is the exception: its beds stand in evenly spaced rows along the north and south walls, heads to the wall, with an aisle between.
-
-**Every object is solid** (`World._solid_prop`): players and monsters walk around it. Tall ones (beds, lockers, tables, tanks, crates, cars, the subway car...) also stop shots and block sight; low ones (chairs, wheelchairs, candle stands, instrument trays) don't, and a lunging or charging monster leaps over them. What lies flat on the floor (corpses, bones, blood, glass, shackles) isn't in the way. Random furniture always keeps a clear way around it and stays out of corridor mouths, so nothing can be walled in, and monsters' paths go around it.
-
-A new run starts in the Dormitory's south room, not at the subway.
-
-After changing a map, run `python3 tools/check_maps.py`: it checks that rooms don't overlap, corridors connect, everything can be reached, and no key or computer is behind a locked door that could get you stuck.
-
-### Plans
-
-North is up. The number in an orange circle is how many hounds burst out of the vent there. Monster names are short: hound = mutated hound, robot = sentry robot, drone = turret drone, baby = undead baby, patient = straitjacket patient, archer = skeleton archer.
-
-The plans are drawn from `ShipMaps.MAPS`: run `python3 tools/draw_maps.py` after changing a map.
-
-#### Dormitory
-
-The run starts in the south. The computer is east, past the dogs' corridor, and the key lies just behind it: the vent there goes off on your way out, once you've taken the key. The west leads to the merchant (1 key) and the vault (3 floppy disks).
-
-![Plan of the Dormitory](docs/maps/dormitory.svg)
-
-#### Cantina
-
-The computer and the [slot machine](#skill-upgrades) stand in the hall, right after the subway, with the whole zombie mass around them. The rest is optional: 1 key for 2 doors, the espresso machine and the safe, so opening both takes a key from another area.
-
-![Plan of the Cantina](docs/maps/cantina.svg)
-
-#### Prison
-
-Two ways to the computer from the solitary wing: north through the infirmary (2 med packs), or south through the key room and its 3 hounds. The boss is off the northern one. The red disk is west, with the merchant behind it.
-
-![Plan of the Prison](docs/maps/prison.svg)
-
-#### Laboratory
-
-The computer is straight ahead, south of the hall. The serum store can be reached from it, or by the western corridor and its two vent traps (3 hounds in the second). The boss is beyond the serum store, and White's cell to the west.
-
-![Plan of the Laboratory](docs/maps/laboratory.svg)
-
-#### Bridge
-
-Two ways to the computer: through the crate hold (4 mimics) or through the junction (2 vent traps). The boss is east, and guards the safe.
-
-![Plan of the Bridge](docs/maps/bridge.svg)
-
-#### Junkyard
-
-The computer is west of the yard. The boss has two entrances, from the drone nest and from the scrap maze, both with a vent trap, and guards half of White's key.
-
-![Plan of the Junkyard](docs/maps/junkyard.svg)
-
-#### Asylum
-
-One long corridor leads from the reception to the computer. In cell 2, taking the key sets off the vent on your way out. The boss can be reached from the day room or the pharmacy.
-
-![Plan of the Asylum](docs/maps/asylum.svg)
-
-#### Crypt
-
-The computer is reached through the ossuary (and its key), or through the boss. The green disk is east, behind the chapel and its resurrection stone. The Lich guards half of Green's key.
-
-![Plan of the Crypt](docs/maps/crypt.svg)
-
-## Project layout
-
-```
-project.godot          config, Compatibility renderer, 640×360 base resolution for the menus
-export_presets.cfg     Windows / macOS (universal) / Linux export presets
-.github/workflows/     CI: builds all three platforms on every push
-scenes/                title, charselect, lobby, subway (the ride), and one scene per area:
-                       dormitory.tscn laboratory.tscn prison.tscn cantina.tscn junkyard.tscn bridge.tscn
-                       asylum.tscn crypt.tscn (World + `area`)
-scripts/
-  game.gd   (autoload) run state, areas + subway travel (scene swapping, kept areas),
-                       characters + tool tables, XP, settings, input map, UI theme
-  sfx.gd    (autoload) sound pool, distance attenuation, ambient loop
-  balance.gd (autoload) stats menu overrides (user://balance.cfg), applied to players and monsters
-  net.gd    (autoload) multiplayer: lobby, ENet host/join, inputs, snapshots, events,
-                       down / revive / death, spectating
-  player_input.gd      one player's inputs (read locally or received from the network)
-  lobby.gd             host / join screen (invite code, copy / paste)
-  invite.gd            invite codes: UPnP port opening + noray relay (punch-through, relay)
-  ship_maps.gd         the 8 maps: rooms, corridors, doors, keys, monsters, vents
-  mapgen.gd            turns a map into tiles (pure data), stamps the hand-designed rooms
-  locked_door.gd key_item.gd safe.gd   locked doors, keys, safes
-  slot_machine.gd      the slot machine in the Cantina's hall, until someone takes it
-  inventory_menu.gd    inventory: medkits, slot machine, chips, keys, disks, relics, deals
-  room_templates.gd    hand-designed rooms: boss arenas, set pieces, relic rooms
-  world.gd             one area: floor plan, lamps, A* grid, station, computer, boss, fauna, effects. It simulates, it draws nothing
-  player.gd            twin-stick movement, aim, guns / melee / summons, abilities, flashlight
-  enemy.gd             base monster AI: senses, line of sight, A* chase, damage, death
-  zombie.gd dog.gd boss.gd baby.gd banshee.gd prisoner.gd
-  robot.gd drone.gd foreman.gd   Junkyard monsters and boss
-  spitter.gd mimic.gd queen.gd   Bridge monsters and boss
-  patient.gd screamer.gd doctor.gd   Asylum monsters and boss
-  skeleton.gd wraith.gd lich.gd skeleton_mage.gd   Crypt monsters, boss and his mages
-  glob.gd              acid glob lobbed by spitters and the Brood Queen
-  reaper.gd            the Death: unkillable reaper that hops between areas
-  terminal.gd medpack.gd bullet.gd grenade.gd
-  relic.gd             hidden relic: hold Interact for a permanent team bonus (or a vault key)
-  merchant.gd deal_menu.gd   the devil deal merchants, their menu
-  res_stone.gd         the Crypt's resurrection stone (one use)
-  boss_door.gd         boss room shutters
-  cleave_wave.gd thrown_cleaver.gd   the Prisoner's waves and his thrown cleaver
-  hitbox.gd            what a shot touches
-  pose.gd lamp.gd prop.gd   what an actor shows, a light, a piece of furniture: plain data for the 3D view
-  view/                the picture, in low-poly:
-    view3d.gd          draws the World on screen: ship, camera, doors, lamps, vents, loading
-    actor.gd hero3d.gd monsters; survivors (two-handed grip, flashlight)
-    models.gd          loads every character (assets/models), with its attack poses
-    props3d.gd         furniture, computer, doors, relics...
-    fx3d.gd            shots, blood, fire, smoke, rings, beams
-    title_scene.gd     the subway station behind the title screen
-    sight.gd bake.gd   what the player sees; mesh builder and the shader
-  vault_door.gd        the Dormitory vault door: three disk slots, opens with all three
-  half_key.gd          the half of a cell key lying on the ship
-  rival.gd green_boss.gd white_boss.gd   Green and White in their cells
-  rogue_wolf.gd rogue_turret.gd rogue_mine.gd   White's creations, set on you
-  rider.gd             base of the riders of the apocalypse (vault bosses)
-  conquest.gd war.gd famine.gd pale_rider.gd   the four riders
-  hud.gd               health, ammo, XP, terminals, boss bar, pause menu, end screens
-  options.gd           options menu: rebinding (keyboard + controller)
-  shop_menu.gd         shop (title screen): spends the credits: side-grades, halves of the cell keys, slot machine and devil deal perks, the chest
-  stats_menu.gd        stats menu: edit any character's / monster's stats (balance testing)
-  hook.gd              Engineer grapple
-  wolf.gd mine.gd turret.gd mirror.gd   Occultist creations (wolf.gd also makes Purple's spiders)
-  purple_body.gd echo.gd purple_net.gd   Purple's clone bodies; the ghost of his Echo; the net thrown by Purple the boss and the Banshee
-  purple_boss.gd mech_spider.gd  Purple the boss (and his clones), his net's spiders
-  upgrade_menu.gd      slot machine screen: the reels, the 3 cards, the reroll
-  hazard.gd bolts.gd   upgrade effects: fire / poison patches, electric bolts; hostile floors: aliens' acid,
-                       War's fire, Famine's grain, the Lich's frost, the Banshee's rot
-  minimap.gd           round minimap (explored area, terminals, pings)
-  charselect.gd        character select screen
-  station.gd subway_menu.gd subway.gd   subway console, subway map (destination picker), ride scene
-  title.gd locator.gd ring.gd slash.gd beam.gd flicker.gd
-shaders/overlay.gdshader   vignette, grain, hurt pulse
-shaders/circle_mask.gdshader   round clip for the minimap
-assets/icons/          pictures of the menus and the HUD (rendered from the models)
-assets/sfx/            generated sound effects
-tools/                 map checks and plans, sounds, menu pictures, automated stress test (soak.tscn)
-```
-
-## Tweaking
-
-- Upgrades drawn per spin: `Game.UPGRADE_CHOICES`. Side-grades: `Game.SIDE_GRADES`. Shop prices: `Game.PRICES`. Slot machine: `Game.spin_price()`, `Game.PERKS`. Relic bonuses: `Game.RELICS`. Devil deals: `Game.DEALS`, `Game.MALUS_TIME`. Lost runs: `Game.LOST_SHARE`. Vault keys: `Game.VAULT_KEYS`. Riders of the apocalypse: `Game.RIDERS`.
-- Character stats: `Game.CHARACTERS`. Tool stats: `Game.WEAPONS` (red), `GREEN_TOOLS`, `WHITE_TOOLS`, `PURPLE_TOOLS`. XP thresholds: `Game.XP_LEVELS`. Default bindings: `Game.DEFAULT_BINDINGS`.
-- Enemy stats: the `_init()` of each enemy script (`make_boss()` for the Banshee and Prisoner bosses). Monsters per room: `ShipMaps.MAPS`.
-- Rooms, corridors, doors, keys and vents: `scripts/ship_maps.gd` (then run `python3 tools/check_maps.py`, and `python3 tools/draw_maps.py` to redraw the plans).
-- Floor and corridor tiles, lamp colours: `Game.AREAS`. Flashlight: `Hero3D._lights`.
-- Boss arenas, set pieces and relic rooms: `scripts/room_templates.gd` (then run `python3 tools/check_templates.py`).
-- Camera: `PITCH`, `DIST` and `WALL_H` in `scripts/view/view3d.gd`. Floors and walls of each area: `FLOORS` and `WALLS`, same file.
-- `docs/STATS.md` lists every character, tool and boss number in one place: keep it in sync.
-- To try numbers without touching the code, use the in-game **Stats** menu (overrides in `user://balance.cfg`, not in the code or `docs/STATS.md`).
-
-## Regenerating the art and sounds
-
-The heroes, their tools and the monsters are low-poly scenes in `assets/models` (flat colours, no textures), cut into parts that `scripts/view/actor.gd` (monsters) and `scripts/view/hero3d.gd` (heroes) move by code. They're made by the Python scripts of `tools/models` ([how to change one](tools/models/README.md)); the human bodies come from [MakeHuman](https://github.com/makehumancommunity/mpfb2)'s public domain (CC0) base. Furniture and a few machines are code: `scripts/view/props3d.gd` and `scripts/view/models.gd`.
-
-```
-godot --path . res://tools/render_icons.tscn   # pictures of the menus and the HUD, from the models -> assets/icons, icon.png
-cd tools && python3 gen_sfx.py ..               # sounds -> assets/sfx (Python 3 with NumPy)
-```
-
+<sub>Made with Godot. How it works, every rule and every map: <a href="dev_doc.md">dev_doc.md</a>. Every number: <a href="docs/STATS.md">docs/STATS.md</a>.</sub>

@@ -92,19 +92,19 @@ All of these creations can be destroyed. Monsters near them attack them instead 
 
 | Lv | Tool | Base stats | Upgrade |
 |---|---|---|---|
-| 1 | Saber | 8 dmg, 120° arc, 32 px reach, one slash per second. Hold to charge (up to 3 s) for a dash of 70, 120 or 170 px that stops at the first monster in the way to slash it. For the first 2 s of a charge: defensive stance (half speed, immune to everything but the Death) | **Saber+:** 12 dmg; a charged slash does ×3 and leaves smoke for 3 s that hides you |
+| 1 | Katana | 8 dmg, 120° arc, 32 px reach, one slash per second. Hold to charge (up to 3 s) for a dash of 70, 120 or 170 px that stops at the first monster in the way to slash it. For the first 2 s of a charge: defensive stance (half speed, immune to everything but the Death) | **Katana+:** 12 dmg; a charged slash does ×3 and leaves smoke for 3 s that hides you |
 | 2 | Clone | 1 clone (bodies I and II), 12 s cooldown. If body I dies, every clone dies too | **Clone+:** 2 clones (bodies I, II and III) |
 | 3 | Vanish | Stand still for 1 s to turn invisible until you move or get hit. 4 s cooldown | **Vanish+:** a 72 px blink toward your aim, and +0.5 HP/s while unseen |
-| 4 | Vision | Hold 3 s to record (up to 10 s of moves, saber, tools and knockbacks), tap to stop. Tap to replay it on the body you control, from where it stands, 2× faster. Holding 3 s again erases it | **Mastery:** +1% saber attack speed per monster killed during a replay, for the rest of the run, no limit |
+| 4 | Vision | Hold 3 s to record (up to 10 s of moves, katana, tools and knockbacks), tap to stop. Tap to replay it on the body you control, from where it stands, 2× faster. Holding 3 s again erases it | **Mastery:** +1% katana attack speed per monster killed during a replay, for the rest of the run, no limit |
 
 **Side-grades:**
 
 | Tool | Side-grade |
 |---|---|
-| Saber | **Parry:** 8 dmg sent back up to 260 px, 0.4 s between two; next slash ×3 |
-| Saber | **Bloodrush:** next slash charged to the maximum (170 px dash) |
+| Katana | **Parry:** 8 dmg sent back up to 260 px, 0.4 s between two; next slash ×3 |
+| Katana | **Bloodrush:** next slash charged to the maximum (170 px dash) |
 | Clone | **Decoy:** draws monsters within 160 px (not bosses); 12 dmg, 40 px, when killed |
-| Clone | **Crossing:** saber damage within 40 px of both bodies, every 2 s |
+| Clone | **Crossing:** katana damage within 40 px of both bodies, every 2 s |
 | Vanish | **Ambush:** half speed unseen; next slash ×3 |
 | Vanish | **Dread:** 110 px, 2 s |
 | Vision | **Echo:** 50% dmg, normal speed |
@@ -136,9 +136,9 @@ All of these creations can be destroyed. Monsters near them attack them instead 
 
 | Monster | Where | HP | Speed | XP | Attack |
 |---|---|---|---|---|---|
-| Shambler (zombie) | everywhere but the Asylum and the Crypt | 12 | 27 | 1 | Claws: 0.45 s wind-up, 1 dmg at 20 px, 0.9 s recovery |
+| Shambler (zombie) | everywhere but the Asylum; in the Crypt, only the cemetery's horde (24, speed 52–70) | 12 | 27 | 1 | Claws: 0.45 s wind-up, 1 dmg at 20 px, 0.9 s recovery |
 | Hell dog | packs of 3 | 6 | 105 (lunge 250) | 2 | Sprint, 0.32 s crouch, straight lunge for 2 |
-| Mutated hound | vent bursts, key rooms, Cantina, Laboratory | 9 | 135 (lunge 300) | 2 | Same lunge, 3 dmg |
+| Mutated hound | vents (2 of each area's are fake), key rooms, Cantina, Laboratory | 9 | 135 (lunge 300) | 2 | Same lunge, 3 dmg |
 | Undead baby | Laboratory | 2 | 72 | 0 | Bite: 1 dmg, once a second |
 | Fury baby | the enraged Banshee | 4 | 144 | 0 | Bite: 2 dmg, once a second; leaves rot for 2 s when it dies (½ speed, 1 dmg/s) |
 | Sentry robot | Junkyard | 10 | 22 | 2 | 0.6 s lock-on, then a 3-bolt burst (1 dmg each, 170 px range), 1.8 s cooldown |
@@ -168,6 +168,7 @@ It can't be killed. HP 100 (enough damage only knocks it down for 5 s), speed 70
 - Boss rooms are 1.5× bigger than before (21×16 arena layouts), and the boss stays inside its room. Its entrances have shutters: they lock 3 s after a player walks in (if still inside and nobody stands in a doorway), keeping everything else out. A teammate waiting 1 s in front of one gets it opened until they're through. They all open once the boss is dead or nobody living is inside.
 - Knockback is reduced to 10–15% (riders and Purple take none). Bosses can't be pulled and shake off most stuns and slows.
 - They heal **20% of max HP per second** while no living player is inside their room.
+- The Ravener is the exception: it has no room, roams the Cantina, and doesn't heal.
 - XP: 12 for an area boss, 20 for Green or White, 40 for a rider or Purple.
 - Every boss has an enraged mode.
 - Online, every boss (riders and Purple included) has +100% max HP per extra player in the lobby: ×2 with two players, ×3 with three. The HP below are solo values.
@@ -210,6 +211,18 @@ It can't be killed. HP 100 (enough damage only knocks it down for 5 s), speed 70
 **Enrage below 40%:** speed 30 (runs at 60).
 - Cleaver: swings twice before recovering (the second wind-up is 0.7 s).
 - Below 10% HP: he screams and heals back to 40% HP, even from a killing blow. 2 charges per fight.
+
+#### The Ravener (Cantina)
+**120 HP · speed 76** (players 82) · No room: it prowls the area at half speed, starting at the far end from the station, and hunts whoever it sees within 230 px. It runs through other monsters.
+
+| Attack | Details |
+|---|---|
+| Heavy bite | No wind-up: 7 dmg as soon as its target is within 27 px |
+| Pounce | Crouch for 0.7 s (red ring closing in), charge at 200 for up to 0.9 s, then from 62 px a 0.42 s leap to where its target stands (ring): 9 dmg within 21 px. 0.9 s to recover, 2.5 s cooldown |
+
+Between attacks it circles its target at about 125 px.
+
+**Enrage below 50%:** speed 90, crouch 0.45 s, two pounces in a row (0.35 s crouch before the second), 1.5 s cooldown.
 
 #### The Foreman (Junkyard)
 **300 HP · speed 18**
@@ -308,7 +321,7 @@ It can't be killed. HP 100 (enough damage only knocks it down for 5 s), speed 70
 
 | Attack | Details |
 |---|---|
-| Charged saber | Purple ring, 0.7 s charge, a dash of up to 220 px at 420, then a 120° slash for 4 dmg that leaves smoke for 3 s. Every 3.2 s |
+| Charged katana | Purple ring, 0.7 s charge, a dash of up to 220 px at 420, then a 120° slash for 4 dmg that leaves smoke for 3 s. Every 3.2 s |
 | Clones | 2 clones with 120 HP each that slash for 2 dmg; they vanish when he dies. Every 15 s |
 | Vanish | Fades out, stalks you unseen at ×1.3 speed for up to 2.2 s, then reappears with a slash. Hitting him reveals him. Every 10 s |
 | Net | 240 speed, 220 px range. Dazes the player it catches for 1.5 s and puts 4 mechanical spiders on them (4 HP, speed 144, 1 dmg per bite). Shooting the net destroys it. Every 6 s |

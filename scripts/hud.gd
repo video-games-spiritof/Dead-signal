@@ -412,7 +412,7 @@ func _unhandled_input(event: InputEvent) -> void:
 			if Net.online:
 				Net.restart()
 			else:
-				Game.start_run()
+				Game.launch()
 		elif event.is_action_pressed("back"):
 			_to_title()
 

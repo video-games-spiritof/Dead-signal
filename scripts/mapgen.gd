@@ -18,7 +18,7 @@ var names: Array[String] = []  ## each room's name in ShipMaps
 var infos: Array[Dictionary] = []  ## each zone's ShipMaps entry (rooms, then corridors)
 var halls: Array[Rect2i] = []
 var doors: Array[Dictionary] = []  ## {"rect": tiles, "key"}
-var vents: Array[Dictionary] = []  ## {"rect": tiles, "delay", "n", "after"}
+var vents: Array[Dictionary] = []  ## {"rect": tiles, "delay", "n", "after", "fake"}
 var start_room := 0  ## the subway station
 var boss_room := -1
 ## {"id": "arena" | "vault" | "merchant" | "set" | "relic", "room": index, "origin": top-left cell, "rows"}
@@ -52,7 +52,7 @@ func load_area(area: String) -> void:
 		doors.append({"rect": _rect(d["r"]), "key": str(d["key"])})
 	for v in m["vents"]:
 		vents.append({"rect": _rect(v["r"]), "delay": float(v["delay"]), "n": int(v.get("n", 1)),
-			"after": str(v.get("after", ""))})
+			"after": str(v.get("after", "")), "fake": bool(v.get("fake", false))})
 	_stamp_rooms(area)
 	_bfs(rooms[start_room].get_center())
 

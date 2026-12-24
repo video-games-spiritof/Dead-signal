@@ -6,6 +6,7 @@ extends RefCounted
 ##   "tag"    metro (subway station) | start (where a run begins) | boss | vault (the rider's)
 ##            | cell (Green's or White's: the room's name; "has" = what he's fighting when it opens,
 ##            "heal" = only on later runs, once he's been beaten)
+##            | cemetery (graves; the zombies in it all rush out when its door opens)
 ##   "item"   computer | key | relic | merchant | safe | half (of a cell key)
 ##   "has"    monsters: {kind: count}. 3 "dog" make a pack; "mutant" is the red hound
 ##   "heal"   med packs         "stone"  the resurrection stone stands here too
@@ -17,7 +18,8 @@ extends RefCounted
 ##        white | boss (opens by itself once this area's boss is dead). Monsters behind a shut door only
 ##        spawn once it opens.
 ## vents: a hound bursts out "delay" s after a player steps in "r"; "n" hounds; "after" = only once the
-##        key of that room was taken. Once per run each.
+##        key of that room was taken; "fake" = it only rattles. Once per run each. Which of an area's vents
+##        are the fake ones is drawn again every run (World._draw_fakes), but never those with "after".
 ## No computer and no key may be behind a normal, green or white door (nobody can get stuck).
 
 const MAPS: Dictionary = {
@@ -50,6 +52,8 @@ const MAPS: Dictionary = {
 		"vents": [
 			{"r": [37, 23, 2, 4], "delay": 2.0},
 			{"r": [96, 47, 3, 3], "delay": 0.0, "after": "key"},
+			{"r": [53, 37, 4, 2], "delay": 1.0, "fake": true},
+			{"r": [79, 30, 3, 2], "delay": 1.0, "fake": true},
 		],
 	},
 	"cantina": {
@@ -75,7 +79,12 @@ const MAPS: Dictionary = {
 			{"r": [85, 27, 7, 3]},
 		],
 		"doors": [{"r": [78, 15, 3, 1], "key": "normal"}, {"r": [92, 42, 1, 3], "key": "normal"}],
-		"vents": [{"r": [36, 28, 2, 3], "delay": 2.0}, {"r": [53, 42, 2, 3], "delay": 2.0}],
+		"vents": [
+			{"r": [36, 28, 2, 3], "delay": 2.0},
+			{"r": [53, 42, 2, 3], "delay": 2.0},
+			{"r": [45, 33, 3, 2], "delay": 1.0, "fake": true},
+			{"r": [78, 36, 3, 2], "delay": 1.0, "fake": true},
+		],
 	},
 	"prison": {
 		"rooms": {
@@ -103,7 +112,10 @@ const MAPS: Dictionary = {
 			{"r": [92, 42, 4, 3]},
 		],
 		"doors": [{"r": [8, 42, 3, 1], "key": "normal"}, {"r": [37, 22, 1, 3], "key": "green"}],
-		"vents": [],
+		"vents": [
+			{"r": [41, 29, 2, 3], "delay": 1.0, "fake": true},
+			{"r": [72, 30, 2, 3], "delay": 1.0, "fake": true},
+		],
 	},
 	"laboratory": {
 		"rooms": {
@@ -127,7 +139,12 @@ const MAPS: Dictionary = {
 			{"r": [60, 62, 8, 3]},
 		],
 		"doors": [{"r": [19, 55, 1, 3], "key": "white"}],
-		"vents": [{"r": [38, 38, 3, 2], "delay": 2.0}, {"r": [38, 54, 3, 2], "delay": 0.0, "n": 3}],
+		"vents": [
+			{"r": [38, 38, 3, 2], "delay": 2.0},
+			{"r": [38, 54, 3, 2], "delay": 0.0, "n": 3},
+			{"r": [52, 38, 3, 2], "delay": 1.0, "fake": true},
+			{"r": [70, 38, 3, 2], "delay": 1.0, "fake": true},
+		],
 	},
 	"bridge": {
 		"rooms": {
@@ -153,7 +170,12 @@ const MAPS: Dictionary = {
 			{"r": [81, 42, 3, 8]},
 		],
 		"doors": [{"r": [28, 49, 3, 1], "key": "normal"}, {"r": [81, 49, 3, 1], "key": "boss"}],
-		"vents": [{"r": [43, 32, 2, 3], "delay": 2.0}, {"r": [56, 24, 3, 2], "delay": 2.0}],
+		"vents": [
+			{"r": [43, 32, 2, 3], "delay": 2.0},
+			{"r": [56, 24, 3, 2], "delay": 2.0},
+			{"r": [28, 20, 3, 2], "delay": 1.0, "fake": true},
+			{"r": [41, 8, 2, 3], "delay": 1.0, "fake": true},
+		],
 	},
 	"junkyard": {
 		"rooms": {
@@ -177,7 +199,12 @@ const MAPS: Dictionary = {
 			{"r": [76, 59, 3, 6]},
 		],
 		"doors": [{"r": [16, 51, 1, 3], "key": "normal"}, {"r": [76, 64, 3, 1], "key": "boss"}],
-		"vents": [{"r": [77, 33, 3, 2], "delay": 2.0, "n": 2}, {"r": [55, 51, 2, 3], "delay": 2.0}],
+		"vents": [
+			{"r": [77, 33, 3, 2], "delay": 2.0, "n": 2},
+			{"r": [55, 51, 2, 3], "delay": 2.0},
+			{"r": [36, 39, 3, 2], "delay": 1.0, "fake": true},
+			{"r": [19, 20, 2, 3], "delay": 1.0, "fake": true},
+		],
 	},
 	"asylum": {
 		"rooms": {
@@ -203,7 +230,12 @@ const MAPS: Dictionary = {
 			{"r": [31, 48, 3, 8]},
 		],
 		"doors": [{"r": [31, 55, 3, 1], "key": "normal"}],
-		"vents": [{"r": [38, 20, 3, 3], "delay": 0.0, "after": "cell_2"}, {"r": [68, 35, 3, 2], "delay": 2.0}],
+		"vents": [
+			{"r": [38, 20, 3, 3], "delay": 0.0, "after": "cell_2"},
+			{"r": [68, 35, 3, 2], "delay": 2.0},
+			{"r": [30, 30, 3, 2], "delay": 1.0, "fake": true},
+			{"r": [47, 43, 2, 3], "delay": 1.0, "fake": true},
+		],
 	},
 	"crypt": {
 		"rooms": {
@@ -215,6 +247,7 @@ const MAPS: Dictionary = {
 			"reliquary": {"r": [69, 40, 14, 11], "item": "relic"},
 			"boss": {"r": [36, 42, 22, 17], "tag": "boss"},
 			"half": {"r": [39, 65, 15, 10], "item": "half", "heal": 1},
+			"cemetery": {"r": [90, 13, 21, 21], "tag": "cemetery", "has": {"zombie": 24}, "heal": 2},
 		},
 		"halls": [
 			{"r": [45, 11, 3, 5]},
@@ -225,8 +258,14 @@ const MAPS: Dictionary = {
 			{"r": [45, 32, 3, 10]},
 			{"r": [24, 47, 12, 3]},
 			{"r": [45, 59, 3, 6]},
+			{"r": [84, 22, 6, 3]},
 		],
-		"doors": [{"r": [45, 64, 3, 1], "key": "boss"}],
-		"vents": [{"r": [45, 35, 3, 2], "delay": 2.0, "n": 2}, {"r": [14, 34, 3, 2], "delay": 2.0}],
+		"doors": [{"r": [45, 64, 3, 1], "key": "boss"}, {"r": [86, 22, 1, 3], "key": "normal"}],
+		"vents": [
+			{"r": [45, 35, 3, 2], "delay": 2.0, "n": 2},
+			{"r": [14, 34, 3, 2], "delay": 2.0},
+			{"r": [62, 22, 2, 3], "delay": 1.0, "fake": true},
+			{"r": [75, 34, 3, 2], "delay": 1.0, "fake": true},
+		],
 	},
 }

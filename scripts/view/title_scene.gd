@@ -1,7 +1,7 @@
 class_name TitleScene
 extends Node3D
-## The scenery behind the title screen: the Dormitory's subway station, seen from the platform. A train
-## that will never leave, the lights failing, something stepping out of it, and Red.
+## The scenery behind the title screen: an empty subway station, seen from the platform. A train that will
+## never leave, and the lights failing.
 ## The track runs away from the camera (-Z), the train on the left; the menu stands over that side.
 
 const PLATFORM_X := -1.0  ## the platform's edge
@@ -9,10 +9,6 @@ const WALL_X := 4.4
 const DEEP := -19.0
 const HIGH := 3.9
 
-var _red: Hero3D
-var _zombie: Node3D
-var _hound: Node3D
-var _far: Node3D
 var _cam: Camera3D
 var _tubes: Array[OmniLight3D] = []
 var _tube_glow: Array[MeshInstance3D] = []
@@ -32,7 +28,6 @@ func _ready() -> void:
 	_air()
 	_station()
 	_train()
-	_who()
 	_cam = Camera3D.new()
 	_cam.fov = 48
 	_cam.far = 60
@@ -111,23 +106,9 @@ func _station() -> void:
 			b.box(Vector3(.4, .42, .08), Color(.13, .14, .16), Vector3(4.0, .75, z + k))
 	b.limb(Vector3(4.25, 3.45, DEEP), Vector3(4.25, 3.45, 6), .08, .08, Color(.40, .22, .12), 6)
 	b.limb(Vector3(4.05, 3.65, DEEP), Vector3(4.05, 3.65, 6), .05, .05, Color(.25, .28, .32), 6)
-	for q in [[1.4, -4.4, .62], [2.2, -9.0, .9], [.1, -7.0, .5], [2.5, -.6, .45]]:  # what happened here
-		for k in 4:
-			b.cyl(q[2] * _rng.randf_range(.3, .75), q[2] * .4, .008, Color(.20, .015, .015), Vector3(q[0] + _rng.randf_range(-.5, .5) * q[2], .566, q[1] + _rng.randf_range(-.5, .5) * q[2]), Vector3(0, _rng.randf() * 90, 0), 9)
 	for i in 26:
 		b.box(Vector3(.07, .05, .1) * _rng.randf_range(.6, 2.0), Color(.24, .26, .29), Vector3(_rng.randf_range(-.6, 4.0), .58, _rng.randf_range(-16, 2)), Vector3(0, _rng.randf() * 180, 0))
-	b.box(Vector3(1.9, .5, .1), Color(.05, .09, .16), Vector3(1.2, 3.35, -8.0))  # the station's name, hanging
-	for x in [.5, 1.9]:
-		b.box(Vector3(.04, .35, .04), Color(.3, .32, .35), Vector3(x, 3.75, -8.0))
 	b.node(self)
-	var name_sign := Label3D.new()
-	name_sign.text = "DORMITORY"
-	name_sign.font_size = 64
-	name_sign.pixel_size = .0042
-	name_sign.outline_size = 0
-	name_sign.modulate = Color(.75, .88, 1)
-	name_sign.position = Vector3(1.2, 3.35, -7.94)
-	add_child(name_sign)
 	for z in [-1.5, -8.6, -14.8]:  # ceiling tubes
 		var q := Bake.new()
 		q.box(Vector3(.14, .06, 1.5), Color(.85, .95, 1), Vector3.ZERO, Vector3.ZERO, true)
@@ -168,7 +149,7 @@ func _train() -> void:
 			b.box(Vector3(2.9, .4, .12), steel, Vector3(-3.0, 2.85, z))
 			for x in [-4.35, -3.4, -2.6, -1.65]:
 				b.box(Vector3(.2, 1.4, .12), steel, Vector3(x, 1.95, z))
-	# the open doorway he comes out of: its two leaves pushed aside
+	# an open doorway: its two leaves pushed aside
 	for q in [[-3.05, .30], [-4.85, .30]]:
 		b.box(Vector3(.06, 2.3, .72), steel.darkened(.3), Vector3(side + .1, 1.62, q[0]))
 		b.box(Vector3(.07, .8, .4), Color(.05, .07, .09), Vector3(side + .1, 2.0, q[0]))
@@ -182,51 +163,11 @@ func _train() -> void:
 	_tail = _omni(Vector3(-3.0, 1.1, front + .6), Color(1, .14, .08), 1.2, 3.0)
 
 
-func _who() -> void:
-	_red = Hero3D.new()
-	_red.pose_for_picture("red", 1, -2.02)
-	add_child(_red)
-	_red.settle()
-	_red.position = Vector3(2.35, .56, -1.0)
-	var beam := SpotLight3D.new()
-	beam.light_color = Color(1, .95, .82)
-	beam.light_energy = 9.0
-	beam.spot_range = 13.0
-	beam.spot_angle = 24.0
-	beam.spot_angle_attenuation = .6
-	beam.shadow_enabled = true
-	beam.shadow_bias = .05
-	add_child(beam)
-	beam.position = Vector3(1.75, 1.45, -1.3)
-	beam.look_at_from_position(global_position + beam.position, global_position + Vector3(-1.2, 1.3, -4.0))
-	for m: MeshInstance3D in _red.find_children("*", "MeshInstance3D", true, false):  # never in his own light
-		m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	_omni(Vector3(3.2, 2.7, .9), Color(.62, .78, 1), 1.5, 3.6)
-	_zombie = _monster("zombie", Vector3(-.75, .56, -3.95), 1.0)
-	_hound = _monster("dog", Vector3(.95, .56, -9.6), -.15)
-	_far = _monster("zombie", Vector3(2.0, .56, -13.6), -.1)
-
-
-func _monster(kind: String, at: Vector3, yaw: float) -> Node3D:
-	var m := Models.make(kind)
-	for part in (Models.POSES.get(kind, {}) as Dictionary).get("rest", {}):
-		(m.find_child(part, true, false) as Node3D).rotation = Models.POSES[kind]["rest"][part]
-	m.position = at
-	m.rotation.y = yaw
-	add_child(m)
-	return m
-
-
 func _process(delta: float) -> void:
 	_t += delta
 	# a slow drift, as if someone were standing there
 	_cam.position = Vector3(.75 + sin(_t * .13) * .22, 2.0 + sin(_t * .21) * .05, 4.4)
 	_cam.look_at(global_position + Vector3(-1.75 + sin(_t * .09) * .1, 1.45, -6.0))
-	_sway(_zombie, 1.3, .06)
-	_sway(_far, .9, .08)
-	(_hound.find_child("head", true, false) as Node3D).rotation.y = sin(_t * .7) * .35
-	var top := _red.find_child("top", true, false) as Node3D
-	top.scale.y = 1.0 + sin(_t * 1.6) * .008
 	# the second tube is dying
 	_dark -= delta
 	if _dark < -.05 and randf() < delta * .9:
@@ -237,8 +178,3 @@ func _process(delta: float) -> void:
 		_tube_glow[i].visible = on > .5
 	_tail.light_energy = 1.0 + .35 * sin(_t * 2.4)
 
-
-func _sway(m: Node3D, speed: float, by: float) -> void:
-	var top := m.find_child("top", true, false) as Node3D
-	top.rotation.z = sin(_t * speed) * by
-	(m.find_child("head", true, false) as Node3D).rotation.z = sin(_t * speed * .7 + 1.0) * by * 2.0

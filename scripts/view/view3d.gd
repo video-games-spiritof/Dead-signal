@@ -19,7 +19,7 @@ const FLOORS := {
 	12: ["slab", Color(.17, .18, .21)], 13: ["tile", Color(.46, .50, .50)], 14: ["platform", Color(.23, .25, .29)],
 	15: ["dirt", Color(.24, .20, .15)], 16: ["resin", Color(.13, .155, .27)], 17: ["cracked", Color(.40, .41, .35)],
 	18: ["slab", Color(.25, .20, .15)], 19: ["oilstain", Color(.22, .185, .14)], 20: ["oil", Color(.035, .035, .045)], 21: ["track", Color(.19, .155, .115)],
-	22: ["rails", Color(.115, .11, .11)],
+	22: ["rails", Color(.115, .11, .11)], 23: ["dirt", Color(.115, .125, .085)],
 }
 ## area -> wall colour, trim colour, look
 const WALLS := {
@@ -779,7 +779,16 @@ func _warm_up() -> void:
 	var home := _look
 	if not _warmed:
 		_warmed = true
-		_prepare()
+		var jobs := _jobs()
+		var since := Time.get_ticks_msec()
+		for i in jobs.size():
+			jobs[i].call()
+			if Time.get_ticks_msec() - since > 30:  # a picture now and then: the loading bar moves
+				Game.loading.reach(.1 + .6 * i / jobs.size())
+				await get_tree().process_frame
+				if not is_inside_tree():
+					return
+				since = Time.get_ticks_msec()
 		for kind in ["thing", "glow", "flash", "ghost_thing", "ghost_glow", "ground"]:
 			var b := Bake.new()
 			b.box(Vector3(.4, .4, .4), Color.WHITE, Vector3.ZERO)
@@ -789,7 +798,9 @@ func _warm_up() -> void:
 	var spots := [home]
 	for r in world.gen.rooms:
 		spots.append(Vector2(r.get_center()) + Vector2(.5, .5))
-	for s: Vector2 in spots:
+	for i in spots.size():
+		var s: Vector2 = spots[i]
+		Game.loading.reach(.7 + .3 * (i + 1) / spots.size())
 		var a := deg_to_rad(PITCH)
 		cam.position = Vector3(s.x, .4, s.y) + Vector3(0, sin(a), cos(a)) * DIST
 		cam.rotation = Vector3(-a, 0, 0)
@@ -814,27 +825,33 @@ func _warm_up() -> void:
 		get_tree().paused = paused
 	_cover.queue_free()
 	_cover = null
+	Game.loading.close()
 
 
 ## builds every model once (their meshes are kept), so that none is made in the middle of a fight
-func _prepare() -> void:
+func _jobs() -> Array[Callable]:
+	var out: Array[Callable] = []
 	for kind in Models.KINDS:
-		Models.make(kind).free()
+		out.append(func() -> void: Models.make(kind).free())
 	for who in Models.HEROES:
-		Models.hero(who).free()
-	for made in [Models.turret(false), Models.mine(false), Models.mirror()]:
-		(made as Node).free()
+		out.append(func() -> void: Models.hero(who).free())
+	out.append(func() -> void:
+		for made: Node in [Models.turret(false), Models.mine(false), Models.mirror()]:
+			made.free())
 	for icon in [0, 1, 2, 3, 4, 5, 6, 7, 10, 15, 18, 20]:
-		var n := Node3D.new()
-		Models.tool_mesh(n, Models.tool(icon))
-		n.free()
+		out.append(func() -> void:
+			var n := Node3D.new()
+			Models.tool_mesh(n, Models.tool(icon))
+			n.free())
 	for id in ["bullet", "bile", "glob", "laser", "dart", "bone_arrow", "gold_arrow", "grenade", "hook", "net", "cleaver", "medpack"]:
-		Fx3D.mesh(id)
+		out.append(func() -> void: Fx3D.mesh(id))
+	return out
 
 
 func _exit_tree() -> void:
 	if _cover != null:  # left while loading
 		_cover.queue_free()
 		_cover = null
+		Game.loading.close()
 		if not Net.online:
 			get_tree().paused = false

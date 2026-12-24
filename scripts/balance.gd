@@ -48,7 +48,7 @@ const MONSTERS: Array = [
 ]
 const BOSSES: Array = [
 	["boss", "Meat-bag guardian"], ["banshee_boss", "The Banshee"], ["prisoner_boss", "The Prisoner"],
-	["foreman", "The Foreman"], ["queen", "The Brood Queen"], ["doctor", "The Head Doctor"],
+	["ravener", "The Ravener"], ["foreman", "The Foreman"], ["queen", "The Brood Queen"], ["doctor", "The Head Doctor"],
 	["lich", "The Lich"], ["conquest", "Conquest"], ["war", "War"], ["famine", "Famine"],
 	["pale_rider", "Death (pale rider)"], ["purple_boss", "Purple"],
 	["green_boss", "Green (his cell)"], ["white_boss", "White (his cell)"],

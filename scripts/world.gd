@@ -16,6 +16,8 @@ const T_GRATE := 4
 const T_HAZARD := 5
 const T_WALL := 6
 const T_PLATFORM := 14
+const T_SLAB := 18
+const T_GRAVEYARD := 23
 const T_RAILS := 22
 const T_OIL := 20  ## Junkyard: oil slick (the Oil Pits)
 const LAYER_LOW := 64  ## low props (chairs, candles...): in the way of feet, not of shots or sight
@@ -564,11 +566,16 @@ func on_door_opened(d: LockedDoor) -> void:
 		return
 	sfx_at("clank", d.global_position, 2.0, -0.2)
 	sfx_at("drag", d.global_position, 0.0, 0.0)
-	_spawn_reachable()
+	_spawn_reachable(d.global_position)
 
 
-## The area's boss, in its own room (the cantina has none). Dead for good once killed in this run.
+## The area's boss, in its own room; the Cantina's has none and starts as far from the station as it can.
+## Dead for good once killed in this run.
 func _spawn_boss() -> void:
+	if data["boss"] == "ravener":
+		if not Game.bosses_killed.has(area):
+			_spawn_ravener()
+		return
 	var ri := gen.boss_room
 	if ri < 0:
 		return
@@ -619,6 +626,52 @@ func _spawn_boss() -> void:
 			room_boss = b
 	if room_boss:
 		_build_boss_doors(ri)
+
+
+func _spawn_ravener() -> void:
+	var from := cell_center(gen.rooms[gen.start_room].get_center())
+	var best := from
+	var most := 0.0
+	for i in gen.rooms.size():
+		var at := cell_center(_open_spot(gen.rooms[i]))
+		var way := find_path(from, at)
+		if way.size() > most and way[-1].distance_to(at) < 24.0:  # not behind a shut door
+			most = way.size()
+			best = at
+	var b := make_enemy("ravener")
+	b.world = self
+	b.position = best
+	_keep_clear.append(Vector2i((best / TILE).floor()))
+	add_enemy(b)
+
+
+## this spot, or the nearest free one if something solid stands there
+func open_near(at: Vector2) -> Vector2:
+	var c := Vector2i((at / TILE).floor())
+	if is_open(c):
+		return at
+	var best := at
+	var best_d := INF
+	for y in range(-2, 3):
+		for x in range(-2, 3):
+			var n := c + Vector2i(x, y)
+			if is_open(n) and cell_center(n).distance_to(at) < best_d:
+				best_d = cell_center(n).distance_to(at)
+				best = cell_center(n)
+	return best
+
+
+## a room the Ravener can walk to from `from`, not the station
+func prowl_point(from: Vector2) -> Vector2:
+	for k in 8:
+		var i := randi() % gen.rooms.size()
+		if i == gen.start_room or i == merchant_room:
+			continue
+		var at := cell_center(random_cell_in_room(i, 2))
+		var way := find_path(from, at)
+		if not way.is_empty() and way[-1].distance_to(at) < 24.0:
+			return at
+	return from
 
 
 ## a shutter on every corridor mouth of the boss room (the floor cells just outside its edges)
@@ -736,8 +789,9 @@ func _spawn_res_stone(room: int) -> void:
 
 # ------------------------------------------------------------------ monsters and furniture
 ## Puts out the monsters and med packs of every room and corridor that can be walked to and hasn't been
-## filled yet: all of them at first but what lies behind a locked door, then that once it opens.
-func _spawn_reachable() -> void:
+## filled yet: all of them at first but what lies behind a locked door, then that once it opens
+## (`door`: where that one is).
+func _spawn_reachable(door: Vector2 = Vector2.INF) -> void:
 	var zones := gen.zones()
 	if _spawned.is_empty():
 		_spawned.resize(zones.size())
@@ -749,7 +803,10 @@ func _spawn_reachable() -> void:
 	for i in zones.size():
 		if open[i] and not _spawned[i]:
 			_spawned[i] = true
-			_fill_zone(i, zones[i])
+			if door != Vector2.INF and str(gen.infos[i].get("tag", "")) == "cemetery":
+				_let_out(i, zones[i], door)
+			else:
+				_fill_zone(i, zones[i])
 
 
 func _fill_zone(i: int, r: Rect2i) -> void:
@@ -779,6 +836,31 @@ func _fill_zone(i: int, r: Rect2i) -> void:
 			d.leader = pack[0]
 	for k in int(info.get("heal", 0)):
 		spawn_medpack(cell_center(_random_cell(r, 2)))
+
+
+## The Crypt's cemetery, once its door gives way: the dead are up, and they all run for whoever opened it.
+const HORDE_SPEED := Vector2(52, 70)  ## px/s, a survivor runs at 82
+
+
+func _let_out(i: int, r: Rect2i, door: Vector2) -> void:
+	for kind: String in gen.infos[i]["has"]:
+		for k in int(gen.infos[i]["has"][kind]):
+			var c := _random_cell(r, 1)
+			for again in 2:  # more of them near the door
+				var other := _random_cell(r, 1)
+				if cell_center(other).distance_to(door) < cell_center(c).distance_to(door):
+					c = other
+			var e := _spawn_enemy_at_cell(c, kind)
+			if e:
+				e.speed = rng.randf_range(HORDE_SPEED.x, HORDE_SPEED.y)
+				e.aggro = true
+	for k in int(gen.infos[i].get("heal", 0)):
+		spawn_medpack(cell_center(_random_cell(r, 2)))
+	sfx_at("roar", door, 4.0, -0.2)
+	sfx_at("groan1", door, 2.0, 0.0)
+	sfx_at("groan2", door, 2.0, -0.2)
+	shake_area(5.0)
+	say("THE DEAD ARE UP", Color(1.0, 0.4, 0.3))
 
 
 ## a bright lamp over Green's or White's cell: what goes on in there is meant to be seen
@@ -814,7 +896,7 @@ func _free_rooms() -> Array[int]:
 	var out: Array[int] = []
 	for i in gen.rooms.size():
 		var small := gen.rooms[i].get_area() < 200
-		if (gen.infos[i].has("stamps") and small) or str(gen.infos[i].get("tag", "")) in ["metro", "boss", "vault", "cell"] \
+		if (gen.infos[i].has("stamps") and small) or str(gen.infos[i].get("tag", "")) in ["metro", "boss", "vault", "cell", "cemetery"] \
 				or i == merchant_room:
 			continue
 		out.append(i)
@@ -825,6 +907,9 @@ func _dress_rooms() -> void:
 	if area == "prison":
 		for i in gen.rooms.size():
 			_prison_dressing(i)
+	for i in gen.rooms.size():
+		if str(gen.infos[i].get("tag", "")) == "cemetery":
+			_cemetery_dressing(i)
 	for i in _free_rooms():
 		match area:
 			"dormitory":
@@ -978,6 +1063,41 @@ func _crypt_dressing(i: int) -> void:
 		_prop("bones", cell_center(random_cell_in_room(i, 1)))
 
 
+## The Crypt's cemetery: rows of graves on earth, some of them open, on both sides of a paved way that
+## leads from the door to the mausoleum at the far end; dead trees, and the cold light of a few lanterns.
+func _cemetery_dressing(i: int) -> void:
+	var r := gen.rooms[i]
+	var way := r.position.y + r.size.y / 2 - 1  # three cells wide, facing the corridor
+	for y in range(r.position.y, r.end.y):
+		for x in range(r.position.x, r.end.x):
+			set_tile(Vector2i(x, y), T_SLAB if y >= way and y < way + 3 else T_GRAVEYARD)
+	_solid_prop("mausoleum", Vector2(r.end.x - 2.5, way + 1.0) * TILE, Vector2(56, 36))
+	for top: int in [r.position.y + 1, r.position.y + 5, way + 4, way + 8]:
+		for k in 5:
+			var c := Vector2i(r.position.x + 1 + k * 4 + rng.randi_range(0, 1), top)
+			if rng.randf() < 0.1:
+				if k > 0:  # never by the door
+					_solid_prop("dead_tree", cell_center(c), Vector2(9, 9))
+				continue
+			var stone := _solid_prop("tomb", cell_center(c) + Vector2(0, -3), Vector2(14, 6))
+			stone.variant = rng.randi_range(0, 3)
+			if rng.randf() < 0.35:  # whoever lay there got out
+				_solid_prop("open_grave", cell_center(c) + Vector2(0, 16), Vector2(14, 22))
+			else:
+				_prop("grave", cell_center(c) + Vector2(0, 16))
+	for x in [r.position.x + 5, r.position.x + 13]:
+		for y in [way - 1, way + 3]:
+			_solid_prop("lantern", cell_center(Vector2i(x, y)), Vector2(5, 5))
+			var l := Flicker.new()
+			l.reach = 5.2
+			l.color = Color(0.55, 0.8, 1.0)
+			l.energy = 1.4
+			l.position = cell_center(Vector2i(x, y))
+			add_child(l)
+	for k in 5:
+		_prop("bones", cell_center(random_cell_in_room(i, 1)))
+
+
 ## ------------------------------------------------------------------ boss regeneration
 const BOSS_REGEN := 0.2  ## fraction of max health per second while nobody is in the boss room
 
@@ -986,7 +1106,7 @@ const BOSS_REGEN := 0.2  ## fraction of max health per second while nobody is in
 ## so it can't be whittled down from a doorway or a corridor
 func _tick_boss_regen(delta: float) -> void:
 	for e in enemies:
-		if not e.is_boss or e.dead or e.kind == "death" or e is Rival or e.hp >= e.max_hp:  # rivals hunt you anywhere
+		if not e.is_boss or e.dead or e.kind == "death" or e is Rival or e is Ravener or e.hp >= e.max_hp:  # these hunt you anywhere
 			continue
 		var room := room_rect_px(gen.boss_room)
 		if e.home.has_area():  # its own room (the vault's rider, or an arena boss)
@@ -1682,6 +1802,8 @@ static func create_enemy(kind: String) -> Enemy:
 			e = Mimic.new()
 		"queen":
 			e = Queen.new()
+		"ravener":
+			e = Ravener.new()
 		"patient":
 			e = Patient.new()
 		"screamer":
@@ -2531,6 +2653,7 @@ func _on_level_up(lv: int) -> void:
 ## Where each trap's vent is (every machine picks the same): on a wall that faces the camera, a few steps
 ## from the spot that sets it off and in view of there. A corridor's if one fits, else the next room's.
 func _plan_vents() -> void:
+	_draw_fakes()
 	for v in gen.vents:
 		var rect := v["rect"] as Rect2i
 		var from := Vector2(rect.position) + Vector2(rect.size) / 2.0
@@ -2558,6 +2681,20 @@ func _plan_vents() -> void:
 		vents.append(best)
 
 
+## which vents only rattle, this run: the hounds are dealt again among the area's vents (every machine
+## draws the same)
+func _draw_fakes() -> void:
+	var some := gen.vents.filter(func(v: Dictionary) -> bool: return v["after"] == "")
+	var dice := RandomNumberGenerator.new()
+	dice.seed = hash("vents" + area + str(Game.run_seed))
+	for i in range(some.size() - 1, 0, -1):
+		var j := dice.randi_range(0, i)
+		for what in ["n", "fake"]:
+			var was: Variant = some[i][what]
+			some[i][what] = some[j][what]
+			some[j][what] = was
+
+
 ## no wall between a point (in tiles) and the middle of a cell
 func _sees_cell(from: Vector2, c: Vector2i) -> bool:
 	var to := Vector2(c) + Vector2(0.5, 0.5)
@@ -2575,7 +2712,7 @@ func vent_at(i: int) -> Vector2:
 
 
 ## Fixed scares (ShipMaps "vents"): someone steps on the spot, the vent's cover starts to rattle, and a
-## moment later mutated hounds burst out of it.
+## moment later mutated hounds burst out of it. Or nothing does: a fake one just goes quiet.
 func _tick_events(delta: float) -> void:
 	for i in gen.vents.size():
 		if i in _vents_used or vents[i].is_empty():
@@ -2604,6 +2741,12 @@ func _tick_events(delta: float) -> void:
 				sfx_at("clank", at, -12.0, 0.3)
 				emit(["rattle", w["i"]])
 				_rattle_local(w["i"])
+			continue
+		if gen.vents[w["i"]]["fake"]:  # one last bang, and that was all
+			sfx_at("clank", at, -4.0, 0.1)
+			emit(["rattle", w["i"]])
+			_rattle_local(w["i"])
+			_vents.remove_at(k)
 			continue
 		if not w["open"]:
 			w["open"] = true

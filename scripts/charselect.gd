@@ -6,7 +6,6 @@ const CARD_SIZE := Vector2(170, 200)
 var _cards: Array[Button] = []
 var _sprites: Array[TextureRect] = []
 var _ids: Array[String] = []  ## who each card in _cards picks
-var _t := 0.0
 
 
 func _ready() -> void:
@@ -37,6 +36,8 @@ func _ready() -> void:
 		card.focus_mode = Control.FOCUS_NONE if locked else Control.FOCUS_ALL
 		card.pressed.connect(_pick.bind(id))
 		card.focus_entered.connect(Sfx.play.bind("beep", -10.0, 0.0))
+		card.focus_entered.connect(_light)
+		card.focus_exited.connect(_light)
 		add_child(card)
 		if not locked:
 			_cards.append(card)
@@ -86,21 +87,16 @@ func _label(text: String, pos: Vector2, size_px: Vector2, font_size: int, color:
 	return l
 
 
-func _process(delta: float) -> void:
-	_t += delta
-	# the focused hero steps forward
+## the focused hero stands in the light
+func _light() -> void:
 	for i in _cards.size():
-		var on := _cards[i].has_focus()
-		var pic := _sprites[i]
-		pic.pivot_offset = pic.size * Vector2(0.5, 0.9)
-		pic.scale = pic.scale.lerp(Vector2.ONE * (1.18 + 0.015 * sin(_t * 4.0) if on else 1.0), minf(1.0, delta * 10.0))
-		pic.modulate = pic.modulate.lerp(Color.WHITE if on else Color(0.62, 0.62, 0.68), minf(1.0, delta * 10.0))
+		_sprites[i].modulate = Color.WHITE if _cards[i].has_focus() else Color(0.62, 0.62, 0.68)
 
 
 func _pick(id: String) -> void:
 	Game.character = id
 	Sfx.play("online", -4.0, 0.0)
-	Game.start_run()
+	Game.launch()
 
 
 func _unhandled_input(event: InputEvent) -> void:
