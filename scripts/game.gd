@@ -655,7 +655,7 @@ const RIVALS: Dictionary = {
 }
 ## prices in the shop (the Stats menu can override them: Balance.price)
 const PRICES: Dictionary = {"half": 2000, "side": 5000, "chest": 10000, "reroll": 5000, "discount": 15000,
-	"loyal": 10000, "reoffer": 5000, "card4": 8000, "deal": 3000, "drug_medkit": 50, "drug_shield": 100}
+	"loyal": 10000, "reoffer": 5000, "card4": 8000, "deal": 3000, "tape": 3000, "drug_medkit": 50, "drug_shield": 100}
 ## permanent things that change every run, for the slot machine or the devil deals
 const PERKS: Dictionary = {
 	"reroll:1": {"name": "SECOND CHANCE", "for": "slot", "desc": "One reroll at the slot machine, every run."},
@@ -666,7 +666,19 @@ const PERKS: Dictionary = {
 	"card4": {"name": "FOURTH CARD", "for": "deal", "desc": "Merchants show 4 deals instead of 3."},
 	"deal:cannon": {"name": "CONTRACT: GLASS CANNON", "for": "deal", "desc": "New deal: -50% max health, then +30% damage."},
 	"deal:blood": {"name": "CONTRACT: BLOOD MONEY", "for": "deal", "desc": "New deal: you take +25% damage, then +50% credits if you win the run."},
+	"tape:metal_1": {"name": "TAPE: METAL 1", "for": "tape", "desc": "Pick it in the options: it plays when you find the music tape."},
+	"tape:phonk_1": {"name": "TAPE: PHONK 1", "for": "tape", "desc": "Pick it in the options: it plays when you find the music tape."},
+	"tape:phonk_2": {"name": "TAPE: PHONK 2", "for": "tape", "desc": "Pick it in the options: it plays when you find the music tape."},
+	"tape:synthwave_1": {"name": "TAPE: SYNTHWAVE 1", "for": "tape", "desc": "Pick it in the options: it plays when you find the music tape."},
+	"tape:synthwave_2": {"name": "TAPE: SYNTHWAVE 2", "for": "tape", "desc": "Pick it in the options: it plays when you find the music tape."},
 }
+## the music tape: id (assets/music/<id>.ogg) -> name. The first is everyone's, the others are PERKS ("tape:<id>")
+const TAPES: Dictionary = {"metal_2": "METAL 2", "metal_1": "METAL 1", "phonk_1": "PHONK 1", "phonk_2": "PHONK 2",
+	"synthwave_1": "SYNTHWAVE 1", "synthwave_2": "SYNTHWAVE 2"}
+const FIRST_TAPE := "metal_2"
+const TAPE_TIME := 240.0  ## as long as each track
+const TAPE_BOOST := 1.2  ## move, attack and reload speed meanwhile
+const TAPE_CREDITS := 10  ## for each kill meanwhile, paid in full even if the run is lost
 const CHEST_ITEMS := 3
 ## what the Asylum's drug dispenser sells, straight into the inventory ("price": a PRICES key)
 const DRUGS: Dictionary = {
@@ -801,6 +813,10 @@ var save_area := ""  ## host: where this run's save resumes ("" = not saved yet)
 var mastery: Dictionary = {}  ## peer -> Purple's Mastery stacks this run (+1% saber attack speed each)
 var using_mouse := false
 var auto_aim := false  ## options menu: weapons aim at the nearest monster by themselves
+var tape := FIRST_TAPE  ## options menu: what plays when the music tape is found (this machine)
+var tape_found := false  ## the run's music tape was picked up (host-owned, synced)
+var tape_left := 0.0  ## seconds of it still to play: the whole team's bonuses last as long
+var tape_credits := 0  ## credits its kills have brought, for each player
 
 ## settings
 var bindings: Dictionary = {}  ## action -> [kb_dict, pad_dict]
@@ -813,6 +829,10 @@ func _ready() -> void:
 	load_progress()
 	loading = Loading.new()
 	add_child(loading)
+
+
+func _process(delta: float) -> void:
+	_tick_tape(delta)
 
 
 func reset_run() -> void:
@@ -850,6 +870,9 @@ func reset_run() -> void:
 	safes_open = {}
 	save_area = ""
 	mastery = {}
+	tape_found = false
+	tape_left = 0.0
+	tape_credits = 0
 	death_suspended = false
 	var far := AREA_ORDER.filter(func(a: String) -> bool: return a != "dormitory" and a != "cantina")
 	death_area = far[randi() % far.size()]
@@ -866,6 +889,63 @@ func relic_mult(stat: String) -> float:
 		if str(r.get("stat", "")) == stat:
 			m += float(r["bonus"])
 	return m
+
+
+# ------------------------------------------------------------------ the music tape
+## where this run's tape lies (every machine draws the same)
+func tape_area() -> String:
+	return AREA_ORDER[tape_dice().randi() % AREA_ORDER.size()]
+
+
+func tape_dice() -> RandomNumberGenerator:
+	var dice := RandomNumberGenerator.new()
+	dice.seed = hash("tape%d" % run_seed)
+	return dice
+
+
+## host: someone found it
+func start_tape() -> void:
+	tape_found = true
+	tape_left = TAPE_TIME
+	Net.mark_global_dirty()
+
+
+func tape_owned(id: String) -> bool:
+	return id == FIRST_TAPE or ("tape:" + id) in perks
+
+
+func tapes_owned() -> Array:
+	return TAPES.keys().filter(tape_owned)
+
+
+func current_tape() -> String:
+	return tape if tape_owned(tape) else FIRST_TAPE
+
+
+func tape_boost() -> float:
+	return TAPE_BOOST if tape_left > 0.0 else 1.0
+
+
+## host: a monster died
+func tape_kill() -> void:
+	if tape_left > 0.0:
+		tape_credits += TAPE_CREDITS
+
+
+## Every machine counts down and plays its own tape; the host's count is the one that matters (Net._h_global).
+## It goes on during a ride, and waits while the game is paused.
+func _tick_tape(delta: float) -> void:
+	if tape_left <= 0.0:
+		Sfx.stop_tape()
+		return
+	var w := areas.get(current_area) as World
+	if w and w.is_inside_tree() and w.state != "play":  # the run is over
+		Sfx.stop_tape()
+		return
+	var paused := get_tree().paused
+	if not paused:
+		tape_left = maxf(0.0, tape_left - delta)
+	Sfx.play_tape(current_tape(), TAPE_TIME - tape_left, paused)
 
 
 ## floppy disks the team holds (vault keys)
@@ -906,6 +986,7 @@ func erase_progress() -> void:
 	credits = 0
 	sides = {}
 	perks = []
+	tape = FIRST_TAPE
 	mask_pieces = 0
 	purple_unlocked = false
 	for id in rivals:
@@ -1114,7 +1195,7 @@ func all_bosses_killed() -> bool:
 
 
 ## what this run is worth to the player at this machine: {"time", "bosses" (credits, bonus included), "all" (bonus
-## applied), "safe", "deal" (Blood Money), "total"}. A lost run pays LOST_SHARE of it, its time bonus counted for the
+## applied), "safe", "deal" (Blood Money), "tape" (its kills, always in full), "total"}. A lost run pays LOST_SHARE of it, its time bonus counted for the
 ## share of the computers that came online (or dying at once would pay best).
 const LOST_SHARE := 0.5
 
@@ -1134,8 +1215,8 @@ func run_credits(won: bool) -> Dictionary:
 	var for_safe := CREDITS_SAFE * safes_open.size()
 	var sum := for_time + for_bosses + for_safe
 	var for_deal := roundi(sum * (deal_mult(Net.my_id, "credits") - 1.0)) if won else 0
-	return {"time": for_time, "bosses": for_bosses, "all": all, "safe": for_safe,
-		"deal": for_deal, "total": sum + for_deal if won else roundi(sum * LOST_SHARE)}
+	return {"time": for_time, "bosses": for_bosses, "all": all, "safe": for_safe, "deal": for_deal, "tape": tape_credits,
+		"total": (sum + for_deal if won else roundi(sum * LOST_SHARE)) + tape_credits}
 
 
 ## end of the run: pay its credits, once. In multiplayer every player gets the full amount.
@@ -1268,6 +1349,7 @@ func save_run(area: String) -> void:
 		"online": terminals_online.keys(), "relics": relics.keys(), "vault": vault_open,
 		"mask": mask_this_run, "pw": purple_won, "hf": halves_found.keys(), "rb": rivals_beaten.keys(), "rs": res_stone_used, "slots": has_slots,
 		"keys": keys, "kt": keys_taken.keys(), "do": doors_open.keys(), "safes": safes_open.keys(), "drops": drops.values(),
+		"tape": [tape_found, tape_left, tape_credits],
 		"bosses": bosses_killed.keys(), "death": [death_area, death_prev, death_t], "people": people}
 	var cfg := ConfigFile.new()
 	cfg.set_value("run", "data", data)
@@ -1296,6 +1378,10 @@ func _apply_save(s: Dictionary) -> void:
 		halves_found[str(a)] = true
 	for a in s.get("rb", []):
 		rivals_beaten[str(a)] = true
+	var t: Array = s.get("tape", [false, 0.0, 0])
+	tape_found = bool(t[0])
+	tape_left = float(t[1])
+	tape_credits = int(t[2])
 	keys = int(s.get("keys", 0))
 	for a in s.get("kt", []):
 		keys_taken[str(a)] = true
@@ -1346,6 +1432,7 @@ func saved_char(s: Dictionary, key: String) -> String:
 
 func quit_to_title() -> void:
 	get_tree().paused = false
+	tape_left = 0.0
 	Sfx.ambient(false)
 	Sfx.set_loop("chainsaw", false)
 	Net.leave()
@@ -1911,6 +1998,7 @@ func load_settings() -> void:
 	var cfg := ConfigFile.new()
 	if cfg.load(SETTINGS_PATH) == OK:
 		auto_aim = bool(cfg.get_value("game", "auto_aim", false))
+		tape = str(cfg.get_value("game", "tape", FIRST_TAPE))
 		for spec in ACTIONS:
 			var saved: Variant = cfg.get_value("bindings", spec[0], null)
 			if saved is Array and saved.size() == 2 and saved[0] is Dictionary and saved[1] is Dictionary:
@@ -1927,6 +2015,7 @@ func save_settings() -> void:
 	for action in bindings:
 		cfg.set_value("bindings", action, bindings[action])
 	cfg.set_value("game", "auto_aim", auto_aim)
+	cfg.set_value("game", "tape", tape)
 	cfg.save(SETTINGS_PATH)
 
 

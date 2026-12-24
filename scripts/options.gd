@@ -1,7 +1,7 @@
 class_name OptionsMenu
 extends Control
 ## Options overlay (from the title screen or the pause menu).
-## Auto-aim, and rebinding every action for keyboard/mouse and for controller.
+## Auto-aim, the track of the music tape, and rebinding every action for keyboard/mouse and for controller.
 ## Settings are saved to user://settings.cfg as soon as they change.
 
 signal closed
@@ -13,6 +13,7 @@ const LISTEN_TIMEOUT := 6.0
 
 var _rows: Dictionary = {}  # action -> [kb Button, pad Button]
 var _auto: Button
+var _tape: Button
 var _back: Button
 var _hint: Label
 var _erase: Button
@@ -47,6 +48,9 @@ func _ready() -> void:
 	_auto = Button.new()
 	_auto.pressed.connect(_on_auto)
 	root.add_child(_auto)
+	_tape = Button.new()
+	_tape.pressed.connect(_on_tape)
+	root.add_child(_tape)
 
 	var header := _grid_row(root)
 	for t in ["ACTION", "KEYBOARD / MOUSE", "CONTROLLER"]:
@@ -123,7 +127,16 @@ func _on_auto() -> void:
 	_refresh()
 
 
+## the next one of the tracks he owns
+func _on_tape() -> void:
+	var mine := Game.tapes_owned()
+	Game.tape = mine[(mine.find(Game.current_tape()) + 1) % mine.size()]
+	Game.save_settings()
+	_refresh()
+
+
 func _refresh() -> void:
+	_tape.text = "Music tape:  %s" % Game.TAPES[Game.current_tape()] + ("    (more in the shop)" if Game.tapes_owned().size() == 1 else "")
 	_auto.text = "Auto-aim:  %s" % ("ON, at the nearest monster" if Game.auto_aim else "OFF")
 	for action in _rows:
 		var b: Array = Game.bindings[action]

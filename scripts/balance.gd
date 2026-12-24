@@ -34,6 +34,7 @@ const SHOP_STATS := {
 	"loyal": ["LOYAL CUSTOMER", 100.0, 0.0, 999999.0, 0, " credits"],
 	"reoffer": ["SECOND OFFER", 100.0, 0.0, 999999.0, 0, " credits"],
 	"card4": ["FOURTH CARD", 100.0, 0.0, 999999.0, 0, " credits"],
+	"tape": ["MUSIC TAPE", 100.0, 0.0, 999999.0, 0, " credits"],
 	"deal": ["DEAL CONTRACT", 100.0, 0.0, 999999.0, 0, " credits"],
 	"drug_medkit": ["DISPENSER MEDKIT", 10.0, 0.0, 999999.0, 0, " credits"],
 	"drug_shield": ["DISPENSER SHIELD", 10.0, 0.0, 999999.0, 0, " credits"],

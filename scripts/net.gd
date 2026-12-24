@@ -409,7 +409,8 @@ func _host_tick(delta: float) -> void:
 			"relics": Game.relics, "mask": Game.mask_this_run, "vault": Game.vault_open, "pw": Game.purple_won,
 			"rs": Game.res_stone_used, "bosses": Game.bosses_killed, "deals": Game.deals, "med": Game.medkits, "shl": Game.shields, "drops": Game.drops, "slots": Game.has_slots, "rd": Game.redraws,
 			"keys": Game.keys, "kt": Game.keys_taken, "do": Game.doors_open, "safes": Game.safes_open,
-			"cells": Game.cells, "hf": Game.halves_found, "rb": Game.rivals_beaten})
+			"cells": Game.cells, "hf": Game.halves_found, "rb": Game.rivals_beaten,
+			"tape": [Game.tape_found, Game.tape_left, Game.tape_credits]})
 
 
 func _refresh_player_health() -> void:
@@ -521,6 +522,11 @@ func _h_global(d: Dictionary) -> void:
 	Game.shields = d["shl"]
 	Game.drops = d["drops"]
 	Game.has_slots = bool(d["slots"])
+	var tape: Array = d["tape"]
+	Game.tape_found = tape[0]
+	Game.tape_credits = tape[2]
+	if float(tape[1]) <= 0.0 or absf(float(tape[1]) - Game.tape_left) > 0.6:  # else ours runs on, without jolts
+		Game.tape_left = tape[1]
 	Game.redraws = d["rd"]
 	var deals: Dictionary = d.get("deals", {})
 	if deals != Game.deals:

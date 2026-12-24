@@ -6,6 +6,10 @@ Damage is in player health points. Speeds are in px/s. Cooldowns are in seconds.
 
 ---
 
+## Music tape
+
+One per run. For 240 s: 10 credits per kill (paid in full, won or lost), move, attack and reload speed ×1.2, for the whole team. Extra tracks: 3,000 credits each.
+
 ## 1. Characters
 
 All characters use the same XP levels: **0 / 8 / 24 / 50 XP** unlock tools 1 to 4.

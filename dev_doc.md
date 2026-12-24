@@ -3,7 +3,7 @@
 Everything there is to know about the game and its code: building it, how each system works, the maps, the project layout. For what the game is and how to play, see the [README](README.md); for every number, [docs/STATS.md](docs/STATS.md).
 
 - **Run and build:** [Run it](#run-it) · [Multiplayer](#multiplayer-up-to-3-players) · [Performance](#performance) · [Project layout](#project-layout) · [Tweaking](#tweaking) · [Art and sounds](#regenerating-the-art-and-sounds)
-- **Players:** [Characters](#characters) · [Skill upgrades](#skill-upgrades) · [Side-grades](#side-grades) · [Relics](#hidden-relics) · [Devil deals](#devil-deals) · [Inventory](#inventory) · [Controls](#controls-defaults-all-rebindable) · [Rules](#rules) · [Credits](#credits) · [Shop](#the-shop)
+- **Players:** [Characters](#characters) · [Skill upgrades](#skill-upgrades) · [Side-grades](#side-grades) · [Relics](#hidden-relics) · [Devil deals](#devil-deals) · [Inventory](#inventory) · [Controls](#controls-defaults-all-rebindable) · [Rules](#rules) · [Credits](#credits) · [Music tape](#the-music-tape) · [Shop](#the-shop)
 - **The facility:** [Monsters](#monsters) · [Areas and the subway](#areas-and-the-subway) · [Doors and keys](#locked-doors-and-keys) · [Green and White](#green-and-white) · [The Death](#the-death) · [The vault](#the-vault-and-the-riders) · [Vents](#vent-bursts) · [Rooms](#hand-designed-rooms) · [Maps](#the-maps)
 
 ## Run it
@@ -297,6 +297,7 @@ On AZERTY and other layouts, keys are bound by **position**: WASD is ZQSD on an 
 Open Options from the title screen or the pause menu:
 
 - **Auto-aim** (ON / OFF, off at first): your weapons aim by themselves at the nearest monster in your line of sight, within 230 px, mouse or controller. You still pull the trigger. The Eagle and the grenades go for the same target. It keeps its target until another one is clearly closer, ignores the Reaper and disguised Mimics, and with nobody around you aim by hand. Online, everyone has their own setting.
+- **Music tape:** the track that plays when you find [the music tape](#the-music-tape), among those you own. Press to switch.
 - **Rebinding:** each action has one keyboard/mouse input and one controller input. Select one, then press the new key, mouse button, controller button, stick direction or trigger.
   - Esc cancels the capture, and Delete clears a keyboard binding.
   - If you assign an input that another action already uses, it's removed from that other action.
@@ -494,9 +495,25 @@ Each run pays **credits**, in full if it's **won** and half if it's **lost**, ke
 - **Safes** (Cantina, Bridge): +100 for each one cracked.
 - **Blood Money** (a [devil deal](#devil-deals)), once paid: +50% on the whole total, for the player who took it.
 - Rebooting a computer without killing the area's boss pays nothing for that boss, nor do bosses that die in the final evacuation.
+- **Music tape:** 10 per monster killed while it plays, always paid in full (Blood Money doesn't raise them).
 - **Lost run:** 50% of the credits for bosses and safes. The time bonus only counts for the share of the computers you brought online (4 of 8 = half of it), before the 50%: dying right away pays nothing. Blood Money needs a win.
 - In multiplayer, every player still connected at the end gets the full amount, on their own machine.
 - Quitting to the title pays nothing: a saved run pays when it ends. Credits live in `user://progress.cfg`, the amounts in `Game.CREDITS_*`.
+
+## The music tape
+
+Each run hides **one music tape** in a random room of a random area: always a room you can walk to without a key, never one that already holds something. It floats above the ground in a pink light, and shows on the minimap (a pink bar) once you've explored its spot.
+
+Walk over it and its track plays, for **4 minutes**. Until it ends:
+
+- **every monster killed pays 10 credits**, kept in full at the end of the run, won or lost;
+- **+20% move, attack and reload speed**.
+
+- **The track** is the one picked in the [options](#options-menu). *Metal 2* is there from the start; *Metal 1*, *Phonk 1* and *2*, *Synthwave 1* and *2* are in [the shop](#the-shop).
+- **Multiplayer:** whoever finds it, the whole team gets the bonuses and the credits, and each player hears their own track.
+- The time left and the credits earned show under the computers, top right. It goes on during subway rides and waits while the game is paused. The Death's own music stays silent meanwhile (you still hear the gasp).
+- It's kept in the autosave, time left and credits included.
+- Code: `scripts/tape_item.gd`, `Game.TAPES` / `TAPE_*`, `Sfx.play_tape`. The tracks are `assets/music/<id>.ogg`, all exactly 4 minutes: free tracks supplied by hand, cleared of their vocals, slowed down a touch and extended. **Their authors and licences still have to be written down here.**
 
 ## The shop
 
@@ -512,9 +529,10 @@ Open **SHOP** from the title screen. Everything bought there is yours for good, 
 | **Second offer** | 5,000 | Once per merchant, ask him for other deals |
 | **Fourth card** | 8,000 | Merchants show 4 deals instead of 3 |
 | **Contracts:** Glass Cannon, Blood Money | 3,000 each | A new deal that merchants can offer you |
+| **Music tapes:** Metal 1, Phonk 1 and 2, Synthwave 1 and 2 | 3,000 each | Another track for [the music tape](#the-music-tape), to pick in the options |
 | **Chest** | 10,000 | 3 different things from this shop, at random |
 
-- **The chest** never gives something you already own, nor the Loaded machine, which is worth more than the chest. It needs at least 3 things left to give: with only Red unlocked, there are 17 in all (his 8 side-grades, the 2 key halves, the 2 rerolls and the 5 devil deal items).
+- **The chest** never gives something you already own, nor the Loaded machine, which is worth more than the chest. It needs at least 3 things left to give: with only Red unlocked, there are 22 in all (his 8 side-grades, the 2 key halves, the 2 rerolls, the 5 devil deal items and the 5 tapes).
 - **Trying other prices:** the [Stats menu](#stats-menu-balance-testing) has a **Shop** entry with all the prices. At 0, everything is free. What you buy that way stays bought: **Erase all progress** in the options takes it back, with everything else.
 - **Planned:** character skins, and items that open hidden rooms.
 - What's for sale is in `Game.shop_items()`, the prices in `Game.PRICES`, the screen in `scripts/shop_menu.gd`.
@@ -701,13 +719,14 @@ scripts/
     title_scene.gd     the subway station behind the title screen
     sight.gd bake.gd   what the player sees; mesh builder and the shader
   vault_door.gd        the Dormitory vault door: three disk slots, opens with all three
+  tape_item.gd         the music tape
   half_key.gd          the half of a cell key lying in the facility
   rival.gd green_boss.gd white_boss.gd   Green and White in their cells
   rogue_wolf.gd rogue_turret.gd rogue_mine.gd   White's creations, set on you
   rider.gd             base of the riders of the apocalypse (vault bosses)
   conquest.gd war.gd famine.gd pale_rider.gd   the four riders
   hud.gd               health, ammo, XP, terminals, boss bar, pause menu, end screens
-  options.gd           options menu: auto-aim, rebinding (keyboard + controller)
+  options.gd           options menu: auto-aim, music tape, rebinding (keyboard + controller)
   shop_menu.gd         shop (title screen): spends the credits: side-grades, halves of the cell keys, slot machine and devil deal perks, the chest
   stats_menu.gd        stats menu: edit any character's / monster's stats (balance testing)
   hook.gd              Engineer grapple
@@ -725,7 +744,8 @@ scripts/
 shaders/overlay.gdshader   vignette, grain, hurt pulse
 shaders/circle_mask.gdshader   round clip for the minimap
 assets/icons/          pictures of the menus and the HUD (rendered from the models)
-assets/sfx/            generated sound effects
+assets/sfx/            sound effects
+assets/music/          the tracks of the music tape
 tools/                 map checks and plans, sounds, menu pictures, automated stress test (soak.tscn)
 ```
 

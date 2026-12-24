@@ -79,11 +79,57 @@ func set_tension(on: bool) -> void:
 	if _tension_tween:
 		_tension_tween.kill()
 	_tension_tween = create_tween()
-	_tension_tween.tween_property(p, "volume_db", -6.0 if on else -40.0, 2.5 if on else 2.0)
+	_tension_tween.tween_property(p, "volume_db", (-60.0 if _tape_on else -6.0) if on else -40.0, 2.5 if on else 2.0)
 	if not on:
 		_tension_tween.tween_callback(func() -> void:
 			if not _tension_on:
 				set_loop("tension", false))
+
+
+## The music tape (Game._tick_tape, every frame): `at` is where it should be. It covers the Death's music.
+const TAPE_DB := -6.0
+var _tape: AudioStreamPlayer
+var _tape_id := ""
+var _tape_on := false
+var _tape_check := 0
+
+
+func play_tape(id: String, at: float, paused: bool) -> void:
+	if _tape == null:
+		_tape = AudioStreamPlayer.new()
+		_tape.volume_db = TAPE_DB
+		add_child(_tape)
+	if not _tape_on or id != _tape_id:
+		_tape_on = true
+		if id != _tape_id:
+			_tape_id = id
+			_tape.stream = load("res://assets/music/%s.ogg" % id)
+		_tape.stream_paused = false
+		_tape.play(at)
+		_mute_tension(true)
+		_tape_check = 0
+	_tape.stream_paused = paused
+	_tape_check += 1
+	if not paused and _tape_check % 120 == 0 and _tape.playing and absf(_tape.get_playback_position() - at) > 1.0:
+		_tape.seek(at)  # after a long hitch, or the host's word
+
+
+func stop_tape() -> void:
+	if not _tape_on:
+		return
+	_tape_on = false
+	_tape.stop()
+	_mute_tension(false)
+
+
+func _mute_tension(on: bool) -> void:
+	var p: AudioStreamPlayer = _loops.get("tension")
+	if p == null or not _tension_on:
+		return
+	if _tension_tween:
+		_tension_tween.kill()
+	_tension_tween = create_tween()
+	_tension_tween.tween_property(p, "volume_db", -60.0 if on else -6.0, 1.0)
 
 
 func ambient(on: bool) -> void:

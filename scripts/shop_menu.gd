@@ -2,7 +2,7 @@ class_name ShopMenu
 extends Control
 ## SHOP overlay (title screen): where the credits earned by each run (Game.pay_credits) get spent, for good:
 ## the chest (random things), the first half of Green's and White's cell keys, perks for the slot machine and
-## the devil deals, and the side-grades of the
+## the devil deals, tracks for the music tape, and the side-grades of the
 ## characters already unlocked (Game.shop_items).
 
 signal closed
@@ -46,7 +46,8 @@ func _ready() -> void:
 			for flag in [Game.HALF_SHOP, Game.HALF_SHIP]:
 				icons.append(_icon(HalfKey.SHEET, Rect2(HalfKey.frame_of(id, flag) * 64, 0, 64, 40), Vector2(34, 22)))
 			_row(item, Game.item_name(item), Game.RIVALS[id]["color"], icons)
-	for part: Array in [["slot", "SLOT MACHINE", Color(1.0, 0.6, 0.85)], ["deal", "DEVIL DEALS", Color(1.0, 0.5, 0.4)]]:
+	for part: Array in [["slot", "SLOT MACHINE", Color(1.0, 0.6, 0.85)], ["deal", "DEVIL DEALS", Color(1.0, 0.5, 0.4)],
+			["tape", "MUSIC TAPES", TapeItem.GLOW]]:
 		_header(part[1])
 		for id: String in Game.PERKS:
 			if Game.PERKS[id]["for"] == part[0]:

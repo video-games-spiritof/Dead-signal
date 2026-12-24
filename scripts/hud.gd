@@ -25,6 +25,7 @@ var _subway: Control  ## the open station, merchant or inventory menu
 var _weapon_icons: Array[TextureRect] = []
 var _team: Label  ## multiplayer: friends' health and area
 var _spect: Label
+var _tape: Label  ## what the music tape has left
 var _malus: Label  ## my deals, under the minimap
 var _bonus: Label
 var _upgrade: UpgradeMenu
@@ -83,6 +84,9 @@ func _ready() -> void:
 	_team = _label(Vector2(220, 6), 9, Color(0.7, 0.8, 0.9))
 	_team.size = Vector2(200, 40)
 	_team.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_tape = _label(Vector2(430, 40), 9, TapeItem.GLOW)
+	_tape.size = Vector2(200, 30)
+	_tape.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	_malus = _label(Vector2(10, 98), 9, Color(1.0, 0.45, 0.35))
 	_bonus = _label(Vector2(10, 98), 9, Color(0.5, 1.0, 0.6))
 	_spect = _label(Vector2(0, 280), 12, Color(1.0, 0.8, 0.5))
@@ -191,6 +195,8 @@ func _process(delta: float) -> void:
 	_minimap.visible = not _full_map.visible and not blind
 	_update_deals()
 	_update_team()
+	var left := ceili(Game.tape_left)
+	_tape.text = "" if left <= 0 else "%s  %d:%02d\n+20%% speed    %d credits" % [Game.TAPES[Game.current_tape()], left / 60, left % 60, Game.tape_credits]
 	_tick_upgrade(delta)
 	if prompt == "" and p and p.is_local() and not p.dead and p.hp <= p.max_hp * 0.35 and Game.medkits_of(p.peer_id) > 0 and p.heal_mult() > 0.0:
 		prompt = "%s USE A MEDKIT  (%d)" % [Game.btn_for("heal"), Game.medkits_of(p.peer_id)]
@@ -365,12 +371,13 @@ func show_end(won: bool, mask_piece: bool, pay: Dictionary) -> void:
 		mask = "MASK PIECE SAVED  %d / %d\n\n" % [Game.mask_pieces, Game.MASK_PIECES]
 	elif Game.mask_this_run:
 		mask = "The mask piece is lost\n\n"
-	var money := "CREDITS  +%d\n\n" % pay["total"]
+	var money := "CREDITS  +%d%s\n\n" % [pay["total"], "    (music tape +%d)" % pay["tape"] if pay["tape"] > 0 else ""]
 	if won:
 		money = "CREDITS  +%d    (total %d)\nTime +%d    Bosses (%d) +%d%s%s\n\n" % [pay["total"], Game.credits, pay["time"], Game.bosses_killed.size(), pay["bosses"],
 			"  (all killed: x%s)" % Game.CREDITS_ALL_BOSSES if pay["all"] else "",
 			("    Safes +%d" % pay["safe"] if pay["safe"] > 0 else "")
-			+ ("    Blood Money +%d" % pay["deal"] if pay["deal"] > 0 else "")]
+			+ ("    Blood Money +%d" % pay["deal"] if pay["deal"] > 0 else "")
+			+ ("    Music tape +%d" % pay["tape"] if pay["tape"] > 0 else "")]
 	_panel_body.text = "Time %d:%02d    Kills %d    Level %d    Computers %d/%d\n\n%s%s%s" % [
 		t / 60, t % 60, Game.kills, Game.level, Game.online_count(), Game.AREA_ORDER.size(), money, mask, actions]
 

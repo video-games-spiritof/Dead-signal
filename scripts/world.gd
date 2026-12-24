@@ -53,6 +53,7 @@ var relic: Relic = null  ## hidden team bonus (every area but the dormitory)
 var res_stone: ResStone = null  ## Crypt only: brings a dead teammate back, once
 var locked_doors: Array[LockedDoor] = []
 var key_items: Array[KeyItem] = []
+var tape: TapeItem = null  ## the run's music tape, if it lies here
 var dispenser: Dispenser = null  ## Asylum
 var _drop_nodes: Dictionary = {}  ## Game.drops id -> DroppedItem
 var slots: SlotMachine = null  ## Cantina
@@ -528,6 +529,31 @@ func _spawn_items() -> void:
 				safe.world = self
 				safe.position = cell_center(_wall_spot(i)) + Vector2(0, 6)
 				entities.add_child(safe)
+	_spawn_tape()
+
+
+## The music tape: in a room that holds nothing else and can be walked to without opening any door. Every machine
+## draws the same one, from the run's seed.
+func _spawn_tape() -> void:
+	if Game.tape_area() != area:
+		return
+	var shut: Array[Rect2i] = []
+	for d in gen.doors:
+		shut.append(d["rect"])
+	var open := gen.reachable_zones(shut)
+	var rooms: Array[int] = []
+	for i in gen.rooms.size():
+		var info := gen.infos[i]
+		if open[i] and not (info.has("tag") or info.has("item") or info.has("slot") or info.has("drugs") or info.has("stone")):
+			rooms.append(i)
+	var dice := Game.tape_dice()
+	dice.randi()  # that one drew the area
+	var c := _open_spot(gen.rooms[rooms[dice.randi() % rooms.size()]])
+	_keep_clear.append(c)
+	tape = TapeItem.new()
+	tape.world = self
+	tape.position = cell_center(c)
+	entities.add_child(tape)
 
 
 ## the floor cell nearest a room's middle

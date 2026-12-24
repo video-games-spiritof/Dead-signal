@@ -222,6 +222,11 @@ func _markers(c: CanvasItem, xf: Callable, s: float) -> void:
 			if km != null:
 				c.draw_circle(km, 2.0 * s, KeyItem.GLOW)
 
+	if world.tape and not Game.tape_found and explored_at(world.tape.global_position):
+		var tm: Variant = xf.call(world.tape.global_position, false)
+		if tm != null:
+			c.draw_rect(Rect2(tm - Vector2(3, 2) * s, Vector2(6, 4) * s), TapeItem.GLOW)
+
 	var hk := world.half_key
 	if hk and hk.here() and explored_at(hk.global_position):
 		var hm: Variant = xf.call(hk.global_position, false)

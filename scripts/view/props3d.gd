@@ -654,6 +654,21 @@ static func medpack() -> ArrayMesh:
 
 
 ## `half`: only the teeth (the piece of Green's or White's key found in the facility)
+static func tape() -> ArrayMesh:
+	var b := Bake.new()
+	var pink := TapeItem.GLOW
+	b.box(Vector3(.78, .50, .12), Color(.10, .10, .14), Vector3.ZERO)
+	b.box(Vector3(.84, .06, .14), pink, Vector3(0, .25, 0), Vector3.ZERO, true)
+	b.box(Vector3(.84, .06, .14), pink, Vector3(0, -.25, 0), Vector3.ZERO, true)
+	b.box(Vector3(.66, .30, .14), Color(.92, .88, .78), Vector3(0, .04, 0))
+	b.box(Vector3(.66, .06, .15), Color(.25, .75, .95), Vector3(0, .14, 0), Vector3.ZERO, true)
+	b.box(Vector3(.46, .14, .15), Color(.05, .05, .07), Vector3(0, .01, 0))
+	for x in [-.14, .14]:
+		b.cyl(.055, .055, .17, Color(.95, .95, .95), Vector3(x, .01, 0), Vector3(90, 0, 0), 8)
+	b.box(Vector3(.36, .07, .15), Color(.22, .22, .28), Vector3(0, -.19, 0))
+	return b.mesh()
+
+
 static func key(c: Color, half: bool) -> ArrayMesh:
 	var b := Bake.new()
 	if not half:

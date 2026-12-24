@@ -488,6 +488,8 @@ func _adopt(n: Node) -> void:
 		_thing(n, "stone")
 	elif n is KeyItem or n is HalfKey:
 		_thing(n, "key")
+	elif n is TapeItem:
+		_thing(n, "tape")
 	elif n is Medpack:
 		_thing(n, "medpack")
 	elif n is Merchant:
@@ -698,9 +700,9 @@ func _tick_thing(n: Node2D, r: Node3D) -> void:
 			state = str(Game.safes_open.has(world.area))
 		"stone":
 			state = str(Game.res_stone_used)
-		"key", "medpack", "drop":
+		"key", "tape", "medpack", "drop":
 			var t := Time.get_ticks_msec() * .001
-			r.position = Fx3D.flat(n.global_position, (.75 if id == "key" else (.12 if id == "medpack" or n.get("kind") == "medkit" else .4)) + sin(t * 3.0) * .07)
+			r.position = Fx3D.flat(n.global_position, (.75 if id == "key" or id == "tape" else (.12 if id == "medpack" or n.get("kind") == "medkit" else .4)) + sin(t * 3.0) * .07)
 			r.rotation.y = t * 1.8 if id != "medpack" else 0.0
 			state = "-"
 		_:
@@ -728,6 +730,8 @@ func _tick_thing(n: Node2D, r: Node3D) -> void:
 			m.mesh = Props3D.station()
 		"medpack":
 			m.mesh = Fx3D.mesh("medpack")
+		"tape":
+			m.mesh = Props3D.tape()
 		"key":
 			m.mesh = Props3D.key(KeyItem.GLOW if n is KeyItem else Game.RIVALS[(n as HalfKey).id]["color"], n is HalfKey)
 

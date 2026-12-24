@@ -317,9 +317,9 @@ func boost(seconds: float, mult: float) -> void:
 	boost_t = maxf(boost_t, seconds)
 
 
-## attack speed: boosts, the Junkyard relic (the stim only doubles speed)
+## attack speed: boosts, the Junkyard relic, the music tape (the stim only doubles speed)
 func _atk_mult() -> float:
-	return float(Game.rage.get(peer_id, 1.0)) * (boost_mult if boost_t > 0.0 else 1.0) * Game.relic_mult("atk") * Game.deal_mult(peer_id, "atk") \
+	return float(Game.rage.get(peer_id, 1.0)) * (boost_mult if boost_t > 0.0 else 1.0) * Game.relic_mult("atk") * Game.deal_mult(peer_id, "atk") * Game.tape_boost() \
 		* Balance.char_stat(char_id, "atk") / 100.0  # stats menu
 
 
@@ -390,7 +390,7 @@ func start_reload() -> void:
 	var w := current()
 	if not w.has("mag") or reloading > 0.0 or ammo[weapon] >= int(w["mag"]):
 		return
-	reload_total = float(w["reload"])
+	reload_total = float(w["reload"]) / Game.tape_boost()
 	reloading = reload_total
 	_sfx("reload", -2.0, 0.0)
 
@@ -554,7 +554,7 @@ func _step(delta: float, real: float) -> void:
 	# --- move
 	if _auto == null and stick.length() <= 0.3 and not inp.using_mouse and move.length() > 0.2:
 		aim = aim.slerp(move.normalized(), minf(1.0, delta * 10.0)).normalized()
-	var mult := 1.0
+	var mult := Game.tape_boost()
 	if stim_t > 0.0:
 		mult *= 2.0
 	if boost_t > 0.0:

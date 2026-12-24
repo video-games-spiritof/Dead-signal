@@ -21,6 +21,7 @@ What your light doesn't reach, you don't see. You only hear it.
 
 - **Go where you want.** Ride the subway to any area, in any order: rush the computers, or hunt the bosses for more credits.
 - **Upgrade by luck.** Find the slot machine, feed it chips, and build a different survivor each time out of dozens of upgrades and side-grades.
+- **Press play.** Somewhere in the facility lies a music tape. Find it, and for four minutes you're faster and every kill pays. Buy more tracks in the shop.
 - **Sign a deal with the devil.** His merchants give real power. The price comes first.
 - **Never quite safe.** Hounds burst out of vents. Some vents only rattle. The Death itself rides the subway, and nothing kills it.
 - **Bring back the light.** Reboot an area's computer and its lights come on. Until then, all you have is your flashlight.
