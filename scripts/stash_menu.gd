@@ -63,7 +63,7 @@ func _about(kind: String) -> Array:
 		"medkit":
 			return ["MEDKIT", "Heals 40% of your max health.", GREEN]
 		"ammo":
-			return ["AMMO", "Loads the weapon in your hands.", DroppedItem.COLORS["ammo"]]
+			return ["AMMO", "Loads any weapon but your first.", DroppedItem.COLORS["ammo"]]
 		"key":
 			return ["KEY", "Opens any locked door.", GOLD]
 		"half":

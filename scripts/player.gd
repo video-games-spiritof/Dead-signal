@@ -208,12 +208,12 @@ func stock_max(i: int = weapon) -> int:
 	return 3 * int(tool(i).get("load", 0))
 
 
-## uses the ammo carried would add to the tool in hand, in one go
-func loads() -> int:
-	if weapon == 0:
+## uses the ammo carried would add to a tool, in one go
+func loads(i: int = weapon) -> int:
+	if i == 0:
 		return 0
-	var w := current()
-	return maxi(0, mini(mini(int(w["load"]), stock_max() - stock[weapon]), Game.item_count(peer_id, "ammo") / int(w["cost"])))
+	var w := tool(i)
+	return maxi(0, mini(mini(int(w["load"]), stock_max(i) - stock[i]), Game.item_count(peer_id, "ammo") / int(w["cost"])))
 
 
 ## one use of a tool without a magazine
@@ -1701,22 +1701,24 @@ func use_shield() -> void:
 	world.say_to(self, "SHIELD  +%d" % int(armor), DroppedItem.COLORS["shield"])
 
 
-## ammo from the inventory, into the tool in hand
-func use_ammo() -> void:
-	var n := loads()
+## ammo from the inventory, into a tool: the one picked there, or the one in hand
+func use_ammo(i: int = weapon) -> void:
+	if i < 0 or i >= Game.level:
+		return
+	var n := loads(i)
 	if n <= 0:
 		var why := "NOT ENOUGH AMMO"
-		if weapon == 0:
-			why = "%s: NEEDS NO AMMO" % str(current()["name"])
-		elif stock[weapon] >= stock_max():
+		if i == 0:
+			why = "%s: NEEDS NO AMMO" % str(tool(i)["name"])
+		elif stock[i] >= stock_max(i):
 			why = "FULLY LOADED"
 		world.say_to(self, why, Color(1.0, 0.6, 0.5))
 		_sfx("denied", -6.0, 0.0)
 		return
-	Game.add_item(peer_id, "ammo", -n * int(current()["cost"]))
-	stock[weapon] += n
+	Game.add_item(peer_id, "ammo", -n * int(tool(i)["cost"]))
+	stock[i] += n
 	_sfx("reload", 0.0, 0.0)
-	world.say_to(self, "%s  +%d" % [str(current()["name"]), n], DroppedItem.COLORS["ammo"])
+	world.say_to(self, "%s  +%d" % [str(tool(i)["name"]), n], DroppedItem.COLORS["ammo"])
 
 
 ## something found, bought or picked up goes in the inventory

@@ -567,22 +567,22 @@ func request_medkit() -> void:
 		p.use_medkit()
 
 
-## the local player and an item of the inventory. `what`: "use" (a shield, ammo) | "drop" | "bought" (at the dispenser,
+## the local player and an item of the inventory. `what`: "use" (a shield, or ammo for the tool `tool_i`) | "drop" | "bought" (at the dispenser,
 ## already paid here: credits are each player's own)
-func request_item(what: String, kind: String) -> void:
+func request_item(what: String, kind: String, tool_i: int = 0) -> void:
 	if is_host():
 		var w := Game.areas.get(Game.current_area) as World
-		_item(w.player_by_peer(my_id) if w else null, what, kind)
+		_item(w.player_by_peer(my_id) if w else null, what, kind, tool_i)
 	else:
-		_c_item.rpc_id(1, what, kind)
+		_c_item.rpc_id(1, what, kind, tool_i)
 
 
 @rpc("any_peer", "reliable")
-func _c_item(what: String, kind: String) -> void:
-	_item(_remote_player(multiplayer.get_remote_sender_id()), what, kind)
+func _c_item(what: String, kind: String, tool_i: int) -> void:
+	_item(_remote_player(multiplayer.get_remote_sender_id()), what, kind, tool_i)
 
 
-func _item(p: Player, what: String, kind: String) -> void:
+func _item(p: Player, what: String, kind: String, tool_i: int) -> void:
 	if p == null or not kind in DroppedItem.COLORS:
 		return
 	if what == "bought":  # even if he just went down: it's paid
@@ -597,7 +597,7 @@ func _item(p: Player, what: String, kind: String) -> void:
 	elif what == "use" and kind == "shield":
 		p.use_shield()
 	elif what == "use" and kind == "ammo":
-		p.use_ammo()
+		p.use_ammo(tool_i)
 
 
 ## the local player looks into a piece of furniture ("") or takes something out of it (Stashes)

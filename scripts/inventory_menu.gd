@@ -18,7 +18,7 @@ const DIM := Color(0.55, 0.6, 0.66)
 var _page: Control
 var _shown := ""  ## what the page was drawn from
 var _heal: Button
-var _ammo: Button
+var _loads: Array[Button] = []  ## one for each weapon that runs on ammo
 var _shield: Button  ## null while there is none
 var _slot: Button  ## null until the machine is found
 var _back: Button
@@ -50,7 +50,7 @@ func _title() -> String:
 
 
 func _focus() -> void:
-	for b: Button in [_heal, _ammo, _shield, _slot, _back]:
+	for b: Button in [_heal] + _loads + [_shield, _slot, _back]:
 		if b and not b.disabled:
 			b.grab_focus()
 			return
@@ -63,8 +63,8 @@ func _process(_delta: float) -> void:
 		close()
 	elif _state() != _shown:
 		var on := get_viewport().gui_get_focus_owner()
-		var which := on.name if on and on.name.begins_with("drop_") else &""
-		var use := [_heal, _ammo, _shield, _slot].find(on) if on else -1
+		var which := on.name if on and (on.name.begins_with("drop_") or on.name.begins_with("load_")) else &""
+		var use := [_heal, _shield, _slot].find(on) if on else -1
 		_draw_page()
 		var next: Button = null
 		if which != &"":
@@ -72,7 +72,7 @@ func _process(_delta: float) -> void:
 			if next == null:  # that was the last one
 				next = _heal
 		elif use >= 0:
-			next = [_heal, _ammo, _shield, _slot][use]
+			next = [_heal, _shield, _slot][use]
 		if next:
 			next.grab_focus()
 
@@ -84,7 +84,7 @@ func _me() -> Player:
 
 func _state() -> String:
 	var me := Net.my_id
-	return str([Game.medkits_of(me), Game.item_count(me, "ammo"), _me().weapon, _me().stock, Game.item_count(me, "shield"), _me().armor, _me().hp >= _me().max_hp, Game.chips_of(me), Game.spins.get(me, 0), Game.picks_left(me),
+	return str([Game.medkits_of(me), Game.item_count(me, "ammo"), Game.level, _me().stock, _me().ammo, Game.item_count(me, "shield"), _me().armor, _me().hp >= _me().max_hp, Game.chips_of(me), Game.spins.get(me, 0), Game.picks_left(me),
 		Game.has_slots, Game.keys, Game.relics.size(), Game.cells, Game.mask_this_run, Game.deals.get(me, [])])
 
 
@@ -116,14 +116,7 @@ func _left() -> void:
 	_heal.disabled = kits <= 0 or p.hp >= p.max_hp or p.heal_mult() <= 0.0
 	_heal.pressed.connect(Net.request_medkit)
 
-	var boxes := Game.item_count(me, "ammo")
-	var gun := p.current()
-	_ammo = _card("ammo", "AMMO  x%d" % boxes, DroppedItem.COLORS["ammo"],
-		"%s: needs none" % gun["name"] if p.weapon == 0 else "%s: %d left.  %d ammo each" % [gun["name"], p.uses_left(), int(gun["cost"])])
-	var n := p.loads()
-	_ammo.text = "Load %d" % n if n > 0 else ("No need" if p.weapon == 0 else ("Full" if p.stock[p.weapon] >= p.stock_max() else "Not enough"))
-	_ammo.disabled = n <= 0
-	_ammo.pressed.connect(Net.request_item.bind("use", "ammo"))
+	_ammo_card(p)
 
 	_shield = null
 	var spare := Game.item_count(me, "shield")
@@ -164,23 +157,41 @@ func _left() -> void:
 		elif deal.has("n"):
 			what = "Used up" if int(d["n"]) <= 0 else "%s  (%d left)" % [what, int(d["n"])]
 		_label(_page, "%s:  %s" % [deal["name"], what], Rect2(40, _y, 268, 24), 9, GREEN if d["on"] else Color(1.0, 0.5, 0.4), true)
-		_y += 25
+		_y += 22
+
+
+## ammo, and a button for each weapon it can go in: what the weapon has left, what a load adds and takes
+func _ammo_card(p: Player) -> void:
+	var have := Game.item_count(Net.my_id, "ammo")
+	var box := _box("ammo", "AMMO  x%d" % have, DroppedItem.COLORS["ammo"],
+		"Pick the weapon to load." if Game.level > 1 else "For your next weapons.", 58)
+	if have > 0:
+		_drop_button(box, "ammo", Rect2(202, 3, 62, 18))
+	_loads.clear()
+	for i in range(1, Game.level):
+		var w := p.tool(i)
+		var n := p.loads(i)
+		var left := p.uses_left(i)
+		var b := Button.new()
+		b.name = "load_%d" % i
+		box.add_child(b)
+		b.position = Vector2(56 + (i - 1) * 70, 27)
+		b.size = Vector2(68, 30)
+		b.disabled = n <= 0
+		b.pressed.connect(Net.request_item.bind("use", "ammo", i))
+		_picture(b, preload("res://assets/icons/tools.png"), Rect2(int(w["icon"]) * 160, 0, 160, 80), Rect2(3, 1, 36, 18))
+		_label(b, str(left), Rect2(43, 0, 22, 14), 11, Color(1.0, 0.35, 0.3) if left == 0 else Color.WHITE)
+		var what := "+%d for %d" % [n, n * int(w["cost"])]
+		if n <= 0:
+			what = "Full" if p.stock[i] >= p.stock_max(i) else "Needs %d" % int(w["cost"])
+		_label(b, what, Rect2(4, 16, 62, 12), 9, GREEN if n > 0 else DIM)
+		_loads.append(b)
+	_y += 61
 
 
 ## something to use; what can be put down has a second button for it
 func _card(item: String, title: String, color: Color, info: String, mine: bool = true) -> Button:
-	var box := Panel.new()
-	box.position = Vector2(40, _y)
-	box.size = Vector2(268, 48)
-	box.add_theme_stylebox_override("panel", get_theme_stylebox("normal", "Button"))
-	box.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_page.add_child(box)
-	var art := _art(item)
-	var shape: Vector2 = (art[1] as Rect2).size
-	var tall := 40.0 * shape.y / shape.x
-	_picture(box, art[0], art[1], Rect2(6, 24 - tall / 2.0, 40, tall))
-	_label(box, title, Rect2(56, 0, 206, 16), 12, color)
-	_label(box, info, Rect2(56, 13, 208, 14), 9, DIM.lightened(0.2))
+	var box := _box(item, title, color, info, 48)
 	if mine and item in DroppedItem.COLORS and Game.item_count(Net.my_id, item) > 0:
 		_drop_button(box, item, Rect2(56, 25, 60, 18))
 	var b := Button.new()
@@ -190,6 +201,22 @@ func _card(item: String, title: String, color: Color, info: String, mine: bool =
 	b.size = Vector2(102, 18)
 	_y += 50
 	return b
+
+
+func _box(item: String, title: String, color: Color, info: String, high: float) -> Panel:
+	var box := Panel.new()
+	box.position = Vector2(40, _y)
+	box.size = Vector2(268, high)
+	box.add_theme_stylebox_override("panel", get_theme_stylebox("normal", "Button"))
+	box.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_page.add_child(box)
+	var art := _art(item)
+	var shape: Vector2 = (art[1] as Rect2).size
+	var tall := 40.0 * shape.y / shape.x
+	_picture(box, art[0], art[1], Rect2(6, 24 - tall / 2.0, 40, tall))
+	_label(box, title, Rect2(56, 0, 206, 16), 12, color)
+	_label(box, info, Rect2(56, 13, 208, 14), 9, DIM.lightened(0.2))
+	return box
 
 
 ## [sheet, region] of its picture

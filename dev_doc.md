@@ -240,7 +240,7 @@ Press **I** (controller: **R3**, click the right stick) to open it; the same key
 - **Dropping:** medkits, ammo, shields, chips and keys have a **Drop** button that puts one (ammo: 10) on the ground, for a teammate or for later. Walk over it to take it back (step away first if you dropped it). It stays there for the whole run, resumed or not (`Game.drops`, `scripts/dropped_item.gd`). What belongs to the whole team and gives a bonus (slot machine, disks, relics, cell keys) can't be dropped.
 - **99 of an item at most** (`Game.MAX_STACK`): beyond that, it stays on the ground.
 - **Medkits:** use one from the menu, or with **H** (controller: **LT**) without opening it. It isn't spent if you're at full health or if nothing can heal you. When your health is low, the HUD reminds you that you have one.
-- **Ammo:** loads the tool in your hands, from the menu or with Reload (R / X) once it has nothing left. See [Ammo](#ammo).
+- **Ammo:** one button for each tool that runs on it, with what the tool has left, what a load adds and what it costs. Pick any of them, in your hands or not. Reload (R / X) loads the one in your hands once it has nothing left. See [Ammo](#ammo).
 - **Shields:** bought from the [drug dispenser](#the-drug-dispenser). Each absorbs 30 damage, and only one can be active at a time: a pale bar left of your health.
 - **Slot machine:** nothing shows until someone has taken it from the Cantina; then spin it from here (see [Skill upgrades](#skill-upgrades)).
 - **Collected:** door keys, chips, halves of the cell keys, floppy disks, the mask piece and relics, with what each one does.
@@ -279,7 +279,7 @@ The first tool of each character (pistol, chainsaw, wolf, katana, and their upgr
 | | Vision | 5 a replay, Echo or Rewind (recording is free) | 2 | 2 | 6 |
 
 - **Finding it:** 2 or 3 finds of 10 in each area, plus one for each teammate.
-- **Loading:** *Load* in the inventory, or Reload (R / X) once the tool in hand has nothing left. It puts in one load, or less if you can't afford it. Nothing is spent on a full tool or on the first one.
+- **Loading:** pick the tool in the inventory, or press Reload (R / X) once the tool in hand has nothing left. Each time puts in one load, or less if you can't afford it. Nothing is spent on a full tool or on the first one.
 - **What's left** shows under each tool, bottom right, in red at 0.
 - An Aspiration that catches nothing, a build that's cancelled and a mirror with no room cost nothing.
 - Upgrades and side-grades take the same ammo as the tool. A new upgrade still fills the magazine.
