@@ -184,7 +184,7 @@ func _markers(c: CanvasItem, xf: Callable, s: float) -> void:
 			c.draw_colored_polygon(star, rc)
 
 	# the slot machine, once explored: a pink square with a gold rim
-	if world.slots and explored_at(world.slots.global_position):
+	if world.slots and not Game.has_slots and explored_at(world.slots.global_position):
 		var sm: Variant = xf.call(world.slots.global_position, false)
 		if sm != null:
 			c.draw_rect(Rect2(sm - Vector2.ONE * 3.0 * s, Vector2.ONE * 6.0 * s), Color(1.0, 0.8, 0.35))

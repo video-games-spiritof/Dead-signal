@@ -1,7 +1,8 @@
 class_name DealMenu
 extends Control
 ## The merchant's offer: 3 deal cards, 4 with the Fourth card (Game.deal_offers), or walk away; with the Second offer, he
-## can be asked for others once. Each card shows its malus, then the bonus that replaces it once a boss dies. With a devil coin (Game.coins), the bonus comes at once. Pauses the game while open (solo).
+## can be asked for others once. Each card shows its malus, then the bonus that replaces it after
+## Game.MALUS_TIME. With the Loyal customer, the first deal of a run has no malus. Pauses the game while open (solo).
 
 const CARD_H := 178.0
 const RED := Color(1.0, 0.45, 0.35)
@@ -9,7 +10,7 @@ const GREEN := Color(0.5, 1.0, 0.6)
 const GOLD := Color(1.0, 0.82, 0.4)
 
 var area := ""
-var _coin := false  ## pay with one
+var _free := false  ## no malus
 var _cards: Array[Button] = []
 var _quote: Label
 var _card_w := 184.0
@@ -34,21 +35,8 @@ func _ready() -> void:
 	portrait.size = Vector2(64, 48)
 	add_child(portrait)
 	_quote = _label(self, "", Vector2(0, 62), 640, 13, GOLD)
-	var n := Game.coins_of(Net.my_id)
-	_coin = n > 0
+	_free = Game.deal_is_free(Net.my_id)
 	_show_cards()
-	if n > 0:
-		var pay := CheckButton.new()
-		pay.text = "Pay with a devil coin: no curse  (you have %d)" % n
-		pay.button_pressed = true
-		pay.disabled = Game.deal_needs_coin(Net.my_id)
-		pay.add_theme_font_size_override("font_size", 11)
-		pay.position = Vector2(170, 278)
-		pay.size = Vector2(300, 24)
-		pay.toggled.connect(func(on: bool) -> void:
-			_coin = on
-			_show_cards(false))
-		add_child(pay)
 	var no := Button.new()
 	_no = no
 	no.text = "Walk away"
@@ -83,7 +71,7 @@ func _show_cards(grab: bool = true) -> void:
 	for b in _cards:
 		b.queue_free()
 	_cards.clear()
-	_quote.text = "\"A guardian's coin. Then you owe me nothing.\"" if _coin else "\"Suffer first. Then I pay.\""
+	_quote.text = "\"For a loyal customer, the first one is on the house.\"" if _free else "\"Suffer first. Then I pay.\""
 	var offers := Game.deal_offers(Net.my_id, area)
 	var gap := 14.0 if offers.size() < 4 else 8.0
 	_card_w = 184.0 if offers.size() < 4 else 150.0
@@ -105,13 +93,13 @@ func _card(id: String) -> Button:
 	add_child(b)
 	_label(b, str(d["name"]), Vector2(8, 10), _card_w - 16, 13, Color.WHITE)
 	_label(b, str(d["type"]), Vector2(8, 28), _card_w - 16, 9, GOLD)
-	if _coin:
+	if _free:
 		_label(b, "NO CURSE", Vector2(8, 60), _card_w - 16, 11, Color(0.5, 0.45, 0.45))
 		_label(b, "NOW, FOR THE REST OF THE RUN", Vector2(8, 104), _card_w - 16, 8, Color(0.65, 0.7, 0.65))
 		_label(b, str(d["bonus"]), Vector2(8, 116), _card_w - 16, 11, GREEN)
 		return b
 	var team := Net.online and bool(d.get("team", false))
-	_label(b, "WHOLE TEAM, UNTIL A BOSS DIES" if team else "UNTIL A BOSS DIES", Vector2(8, 48), _card_w - 16, 8, Color(0.7, 0.65, 0.65))
+	_label(b, ("WHOLE TEAM, FOR %d MIN" if team else "FOR %d MIN") % int(Game.MALUS_TIME / 60.0), Vector2(8, 48), _card_w - 16, 8, Color(0.7, 0.65, 0.65))
 	_label(b, str(d["malus"]), Vector2(8, 60), _card_w - 16, 11, RED)
 	_label(b, "THEN, FOR THE REST OF THE RUN", Vector2(8, 104), _card_w - 16, 8, Color(0.65, 0.7, 0.65))
 	_label(b, str(d["bonus"]), Vector2(8, 116), _card_w - 16, 11, GREEN)
@@ -134,7 +122,7 @@ func _label(to: Control, text: String, pos: Vector2, width: float, font_size: in
 
 func _pick(id: String) -> void:
 	Sfx.play("online", -4.0, -0.4)
-	Net.request_deal(id, _coin)
+	Net.request_deal(id)
 	_close()
 
 

@@ -14,7 +14,7 @@ from collections import deque
 
 SRC = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "scripts", "ship_maps.gd")
 W, H, PAD = 116, 84, 2  # MapGen.W, H, OFFSET
-ITEMS = {"computer", "key", "relic", "merchant", "safe", "half", "slot"}
+ITEMS = {"computer", "key", "relic", "merchant", "safe", "half"}
 AREA_RELIC = {"laboratory", "prison", "cantina", "junkyard", "bridge", "asylum", "crypt"}
 
 

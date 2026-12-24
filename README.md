@@ -81,7 +81,7 @@ You start with only **Red**. **Green** and **White** are locked in cells on the 
 | Lv 3 | **Grapple** | **Shock burst**: damage all around, then a dash backwards (away from where you aim), 3 s cooldown | **Turret** (3 s channel, max 3) |
 | Lv 4 | Grenade (tap: quick throw; hold: aim the landing spot, release to throw) | **Aspiration**: pulls every monster within a medium radius next to you and stuns them, 10 s cooldown | **Mirror** (instant, max 2) |
 
-- **Grapple:** fires a hook (230 px range). When it hits a wall, object or monster, you're reeled in fast. A med pack is the other way round: the hook snatches it and brings it back to you (used at once if you're hurt, otherwise dropped at your feet). A hooked monster takes a little damage and is stunned.
+- **Grapple:** fires a hook (230 px range). When it hits a wall, object or monster, you're reeled in fast. A med pack is the other way round: the hook snatches it and brings it back to you (it goes in your [inventory](#inventory)). A hooked monster takes a little damage and is stunned.
 - **Bruiser utilities:** after using the stim or aspiration, you switch back to your last attack tool automatically.
 - **Every Occultist creation is destructible:** a monster that comes near one attacks it instead of you, and creations destroyed this way flash red on the minimap.
 - **Cyber wolf:** appears right away and runs at the nearest monster (bites for 2 every second). It has half your health and twice your speed, and stays near you when there's nothing to hunt. Casting it again replaces it (6 s cooldown).
@@ -93,7 +93,7 @@ You start with only **Red**. **Green** and **White** are locked in cells on the 
 - **Boss room doors:** every entrance of a boss room has a shutter. Once a player has stood inside for 3 s (and nobody is in a doorway), they all slam shut: nothing gets in or out, shots included, so only what followed you in the first 3 s (and what the boss calls) fights you there. A teammate who waits in front of a shut door for 1 s gets it opened; it closes again once they're through. They all open as soon as the boss is dead or nobody living is inside (online: if everyone inside is down, so the others can come and help).
 - **Bosses pace themselves:** after any attack or summon, a boss waits 4 s before starting the next one (it still moves). Riders and Purple too.
 - A boss can't be whittled down from outside its room: while no living player is inside, it heals 20% of its health per second.
-- Med packs restore 40% of the survivor's max health. They only lie in fixed rooms: monsters never drop any.
+- Med packs restore 40% of the survivor's max health. Walking over one puts it in your [inventory](#inventory); use it when you want. They only lie in fixed rooms: monsters never drop any.
 
 ### Purple (unlockable)
 
@@ -110,7 +110,7 @@ A masked assassin, unlocked for good by beating Purple in the Dormitory vault (s
 
 ## Skill upgrades
 
-Upgrades come from the **slot machine** in the Laboratory (the Casino, east of the hall). Each computer brought online gives **every player one chip**; the machine takes chips and shows **3 upgrades drawn at random**, from the list below and the [side-grades](#side-grades) you own. You keep one.
+Upgrades come from the **slot machine** that shines in the middle of the **Cantina's hall**, with the whole zombie mass around it. Hold Interact for 1 s to take it: from then on, the whole team can use it from the [inventory](#inventory), anywhere, until the end of the run. Each computer brought online gives **every player one chip**; the machine takes chips and shows **3 upgrades drawn at random**, from the list below and the [side-grades](#side-grades) you own. You keep one.
 
 | Spin | 1st | 2nd | 3rd | 4th |
 |---|---|---|---|---|
@@ -119,7 +119,7 @@ Upgrades come from the **slot machine** in the Laboratory (the Casino, east of t
 
 - **Three upgrades a run**, for 6 chips; four with the Loaded machine. The 8th computer starts the evacuation, so 7 chips can be spent.
 - **Rerolls:** the shop sells two, each usable once per run. A reroll replaces the 3 cards with another set.
-- **Chips are personal:** in co-op everyone gets their own, and pays their own prices. They're shown top right and don't stay between runs.
+- **Chips are personal:** in co-op everyone gets their own, and pays their own prices. They're shown in the inventory and don't stay between runs.
 - **A tool takes two** at most: two versions add up (Eagle + Ricochet, Chainsaw+ + Grinder...). A few can't go together, and are never offered on top of each other: the Eagle with the Machine gun, and Rewind with Mastery or Echo, which need a recording.
 - Every draw is fully random, so a second upgrade for the same tool can come up from the second spin on. It needs side-grades: without any, a tool only has its own upgrade.
 - The draw is fixed by the run: quitting and resuming doesn't change it, and each player has their own.
@@ -195,22 +195,21 @@ Every area except the Dormitory holds one relic in its own themed room (see [Han
 | Crypt | **Green floppy disk** in a disk reader | Vault key (no bonus) | Open |
 
 - Each relic can be taken once per run. Once taken it goes dark, and walking up to it shows what it gave.
-- The floppy disks found so far show as small coloured disks at the top right of the HUD.
+- What you found shows in the [inventory](#inventory).
 - Bonuses from different relics add up. Relic stats live in `Game.RELICS`.
 
 ## Devil deals
 
 **Three merchants** wait in each run, always in the **Dormitory**, the **Prison** and the **Asylum**, each behind a [locked door](#locked-doors-and-keys): figures in a black monk's habit, their face hidden by a tarnished brass coin, behind a table covered in money. Each has his own candle-lit room, where no monster starts (they can still follow you in).
 
-- **The deal:** interact with a merchant to see 3 deals (one stat, one skill, and a third of either type), and pick one or walk away (they don't change if you come back). A deal you've already taken never comes up again. You suffer the **malus** first. As soon as **any boss dies** (vault bosses included), it turns into the **bonus**, for the rest of the run.
-- **One deal per merchant**, so 3 per run at most. While a malus is on, no other merchant deals with you ("Still on the curse?") unless you pay with a coin: one malus at a time, but bonuses add up.
-- **Devil coins:** every boss killed (vault bosses, Green and White included) gives each player one devil coin, for this run only. Give one to a merchant and the deal comes **without its malus**: the bonus starts at once. So killing the bosses before meeting a merchant is never wasted, even when none is left. A switch in his menu chooses between the coin and the curse. Your coins show at the top right of the HUD, and are kept in the autosave.
-- **Multiplayer:** each player has their own coins and makes their own deals with each merchant, and only they are affected, except by the maluses marked (T), which hit the whole team (once, even if two players took them). A boss killed by anyone pays everyone's deal.
-- Your malus (red) and bonuses (green) are listed under the minimap. Deals are kept in the autosave.
-- **From the [shop](#the-shop):** a coin at the start of every run, a fourth card, other deals on request (once per merchant, none of the first ones comes back), and two contracts that join the draw. In co-op, everyone has the ones they bought.
+- **The deal:** interact with a merchant to see 3 deals (one stat, one skill, and a third of either type), and pick one or walk away (they don't change if you come back). A deal you've already taken never comes up again. You suffer the **malus** first. **After 2 minutes** it turns into the **bonus**, for the rest of the run. The clock is the run's: solo, it stops while a menu is open.
+- **One deal per merchant**, so 3 per run at most. While a malus is on, no other merchant deals with you ("Still on the curse?"): one malus at a time, but bonuses add up.
+- **Multiplayer:** each player makes their own deals with each merchant, and only they are affected, except by the maluses marked (T), which hit the whole team (once, even if two players took them).
+- Your malus shows in red under the minimap, with the time left, and your bonuses in green. Deals are kept in the autosave.
+- **From the [shop](#the-shop):** a first deal without malus in every run, a fourth card, other deals on request (once per merchant, none of the first ones comes back), and two contracts that join the draw. In co-op, everyone has the ones they bought.
 - The locator never points to a merchant. Once you've explored his spot, he shows on the minimap as a red coin with a gold rim, dimmed once you've dealt with him.
 
-| Deal | Type | Malus (until a boss dies) | Bonus (rest of the run) |
+| Deal | Type | Malus (2 minutes) | Bonus (rest of the run) |
 |---|---|---|---|
 | **Hunter of Titans** (T) | Stats | Boss cooldowns -40% (the pause between attacks too) | +20% damage to bosses |
 | **Protein Shake** | Stats | +40% damage taken | +20% max health |
@@ -229,6 +228,16 @@ Every area except the Dormitory holds one relic in its own themed room (see [Han
 - Damage deals count for everything you own: shots, blades, grenades, fire, bolts, mines, turrets and wolves.
 - Deals live in `Game.DEALS`, the merchants' places in `ShipMaps.MAPS`, their room in `RoomTemplates.MERCHANT_ROOM`.
 
+## Inventory
+
+Press **I** (controller: **R3**, click the right stick) to open it; the same key, Esc or B closes it. Solo pauses the game; online it keeps running.
+
+- **Medkits:** each med pack you walk over is stored here. Use one from the menu, or with **H** (controller: **LT**) without opening it. It isn't spent if you're at full health or if nothing can heal you. When your health is low, the HUD reminds you that you have one.
+- **Slot machine and chips:** once someone has taken the machine from the Cantina, spin it from here (see [Skill upgrades](#skill-upgrades)).
+- **Collected:** door keys, halves of the cell keys, floppy disks, the mask piece and relics, with what each one does.
+- **Devil deals:** your malus and bonuses.
+- Medkits and chips are your own; the machine, keys, disks and relics are the team's. All of it is kept in the autosave. The code is `scripts/inventory_menu.gd`.
+
 ## Minimap
 
 A round minimap sits in the top-left corner:
@@ -239,7 +248,7 @@ A round minimap sits in the top-left corner:
 - You're the blue arrow. Mines are small green boxes, wolves small cyan boxes, and turrets and mirrors have their own colours.
 - Monsters are red dots, shown only while you can see them (your light plus line of sight) or for 5 s after a mine hits them or they destroy one of White's creations.
 - Pings flash when a mine goes off (green) or one of White's creations gets destroyed (red).
-- The slot machine (a pink square with a gold rim) shows once you've explored its spot.
+- The slot machine (a pink square with a gold rim) shows once you've explored its spot, until it's taken.
 - A merchant (a red coin with a gold rim) shows once you've explored the spot where he stands.
 - The Dormitory vault door (a purple bar) shows once you've explored it, brighter once it's open.
 - Locked doors show as bars once explored (gold: any key; green / white: the cells; red: opens when the boss dies), and keys you've seen but not taken as dots (gold, or green / white for a half of a cell key).
@@ -250,6 +259,8 @@ A round minimap sits in the top-left corner:
 | Action | Controller | Keyboard / mouse |
 |---|---|---|
 | Move | Left stick | WASD |
+| Inventory | R3 (click the right stick) | I |
+| Use a medkit | LT | H |
 | Sprint (hold, ×1.5 speed) | L3 (click the left stick) | Shift |
 | Aim | Right stick (light aim assist) | Mouse |
 | Attack / use tool | RT | Left click |
@@ -289,10 +300,10 @@ Changes are saved right away to `user://balance.cfg` (same folder as above) and 
 
 ## Rules
 
-- **Autosave:** every time a computer comes online the run is saved (solo and online keep separate saves), and again whenever someone uses the slot machine. After a crash, **CONTINUE SOLO** on the title screen, or **CONTINUE SAVED RUN** in the host's lobby, picks it up at that area's station: computers stay online and their bosses gone, relics taken, the vault open (its rider gone if beaten), the resurrection stone used or not, keys, opened doors and safes, and everyone keeps their character, health, ammo, XP, chips and upgrades (online, players are matched by name). Monsters, med packs and White's builds start fresh. The save is deleted when the run ends or a new one starts.
+- **Autosave:** every time a computer comes online the run is saved (solo and online keep separate saves), and again whenever someone uses the slot machine. After a crash, **CONTINUE SOLO** on the title screen, or **CONTINUE SAVED RUN** in the host's lobby, picks it up at that area's station: computers stay online and their bosses gone, relics taken, the vault open (its rider gone if beaten), the resurrection stone used or not, keys, opened doors and safes, and everyone keeps their character, health, ammo, XP, medkits, chips and upgrades (online, players are matched by name). Monsters, med packs and White's builds start fresh. The save is deleted when the run ends or a new one starts.
 - **Resurrection stone** (Crypt, in the Chapel): online, hold Interact next to it for 2 s to bring back a teammate who died for good (or, if nobody has, one who's down anywhere). They rise at its feet at half health. It cracks after one use.
 
-- **Goal:** bring the 8 area computers online (Dormitory, Laboratory, Prison, Cantina, Junkyard, Bridge, Asylum, Crypt), in any order. A computer is never behind a locked door, and never in its area's boss room: rush the computers for a fast run, or fight the bosses for more credits and to pay off your devil deals. Hold Interact for 2.5 s to reboot it. It turns cyan when it's online.
+- **Goal:** bring the 8 area computers online (Dormitory, Laboratory, Prison, Cantina, Junkyard, Bridge, Asylum, Crypt), in any order. A computer is never behind a locked door, and never in its area's boss room: rush the computers for a fast run, or fight the bosses for more credits. Hold Interact for 2.5 s to reboot it. It turns cyan when it's online.
 - **Health:** depends on the character, shown as the 5-segment bar at the bottom left and by the RIG light on the suit (green → yellow → red). Med packs heal 40% of max health. Monsters never drop any.
 - **Ammo:** unlimited. Guns reload automatically when the magazine is empty (even one you switched away from mid-reload), and Reload (R / X) reloads early.
 - **Sprint:** hold Shift (L3 on a controller) to run 1.5× faster. No stamina: it's always there.
@@ -372,12 +383,12 @@ The ship has 8 areas. Each one is its own scene with its own fixed map, look and
 
 ## Locked doors and keys
 
-- **Keys** lie in fixed rooms. Walk over one to take it: it joins the team's keys (top right of the HUD). **Any key opens any locked door**, in any area, and is used up. There are 8 keys for 7 doors, but not always in the same area: the Cantina has 1 key for 2 doors, the Laboratory and the Crypt 1 key and no door.
+- **Keys** lie in fixed rooms. Walk over one to take it: it joins the team's keys (see the [inventory](#inventory)). **Any key opens any locked door**, in any area, and is used up. There are 8 keys for 7 doors, but not always in the same area: the Cantina has 1 key for 2 doors, the Laboratory and the Crypt 1 key and no door.
 - **To open a door:** hold Interact next to it for 1 s. It stays open for the rest of the run.
 - **Behind a locked door**, monsters only appear when it opens, so they cost nothing until then.
 - **Sealed doors** (red lock: Bridge, Junkyard, Crypt) take no key: they open when the area's boss dies.
 - **The green cell** (Prison) and **the white cell** (Laboratory) need their own two-part keys: see [Green and White](#green-and-white).
-- **Safes:** one behind a locked door in the Cantina, one in the Bridge's sealed room, behind the boss. Hold Interact for 3 s to crack one: **100 credits** each if the run is won.
+- **Safes:** one behind a locked door in the Cantina, one in the Bridge's sealed room, behind the boss. Hold Interact for 3 s to crack one: **100 credits** each at the end of the run.
 
 | Area | Keys | Locked doors |
 |---|---|---|
@@ -399,9 +410,9 @@ Green (the Bruiser) and White (the Occultist) start locked away. Each has a cell
 | **Green** | Prison | Shop, 2,000 credits | Crypt, behind the Lich |
 | **White** | Laboratory | Shop, 2,000 credits | Junkyard, behind the Foreman |
 
-- **Both halves are kept for good**, even if the run is lost. The one on the ship goes to everyone in the run. A complete key shows at the top right of the HUD, and isn't used up if you lose the fight: you can try again next run.
+- **Both halves are kept for good**, even if the run is lost. The one on the ship goes to everyone in the run. They show in the inventory; a complete key isn't used up if you lose the fight: you can try again next run.
 - **Opening a cell** (hold Interact for 1 s): he's in there killing the monsters locked up with him. When they're all dead, or as soon as you hurt him, he turns on you and hunts you through the whole area.
-- **Beating him** makes him playable for good, for everyone in the run, win or lose. He counts as a boss: +20 credits if the run is won, and he pays the devil deals.
+- **Beating him** makes him playable for good, for everyone in the run, win or lose. He counts as a boss: +20 credits at the end of the run.
 - **On later runs** his cell stays open, with a med pack inside.
 - **In multiplayer,** one player with the whole key is enough to open a cell. It only starts open once everyone in the team has beaten him.
 
@@ -438,7 +449,7 @@ The Dormitory holds a sealed **vault**, south of its west corridor: a big hall w
 | **Death** (pale horse, the reaper) | 1,600 | **Scythe sweep:** a wide arc for 4 (it hurts here, it doesn't kill). **Ghost charge:** rears up, then charges straight through the pillars (4). **Raise:** calls 2 wraiths (up to 4). **Reaping mark:** marks a player; unless the team deals him 60 damage within 5 s, that player drops to 1 HP. | Faster; blinks around the hall like the Lich; **the lights die**, leaving only flashlights |
 
 - While Death the rider is awake, the roaming Death is gone from the ship; it comes back once he falls.
-- **The purple mask:** beating the rider gives the team a **piece of the purple mask** (shown at the top right of the HUD). It's only kept if the run is **won**: the end screen then says *Mask piece saved*, and the title screen shows the pieces you have.
+- **The purple mask:** beating the rider gives the team a **piece of the purple mask** (shown in the inventory). It's only kept if the run is **won**: the end screen then says *Mask piece saved*, and the title screen shows the pieces you have.
   - Saved pieces live in `user://progress.cfg`. In multiplayer each player keeps their own progress, and the vault holds the rider that comes next for the host.
 - **Purple, the last fight:** with all four pieces saved, the vault holds **Purple** himself, fully upgraded (2,000 HP). He dashes and slashes out of a charge (purple ring) and leaves smoke where he lands, splits into two clones (120 HP each; they vanish when he dies), fades out and slips toward you unseen before reappearing with a cut (hitting him brings him back), and throws nets: whoever is caught is dazed and gets 4 mechanical spiders on them (shoot the net in flight to tear it). Below 50% he's faster, dashes twice in a row and calls his clones back sooner.
   - Beating him **unlocks Purple as a playable character** right away, for everyone who was in the run (saved in `user://progress.cfg`). After that the vault keeps Purple, with no new reward.
@@ -446,7 +457,7 @@ The Dormitory holds a sealed **vault**, south of its west corridor: a big hall w
 
 ## Credits
 
-Each **won** run pays **credits** (a lost run pays nothing), kept between runs and shown at the end screen and in [the shop](#the-shop), where they're spent.
+Each run pays **credits**, in full if it's **won** and half if it's **lost**, kept between runs and shown at the end screen and in [the shop](#the-shop), where they're spent.
 
 | Run time | Credits |
 |---|---|
@@ -461,8 +472,9 @@ Each **won** run pays **credits** (a lost run pays nothing), kept between runs a
 - **Safes** (Cantina, Bridge): +100 for each one cracked.
 - **Blood Money** (a [devil deal](#devil-deals)), once paid: +50% on the whole total, for the player who took it.
 - Rebooting a computer without killing the area's boss pays nothing for that boss, nor do bosses that die in the final evacuation.
+- **Lost run:** 50% of the credits for bosses and safes. The time bonus only counts for the share of the computers you brought online (4 of 8 = half of it), before the 50%: dying right away pays nothing. Blood Money needs a win.
 - In multiplayer, every player still connected at the end gets the full amount, on their own machine.
-- Quitting to the title pays nothing: a saved run pays when it is won. Credits live in `user://progress.cfg`, the amounts in `Game.CREDITS_*`.
+- Quitting to the title pays nothing: a saved run pays when it ends. Credits live in `user://progress.cfg`, the amounts in `Game.CREDITS_*`.
 
 ## The shop
 
@@ -474,7 +486,7 @@ Open **SHOP** from the title screen. Everything bought there is yours for good, 
 | **First half of a cell key** | 2,000 | Green's or White's. With the half lying on the ship, it opens his cell (see [Green and White](#green-and-white)) |
 | **Second chance**, **Third chance** | 5,000 each | One reroll at the [slot machine](#skill-upgrades) each, every run |
 | **Loaded machine** | 15,000 | Every spin of the slot machine costs 1 chip less, every run |
-| **Loyal customer** | 10,000 | Start every run with 1 devil coin (see [Devil deals](#devil-deals)) |
+| **Loyal customer** | 10,000 | The first deal of every run has no malus (see [Devil deals](#devil-deals)) |
 | **Second offer** | 5,000 | Once per merchant, ask him for other deals |
 | **Fourth card** | 8,000 | Merchants show 4 deals instead of 3 |
 | **Contracts:** Glass Cannon, Blood Money | 3,000 each | A new deal that merchants can offer you |
@@ -560,7 +572,7 @@ The run starts in the south. The computer is east, past the dogs' corridor, and 
 
 #### Cantina
 
-The computer stands in the hall, right after the subway, with the whole zombie mass around it. The rest is optional: 1 key for 2 doors, the espresso machine and the safe, so opening both takes a key from another area.
+The computer and the [slot machine](#skill-upgrades) stand in the hall, right after the subway, with the whole zombie mass around them. The rest is optional: 1 key for 2 doors, the espresso machine and the safe, so opening both takes a key from another area.
 
 ![Plan of the Cantina](docs/maps/cantina.svg)
 
@@ -572,7 +584,7 @@ Two ways to the computer from the solitary wing: north through the infirmary (2 
 
 #### Laboratory
 
-The computer is straight ahead, south of the hall. The serum store can be reached from it, or by the western corridor and its two vent traps (3 hounds in the second). The boss is beyond the serum store, and White's cell to the west. The Casino, east of the hall, has the [slot machine](#skill-upgrades): no monsters, no lock.
+The computer is straight ahead, south of the hall. The serum store can be reached from it, or by the western corridor and its two vent traps (3 hounds in the second). The boss is beyond the serum store, and White's cell to the west.
 
 ![Plan of the Laboratory](docs/maps/laboratory.svg)
 
@@ -622,7 +634,8 @@ scripts/
   ship_maps.gd         the 8 maps: rooms, corridors, doors, keys, monsters, vents
   mapgen.gd            turns a map into tiles (pure data), stamps the hand-designed rooms
   locked_door.gd key_item.gd safe.gd   locked doors, keys, safes
-  slot_machine.gd      the slot machine of the Laboratory: chips against upgrades
+  slot_machine.gd      the slot machine in the Cantina's hall, until someone takes it
+  inventory_menu.gd    inventory: medkits, slot machine, chips, keys, disks, relics, deals
   room_templates.gd    hand-designed rooms: boss arenas, set pieces, relic rooms
   world.gd             one area: floor plan, lamps, A* grid, station, computer, boss, fauna, effects. It simulates, it draws nothing
   player.gd            twin-stick movement, aim, guns / melee / summons, abilities, flashlight
@@ -680,7 +693,7 @@ tools/                 map checks and plans, sounds, menu pictures, automated st
 
 ## Tweaking
 
-- Upgrades drawn per spin: `Game.UPGRADE_CHOICES`. Side-grades: `Game.SIDE_GRADES`. Shop prices: `Game.PRICES`. Slot machine: `Game.spin_price()`, `Game.PERKS`. Relic bonuses: `Game.RELICS`. Devil deals: `Game.DEALS`. Vault keys: `Game.VAULT_KEYS`. Riders of the apocalypse: `Game.RIDERS`.
+- Upgrades drawn per spin: `Game.UPGRADE_CHOICES`. Side-grades: `Game.SIDE_GRADES`. Shop prices: `Game.PRICES`. Slot machine: `Game.spin_price()`, `Game.PERKS`. Relic bonuses: `Game.RELICS`. Devil deals: `Game.DEALS`, `Game.MALUS_TIME`. Lost runs: `Game.LOST_SHARE`. Vault keys: `Game.VAULT_KEYS`. Riders of the apocalypse: `Game.RIDERS`.
 - Character stats: `Game.CHARACTERS`. Tool stats: `Game.WEAPONS` (red), `GREEN_TOOLS`, `WHITE_TOOLS`, `PURPLE_TOOLS`. XP thresholds: `Game.XP_LEVELS`. Default bindings: `Game.DEFAULT_BINDINGS`.
 - Enemy stats: the `_init()` of each enemy script (`make_boss()` for the Banshee and Prisoner bosses). Monsters per room: `ShipMaps.MAPS`.
 - Rooms, corridors, doors, keys and vents: `scripts/ship_maps.gd` (then run `python3 tools/check_maps.py`, and `python3 tools/draw_maps.py` to redraw the plans).

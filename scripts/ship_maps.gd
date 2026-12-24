@@ -6,9 +6,10 @@ extends RefCounted
 ##   "tag"    metro (subway station) | start (where a run begins) | boss | vault (the rider's)
 ##            | cell (Green's or White's: the room's name; "has" = what he's fighting when it opens,
 ##            "heal" = only on later runs, once he's been beaten)
-##   "item"   computer | key | relic | merchant | safe | half (of a cell key) | slot (machine)
+##   "item"   computer | key | relic | merchant | safe | half (of a cell key)
 ##   "has"    monsters: {kind: count}. 3 "dog" make a pack; "mutant" is the red hound
 ##   "heal"   med packs         "stone"  the resurrection stone stands here too
+##   "slot"   the slot machine stands in the middle
 ##   "stamps" layouts from RoomTemplates: "set" / "relic", or ["set", dx, dy] (default: centred).
 ##            Boss rooms, the vault and merchants get theirs by themselves
 ## halls: corridors ("r", "has"). Each one touches exactly the two or more places it joins.
@@ -54,7 +55,7 @@ const MAPS: Dictionary = {
 	"cantina": {
 		"rooms": {
 			"metro": {"r": [3, 2, 18, 10], "tag": "metro"},
-			"hall": {"r": [2, 18, 30, 22], "item": "computer", "has": {"zombie": 20, "mutant": 4}},
+			"hall": {"r": [2, 18, 30, 22], "item": "computer", "slot": true, "has": {"zombie": 20, "mutant": 4}},
 			"kitchen": {"r": [45, 6, 20, 11], "has": {"zombie": 3, "mutant": 2}, "stamps": ["set"]},
 			"key": {"r": [55, 24, 11, 9], "item": "key"},
 			"pantry": {"r": [74, 24, 11, 9], "has": {"zombie": 3}},
@@ -112,12 +113,10 @@ const MAPS: Dictionary = {
 			"key": {"r": [66, 46, 11, 8], "item": "key", "has": {"mutant": 2}, "heal": 1},
 			"serum": {"r": [35, 58, 25, 12], "item": "relic", "has": {"baby": 6, "mutant": 2}, "stamps": ["relic"]},
 			"boss": {"r": [68, 56, 23, 18], "tag": "boss"},
-			"slots": {"r": [84, 20, 12, 10], "item": "slot"},
 			"white": {"r": [5, 50, 14, 11], "tag": "cell", "has": {"zombie": 2, "baby": 3}, "heal": 1},
 		},
 		"halls": [
 			{"r": [51, 12, 3, 6]},
-			{"r": [77, 24, 7, 3]},
 			{"r": [38, 33, 3, 25]},
 			{"r": [52, 33, 3, 13]},
 			{"r": [70, 33, 3, 13]},

@@ -408,6 +408,8 @@ func _handle_presses() -> void:
 				_cycle(-1)
 			"reload":
 				_use_ability()
+			"heal":
+				use_medkit()
 			"tool_1", "tool_2", "tool_3", "tool_4":  # straight to a tool (1-4), if it's unlocked
 				var i := int(a.right(1)) - 1
 				if i == 3 and char_id == "purple":
@@ -1568,8 +1570,31 @@ func heal_mult() -> float:
 	return world.heal_mult_at(global_position) * Game.deal_mult(peer_id, "heal")
 
 
-func can_use_medpack() -> bool:
-	return heal_mult() > 0.0
+## from the inventory, or straight from its button
+func use_medkit() -> void:
+	var why := ""
+	if Game.medkits_of(peer_id) <= 0:
+		why = "NO MEDKIT"
+	elif hp >= max_hp:
+		why = "FULL HEALTH"
+	elif heal_mult() <= 0.0:
+		why = "NOTHING HEALS YOU"
+	if why != "":
+		world.say_to(self, why, Color(1.0, 0.6, 0.5))
+		_sfx("denied", -6.0, 0.0)
+		return
+	Game.add_medkits(peer_id, -1)
+	var before := hp
+	heal(heal_amount())
+	world.sfx_from(self, "heal", 0.0, 0.0)
+	world.say_to(self, "+%d HP" % ceili(hp - before), Color(0.5, 1.0, 0.6))
+
+
+## a med pack goes in the inventory
+func take_medkit() -> void:
+	Game.add_medkits(peer_id, 1)
+	world.sfx_from(self, "heal", -8.0, 0.4)
+	world.say_to(self, "MEDKIT  x%d" % Game.medkits_of(peer_id), Color(0.5, 1.0, 0.6))
 
 
 ## Undying Fool: instead of dying, back at this area's subway station with half my health

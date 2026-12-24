@@ -150,7 +150,7 @@ func _on_peer_disconnected(id: int) -> void:
 	players.erase(id)
 	for dict: Dictionary in [Game.chips, Game.spins, Game.rerolls, Game.redraws]:
 		dict.erase(id)
-	Game.coins.erase(id)
+	Game.medkits.erase(id)
 	Game.deals.erase(id)  # a team malus doesn't outlive whoever took it
 	var w := Game.areas.get(area) as World
 	if w:
@@ -406,7 +406,7 @@ func _host_tick(delta: float) -> void:
 		_h_global.rpc({"xp": Game.xp, "kills": Game.kills, "time": Game.run_time,
 			"online": Game.terminals_online, "players": players, "ups": Game.upgrades, "picks": Game.picks, "chips": Game.chips, "spins": Game.spins, "rr": Game.rerolls,
 			"relics": Game.relics, "mask": Game.mask_this_run, "vault": Game.vault_open, "pw": Game.purple_won,
-			"rs": Game.res_stone_used, "bosses": Game.bosses_killed, "deals": Game.deals, "coins": Game.coins, "rd": Game.redraws,
+			"rs": Game.res_stone_used, "bosses": Game.bosses_killed, "deals": Game.deals, "med": Game.medkits, "slots": Game.has_slots, "rd": Game.redraws,
 			"keys": Game.keys, "kt": Game.keys_taken, "do": Game.doors_open, "safes": Game.safes_open,
 			"cells": Game.cells, "hf": Game.halves_found, "rb": Game.rivals_beaten})
 
@@ -516,7 +516,8 @@ func _h_global(d: Dictionary) -> void:
 	if bool(d.get("pw", false)) and not Game.purple_won:
 		Game.purple_won = true
 		Game.unlock_purple()  # everyone who was there gets Purple
-	Game.coins = d["coins"]
+	Game.medkits = d["med"]
+	Game.has_slots = bool(d["slots"])
 	Game.redraws = d["rd"]
 	var deals: Dictionary = d.get("deals", {})
 	if deals != Game.deals:
@@ -540,6 +541,17 @@ func request_upgrade(tool_i: int) -> void:
 func _c_upgrade(tool_i: int) -> void:
 	if is_host():
 		Game.choose_upgrade(multiplayer.get_remote_sender_id(), tool_i)
+
+
+## the local player uses a medkit from the inventory
+func request_medkit() -> void:
+	if not is_host():
+		_c_press.rpc_id(1, ["heal"])
+		return
+	var w := Game.areas.get(Game.current_area) as World
+	var p: Player = w.player_by_peer(my_id) if w else null
+	if p and not p.dead and w.state == "play":
+		p.use_medkit()
 
 
 ## the local player pays the slot machine, or draws again
@@ -570,23 +582,23 @@ func _c_reroll() -> void:
 
 
 ## the local player picks a deal from the merchant of the area they're in
-func request_deal(id: String, coin: bool) -> void:
+func request_deal(id: String) -> void:
 	if is_host():
-		_take_deal(my_id, id, coin)
+		_take_deal(my_id, id)
 	else:
-		_c_deal.rpc_id(1, id, coin)
+		_c_deal.rpc_id(1, id)
 
 
 @rpc("any_peer", "reliable")
-func _c_deal(id: String, coin: bool) -> void:
+func _c_deal(id: String) -> void:
 	if is_host():
-		_take_deal(multiplayer.get_remote_sender_id(), id, coin)
+		_take_deal(multiplayer.get_remote_sender_id(), id)
 
 
-func _take_deal(peer: int, id: String, coin: bool) -> void:
+func _take_deal(peer: int, id: String) -> void:
 	var area := _merchant_area(peer)
 	if area != "":
-		Game.choose_deal(peer, area, id, coin)
+		Game.choose_deal(peer, area, id)
 
 
 ## the area a living player is in, if a merchant is there ("" otherwise)

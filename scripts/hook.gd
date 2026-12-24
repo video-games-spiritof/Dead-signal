@@ -133,15 +133,9 @@ func _grab_med(med: Node2D) -> void:
 		player.boost(float(player.tool(2)["haste"]) + 0.3, 2.0)
 
 
-## the med pack reached Red: used at once if he's hurt, otherwise left at his feet
+## the med pack reached Red
 func _deliver_med() -> void:
-	if player.hp < player.max_hp and player.can_use_medpack():
-		var amount := player.heal_amount()
-		player.heal(amount)
-		world.sfx_from(player, "heal", 0.0, 0.0)
-		world.say_to(player, "+%d HP" % amount, Color(0.5, 1.0, 0.6))
-	else:
-		world.spawn_medpack(world.ray_end(player.global_position, player.global_position + player.aim * 14.0))
+	player.take_medkit()
 
 
 func _attach(point: Vector2) -> void:

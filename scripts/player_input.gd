@@ -3,7 +3,7 @@ extends RefCounted
 ## One player's controls for this frame. The local player reads the real devices;
 ## on the host, remote players get theirs from the network (Net._c_input / _c_press).
 
-const PRESS_ACTIONS: Array[String] = ["next_weapon", "prev_weapon", "reload", "tool_1", "tool_2", "tool_3", "tool_4"]
+const PRESS_ACTIONS: Array[String] = ["next_weapon", "prev_weapon", "reload", "heal", "tool_1", "tool_2", "tool_3", "tool_4"]
 
 var move := Vector2.ZERO
 var stick := Vector2.ZERO  ## right stick (aim)
@@ -26,6 +26,11 @@ func read_local(node: Player) -> void:
 	interact = Input.is_action_pressed("interact")
 	sprint = Input.is_action_pressed("sprint")
 	vision = Input.is_action_pressed("tool_4")
+	if node.world.hud.menu_open():  # online, the game goes on behind a menu: its clicks aren't shots
+		fire = false
+		interact = false
+		vision = false
+		return
 	for a in PRESS_ACTIONS:
 		if Input.is_action_just_pressed(a):
 			presses.append(a)

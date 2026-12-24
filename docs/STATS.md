@@ -9,8 +9,8 @@ Damage is in player health points. Speeds are in px/s. Cooldowns are in seconds.
 ## 1. Characters
 
 All characters use the same XP levels: **0 / 8 / 24 / 50 XP** unlock tools 1 to 4.
-Med packs heal 40% of max health. They only lie in fixed rooms: monsters never drop any.
-Each computer brought online gives one chip. The Laboratory's slot machine sells upgrades, one chosen among 3 drawn at random: 1 chip for the first spin of a run, then 2, 3... (1 less each with the Loaded machine). A tool takes two upgrades at most, which add up.
+Med packs go in the inventory and heal 40% of max health. They only lie in fixed rooms: monsters never drop any.
+Each computer brought online gives one chip. The slot machine (Cantina, then in the inventory) sells upgrades, one chosen among 3 drawn at random: 1 chip for the first spin of a run, then 2, 3... (1 less each with the Loaded machine). A tool takes two upgrades at most, which add up.
 Everyone can sprint (hold Shift / L3): ×1.5 speed, no stamina. Keys 1–4 (D-pad) pick a tool directly.
 
 | | Red: Engineer | Green: Bruiser | White: Occultist | Purple (unlockable) |
@@ -112,9 +112,9 @@ All of these creations can be destroyed. Monsters near them attack them instead 
 
 ### Devil deals
 
-3 merchants per run (Dormitory, Prison, Asylum), one deal per player with each. The malus lasts until any boss dies, then the bonus until the end of the run. Every boss killed gives each player a devil coin (this run only): a deal paid with one has no malus. The shop's Loyal customer gives one at the start of every run, the Fourth card shows 4 deals instead of 3, the Second offer redraws them once per merchant. (T) = the malus hits the whole team. Multipliers apply on top of relics.
+3 merchants per run (Dormitory, Prison, Asylum), one deal per player with each. The malus lasts 2 minutes, then the bonus until the end of the run. With the shop's Loyal customer, the first deal of a run has no malus; the Fourth card shows 4 deals instead of 3, the Second offer redraws them once per merchant. (T) = the malus hits the whole team. Multipliers apply on top of relics.
 
-| Deal | Type | Malus (until a boss dies) | Bonus (rest of the run) |
+| Deal | Type | Malus (2 minutes) | Bonus (rest of the run) |
 |---|---|---|---|
 | **Hunter of Titans** (T) | Stats | Boss cooldowns -40% (the pause between attacks too) | +20% damage to bosses |
 | **Protein Shake** | Stats | +40% damage taken | +20% max health |

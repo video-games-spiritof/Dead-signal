@@ -3,7 +3,7 @@ extends Node2D
 ## The devil deal merchant: 3 per run (Game.merchant_areas), each in his own room
 ## (RoomTemplates.MERCHANT_ROOM), behind his money table. He can't be hurt. Interact to pick 1 of his
 ## deals (Game.DEALS, DealMenu): one deal per player with each merchant, and none while the malus of
-## the last one is still on, unless he's paid with a devil coin (Game.coins).
+## the last one is still on (Game.MALUS_TIME).
 ## The node's origin is the front edge of the table, so characters sort in front of or behind both.
 
 const RANGE := 34.0

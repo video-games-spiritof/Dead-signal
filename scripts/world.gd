@@ -52,7 +52,7 @@ var relic: Relic = null  ## hidden team bonus (every area but the dormitory)
 var res_stone: ResStone = null  ## Crypt only: brings a dead teammate back, once
 var locked_doors: Array[LockedDoor] = []
 var key_items: Array[KeyItem] = []
-var slots: SlotMachine = null  ## Laboratory
+var slots: SlotMachine = null  ## Cantina
 var safe: Safe = null  ## Cantina and Bridge
 var half_key: HalfKey = null  ## Crypt and Junkyard
 var _keep_clear: Array[Vector2i] = []  ## cells random furniture stays away from (computer, keys, relic...)
@@ -482,6 +482,15 @@ func _spawn_items() -> void:
 	for i in gen.rooms.size():
 		if gen.infos[i].get("stone", false):
 			_spawn_res_stone(i)
+		if gen.infos[i].get("slot", false):  # in the middle of the room, for all to see
+			var sc := _open_spot(gen.rooms[i])
+			for y in range(-1, 3):
+				for x in range(-1, 2):
+					_keep_clear.append(sc + Vector2i(x, y))
+			slots = SlotMachine.new()
+			slots.world = self
+			slots.position = cell_center(sc)
+			entities.add_child(slots)
 		match str(gen.infos[i].get("item", "")):
 			"computer":
 				_spawn_terminal(i)
@@ -506,11 +515,6 @@ func _spawn_items() -> void:
 				_keep_clear.append(hc)
 				half_key.position = cell_center(hc)
 				entities.add_child(half_key)
-			"slot":
-				slots = SlotMachine.new()
-				slots.world = self
-				slots.position = cell_center(_wall_spot(i)) + Vector2(0, 6)
-				entities.add_child(slots)
 			"safe":
 				safe = Safe.new()
 				safe.world = self
@@ -811,7 +815,7 @@ func _free_rooms() -> Array[int]:
 	for i in gen.rooms.size():
 		var small := gen.rooms[i].get_area() < 200
 		if (gen.infos[i].has("stamps") and small) or str(gen.infos[i].get("tag", "")) in ["metro", "boss", "vault", "cell"] \
-				or i == merchant_room or str(gen.infos[i].get("item", "")) == "slot":
+				or i == merchant_room:
 			continue
 		out.append(i)
 	return out
@@ -2636,6 +2640,7 @@ func _process(delta: float) -> void:
 	if state == "play" and is_displayed() and Net.is_host():
 		Game.run_time += delta
 		Game.tick_death(delta)
+		Game.tick_deals()
 	if not puppet and _built and state == "play":
 		_sync_death()
 		_tick_boss_regen(delta)

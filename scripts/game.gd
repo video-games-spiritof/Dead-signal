@@ -461,25 +461,26 @@ func dealt_in(peer: int, area: String) -> bool:
 	return (deals.get(peer, []) as Array).any(func(d: Dictionary) -> bool: return d["area"] == area)
 
 
-func coins_of(peer: int) -> int:
-	return int(coins.get(peer, 0))
+## seconds before the malus of a deal turns into its bonus (run time: menus and rides don't count offline)
+const MALUS_TIME := 120.0
 
 
-## can this player only deal with a coin? (already cursed, or no boss left to lift a curse)
-func deal_needs_coin(peer: int) -> bool:
-	return not pending_deal(peer).is_empty() or (all_bosses_killed() and bosses_killed.has("vault"))
+func malus_left(peer: int) -> float:
+	var d := pending_deal(peer)
+	return 0.0 if d.is_empty() else maxf(0.0, float(d["until"]) - run_time)
+
+
+## Loyal customer (shop): the first deal of a run has no malus
+func deal_is_free(peer: int) -> bool:
+	return "loyal" in perks_of(peer) and (deals.get(peer, []) as Array).is_empty()
 
 
 ## why the merchant of `area` won't deal with this player ("" = he will)
 func deal_refusal(peer: int, area: String) -> String:
 	if dealt_in(peer, area):
 		return "Our business is done."
-	if coins_of(peer) > 0:
-		return ""
 	if not pending_deal(peer).is_empty():
-		return "Still on the curse? Come back to me when you're free from it."
-	if all_bosses_killed() and bosses_killed.has("vault"):
-		return "Nothing left to kill. No deal."
+		return "Still on the curse? Come back in %d s." % ceili(malus_left(peer))
 	return ""
 
 
@@ -556,17 +557,14 @@ func _deals_changed() -> void:
 	Net.mark_global_dirty()
 
 
-## host: `peer` takes a deal from the merchant of `area`. Paid with a coin (a boss already dead), it skips
-## the malus.
-func choose_deal(peer: int, area: String, id: String, coin: bool) -> void:
+## host: `peer` takes a deal from the merchant of `area`: the malus first, then the bonus (tick_deals)
+func choose_deal(peer: int, area: String, id: String) -> void:
 	if deal_refusal(peer, area) != "" or not (id in deal_offers(peer, area)):
 		return
-	if (coin and coins_of(peer) <= 0) or (not coin and deal_needs_coin(peer)):
-		return
-	if coin:
-		coins[peer] = coins_of(peer) - 1
+	var free := deal_is_free(peer)
 	var list: Array = deals.get(peer, [])
-	list.append({"id": id, "area": area, "on": coin, "n": int(DEALS[id].get("n", 0)) if coin else 0})
+	list.append({"id": id, "area": area, "on": free, "until": run_time + MALUS_TIME,
+		"n": int(DEALS[id].get("n", 0)) if free else 0})
 	deals[peer] = list
 	_deals_changed()
 	var who := Net.name_of(peer) + " TOOK A DEAL" if Net.online else "DEAL"
@@ -575,19 +573,17 @@ func choose_deal(peer: int, area: String, id: String, coin: bool) -> void:
 		save_run(save_area)
 
 
-## host: a boss died: a coin for everyone, and every malus turns into its bonus
-func _pay_deals() -> void:
-	for peer in Net.player_ids():
-		coins[peer] = coins_of(peer) + 1
+## host: every malus whose time is up turns into its bonus
+func tick_deals() -> void:
+	for peer in deals:
 		var d := pending_deal(peer)
-		if d.is_empty():
-			tell(peer, "+1 DEVIL COIN", Color(1.0, 0.8, 0.35))
+		if d.is_empty() or run_time < float(d["until"]):
 			continue
 		d["on"] = true
 		var info: Dictionary = DEALS[d["id"]]
 		d["n"] = int(info.get("n", 0))
-		tell(peer, "+1 DEVIL COIN    %s PAID: %s" % [info["name"], str(info["bonus"]).to_upper()], Color(0.5, 1.0, 0.6))
-	_deals_changed()
+		tell(peer, "%s PAID: %s" % [info["name"], str(info["bonus"]).to_upper()], Color(0.5, 1.0, 0.6))
+		_deals_changed()
 
 
 ## host: a message for one player, wherever they are
@@ -675,7 +671,7 @@ const PERKS: Dictionary = {
 	"reroll:1": {"name": "SECOND CHANCE", "for": "slot", "desc": "One reroll at the slot machine, every run."},
 	"reroll:2": {"name": "THIRD CHANCE", "for": "slot", "desc": "One more reroll at the slot machine, every run."},
 	"discount": {"name": "LOADED MACHINE", "for": "slot", "desc": "Every spin costs 1 chip less: the first one is free."},
-	"loyal": {"name": "LOYAL CUSTOMER", "for": "deal", "desc": "Start every run with 1 devil coin."},
+	"loyal": {"name": "LOYAL CUSTOMER", "for": "deal", "desc": "The first deal of every run has no curse."},
 	"reoffer": {"name": "SECOND OFFER", "for": "deal", "desc": "Once per merchant, ask him for other deals."},
 	"card4": {"name": "FOURTH CARD", "for": "deal", "desc": "Merchants show 4 deals instead of 3."},
 	"deal:cannon": {"name": "CONTRACT: GLASS CANNON", "for": "deal", "desc": "New deal: -50% max health, then +30% damage."},
@@ -709,6 +705,7 @@ const ACTIONS: Array = [
 	["fire", "Attack", 0.3], ["reload", "Reload", 0.5],
 	["prev_weapon", "Previous tool", 0.5], ["next_weapon", "Next tool", 0.5],
 	["interact", "Interact", 0.5], ["locator", "Locator", 0.5], ["map", "Full map", 0.5],
+	["inventory", "Inventory", 0.5], ["heal", "Use a medkit", 0.5],
 	["sprint", "Sprint (hold)", 0.5], ["tool_1", "Tool 1", 0.5], ["tool_2", "Tool 2", 0.5],
 	["tool_3", "Tool 3", 0.5], ["tool_4", "Tool 4", 0.5], ["pause", "Pause", 0.5],
 ]
@@ -734,6 +731,8 @@ const DEFAULT_BINDINGS: Dictionary = {
 	"interact": [{"t": "key", "c": KEY_F}, {"t": "btn", "b": JOY_BUTTON_A}],
 	"locator": [{"t": "key", "c": KEY_TAB}, {"t": "btn", "b": JOY_BUTTON_Y}],
 	"map": [{"t": "key", "c": KEY_M, "label": true}, {"t": "btn", "b": JOY_BUTTON_BACK}],
+	"inventory": [{"t": "key", "c": KEY_I}, {"t": "btn", "b": JOY_BUTTON_RIGHT_STICK}],
+	"heal": [{"t": "key", "c": KEY_H}, {"t": "axis", "a": JOY_AXIS_TRIGGER_LEFT, "v": 1.0}],
 	"sprint": [{"t": "key", "c": KEY_SHIFT}, {"t": "btn", "b": JOY_BUTTON_LEFT_STICK}],
 	"tool_1": [{"t": "key", "c": KEY_1}, {"t": "btn", "b": JOY_BUTTON_DPAD_UP}],
 	"tool_2": [{"t": "key", "c": KEY_2}, {"t": "btn", "b": JOY_BUTTON_DPAD_RIGHT}],
@@ -771,8 +770,9 @@ var rerolls: Dictionary = {}  ## peer -> rerolls used this run
 var upgrades_version := 0  ## bumped on every change (players rebuild their tool stats)
 var relics: Dictionary = {}  ## area id -> true once its relic is taken (host-owned, synced)
 var redraws: Dictionary = {}  ## peer -> areas whose merchant they asked for other deals (host-owned, synced)
-var deals: Dictionary = {}  ## peer -> Array of {"id", "area", "on" (bonus time), "n" (charges / count)} (host-owned, synced)
-var coins: Dictionary = {}  ## peer -> devil coins: one per boss killed this run, for the merchants (host-owned, synced)
+var deals: Dictionary = {}  ## peer -> Array of {"id", "area", "on" (bonus time), "until" (run time when the malus ends), "n" (charges / count)} (host-owned, synced)
+var medkits: Dictionary = {}  ## peer -> med packs carried (host-owned, synced)
+var has_slots := false  ## the team carries the slot machine (synced)
 var relics_version := 0  ## bumped on every change (players rebuild their max health / speed)
 var mask_pieces := 0  ## pieces of the purple mask saved by won runs (this machine's progress)
 var purple_unlocked := false  ## Purple beaten in the vault: playable (this machine's progress)
@@ -827,7 +827,8 @@ func reset_run() -> void:
 	relics = {}
 	deals = {}
 	redraws = {}
-	coins = {}
+	medkits = {}
+	has_slots = false
 	relics_version += 1
 	mask_this_run = false
 	purple_won = false
@@ -1089,7 +1090,6 @@ func on_boss_killed(area: String, kind: String) -> void:
 		if RIVALS[id]["kind"] == kind:
 			where = id
 	bosses_killed[where] = true
-	_pay_deals()
 	Net.mark_global_dirty()
 
 
@@ -1108,24 +1108,28 @@ func all_bosses_killed() -> bool:
 
 
 ## what this run is worth to the player at this machine: {"time", "bosses" (credits, bonus included), "all" (bonus
-## applied), "safe", "deal" (Blood Money), "total"}
+## applied), "safe", "deal" (Blood Money), "total"}. A lost run pays LOST_SHARE of it, its time bonus counted for the
+## share of the computers that came online (or dying at once would pay best).
+const LOST_SHARE := 0.5
+
+
 func run_credits(won: bool) -> Dictionary:
-	if not won:
-		return {"time": 0, "bosses": 0, "all": false, "safe": 0, "deal": 0, "total": 0}
 	var for_time := CREDITS_SLOW
 	for line in CREDITS_TIME:
 		if run_time < float(line[0]):
 			for_time = int(line[1])
 			break
+	if not won:
+		for_time = for_time * online_count() / AREA_ORDER.size()
 	var all := all_bosses_killed()
 	var for_bosses := bosses_killed.size() * CREDITS_BOSS
 	if all:
 		for_bosses = roundi(for_bosses * CREDITS_ALL_BOSSES)
 	var for_safe := CREDITS_SAFE * safes_open.size()
 	var sum := for_time + for_bosses + for_safe
-	var for_deal := roundi(sum * (deal_mult(Net.my_id, "credits") - 1.0))
+	var for_deal := roundi(sum * (deal_mult(Net.my_id, "credits") - 1.0)) if won else 0
 	return {"time": for_time, "bosses": for_bosses, "all": all, "safe": for_safe,
-		"deal": for_deal, "total": sum + for_deal}
+		"deal": for_deal, "total": sum + for_deal if won else roundi(sum * LOST_SHARE)}
 
 
 ## end of the run: pay its credits, once. In multiplayer every player gets the full amount.
@@ -1171,9 +1175,6 @@ func start_run(seed_value: int = 0, start_area: String = "dormitory", save: Dict
 		run_seed = seed_value
 	terminals_online = {}
 	player_state = {}
-	if Net.is_host():
-		for peer in Net.player_ids():
-			coins[peer] = 1 if "loyal" in perks_of(peer) else 0
 	if not save.is_empty():
 		_apply_save(save)
 	elif Net.is_host():
@@ -1245,10 +1246,10 @@ func save_run(area: String) -> void:
 		people[_save_key(peer)] = {"char": Net.char_of(peer), "state": st,
 			"ups": upgrades.get(peer, []), "picks": picks.get(peer, 0),
 			"chips": chips_of(peer), "spins": spins.get(peer, 0), "rerolls": rerolls.get(peer, 0), "mastery": mastery.get(peer, 0),
-			"deals": deals.get(peer, []), "coins": coins_of(peer), "redraws": redraws.get(peer, [])}
+			"deals": deals.get(peer, []), "medkits": medkits_of(peer), "redraws": redraws.get(peer, [])}
 	var data := {"seed": run_seed, "area": area, "xp": xp, "kills": kills, "time": run_time,
 		"online": terminals_online.keys(), "relics": relics.keys(), "vault": vault_open,
-		"mask": mask_this_run, "pw": purple_won, "hf": halves_found.keys(), "rb": rivals_beaten.keys(), "rs": res_stone_used,
+		"mask": mask_this_run, "pw": purple_won, "hf": halves_found.keys(), "rb": rivals_beaten.keys(), "rs": res_stone_used, "slots": has_slots,
 		"keys": keys, "kt": keys_taken.keys(), "do": doors_open.keys(), "safes": safes_open.keys(),
 		"bosses": bosses_killed.keys(), "death": [death_area, death_prev, death_t], "people": people}
 	var cfg := ConfigFile.new()
@@ -1273,6 +1274,7 @@ func _apply_save(s: Dictionary) -> void:
 	mask_this_run = bool(s.get("mask", false))
 	purple_won = bool(s.get("pw", false))
 	res_stone_used = bool(s.get("rs", false))
+	has_slots = bool(s.get("slots", false))
 	for a in s.get("hf", []):
 		halves_found[str(a)] = true
 	for a in s.get("rb", []):
@@ -1301,11 +1303,13 @@ func _apply_save(s: Dictionary) -> void:
 		spins[peer] = int(who.get("spins", 0))
 		rerolls[peer] = int(who.get("rerolls", 0))
 		mastery[peer] = int(who.get("mastery", 0))
-		coins[peer] = int(who.get("coins", 0))
+		medkits[peer] = int(who.get("medkits", 0))
 		redraws[peer] = (who.get("redraws", []) as Array).duplicate()
 		if not (who.get("deals", []) as Array).is_empty():
 			deals[peer] = (who["deals"] as Array).duplicate(true).filter(
 				func(d: Dictionary) -> bool: return DEALS.has(d["id"]))  # a deal since removed from the game
+			for deal: Dictionary in deals[peer]:
+				deal["until"] = float(deal.get("until", run_time + MALUS_TIME))
 	upgrades_version += 1
 
 
@@ -1509,7 +1513,9 @@ func picks_left(peer: int) -> int:
 	return int(picks.get(peer, 0))
 
 
-## ------------------------------------------------------------------ the slot machine (Laboratory)
+## ------------------------------------------------------------------ the slot machine
+## It stands in the Cantina's hall until someone takes it (SlotMachine): the whole team can then use it from
+## the inventory, anywhere.
 ## Each computer brought online gives every player a chip. The machine takes chips and gives a pick among
 ## UPGRADE_CHOICES random upgrades: 1 chip for the first spin of the run, 2 for the second, and so on.
 const UPGRADE_CHOICES := 3
@@ -1518,6 +1524,16 @@ const UPGRADE_CHOICES := 3
 ## what the next spin costs; `discount` = this player owns the Loaded machine (shop)
 func spin_price(peer: int, discount: bool) -> int:
 	return maxi(0, int(spins.get(peer, 0)) + (0 if discount else 1))
+
+
+func medkits_of(peer: int) -> int:
+	return int(medkits.get(peer, 0))
+
+
+## host
+func add_medkits(peer: int, n: int) -> void:
+	medkits[peer] = maxi(0, medkits_of(peer) + n)
+	Net.mark_global_dirty()
 
 
 func chips_of(peer: int) -> int:
@@ -1576,7 +1592,7 @@ func grant_chips() -> void:
 ## host: `peer` pays for a spin
 func spin(peer: int, discount: bool) -> void:
 	var price := spin_price(peer, discount)
-	if chips_of(peer) < price or picks_left(peer) > 0:
+	if not has_slots or chips_of(peer) < price or picks_left(peer) > 0:
 		return
 	chips[peer] = chips_of(peer) - price
 	spins[peer] = int(spins.get(peer, 0)) + 1

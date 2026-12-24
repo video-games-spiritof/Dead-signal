@@ -71,7 +71,7 @@ func _tick_crack(delta: float) -> void:
 		Game.safes_open[world.area] = true
 		Net.mark_global_dirty()
 		world.sfx_at("online", global_position, 0.0, 0.0)
-		Net.global_say("SAFE CRACKED  ·  +%d CREDITS IF THE RUN IS WON" % Game.CREDITS_SAFE, GLOW)
+		Net.global_say("SAFE CRACKED  ·  +%d CREDITS AT THE END OF THE RUN" % Game.CREDITS_SAFE, GLOW)
 
 
 func _notification(what: int) -> void:

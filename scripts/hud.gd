@@ -21,7 +21,7 @@ var _panel_kind := ""  # "" | pause | dead | won
 var _pause_menu: VBoxContainer
 var _pause_buttons: Array[Button] = []
 var _options: OptionsMenu
-var _subway: Control  ## the open station or merchant menu
+var _subway: Control  ## the open station, merchant or inventory menu
 var _weapon_icons: Array[TextureRect] = []
 var _team: Label  ## multiplayer: friends' health and area
 var _spect: Label
@@ -192,6 +192,8 @@ func _process(delta: float) -> void:
 	_update_deals()
 	_update_team()
 	_tick_upgrade(delta)
+	if prompt == "" and p and p.is_local() and not p.dead and p.hp <= p.max_hp * 0.35 and Game.medkits_of(p.peer_id) > 0 and p.heal_mult() > 0.0:
+		prompt = "%s USE A MEDKIT  (%d)" % [Game.btn_for("heal"), Game.medkits_of(p.peer_id)]
 	_prompt.text = prompt
 	prompt = ""
 	_boss_name.visible = world.active_boss != null and not world.active_boss.dead
@@ -201,15 +203,17 @@ func _process(delta: float) -> void:
 		_full_map.queue_redraw()
 
 
-## A spin paid at the slot machine: open the picker there and then. Anywhere else (a run resumed with a pick
-## still to make), once nothing has been close for a moment, so it never pops up in the middle of a fight.
+## A spin just paid from the inventory (spin_now): open the picker there and then. Otherwise (a run resumed with a
+## pick still to make), once nothing has been close for a moment, so it never pops up in the middle of a fight.
+var spin_now := false
+
+
 func _tick_upgrade(delta: float) -> void:
 	var p := world.player
 	if p == null or not p.is_local() or p.dead or Game.picks_left(p.peer_id) <= 0 \
 			or world.state != "play" or is_instance_valid(_upgrade):
 		_calm_t = 0.0
 		return
-	var at_slots := world.slots != null and p.global_position.distance_to(world.slots.global_position) < SlotMachine.RANGE + 20.0
 	var danger := p.building or p.pulling
 	for e: Enemy in world.enemies:
 		if not e.dead and not e.disguised and e.global_position.distance_to(p.global_position) < 220.0:
@@ -218,13 +222,14 @@ func _tick_upgrade(delta: float) -> void:
 	if Game.upgrade_offers(p.peer_id, p.char_id).is_empty():  # nothing to choose until he owns more side-grades
 		return
 	_calm_t = 0.0 if danger else _calm_t + delta
-	if _calm_t < 2.0 and not at_slots:
+	if _calm_t < 2.0 and not spin_now:
 		if prompt == "":
-			prompt = "UPGRADE READY — get somewhere safe"
+			prompt = "UPGRADE READY — get somewhere safe, or %s" % Game.btn_for("inventory")
 		return
 	if _panel_kind != "" or is_instance_valid(_subway):
 		return
 	_calm_t = 0.0
+	spin_now = false
 	_upgrade = UpgradeMenu.new()
 	_upgrade.player = p
 	add_child(_upgrade)
@@ -236,7 +241,8 @@ func _update_deals() -> void:
 	for d: Dictionary in Game.deals.get(Net.my_id, []):
 		var info: Dictionary = Game.DEALS[d["id"]]
 		if not d["on"]:
-			_malus.text = "%s\n%s\n(until a boss dies)" % [info["name"], info["malus"]]
+			var left := ceili(Game.malus_left(Net.my_id))
+			_malus.text = "%s\n%s\n(bonus in %d:%02d)" % [info["name"], info["malus"], left / 60, left % 60]
 		elif d["id"] == "leech":
 			bonus.append("%s  %d/10" % [info["name"], d["n"]])
 		elif info.has("n"):
@@ -313,49 +319,6 @@ func draw_widgets(c: Control) -> void:
 	else:
 		_draw_ammo(c, p, w)
 	_draw_boss(c)
-	_draw_keys(c)
-
-
-## top right, under the computers: the mask piece while the team carries one, the floppy disks found
-## (vault keys), my devil coins and slot machine chips, and the door keys in hand
-const KEY_ICON := preload("res://assets/icons/key.png")
-const MASK_ICON := preload("res://assets/icons/mask_piece.png")
-
-
-func _draw_keys(c: Control) -> void:
-	var x := 628.0
-	if Game.mask_this_run:
-		x -= 16.0
-		c.draw_texture_rect(MASK_ICON, Rect2(x, 40, 16, 16), false)
-		x -= 6.0
-	for i in range(Game.VAULT_KEYS.size() - 1, -1, -1):
-		var area := Game.VAULT_KEYS[i]
-		if Game.relics.has(area):
-			x -= 9.0
-			c.draw_rect(Rect2(x, 44, 7, 8), Game.RELICS[area]["color"])
-			c.draw_rect(Rect2(x + 2, 44, 3, 2), Color(0.85, 0.87, 0.9))  # metal shutter
-			c.draw_rect(Rect2(x + 1, 48, 5, 3), Color(0.95, 0.94, 0.9))  # label
-	for i in Game.coins_of(Net.my_id):  # devil coins, for the merchants
-		x -= 13.0
-		c.draw_circle(Vector2(x + 5.5, 48), 5.5, Color(1.0, 0.78, 0.3))
-		c.draw_circle(Vector2(x + 5.5, 48), 4.0, Color(0.62, 0.12, 0.1))
-		c.draw_circle(Vector2(x + 5.5, 48), 1.5, Color(1.0, 0.78, 0.3))
-	for i in Game.chips_of(Net.my_id):  # slot machine chips
-		x -= 13.0
-		c.draw_circle(Vector2(x + 5.5, 48), 5.5, Color(0.95, 0.95, 0.95))
-		c.draw_circle(Vector2(x + 5.5, 48), 4.4, Color(0.85, 0.2, 0.6))
-		for k in 4:
-			var d := Vector2.from_angle(k * PI / 2.0 + PI / 4.0)
-			c.draw_line(Vector2(x + 5.5, 48) + d * 3.0, Vector2(x + 5.5, 48) + d * 5.5, Color(0.95, 0.95, 0.95), 1.6)
-		c.draw_circle(Vector2(x + 5.5, 48), 1.7, Color(0.95, 0.95, 0.95))
-	for i in Game.keys:
-		x -= 18.0
-		c.draw_texture_rect(KEY_ICON, Rect2(x, 43, 16, 10), false)
-	for id in Game.RIVALS:  # Green's / White's whole key, until it's used
-		if Game.cells["keys"].has(id) and not Game.cells["open"].has(id) and not Game.rivals_beaten.has(id):
-			x -= 18.0
-			for flag in [Game.HALF_SHOP, Game.HALF_SHIP]:
-				c.draw_texture_rect_region(HalfKey.SHEET, Rect2(x, 43, 16, 10), Rect2(HalfKey.frame_of(id, flag) * 64, 0, 64, 40))
 
 
 func _draw_ammo(c: Control, p: Player, w: Dictionary) -> void:
@@ -399,10 +362,8 @@ func show_end(won: bool, mask_piece: bool, pay: Dictionary) -> void:
 		mask = "MASK PIECE SAVED  %d / %d\n\n" % [Game.mask_pieces, Game.MASK_PIECES]
 	elif Game.mask_this_run:
 		mask = "The mask piece is lost with the ship\n\n"
-	var money := "No credits for a lost ship    (total %d)\n\n" % Game.credits
-	if won:
-		money = "CREDITS  +%d    (total %d)\nTime +%d    Bosses (%d) +%d%s%s\n\n" % [pay["total"], Game.credits,
-			pay["time"], Game.bosses_killed.size(), pay["bosses"],
+	var money := "CREDITS  +%d%s    (total %d)\nTime +%d    Bosses (%d) +%d%s%s\n\n" % [pay["total"],
+			"" if won else ", half for a lost ship", Game.credits, pay["time"], Game.bosses_killed.size(), pay["bosses"],
 			"  (all killed: x%s)" % Game.CREDITS_ALL_BOSSES if pay["all"] else "",
 			("    Safes +%d" % pay["safe"] if pay["safe"] > 0 else "")
 			+ ("    Blood Money +%d" % pay["deal"] if pay["deal"] > 0 else "")]
@@ -433,6 +394,10 @@ func _unhandled_input(event: InputEvent) -> void:
 		return
 	if _panel_kind == "" and _full_map.visible and event.is_action_pressed("pause"):
 		toggle_map()  # Esc (or Start) closes the full map before it would pause
+		get_viewport().set_input_as_handled()
+	elif event.is_action_pressed("inventory") and _panel_kind == "" and not is_instance_valid(_upgrade) \
+			and world.state == "play" and world.player and world.player.is_local() and not world.player.dead:
+		_open_menu(InventoryMenu.new())
 		get_viewport().set_input_as_handled()
 	elif _panel_kind == "" and event.is_action_pressed("pause") and world.state == "play":
 		_set_pause(true)
@@ -470,6 +435,11 @@ func open_subway_menu() -> void:
 	var m := SubwayMenu.new()
 	m.current_area = world.area
 	_open_menu(m)
+
+
+## a menu over the game (the pause and the end screens stop the player by themselves)
+func menu_open() -> bool:
+	return is_instance_valid(_subway) or is_instance_valid(_upgrade)
 
 
 ## the merchant's deals

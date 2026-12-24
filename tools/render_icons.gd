@@ -40,6 +40,7 @@ func _ready() -> void:
 	await _heroes()
 	await _tools()
 	await _rest()
+	await _items()
 	get_tree().quit()
 
 
@@ -155,6 +156,35 @@ func _rest() -> void:
 	b.node(_stage)
 	var mask: Image = await _shot(Vector2i(64, 64), Vector3(.1, .1, 0), .78, 0.0)
 	mask.save_png(OUT + "mask_piece.png")
+
+
+## what the inventory shows (InventoryMenu.ITEM_ORDER)
+func _items() -> void:
+	var sheet := Image.create(64 * InventoryMenu.ITEM_ORDER.size(), 64, false, Image.FORMAT_RGBA8)
+	for i in InventoryMenu.ITEM_ORDER.size():
+		var n := MeshInstance3D.new()
+		match InventoryMenu.ITEM_ORDER[i]:
+			"medkit":
+				n.mesh = Props3D.medpack()
+			"slots":
+				n.mesh = Props3D.slot_machine()
+			"chip":
+				var b := Bake.new()
+				b.cyl(.5, .5, .16, Color(.95, .95, .95), Vector3.ZERO, Vector3(90, 0, 0), 16)
+				b.cyl(.36, .36, .18, Color(.80, .16, .50), Vector3.ZERO, Vector3(90, 0, 0), 14)
+				b.cyl(.15, .15, .20, Color(.95, .95, .95), Vector3.ZERO, Vector3(90, 0, 0), 10)
+				for a in 6:
+					b.box(Vector3(.12, .15, .19), Color(.80, .16, .50), Vector3(cos(TAU * a / 6), sin(TAU * a / 6), 0) * .43, Vector3(0, 0, 60 * a - 90))
+				n.mesh = b.mesh()
+			_:
+				n.mesh = Props3D.relic(InventoryMenu.ITEM_ORDER[i], false)
+		n.rotation.y = .4
+		_stage.add_child(n)
+		var box := Transform3D(n.basis) * n.mesh.get_aabb()
+		var img: Image = await _shot(Vector2i(256, 256), box.get_center(), maxf(box.size.x, box.size.y + box.size.z * .3) * 1.12, 22.0)
+		img.resize(64, 64, Image.INTERPOLATE_LANCZOS)
+		sheet.blit_rect(img, Rect2i(0, 0, 64, 64), Vector2i(i * 64, 0))
+	sheet.save_png(OUT + "items.png")
 
 
 func _key(c: Color, half: String) -> void:

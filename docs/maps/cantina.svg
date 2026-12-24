@@ -13,10 +13,11 @@
 <rect x="36.0" y="68.0" width="216.0" height="120.0" rx="4" fill="#12414a" stroke="#35c4d8" stroke-width="2"/>
 <text x="144.0" y="132.2" font-size="13" fill="#f0f2f6" font-weight="bold" text-anchor="middle">Subway</text>
 <rect x="24.0" y="260.0" width="360.0" height="264.0" rx="4" fill="#1c3560" stroke="#5b9bff" stroke-width="2"/>
-<text x="204.0" y="370.8" font-size="13" fill="#f0f2f6" font-weight="bold" text-anchor="middle">Hall</text>
-<text x="204.0" y="387.8" font-size="13" fill="#8fbcff" font-weight="bold" text-anchor="middle">Computer</text>
-<text x="204.0" y="404.8" font-size="13" fill="#c3c9d6" font-weight="normal" text-anchor="middle">20 zombies</text>
-<text x="204.0" y="421.8" font-size="13" fill="#c3c9d6" font-weight="normal" text-anchor="middle">4 hounds</text>
+<text x="204.0" y="362.2" font-size="13" fill="#f0f2f6" font-weight="bold" text-anchor="middle">Hall</text>
+<text x="204.0" y="379.2" font-size="13" fill="#8fbcff" font-weight="bold" text-anchor="middle">Computer</text>
+<text x="204.0" y="396.2" font-size="13" fill="#ff7ad9" font-weight="bold" text-anchor="middle">Slot machine</text>
+<text x="204.0" y="413.2" font-size="13" fill="#c3c9d6" font-weight="normal" text-anchor="middle">20 zombies</text>
+<text x="204.0" y="430.2" font-size="13" fill="#c3c9d6" font-weight="normal" text-anchor="middle">4 hounds</text>
 <rect x="540.0" y="116.0" width="240.0" height="132.0" rx="4" fill="#2a2f3a" stroke="#5b6475" stroke-width="2"/>
 <text x="660.0" y="169.2" font-size="13" fill="#f0f2f6" font-weight="bold" text-anchor="middle">Kitchen</text>
 <text x="660.0" y="186.2" font-size="13" fill="#c3c9d6" font-weight="normal" text-anchor="middle">3 zombies</text>
