@@ -29,7 +29,6 @@ var puppet := false  ## client copy: no simulation, mirrors the host
 var players: Array[Player] = []
 var events: Array = []  ## host: things that happened this frame, sent to clients by Net
 var enemy_by_id: Dictionary = {}
-var med_by_id: Dictionary = {}
 var struct_by_id: Dictionary = {}
 var bat_by_id: Dictionary = {}
 var melee_kills := 0  ## set by melee()
@@ -52,13 +51,11 @@ var terminals: Array[Terminal] = []
 var relic: Relic = null  ## hidden team bonus (every area but the dormitory)
 var res_stone: ResStone = null  ## Crypt only: brings a dead teammate back, once
 var locked_doors: Array[LockedDoor] = []
-var key_items: Array[KeyItem] = []
-var tape: TapeItem = null  ## the run's music tape, if it lies here
+var stashes: Stashes  ## the furniture that can be searched, and what lies in it
 var dispenser: Dispenser = null  ## Asylum
 var _drop_nodes: Dictionary = {}  ## Game.drops id -> DroppedItem
 var slots: SlotMachine = null  ## Cantina
 var safe: Safe = null  ## Cantina and Bridge
-var half_key: HalfKey = null  ## Crypt and Junkyard
 var _keep_clear: Array[Vector2i] = []  ## cells random furniture stays away from (computer, keys, relic...)
 var _spawned: Array[bool] = []  ## per zone (MapGen.zones): its monsters are out
 var _vents: Array[Dictionary] = []  ## hounds waiting for their moment: {"t", "n", "peer"}
@@ -121,7 +118,9 @@ func _ready() -> void:
 	_plan_vents()
 	for n: Node in [station, relic, safe, slots, dispenser, res_stone, merchant] + terminals:
 		_block_body(n)
+	stashes.furnish()
 	_dress_rooms()
+	stashes.fill()
 	_light_cells()
 	_spawn_reachable()
 	_spawn_props()
@@ -313,6 +312,9 @@ func _build_layers() -> void:
 	add_child(decals)
 	entities = Node2D.new()
 	add_child(entities)
+	stashes = Stashes.new()  # after everything one can use (its prompt comes last), before the HUD
+	stashes.world = self
+	add_child(stashes)
 	glow = Node2D.new()
 	add_child(glow)
 	hud = Hud.new()
@@ -481,7 +483,7 @@ func _wall_spot(room: int, near_x: int = -1) -> Vector2i:
 	return c
 
 
-## what lies in the rooms: the computer, keys, the relic (or floppy disk), the safe
+## what stands in the rooms: the computer, the relic (or floppy disk), the safe. The rest is in the furniture (Stashes)
 func _spawn_items() -> void:
 	for i in gen.rooms.size():
 		if gen.infos[i].get("stone", false):
@@ -505,55 +507,11 @@ func _spawn_items() -> void:
 				_spawn_terminal(i)
 			"relic":
 				_spawn_relic(i)
-			"key":
-				var k := KeyItem.new()
-				k.world = self
-				k.id = Game.key_id(area, gen.names[i])
-				var c := _open_spot(gen.rooms[i])
-				_keep_clear.append(c)
-				k.position = cell_center(c)
-				entities.add_child(k)
-				key_items.append(k)
-			"half":
-				half_key = HalfKey.new()
-				half_key.world = self
-				for id: String in Game.RIVALS:
-					if Game.RIVALS[id]["half"] == area:
-						half_key.id = id
-				var hc := _open_spot(gen.rooms[i])
-				_keep_clear.append(hc)
-				half_key.position = cell_center(hc)
-				entities.add_child(half_key)
 			"safe":
 				safe = Safe.new()
 				safe.world = self
 				safe.position = cell_center(_wall_spot(i)) + Vector2(0, 6)
 				entities.add_child(safe)
-	_spawn_tape()
-
-
-## The music tape: in a room that holds nothing else and can be walked to without opening any door. Every machine
-## draws the same one, from the run's seed.
-func _spawn_tape() -> void:
-	if Game.tape_area() != area:
-		return
-	var shut: Array[Rect2i] = []
-	for d in gen.doors:
-		shut.append(d["rect"])
-	var open := gen.reachable_zones(shut)
-	var rooms: Array[int] = []
-	for i in gen.rooms.size():
-		var info := gen.infos[i]
-		if open[i] and not (info.has("tag") or info.has("item") or info.has("slot") or info.has("drugs") or info.has("stone")):
-			rooms.append(i)
-	var dice := Game.tape_dice()
-	dice.randi()  # that one drew the area
-	var c := _open_spot(gen.rooms[rooms[dice.randi() % rooms.size()]])
-	_keep_clear.append(c)
-	tape = TapeItem.new()
-	tape.world = self
-	tape.position = cell_center(c)
-	entities.add_child(tape)
 
 
 ## the floor cell nearest a room's middle
@@ -820,7 +778,7 @@ func _spawn_res_stone(room: int) -> void:
 
 
 # ------------------------------------------------------------------ monsters and furniture
-## Puts out the monsters and med packs of every room and corridor that can be walked to and hasn't been
+## Puts out the monsters of every room and corridor that can be walked to and hasn't been
 ## filled yet: all of them at first but what lies behind a locked door, then that once it opens
 ## (`door`: where that one is).
 func _spawn_reachable(door: Vector2 = Vector2.INF) -> void:
@@ -866,8 +824,6 @@ func _fill_zone(i: int, r: Rect2i) -> void:
 		for d in pack:
 			d.pack = pack
 			d.leader = pack[0]
-	for k in int(info.get("heal", 0)):
-		spawn_medpack(cell_center(_random_cell(r, 2)))
 
 
 ## The Crypt's cemetery, once its door gives way: the dead are up, and they all run for whoever opened it.
@@ -895,8 +851,6 @@ func _let_out(i: int, r: Rect2i, door: Vector2) -> void:
 				if cell_center(other).distance_to(door) < cell_center(c).distance_to(door):
 					c = other
 			_horde.append([c, kind])
-	for k in int(gen.infos[i].get("heal", 0)):
-		spawn_medpack(cell_center(_random_cell(r, 2)))
 	sfx_at("roar", door, 4.0, -0.2)
 	sfx_at("zombie_growl", door, 2.0, 0.0)
 	sfx_at("zombie_moan", door, 4.0, 0.1)
@@ -914,11 +868,9 @@ func _light_cells() -> void:
 		add_child(l)
 
 
-## Green's or White's cell: he's in there, fighting a few monsters. Once beaten, it's just a heal.
+## Green's or White's cell: he's in there, fighting a few monsters. Once beaten, all that's left is the furniture.
 func _fill_cell(id: String, r: Rect2i, info: Dictionary) -> void:
 	if Game.cells["open"].has(id) or Game.rivals_beaten.has(id):
-		for k in int(info.get("heal", 0)):
-			spawn_medpack(cell_center(_random_cell(r, 2)))
 		return
 	var boss := spawn_enemy(cell_center(_open_spot(r)), str(Game.RIVALS[id]["kind"])) as Rival
 	if boss == null:
@@ -1561,6 +1513,7 @@ func _prop_group(what: String, origin: Vector2i, group: Array) -> void:
 	body.add_child(shape)
 	entities.add_child(body)
 	_block(Rect2(body.position - rect.size / 2.0, rect.size))
+	stashes.note(what, Rect2(body.position - rect.size / 2.0, rect.size))
 	if hi.y == lo.y:  # horizontal: sprites side by side along the run
 		var count := maxi(1, roundi(size.x / float((Prop.SIZE[what] as Vector2i).x)))
 		for i in count:
@@ -1684,6 +1637,7 @@ func _solid_prop(what: String, pos: Vector2, size: Vector2, low: bool = false) -
 	var s := _prop(what, pos)
 	s.size = size
 	_add_body(s, Vector2.ZERO, size, low)
+	stashes.note(what, Rect2(pos - size / 2.0, size))
 	return s
 
 
@@ -1928,16 +1882,6 @@ func _spawn_lamp(room_i: int, color: Color) -> void:
 	l.energy = 0.9
 	l.position = cell_center(Vector2i(rng.randi_range(r.position.x + 1, r.end.x - 2), r.position.y)) + Vector2(0, 4)
 	add_child(l)
-
-
-func spawn_medpack(pos: Vector2, id: int = 0) -> void:
-	var m := Medpack.new()
-	m.world = self
-	m.net_id = id if id > 0 else new_id()
-	m.position = pos
-	med_by_id[m.net_id] = m
-	entities.add_child(m)
-	emit(["med_add", m.net_id, pos])
 
 
 # ------------------------------------------------------------------ queries
@@ -2204,22 +2148,6 @@ func fx_ring(pos: Vector2, radius: float, duration: float, color: Color, inward:
 
 
 ## Melee hit on every monster within reach and inside the arc (360 = all around).
-## Returns how many were hit.
-## grapple: first med pack lying across this segment, if any
-func medpack_on_segment(a: Vector2, b: Vector2) -> Node2D:
-	var best: Node2D = null
-	var best_d := INF
-	for id in med_by_id:
-		var m := _live(med_by_id, id) as Node2D
-		if m == null or m.is_queued_for_deletion():
-			continue
-		var p := Geometry2D.get_closest_point_to_segment(m.global_position, a, b)
-		if p.distance_to(m.global_position) < 9.0 and a.distance_to(p) < best_d:
-			best_d = a.distance_to(p)
-			best = m
-	return best
-
-
 ## Returns how many monsters were hit; `melee_kills` says how many of them died.
 func melee(origin: Vector2, dir: Vector2, reach: float, arc_deg: float, dmg: float,
 		knockback: float, stun: float) -> int:
@@ -2823,6 +2751,7 @@ func _sync_drops() -> void:
 			n.kind = d[1]
 			n.position = d[2]
 			n.by = int(d[3])
+			n.count = int(d[4]) if d.size() > 4 else 1
 			entities.add_child(n)
 			_drop_nodes[id] = n
 	for id: int in _drop_nodes.keys():
@@ -2906,12 +2835,6 @@ func build_snapshot() -> Dictionary:
 			bs.append_array([id, b.position.x, b.position.y, minion_kind(b)])
 		else:
 			bat_by_id.erase(id)
-	var meds := PackedInt32Array()
-	for id in med_by_id.keys():
-		if _live(med_by_id, id):
-			meds.append(id)
-		else:
-			med_by_id.erase(id)
 	var sts := PackedInt32Array()
 	for id in struct_by_id.keys():
 		var n := _live(struct_by_id, id) as Node
@@ -2933,7 +2856,7 @@ func build_snapshot() -> Dictionary:
 	var boss := []
 	if is_instance_valid(active_boss) and not active_boss.dead:
 		boss = [active_boss.net_id, boss_name, active_boss.hp / active_boss.max_hp]
-	return {"p": ps, "e": es, "b": bs, "md": meds, "st": sts, "t": [t.state, t.progress], "boss": boss,
+	return {"p": ps, "e": es, "b": bs, "st": sts, "t": [t.state, t.progress], "boss": boss,
 		"hall": hall_room, "dl": boss_doors.map(func(d: BossDoor) -> bool: return d.locked), "tr": crawlers, "rl": relic.progress if relic else 0.0, "dk": dark}
 
 
@@ -2982,11 +2905,7 @@ func apply_snapshot(snap: Dictionary, view_peer: int) -> void:
 			b = _bat_local(id, Vector2(bs[i + 1], bs[i + 2]), int(bs[i + 3]))
 		b.set("net_pos", Vector2(bs[i + 1], bs[i + 2]))
 	_prune(bat_by_id, bats_alive)
-	# med packs and builds that are gone
-	var meds := {}
-	for id in snap["md"]:
-		meds[int(id)] = true
-	_prune(med_by_id, meds)
+	# builds that are gone
 	var sts := {}
 	for id in snap["st"]:
 		sts[int(id)] = true
@@ -3044,11 +2963,6 @@ func build_dump() -> Dictionary:
 	for e: Enemy in enemies:
 		if not e.dead:
 			es.append([e.net_id, e.kind, e.position])
-	var meds := []
-	for id in med_by_id:
-		var m := _live(med_by_id, id) as Node2D
-		if is_instance_valid(m):
-			meds.append([id, m.position])
 	var sts := []
 	for id in struct_by_id:
 		var n := _live(struct_by_id, id) as Node2D
@@ -3059,7 +2973,7 @@ func build_dump() -> Dictionary:
 		var b := _live(bat_by_id, id) as Node2D
 		if is_instance_valid(b):
 			bats.append([id, b.position, minion_kind(b)])
-	return {"e": es, "md": meds, "st": sts, "b": bats}
+	return {"e": es, "st": sts, "b": bats}
 
 
 ## client: make this copy match the host's area exactly
@@ -3087,13 +3001,6 @@ func apply_dump(dump: Dictionary) -> void:
 			enemies.erase(e)
 			if is_instance_valid(e):
 				e.queue_free()
-	var meds := {}
-	for row in dump["md"]:
-		meds[int(row[0])] = true
-		if not med_by_id.has(int(row[0])):
-			spawn_medpack(row[1], int(row[0]))
-		(_live(med_by_id, int(row[0])) as Node2D).position = row[1]
-	_prune(med_by_id, meds)
 	for row in dump["st"]:
 		if not struct_by_id.has(int(row[0])):
 			_structure_local(int(row[0]), str(row[1]), row[2], row[3])
@@ -3194,9 +3101,6 @@ func apply_event(ev: Array) -> void:
 				e.world = self
 				e.position = ev[3]
 				add_enemy(e, int(ev[1]))
-		"med_add":
-			if not med_by_id.has(int(ev[1])):
-				spawn_medpack(ev[2], int(ev[1]))
 		"st_add":
 			if not struct_by_id.has(int(ev[1])):
 				_structure_local(int(ev[1]), str(ev[2]), ev[3], ev[4])

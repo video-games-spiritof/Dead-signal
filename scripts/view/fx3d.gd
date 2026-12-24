@@ -442,7 +442,7 @@ func _effect(n: Node) -> void:
 		_mesh_of(n, "glob").position = flat(g.global_position, .5 + sin(k * PI) * 2.1)
 	elif n is GrappleHook:
 		var h := n as GrappleHook
-		var m := _mesh_of(n, "medpack" if h.carrying else "hook")
+		var m := _mesh_of(n, "hook")
 		m.position = flat(h.ground, .7)
 		m.rotation.y = atan2(h.dir.x, h.dir.y)
 		if is_instance_valid(h.player):
@@ -641,8 +641,6 @@ static func mesh(id: String) -> ArrayMesh:
 				b.limb(Vector3(-.4, k, 0), Vector3(.4, k, 0), .018, .018, Color(.85, .80, .60), 4, true)
 		"cleaver":
 			Models.cleaver(b, Vector3(0, .5, 0))
-		"medpack":
-			return Props3D.medpack()
 		"boom":
 			b.ball(.8, Color(1, .75, .35), Vector3.ZERO, Vector3.ONE, 8, true)
 		_:

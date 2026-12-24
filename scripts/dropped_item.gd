@@ -5,11 +5,12 @@ extends Node2D
 
 const REACH := 14.0
 const COLORS := {"medkit": Color(1.0, 0.3, 0.3), "shield": Color(0.4, 0.75, 1.0), "chip": Color(1.0, 0.45, 0.8),
-	"key": Color(1.0, 0.8, 0.3)}
+	"key": Color(1.0, 0.8, 0.3), "ammo": Color(0.72, 0.85, 0.4)}
 
 var world: World
 var id := 0
 var kind := "medkit"
+var count := 1
 var by := 0  ## peer who dropped it, until they've stepped away
 var _taken := false  ## gone, but not freed yet
 
@@ -31,5 +32,5 @@ func _process(_delta: float) -> void:
 		elif close and Game.room_for(p.peer_id, kind):
 			_taken = true
 			Game.pick_drop(id)
-			p.take_item(kind)
+			p.take_item(kind, count)
 			return

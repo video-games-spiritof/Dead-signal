@@ -20,6 +20,7 @@ What your light doesn't reach, you don't see. You only hear it.
 ## Every run is yours to plan
 
 - **Go where you want.** Ride the subway to any area, in any order: rush the computers, or hunt the bosses for more credits.
+- **Search everything, waste nothing.** Medkits, keys and ammo are in the lockers, drawers and desks, and most of those are empty. Your first weapon never runs dry. The good ones do.
 - **Upgrade by luck.** Find the slot machine, feed it chips, and build a different survivor each time out of dozens of upgrades and side-grades.
 - **Press play.** Somewhere in the facility lies a music tape. Find it, and for four minutes you're faster and every kill pays. Buy more tracks in the shop.
 - **Sign a deal with the devil.** His merchants give real power. The price comes first.
@@ -68,7 +69,8 @@ Metal dormitories, a clinical laboratory, a prison, a scrapyard, an alien nest o
 | Move, aim, attack | WASD, mouse, left click | Sticks, RT |
 | Change tool | Q / E | LB / RB |
 | Sprint | Shift | L3 |
-| Interact | F | A |
+| Interact, search | F | A |
+| Reload, load ammo | R | X |
 | Inventory, medkit | I, H | R3, LT |
 | Show the way, map | Tab, M | Y, Back |
 

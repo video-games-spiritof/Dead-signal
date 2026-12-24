@@ -10,6 +10,7 @@ var _draw_node: HudDraw
 var _msg: Label
 var _msg_t := 0.0
 var _prompt: Label
+var _shots: Array[Label] = []  ## under each weapon's picture: what it has left
 var _level: Label
 var _terms: Label
 var _weapon: Label
@@ -84,7 +85,7 @@ func _ready() -> void:
 	_team = _label(Vector2(220, 6), 9, Color(0.7, 0.8, 0.9))
 	_team.size = Vector2(200, 40)
 	_team.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_tape = _label(Vector2(430, 40), 9, TapeItem.GLOW)
+	_tape = _label(Vector2(430, 40), 9, Game.TAPE_COLOR)
 	_tape.size = Vector2(200, 30)
 	_tape.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	_malus = _label(Vector2(10, 98), 9, Color(1.0, 0.45, 0.35))
@@ -108,6 +109,10 @@ func _ready() -> void:
 		tr.position = Vector2(628 - 40 - (tools.size() - 1 - i) * 44, 318)
 		add_child(tr)
 		_weapon_icons.append(tr)
+		var left := _label(tr.position + Vector2(0, 10), 9, Color.WHITE)
+		left.size = Vector2(40, 12)
+		left.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+		_shots.append(left)
 
 	_panel = ColorRect.new()
 	_panel.color = Color(0, 0, 0, 0.78)
@@ -190,6 +195,11 @@ func _process(delta: float) -> void:
 		if p:  # the upgraded pistol is another gun
 			(_weapon_icons[i].texture as AtlasTexture).region.position.x = int(p.tool(i)["icon"]) * 160
 		_weapon_icons[i].modulate = Color.WHITE if p and i == p.weapon else Color(1, 1, 1, 0.35)
+		_shots[i].visible = unlocked and i > 0 and p != null
+		if _shots[i].visible:
+			var n := p.uses_left(i)
+			_shots[i].text = str(n)
+			_shots[i].modulate = Color(1.0, 0.35, 0.3) if n == 0 else Color(1, 1, 1, 1.0 if i == p.weapon else 0.6)
 	var blind := Game.deal_flag(Net.my_id, "no_map")
 	_full_map.visible = _full_map.visible and not blind
 	_minimap.visible = not _full_map.visible and not blind
@@ -200,6 +210,8 @@ func _process(delta: float) -> void:
 	_tick_upgrade(delta)
 	if prompt == "" and p and p.is_local() and not p.dead and p.hp <= p.max_hp * 0.35 and Game.medkits_of(p.peer_id) > 0 and p.heal_mult() > 0.0:
 		prompt = "%s USE A MEDKIT  (%d)" % [Game.btn_for("heal"), Game.medkits_of(p.peer_id)]
+	if prompt == "" and p and p.is_local() and not p.dead and p.uses_left() == 0 and p.loads() > 0:
+		prompt = "%s LOAD AMMO  (%d)" % [Game.btn_for("reload"), Game.item_count(p.peer_id, "ammo")]
 	_prompt.text = prompt
 	prompt = ""
 	_boss_name.visible = world.active_boss != null and not world.active_boss.dead
@@ -451,6 +463,17 @@ func open_subway_menu() -> void:
 ## a menu over the game (the pause and the end screens stop the player by themselves)
 func menu_open() -> bool:
 	return is_instance_valid(_subway) or is_instance_valid(_upgrade)
+
+
+## what lies in a piece of furniture
+func open_stash(id: int) -> bool:
+	if _panel_kind != "" or menu_open():
+		return false
+	var m := StashMenu.new()
+	m.world = world
+	m.id = id
+	_open_menu(m)
+	return true
 
 
 func open_dispenser() -> void:

@@ -10,17 +10,19 @@ const XP_LEVELS: Array[int] = [0, 8, 24, 50]
 const MAX_LEVEL := 4
 
 ## Red's weapons, one unlocked per level (Game.level >= index + 1). "icon" = column in weapons.png.
-## spread = half-angle in degrees (dispersion grows with distance). Ammo reloads are unlimited.
+## spread = half-angle in degrees (dispersion grows with distance). 
+## Every tool but the first of each character runs on ammo: "cost" = units of it for one use, "load" = uses
+## put in at a time (three loads at most), "start" = uses it comes with (plus a full magazine).
 const WEAPONS: Array[Dictionary] = [
 	{"name": "PISTOL", "icon": 0, "kind": "gun", "dmg": 4.0, "interval": 0.6, "spread": 1.5, "pellets": 1,
 		"mag": 12, "reload": 0.9, "speed": 520.0, "life": 0.6, "knock": 40.0,
 		"sfx": "pistol", "shake": 1.0, "noise": 220.0},
-	{"name": "SHOTGUN", "icon": 1, "kind": "gun", "dmg": 2.0, "interval": 0.8, "spread": 24.0, "pellets": 7,
+	{"name": "SHOTGUN", "cost": 1, "load": 8, "start": 8, "icon": 1, "kind": "gun", "dmg": 2.0, "interval": 0.8, "spread": 24.0, "pellets": 7,
 		"mag": 4, "reload": 1.3, "speed": 430.0, "life": 0.32, "knock": 70.0,
 		"sfx": "shotgun", "shake": 3.5, "noise": 300.0},
-	{"name": "GRAPPLE", "icon": 2, "kind": "hook", "interval": 0.9, "range": 230.0, "speed": 620.0,
+	{"name": "GRAPPLE", "cost": 2, "load": 5, "start": 5, "icon": 2, "kind": "hook", "interval": 0.9, "range": 230.0, "speed": 620.0,
 		"pull": 430.0, "dmg": 2.0, "stun": 0.5, "sfx": "zip", "shake": 0.5, "noise": 60.0},
-	{"name": "GRENADE", "icon": 3, "kind": "grenade", "dmg": 10.0, "interval": 0.4, "mag": 1, "reload": 2.2,
+	{"name": "GRENADE", "cost": 3, "load": 3, "start": 2, "icon": 3, "kind": "grenade", "dmg": 10.0, "interval": 0.4, "mag": 1, "reload": 2.2,
 		"range": 130.0, "fuse": 1.0, "radius": 56.0, "sfx": "throw", "shake": 0.5, "noise": 120.0},
 ]
 
@@ -28,11 +30,11 @@ const WEAPONS: Array[Dictionary] = [
 const GREEN_TOOLS: Array[Dictionary] = [
 	{"name": "CHAINSAW", "icon": 4, "kind": "chainsaw", "dmg": 4.4, "interval": 0.4, "range": 22.0,
 		"arc": 60.0, "knock": 0.0, "stun": 0.0, "sfx": "chainsaw", "shake": 0.6, "noise": 200.0},
-	{"name": "STIM PACK", "icon": 5, "kind": "stim", "utility": true, "interval": 20.0, "duration": 10.0,
+	{"name": "STIM PACK", "cost": 5, "load": 2, "start": 2, "icon": 5, "kind": "stim", "utility": true, "interval": 20.0, "duration": 10.0,
 		"regen_every": 1.5, "sfx": "stim", "noise": 0.0},
-	{"name": "SHOCK BURST", "icon": 6, "kind": "burst", "interval": 3.0, "radius": 40.0, "dmg": 8.0,
+	{"name": "SHOCK BURST", "cost": 2, "load": 4, "start": 4, "icon": 6, "kind": "burst", "interval": 3.0, "radius": 40.0, "dmg": 8.0,
 		"knock": 180.0, "stun": 0.4, "dash": 340.0, "dash_time": 0.22, "sfx": "slam", "shake": 4.0, "noise": 200.0},
-	{"name": "ASPIRATION", "icon": 7, "kind": "vacuum", "utility": true, "interval": 10.0, "radius": 110.0,
+	{"name": "ASPIRATION", "cost": 3, "load": 3, "start": 3, "icon": 7, "kind": "vacuum", "utility": true, "interval": 10.0, "radius": 110.0,
 		"stun": 0.7, "sfx": "vacuum", "shake": 2.0, "noise": 150.0},
 ]
 
@@ -41,11 +43,11 @@ const GREEN_TOOLS: Array[Dictionary] = [
 const WHITE_TOOLS: Array[Dictionary] = [
 	{"name": "CYBER WOLF", "icon": 12, "kind": "summon", "what": "wolf", "interval": 6.0,
 		"hp_frac": 0.5, "dmg": 2.0, "pups": 0, "sfx": "summon", "noise": 0.0},
-	{"name": "MINE", "icon": 13, "kind": "build", "what": "mine", "build_time": 3.0, "max": 5, "replace": true,
+	{"name": "MINE", "cost": 3, "load": 3, "start": 3, "icon": 13, "kind": "build", "what": "mine", "build_time": 3.0, "max": 5, "replace": true,
 		"interval": 0.5, "dmg": 2.0, "blast": 30.0, "slow_time": 4.0, "sfx": "place", "noise": 0.0},
-	{"name": "TURRET", "icon": 14, "kind": "build", "what": "turret", "build_time": 3.0, "max": 3, "replace": true,
+	{"name": "TURRET", "cost": 5, "load": 2, "start": 2, "icon": 14, "kind": "build", "what": "turret", "build_time": 3.0, "max": 3, "replace": true,
 		"interval": 0.5, "hp": 8.0, "rounds": 12, "reload_time": 2.0, "dmg": 1.0, "sfx": "place", "noise": 0.0},
-	{"name": "MIRROR", "icon": 11, "kind": "place", "what": "mirror", "max": 2, "replace": true,
+	{"name": "MIRROR", "cost": 4, "load": 2, "start": 2, "icon": 11, "kind": "place", "what": "mirror", "max": 2, "replace": true,
 		"interval": 1.5, "sfx": "portal", "noise": 0.0},
 ]
 
@@ -61,11 +63,11 @@ const PURPLE_TOOLS: Array[Dictionary] = [
 	{"name": "KATANA", "icon": 15, "kind": "saber", "dmg": 8.0, "interval": 1.0, "range": 32.0, "arc": 120.0,
 		"knock": 60.0, "charge_max": 3.0, "dashes": [70.0, 120.0, 170.0], "charged_mult": 1.0,
 		"sfx": "swing", "shake": 1.0, "noise": 60.0},
-	{"name": "CLONE", "icon": 16, "kind": "clone", "interval": 12.0, "max": 1,
+	{"name": "CLONE", "cost": 5, "load": 2, "start": 2, "icon": 16, "kind": "clone", "interval": 12.0, "max": 1,
 		"sfx": "portal", "noise": 0.0},
-	{"name": "VANISH", "icon": 17, "kind": "vanish", "utility": true, "interval": 4.0, "channel": 1.0,
+	{"name": "VANISH", "cost": 3, "load": 3, "start": 3, "icon": 17, "kind": "vanish", "utility": true, "interval": 4.0, "channel": 1.0,
 		"sfx": "zip", "noise": 0.0},
-	{"name": "VISION", "icon": 19, "kind": "vision", "interval": 0.0, "hold": 3.0, "max_time": 10.0,
+	{"name": "VISION", "cost": 5, "load": 2, "start": 2, "icon": 19, "kind": "vision", "interval": 0.0, "hold": 3.0, "max_time": 10.0,
 		"replay_speed": 2.0, "noise": 0.0},
 ]
 
@@ -655,9 +657,11 @@ const RIVALS: Dictionary = {
 }
 ## prices in the shop (the Stats menu can override them: Balance.price)
 const PRICES: Dictionary = {"half": 2000, "side": 5000, "chest": 10000, "reroll": 5000, "discount": 15000,
-	"loyal": 10000, "reoffer": 5000, "card4": 8000, "deal": 3000, "tape": 3000, "drug_medkit": 50, "drug_shield": 100}
-## permanent things that change every run, for the slot machine or the devil deals
+	"loyal": 10000, "reoffer": 5000, "card4": 8000, "deal": 3000, "tape": 3000, "kit": 20000, "drug_medkit": 50, "drug_shield": 100}
+const KIT: Dictionary = {"medkit": 2, "ammo": 30}  ## the Soldier kit (its text in PERKS says it too)
+## permanent things that change every run: what you start with, the slot machine, the devil deals, the tapes
 const PERKS: Dictionary = {
+	"kit": {"name": "SOLDIER KIT", "for": "kit", "desc": "You start every run with 2 medkits and 30 ammo."},
 	"reroll:1": {"name": "SECOND CHANCE", "for": "slot", "desc": "One reroll at the slot machine, every run."},
 	"reroll:2": {"name": "THIRD CHANCE", "for": "slot", "desc": "One more reroll at the slot machine, every run."},
 	"discount": {"name": "LOADED MACHINE", "for": "slot", "desc": "Every spin costs 1 chip less: the first one is free."},
@@ -676,6 +680,7 @@ const PERKS: Dictionary = {
 const TAPES: Dictionary = {"metal_2": "METAL 2", "metal_1": "METAL 1", "phonk_1": "PHONK 1", "phonk_2": "PHONK 2",
 	"synthwave_1": "SYNTHWAVE 1", "synthwave_2": "SYNTHWAVE 2"}
 const FIRST_TAPE := "metal_2"
+const TAPE_COLOR := Color(1.0, 0.35, 0.8)
 const TAPE_TIME := 240.0  ## as long as each track
 const TAPE_BOOST := 1.2  ## move, attack and reload speed meanwhile
 const TAPE_CREDITS := 10  ## for each kill meanwhile, paid in full even if the run is lost
@@ -687,6 +692,7 @@ const DRUGS: Dictionary = {
 }
 const SHIELD_HP := 30.0
 const MAX_STACK := 99  ## of one item in the inventory
+const AMMO_FOUND := 10  ## units of ammo in one find
 ## what a player has of a rival (bit flags, `rivals`)
 const HALF_SHOP := 1
 const HALF_SHIP := 2
@@ -782,9 +788,13 @@ var upgrades_version := 0  ## bumped on every change (players rebuild their tool
 var relics: Dictionary = {}  ## area id -> true once its relic is taken (host-owned, synced)
 var redraws: Dictionary = {}  ## peer -> areas whose merchant they asked for other deals (host-owned, synced)
 var deals: Dictionary = {}  ## peer -> Array of {"id", "area", "on" (bonus time), "until" (run time when the malus ends), "n" (charges / count)} (host-owned, synced)
-var medkits: Dictionary = {}  ## peer -> med packs carried (host-owned, synced)
+var medkits: Dictionary = {}  ## peer -> medkits carried (host-owned, synced)
 var shields: Dictionary = {}  ## peer -> dispenser shields carried (host-owned, synced)
-var drops: Dictionary = {}  ## id -> [area, kind, place, peer]: items put down from the inventory (host-owned, synced)
+var boxes: Dictionary = {}  ## peer -> units of ammo carried (host-owned, synced)
+## what lies in the furniture (Stashes): area -> {its id: [kinds]}, and what has been looked into: area -> {id: true}
+var loot: Dictionary = {}  ## (both host-owned, synced; an area is filled when it's first built)
+var searched: Dictionary = {}
+var drops: Dictionary = {}  ## id -> [area, kind, place, peer, how many]: items put down from the inventory (host-owned, synced)
 var has_slots := false  ## the team carries the slot machine (synced)
 var relics_version := 0  ## bumped on every change (players rebuild their max health / speed)
 var mask_pieces := 0  ## pieces of the purple mask saved by won runs (this machine's progress)
@@ -853,6 +863,9 @@ func reset_run() -> void:
 	redraws = {}
 	medkits = {}
 	shields = {}
+	boxes = {}
+	loot = {}
+	searched = {}
 	drops = {}
 	has_slots = false
 	relics_version += 1
@@ -1068,7 +1081,7 @@ func buy_item(item: String) -> bool:
 
 ## what a chest can still give: anything that isn't worth more than the chest
 func chest_pool() -> Array[String]:
-	return shop_items().filter(func(i: String) -> bool: return not item_owned(i) and i != "discount")
+	return shop_items().filter(func(i: String) -> bool: return not item_owned(i) and not i in ["discount", "kit"])
 
 
 ## the chest: CHEST_ITEMS different things you don't have, at random. Empty if it can't be bought.
@@ -1285,6 +1298,11 @@ func start_run(seed_value: int = 0, start_area: String = "dormitory", save: Dict
 	Net.on_run_started(start_area)
 	show_area(start_area)
 	if Net.is_host():
+		if save.is_empty():
+			for peer in Net.player_ids():
+				if "kit" in perks_of(peer):
+					for kind: String in KIT:
+						add_item(peer, kind, KIT[kind])
 		var w := areas[start_area] as World
 		for peer in Net.player_ids():
 			var p := w.add_player(peer, Net.char_of(peer), _saved_player(save, peer).get("state", {}))
@@ -1304,7 +1322,8 @@ func start_run(seed_value: int = 0, start_area: String = "dormitory", save: Dict
 ## so a crash costs at most one area. Resuming rebuilds every area from the run's seed: computers
 ## stay online and their bosses gone, relics stay taken, the vault stays open (its rider beaten if
 ## he was), and everyone starts at the station of the area whose computer was rebooted last, with
-## their health, ammo, XP and upgrades. Monsters, med packs and White's builds start fresh.
+## their health, ammo, XP and upgrades. What was taken from the furniture
+## stays taken. Monsters and White's builds start fresh.
 ## The save is deleted when the run ends (won or lost) or a new one starts.
 func save_path(online: bool = Net.online) -> String:
 	return "user://savegame_online.cfg" if online else "user://savegame_solo.cfg"
@@ -1340,15 +1359,15 @@ func save_run(area: String) -> void:
 		var p: Player = w.player_by_peer(peer) if w else null
 		var st := {}
 		if p:
-			st = {"armor": p.armor, "hp": p.hp, "mhp": p.max_hp, "ammo": p.ammo.duplicate(), "weapon": p.weapon}
+			st = {"armor": p.armor, "hp": p.hp, "mhp": p.max_hp, "ammo": p.ammo.duplicate(), "stock": p.stock.duplicate(), "weapon": p.weapon}
 		people[_save_key(peer)] = {"char": Net.char_of(peer), "state": st,
 			"ups": upgrades.get(peer, []), "picks": picks.get(peer, 0),
 			"chips": chips_of(peer), "spins": spins.get(peer, 0), "rerolls": rerolls.get(peer, 0), "mastery": mastery.get(peer, 0),
-			"deals": deals.get(peer, []), "medkits": medkits_of(peer), "shields": item_count(peer, "shield"), "redraws": redraws.get(peer, [])}
+			"deals": deals.get(peer, []), "medkits": medkits_of(peer), "shields": item_count(peer, "shield"), "boxes": item_count(peer, "ammo"), "redraws": redraws.get(peer, [])}
 	var data := {"seed": run_seed, "area": area, "xp": xp, "kills": kills, "time": run_time,
 		"online": terminals_online.keys(), "relics": relics.keys(), "vault": vault_open,
 		"mask": mask_this_run, "pw": purple_won, "hf": halves_found.keys(), "rb": rivals_beaten.keys(), "rs": res_stone_used, "slots": has_slots,
-		"keys": keys, "kt": keys_taken.keys(), "do": doors_open.keys(), "safes": safes_open.keys(), "drops": drops.values(),
+		"keys": keys, "kt": keys_taken.keys(), "do": doors_open.keys(), "safes": safes_open.keys(), "drops": drops.values(), "loot": loot, "searched": searched,
 		"tape": [tape_found, tape_left, tape_credits],
 		"bosses": bosses_killed.keys(), "death": [death_area, death_prev, death_t], "people": people}
 	var cfg := ConfigFile.new()
@@ -1391,6 +1410,8 @@ func _apply_save(s: Dictionary) -> void:
 		safes_open[str(a)] = true
 	for a in s.get("bosses", []):
 		bosses_killed[str(a)] = true
+	loot = (s.get("loot", {}) as Dictionary).duplicate(true)
+	searched = (s.get("searched", {}) as Dictionary).duplicate(true)
 	for q: Array in s.get("drops", []):
 		drops[drops.size() + 1] = q.duplicate()
 	var d: Array = s.get("death", [])
@@ -1410,6 +1431,7 @@ func _apply_save(s: Dictionary) -> void:
 		mastery[peer] = int(who.get("mastery", 0))
 		medkits[peer] = int(who.get("medkits", 0))
 		shields[peer] = int(who.get("shields", 0))
+		boxes[peer] = int(who.get("boxes", 0))
 		redraws[peer] = (who.get("redraws", []) as Array).duplicate()
 		if not (who.get("deals", []) as Array).is_empty():
 			deals[peer] = (who["deals"] as Array).duplicate(true).filter(
@@ -1646,13 +1668,15 @@ func medkits_of(peer: int) -> int:
 	return int(medkits.get(peer, 0))
 
 
-## how many of an item ("medkit", "shield", "chip" or "key") a player carries; the keys are the team's
+## how many of an item ("medkit", "ammo", "shield", "chip" or "key") a player carries; the keys are the team's
 func item_count(peer: int, kind: String) -> int:
 	match kind:
 		"medkit":
 			return medkits_of(peer)
 		"shield":
 			return int(shields.get(peer, 0))
+		"ammo":
+			return int(boxes.get(peer, 0))
 		"chip":
 			return chips_of(peer)
 		"key":
@@ -1672,6 +1696,8 @@ func add_item(peer: int, kind: String, n: int) -> void:
 			medkits[peer] = now
 		"shield":
 			shields[peer] = now
+		"ammo":
+			boxes[peer] = now
 		"chip":
 			chips[peer] = now
 		"key":
@@ -1679,15 +1705,16 @@ func add_item(peer: int, kind: String, n: int) -> void:
 	Net.mark_global_dirty()
 
 
-## host: `peer` puts one down at `at` (DroppedItem)
+## host: `peer` puts one (ammo: AMMO_FOUND) down at `at` (DroppedItem)
 func drop_item(peer: int, kind: String, area: String, at: Vector2) -> void:
 	if item_count(peer, kind) <= 0:
 		return
-	add_item(peer, kind, -1)
+	var n := mini(AMMO_FOUND, item_count(peer, kind)) if kind == "ammo" else 1
+	add_item(peer, kind, -n)
 	var id := 1
 	while drops.has(id):
 		id += 1
-	drops[id] = [area, kind, at, peer]
+	drops[id] = [area, kind, at, peer, n]
 
 
 func pick_drop(id: int) -> void:

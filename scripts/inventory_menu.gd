@@ -1,12 +1,13 @@
 class_name InventoryMenu
 extends Control
-## What you carry: medkits, shields and the slot machine (to use), your chips, the keys and floppy disks, the
-## relics and the bonuses of your deals. Medkits, shields, chips and keys can be put on the ground (DroppedItem).
+## What you carry: medkits, ammo, shields and the slot machine (to use), your chips, the keys and floppy disks, the
+## relics and the bonuses of your deals. Medkits, ammo, shields, chips and keys can be put on the ground (DroppedItem).
 ## Pauses the game while open (solo).
 
 const ITEMS := preload("res://assets/icons/items.png")  ## one 64x64 picture per ITEM_ORDER (tools/render_icons.gd)
-const ITEM_ORDER: Array[String] = ["medkit", "slots", "chip", "laboratory", "cantina", "junkyard", "bridge", "shield"]
+const ITEM_ORDER: Array[String] = ["medkit", "slots", "chip", "laboratory", "cantina", "junkyard", "bridge", "shield", "ammo", "tape"]
 const KEY_ICON := preload("res://assets/icons/key.png")
+const HALVES := preload("res://assets/icons/key_halves.png")  ## green shop, green found, white shop, white found
 const MASK_ICON := preload("res://assets/icons/mask_piece.png")
 const BLUE := Color(0.6, 0.9, 1.0)
 const GOLD := Color(1.0, 0.85, 0.4)
@@ -17,8 +18,10 @@ const DIM := Color(0.55, 0.6, 0.66)
 var _page: Control
 var _shown := ""  ## what the page was drawn from
 var _heal: Button
+var _ammo: Button
 var _shield: Button  ## null while there is none
 var _slot: Button  ## null until the machine is found
+var _back: Button
 var _y := 0.0  ## next row of the column being drawn
 
 
@@ -31,18 +34,26 @@ func _ready() -> void:
 	bg.color = Color(0.01, 0.02, 0.03, 0.93)
 	bg.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	add_child(bg)
-	_label(self, "INVENTORY", Rect2(0, 14, 640, 26), 20, BLUE).horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	var back := Button.new()
-	back.text = "Close"
-	back.position = Vector2(500, 324)
-	back.size = Vector2(100, 24)
-	back.pressed.connect(close)
-	add_child(back)
+	_label(self, _title(), Rect2(0, 14, 640, 26), 20, BLUE).horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_back = Button.new()
+	_back.text = "Close"
+	_back.position = Vector2(500, 324)
+	_back.size = Vector2(100, 24)
+	_back.pressed.connect(close)
+	add_child(_back)
 	_draw_page()
-	for b: Button in [_heal, _shield, _slot, back]:
+	_focus()
+
+
+func _title() -> String:
+	return "INVENTORY"
+
+
+func _focus() -> void:
+	for b: Button in [_heal, _ammo, _shield, _slot, _back]:
 		if b and not b.disabled:
 			b.grab_focus()
-			break
+			return
 
 
 ## online, the game goes on: a chip, a key or a wound may come while it's open
@@ -53,7 +64,7 @@ func _process(_delta: float) -> void:
 	elif _state() != _shown:
 		var on := get_viewport().gui_get_focus_owner()
 		var which := on.name if on and on.name.begins_with("drop_") else &""
-		var use := [_heal, _shield, _slot].find(on) if on else -1
+		var use := [_heal, _ammo, _shield, _slot].find(on) if on else -1
 		_draw_page()
 		var next: Button = null
 		if which != &"":
@@ -61,7 +72,7 @@ func _process(_delta: float) -> void:
 			if next == null:  # that was the last one
 				next = _heal
 		elif use >= 0:
-			next = [_heal, _shield, _slot][use]
+			next = [_heal, _ammo, _shield, _slot][use]
 		if next:
 			next.grab_focus()
 
@@ -73,7 +84,7 @@ func _me() -> Player:
 
 func _state() -> String:
 	var me := Net.my_id
-	return str([Game.medkits_of(me), Game.item_count(me, "shield"), _me().armor, _me().hp >= _me().max_hp, Game.chips_of(me), Game.spins.get(me, 0), Game.picks_left(me),
+	return str([Game.medkits_of(me), Game.item_count(me, "ammo"), _me().weapon, _me().stock, Game.item_count(me, "shield"), _me().armor, _me().hp >= _me().max_hp, Game.chips_of(me), Game.spins.get(me, 0), Game.picks_left(me),
 		Game.has_slots, Game.keys, Game.relics.size(), Game.cells, Game.mask_this_run, Game.deals.get(me, [])])
 
 
@@ -104,6 +115,15 @@ func _left() -> void:
 		_heal.text = "Can't heal"
 	_heal.disabled = kits <= 0 or p.hp >= p.max_hp or p.heal_mult() <= 0.0
 	_heal.pressed.connect(Net.request_medkit)
+
+	var boxes := Game.item_count(me, "ammo")
+	var gun := p.current()
+	_ammo = _card("ammo", "AMMO  x%d" % boxes, DroppedItem.COLORS["ammo"],
+		"%s: needs none" % gun["name"] if p.weapon == 0 else "%s: %d left.  %d ammo each" % [gun["name"], p.uses_left(), int(gun["cost"])])
+	var n := p.loads()
+	_ammo.text = "Load %d" % n if n > 0 else ("No need" if p.weapon == 0 else ("Full" if p.stock[p.weapon] >= p.stock_max() else "Not enough"))
+	_ammo.disabled = n <= 0
+	_ammo.pressed.connect(Net.request_item.bind("use", "ammo"))
 
 	_shield = null
 	var spare := Game.item_count(me, "shield")
@@ -148,24 +168,33 @@ func _left() -> void:
 
 
 ## something to use; what can be put down has a second button for it
-func _card(item: String, title: String, color: Color, info: String) -> Button:
+func _card(item: String, title: String, color: Color, info: String, mine: bool = true) -> Button:
 	var box := Panel.new()
 	box.position = Vector2(40, _y)
-	box.size = Vector2(268, 55)
+	box.size = Vector2(268, 48)
 	box.add_theme_stylebox_override("panel", get_theme_stylebox("normal", "Button"))
 	box.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_page.add_child(box)
-	_picture(box, ITEMS, region(item), Rect2(5, 5, 44, 44))
-	_label(box, title, Rect2(56, 2, 206, 16), 12, color)
-	_label(box, info, Rect2(56, 17, 208, 14), 9, DIM.lightened(0.2))
-	if item in DroppedItem.COLORS and Game.item_count(Net.my_id, item) > 0:
-		_drop_button(box, item, Rect2(56, 32, 60, 20))
+	var art := _art(item)
+	var shape: Vector2 = (art[1] as Rect2).size
+	var tall := 40.0 * shape.y / shape.x
+	_picture(box, art[0], art[1], Rect2(6, 24 - tall / 2.0, 40, tall))
+	_label(box, title, Rect2(56, 0, 206, 16), 12, color)
+	_label(box, info, Rect2(56, 13, 208, 14), 9, DIM.lightened(0.2))
+	if mine and item in DroppedItem.COLORS and Game.item_count(Net.my_id, item) > 0:
+		_drop_button(box, item, Rect2(56, 25, 60, 18))
 	var b := Button.new()
-	b.position = Vector2(162, 32)
-	b.size = Vector2(102, 20)
+	b.add_theme_font_size_override("font_size", 10)
 	box.add_child(b)
-	_y += 59
+	b.position = Vector2(162, 25)
+	b.size = Vector2(102, 18)
+	_y += 50
 	return b
+
+
+## [sheet, region] of its picture
+func _art(item: String) -> Array:
+	return [KEY_ICON, Rect2(0, 0, 64, 40)] if item == "key" else [ITEMS, region(item)]
 
 
 ## puts one on the ground, for a teammate or for later
@@ -176,7 +205,7 @@ func _drop_button(to: Control, kind: String, at: Rect2) -> void:
 	to.add_child(b)  # first: it takes its size from the theme
 	b.position = at.position
 	b.size = at.size
-	b.text = "Drop"
+	b.text = "Drop" if kind != "ammo" else "Drop %d" % mini(Game.AMMO_FOUND, Game.item_count(Net.my_id, kind))
 	b.pressed.connect(Net.request_item.bind("drop", kind))
 
 
@@ -206,7 +235,7 @@ func _right() -> void:
 		var whole := flags & Game.HALF_SHOP and flags & Game.HALF_SHIP
 		for flag: int in [Game.HALF_SHOP, Game.HALF_SHIP]:
 			if flags & flag:
-				_picture(_page, HalfKey.SHEET, Rect2(HalfKey.frame_of(id, flag) * 64, 0, 64, 40), Rect2(338, _y + 1, 32, 20))
+				_picture(_page, HALVES, Rect2(half_frame(id, flag) * 64, 0, 64, 40), Rect2(338, _y + 1, 32, 20))
 		_text("%s CELL KEY%s" % [id.to_upper(), "" if whole else ": HALF"],
 			"Opens his cell" if whole else "The other half is %s" % ("hidden in the facility" if flags & Game.HALF_SHOP else "in the shop"),
 			Game.RIVALS[id]["color"])
@@ -239,6 +268,10 @@ func _text(title: String, info: String, color: Color) -> void:
 	_label(_page, title, Rect2(380, _y - 2, 230, 14), 11, color)
 	_label(_page, info, Rect2(380, _y + 11, 230, 12), 9, DIM.lightened(0.2))
 	_y += 27
+
+
+static func half_frame(rival: String, flag: int) -> int:
+	return (0 if rival == "green" else 2) + (0 if flag == Game.HALF_SHOP else 1)
 
 
 static func region(item: String) -> Rect2:

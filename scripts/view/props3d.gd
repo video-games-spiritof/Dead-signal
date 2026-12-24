@@ -6,6 +6,7 @@ extends RefCounted
 const IRON := Color(.30, .33, .36)
 const WOOD := Color(.36, .23, .13)
 const BLOOD := Color(.36, .03, .03)
+const FINISH: Array[Color] = [Color(.22, .34, .42), Color(.36, .23, .13), Color(.38, .22, .13)]  ## Prop.variant of what can be searched: steel, wood, rust
 
 static var _rng := RandomNumberGenerator.new()
 
@@ -23,7 +24,28 @@ static func add(b: Bake, floor_b: Bake, prop: Prop) -> void:
 		"bunk":
 			_bed(b, p, -1.0 if prop.turned else 1.0, prop.size.y > 20.0)
 		"locker":
-			_locker(b, p)
+			_locker(b, p, FINISH[prop.variant])
+		"drawers":
+			_drawers(b, p, .95, 3, 1.05, FINISH[prop.variant])
+			if _rng.randf() < .6:  # something left on top
+				b.box(Vector3(.3, .05, .22), Color(.68, .66, .58), p + Vector3(r(-.2, .2), 1.12, r(-.05, .05)), Vector3(0, r(-30, 30), 0))
+		"desk":
+			var c: Color = FINISH[prop.variant]
+			b.box(Vector3(1.7, .07, .72), c.lightened(.16), p + Vector3(0, .80, 0))
+			b.box(Vector3(1.5, .5, .05), c.darkened(.3), p + Vector3(0, .5, -.26))
+			_drawers(b, p + Vector3(-.55, 0, 0), .5, 3, .76, c)
+			_drawers(b, p + Vector3(.55, 0, 0), .5, 2, .76, c)
+			match _rng.randi() % 3:
+				0:  # a dead screen
+					b.box(Vector3(.46, .34, .06), Color(.10, .11, .13), p + Vector3(.1, 1.08, -.12), Vector3(-6, r(-15, 15), 0))
+					b.box(Vector3(.18, .08, .16), Color(.10, .11, .13), p + Vector3(.1, .87, -.12))
+				1:
+					for i in 3:
+						b.box(Vector3(.26, .012, .34), Color(.72, .70, .62), p + Vector3(r(-.6, .5), .845 + i * .012, r(-.1, .1)), Vector3(0, r(-50, 50), 0))
+				2:  # a lamp
+					b.cyl(.1, .12, .04, IRON, p + Vector3(-.5, .86, -.1), Vector3.ZERO, 8)
+					b.limb(p + Vector3(-.5, .86, -.1), p + Vector3(-.32, 1.2, -.1), .02, .02, IRON, 5)
+					b.cyl(.05, .13, .12, Color(.20, .42, .30), p + Vector3(-.28, 1.18, -.08), Vector3(0, 0, 25), 8)
 		"table":
 			var w := maxf(s.x, 1.3)
 			var top := Color(.40, .42, .45)
@@ -348,8 +370,21 @@ static func _bed(b: Bake, p: Vector3, f: float, long: bool) -> void:
 		b.box(Vector3(.3, .02, .4), BLOOD, p + Vector3(.1, .525, .2 * f), Vector3(0, 30, 0))
 
 
-static func _locker(b: Bake, p: Vector3) -> void:
-	b.box(Vector3(.8, 1.7, .5), Color(.22, .34, .42), p + Vector3(0, .85, 0))
+## `n` drawers one above the other, one of them left ajar now and then
+static func _drawers(b: Bake, p: Vector3, w: float, n: int, tall: float, c: Color) -> void:
+	b.box(Vector3(w, tall, .52), c, p + Vector3(0, tall / 2, 0))
+	b.box(Vector3(w + .04, .05, .56), c.lightened(.12), p + Vector3(0, tall, 0))
+	var h := (tall - .1) / n
+	var ajar := _rng.randi() % (n * 2)
+	for i in n:
+		var out := .14 if i == ajar else 0.0
+		var y := .08 + h * (i + .5)
+		b.box(Vector3(w - .1, h - .06, .03 + out), c.lightened(.07), p + Vector3(0, y, .27 + out / 2))
+		b.box(Vector3(minf(.24, w * .4), .04, .04), Color(.70, .68, .60), p + Vector3(0, y + h * .12, .30 + out))
+
+
+static func _locker(b: Bake, p: Vector3, c: Color) -> void:
+	b.box(Vector3(.8, 1.7, .5), c, p + Vector3(0, .85, 0))
 	b.box(Vector3(.03, 1.6, .02), Color(.1, .15, .2), p + Vector3(0, .85, .26))
 	for dx in [-.2, .2]:
 		for i in 3:
@@ -548,9 +583,11 @@ static func dropped(kind: String) -> ArrayMesh:
 		"medkit":
 			return medpack()
 		"key":
-			return key(KeyItem.GLOW, false)
+			return key(DroppedItem.COLORS["key"])
 		"chip":
 			return chip()
+		"ammo":
+			return ammo()
 	return shield()
 
 
@@ -653,10 +690,24 @@ static func medpack() -> ArrayMesh:
 	return b.mesh()
 
 
-## `half`: only the teeth (the piece of Green's or White's key found in the facility)
+## an open tin, its rounds standing in it
+static func ammo() -> ArrayMesh:
+	var b := Bake.new()
+	var tin := Color(.30, .36, .20)
+	b.box(Vector3(.56, .30, .34), tin, Vector3(0, .15, 0))
+	b.box(Vector3(.60, .05, .38), tin.darkened(.35), Vector3(0, .28, 0))
+	b.box(Vector3(.58, .32, .04), tin.darkened(.15), Vector3(0, .44, -.20), Vector3(-14, 0, 0))
+	b.box(Vector3(.30, .10, .02), Color(.88, .74, .25), Vector3(0, .14, .175))
+	for i in 4:
+		for z in [-.07, .08]:
+			b.cyl(.045, .045, .16, Color(.85, .62, .22), Vector3(-.19 + i * .127, .36, z), Vector3.ZERO, 7)
+			b.cyl(.0, .045, .09, Color(.80, .40, .22), Vector3(-.19 + i * .127, .485, z), Vector3.ZERO, 7)
+	return b.mesh()
+
+
 static func tape() -> ArrayMesh:
 	var b := Bake.new()
-	var pink := TapeItem.GLOW
+	var pink := Game.TAPE_COLOR
 	b.box(Vector3(.78, .50, .12), Color(.10, .10, .14), Vector3.ZERO)
 	b.box(Vector3(.84, .06, .14), pink, Vector3(0, .25, 0), Vector3.ZERO, true)
 	b.box(Vector3(.84, .06, .14), pink, Vector3(0, -.25, 0), Vector3.ZERO, true)
@@ -669,10 +720,9 @@ static func tape() -> ArrayMesh:
 	return b.mesh()
 
 
-static func key(c: Color, half: bool) -> ArrayMesh:
+static func key(c: Color) -> ArrayMesh:
 	var b := Bake.new()
-	if not half:
-		b.hoop(.17, .05, c, Vector3(0, .34, 0), Vector2.ONE, 9, true)
+	b.hoop(.17, .05, c, Vector3(0, .34, 0), Vector2.ONE, 9, true)
 	b.box(Vector3(.09, .5, .07), c, Vector3(0, -.05, 0), Vector3.ZERO, true)
 	for y in [-.26, -.12]:
 		b.box(Vector3(.2, .08, .07), c, Vector3(.12, y, 0), Vector3.ZERO, true)

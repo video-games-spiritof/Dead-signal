@@ -3,7 +3,7 @@
 Everything there is to know about the game and its code: building it, how each system works, the maps, the project layout. For what the game is and how to play, see the [README](README.md); for every number, [docs/STATS.md](docs/STATS.md).
 
 - **Run and build:** [Run it](#run-it) · [Multiplayer](#multiplayer-up-to-3-players) · [Performance](#performance) · [Project layout](#project-layout) · [Tweaking](#tweaking) · [Art and sounds](#regenerating-the-art-and-sounds)
-- **Players:** [Characters](#characters) · [Skill upgrades](#skill-upgrades) · [Side-grades](#side-grades) · [Relics](#hidden-relics) · [Devil deals](#devil-deals) · [Inventory](#inventory) · [Controls](#controls-defaults-all-rebindable) · [Rules](#rules) · [Credits](#credits) · [Music tape](#the-music-tape) · [Shop](#the-shop)
+- **Players:** [Characters](#characters) · [Skill upgrades](#skill-upgrades) · [Side-grades](#side-grades) · [Relics](#hidden-relics) · [Devil deals](#devil-deals) · [Inventory](#inventory) · [Searching](#searching-the-furniture) · [Ammo](#ammo) · [Controls](#controls-defaults-all-rebindable) · [Rules](#rules) · [Credits](#credits) · [Music tape](#the-music-tape) · [Shop](#the-shop)
 - **The facility:** [Monsters](#monsters) · [Areas and the subway](#areas-and-the-subway) · [Doors and keys](#locked-doors-and-keys) · [Green and White](#green-and-white) · [The Death](#the-death) · [The vault](#the-vault-and-the-riders) · [Vents](#vent-bursts) · [Rooms](#hand-designed-rooms) · [Maps](#the-maps)
 
 ## Run it
@@ -79,13 +79,13 @@ You start with only **Red**. **Green** and **White** are locked in cells in the 
 |---|---|---|---|
 | Health | 20 | 25 (×1.25) | 15 (×0.75) |
 | Speed | normal | normal | normal |
-| X / R | reload early (reload is automatic when empty) | — | — |
+| X / R | reload early (reload is automatic when empty); with nothing left in the tool, load it from the inventory | load the tool in hand | load the tool in hand |
 | Lv 1 | Pistol | **Chainsaw**: heavy, steady damage (4.4 per hit, 2.5 hits a second) in a 60° arc in front of you; held down, the blade sweeps left to right and back, with one continuous engine sound, no knockback so enemies stay in reach. with a two-stroke engine sound while it runs | **Cyber wolf** (instant, 1 at a time) |
 | Lv 2 | Shotgun | **Stim pack**: ×2 speed, +1 HP every 1.5 s, for 10 s (20 s cooldown) | **Mine** (3 s channel, max 5) |
 | Lv 3 | **Grapple** | **Shock burst**: damage all around, then a dash backwards (away from where you aim), 3 s cooldown | **Turret** (3 s channel, max 3) |
 | Lv 4 | Grenade (tap: quick throw; hold: aim the landing spot, release to throw) | **Aspiration**: pulls every monster within a medium radius next to you and stuns them, 10 s cooldown | **Mirror** (instant, max 2) |
 
-- **Grapple:** fires a hook (230 px range). When it hits a wall, object or monster, you're reeled in fast. A med pack is the other way round: the hook snatches it and brings it back to you (it goes in your [inventory](#inventory)). A hooked monster takes a little damage and is stunned.
+- **Grapple:** fires a hook (230 px range). When it hits a wall, object or monster, you're reeled in fast. A hooked monster takes a little damage and is stunned.
 - **Bruiser utilities:** after using the stim or aspiration, you switch back to your last attack tool automatically.
 - **Every Occultist creation is destructible:** a monster that comes near one attacks it instead of you, and creations destroyed this way flash red on the minimap.
 - **Cyber wolf:** appears right away and runs at the nearest monster (bites for 2 every second). It has half your health and twice your speed, and stays near you when there's nothing to hunt. Casting it again replaces it (6 s cooldown).
@@ -97,7 +97,8 @@ You start with only **Red**. **Green** and **White** are locked in cells in the 
 - **Boss room doors:** every entrance of a boss room has a shutter. Once a player has stood inside for 3 s (and nobody is in a doorway), they all slam shut: nothing gets in or out, shots included, so only what followed you in the first 3 s (and what the boss calls) fights you there. A teammate who waits in front of a shut door for 1 s gets it opened; it closes again once they're through. They all open as soon as the boss is dead or nobody living is inside (online: if everyone inside is down, so the others can come and help).
 - **Bosses pace themselves:** after any attack or summon, a boss waits 4 s before starting the next one (it still moves). Riders and Purple too.
 - A boss can't be whittled down from outside its room: while no living player is inside, it heals 20% of its health per second. The Ravener has no room, and doesn't heal.
-- Med packs restore 40% of the survivor's max health. Walking over one puts it in your [inventory](#inventory); use it when you want. They only lie in fixed rooms: monsters never drop any.
+- Medkits restore 40% of the survivor's max health. They're hidden in the [furniture](#searching-the-furniture) of fixed rooms: monsters never drop any.
+- Every tool but the first of each character runs on [ammo](#ammo).
 
 ### Purple (unlockable)
 
@@ -236,14 +237,53 @@ Every area except the Dormitory holds one relic in its own themed room (see [Han
 
 Press **I** (controller: **R3**, click the right stick) to open it; the same key, Esc or B closes it. Solo pauses the game; online it keeps running.
 
-- **Dropping:** medkits, shields, chips and keys have a **Drop** button that puts one on the ground, for a teammate or for later. Walk over it to take it back (step away first if you dropped it). It stays there for the whole run, resumed or not (`Game.drops`, `scripts/dropped_item.gd`). What belongs to the whole team and gives a bonus (slot machine, disks, relics, cell keys) can't be dropped.
+- **Dropping:** medkits, ammo, shields, chips and keys have a **Drop** button that puts one (ammo: 10) on the ground, for a teammate or for later. Walk over it to take it back (step away first if you dropped it). It stays there for the whole run, resumed or not (`Game.drops`, `scripts/dropped_item.gd`). What belongs to the whole team and gives a bonus (slot machine, disks, relics, cell keys) can't be dropped.
 - **99 of an item at most** (`Game.MAX_STACK`): beyond that, it stays on the ground.
-- **Medkits:** each med pack you walk over is stored here. Use one from the menu, or with **H** (controller: **LT**) without opening it. It isn't spent if you're at full health or if nothing can heal you. When your health is low, the HUD reminds you that you have one.
+- **Medkits:** use one from the menu, or with **H** (controller: **LT**) without opening it. It isn't spent if you're at full health or if nothing can heal you. When your health is low, the HUD reminds you that you have one.
+- **Ammo:** loads the tool in your hands, from the menu or with Reload (R / X) once it has nothing left. See [Ammo](#ammo).
 - **Shields:** bought from the [drug dispenser](#the-drug-dispenser). Each absorbs 30 damage, and only one can be active at a time: a pale bar left of your health.
 - **Slot machine:** nothing shows until someone has taken it from the Cantina; then spin it from here (see [Skill upgrades](#skill-upgrades)).
 - **Collected:** door keys, chips, halves of the cell keys, floppy disks, the mask piece and relics, with what each one does.
 - **Devil deals:** your malus and bonuses.
-- Medkits and chips are your own; the machine, keys, disks and relics are the team's. All of it is kept in the autosave. The code is `scripts/inventory_menu.gd`.
+- Medkits, ammo and chips are your own; the machine, keys, disks and relics are the team's. All of it is kept in the autosave. The code is `scripts/inventory_menu.gd`.
+
+### Searching the furniture
+
+Nothing lies on the floor any more. **Lockers, drawers, desks, workbenches, shelves, kitchen counters, drums, sarcophagi and the mausoleum** can be searched: stand next to one and press Interact. What it holds opens like the inventory: take things one by one, or press Interact again to take everything, then once more to close. Solo pauses the game; online it keeps running, and the first to take something has it.
+
+- **Most of them are empty:** 12 to 36 in each area, 4 to 8 with something in them.
+- **Fixed finds:** medkits, keys, the halves of the cell keys and the [music tape](#the-music-tape) are in the same rooms as before, in a piece of furniture drawn at random in that room.
+- **Ammo** can be in any of them, anywhere in the area (but Green's and White's cells).
+- **A small blue light** glows on what hasn't been searched, a gold one where you left something, none on what's empty. The minimap shows the same, as dots, once you've explored the spot.
+- Everything is drawn from the run's seed, and what has been searched or taken stays so for the whole run, resumed or not.
+- Relics, floppy disks, safes, the slot machine and what players put down are still out in the open.
+- The code is `scripts/stashes.gd` (furniture, what's inside: `KINDS`, `AMMO`) and `scripts/stash_menu.gd`. The host keeps the contents (`Game.loot`, `Game.searched`).
+
+### Ammo
+
+The first tool of each character (pistol, chainsaw, wolf, katana, and their upgrades) never runs out. **All the others do.** Ammo is one single item, and each tool takes more or less of it:
+
+| | Tool | Ammo for one use | Comes with | One load | At most |
+|---|---|---|---|---|---|
+| Red | Shotgun | 1 a shell | 12 shells | 8 | 24 + the magazine |
+| | Grapple | 2 | 5 | 5 | 15 |
+| | Grenade | 3 | 3 | 3 | 9 + the one in hand |
+| Green | Stim pack | 5 | 2 | 2 | 6 |
+| | Shock burst | 2 | 4 | 4 | 12 |
+| | Aspiration | 3 | 3 | 3 | 9 |
+| White | Mine | 3 | 3 | 3 | 9 |
+| | Turret | 5 | 2 | 2 | 6 |
+| | Mirror | 4 | 2 | 2 | 6 |
+| Purple | Clone | 5 a clone (switching bodies is free) | 2 | 2 | 6 |
+| | Vanish | 3 | 3 | 3 | 9 |
+| | Vision | 5 a replay, Echo or Rewind (recording is free) | 2 | 2 | 6 |
+
+- **Finding it:** 2 or 3 finds of 10 in each area, plus one for each teammate.
+- **Loading:** *Load* in the inventory, or Reload (R / X) once the tool in hand has nothing left. It puts in one load, or less if you can't afford it. Nothing is spent on a full tool or on the first one.
+- **What's left** shows under each tool, bottom right, in red at 0.
+- An Aspiration that catches nothing, a build that's cancelled and a mirror with no room cost nothing.
+- Upgrades and side-grades take the same ammo as the tool. A new upgrade still fills the magazine.
+- The numbers are `"cost"`, `"load"` and `"start"` in the tool tables, `Game.AMMO_FOUND` and `Stashes.AMMO`.
 
 ### The drug dispenser
 
@@ -269,7 +309,8 @@ A round minimap sits in the top-left corner:
 - The slot machine (a pink square with a gold rim) shows once you've explored its spot, until it's taken.
 - A merchant (a red coin with a gold rim) shows once you've explored the spot where he stands.
 - The Dormitory vault door (a purple bar) shows once you've explored it, brighter once it's open.
-- Locked doors show as bars once explored (gold: any key; green / white: the cells; red: opens when the boss dies), and keys you've seen but not taken as dots (gold, or green / white for a half of a cell key).
+- Locked doors show as bars once explored (gold: any key; green / white: the cells; red: opens when the boss dies).
+- [Furniture](#searching-the-furniture) you've seen but not searched shows as a blue dot, gold if you left something in it.
 - **Full-screen map:** press **M** (controller: **Back**) to show the whole explored area with the same markers, in solo or online; press again (or Esc / Start) to close. The game keeps running.
 
 ## Controls (defaults, all rebindable)
@@ -284,7 +325,7 @@ A round minimap sits in the top-left corner:
 | Attack / use tool | RT | Left click |
 | Previous / next tool | LB / RB | Q / E, mouse wheel |
 | Tool 1 / 2 / 3 / 4 (if unlocked) | D-pad up / right / down / left | 1 / 2 / 3 / 4 |
-| Reload early (Engineer only) | X | R |
+| Reload early (Engineer), load ammo when empty | X | R |
 | Full-screen map (press again, or Esc, to close) | Back | M |
 | Interact (hold on a computer or a relic, use the subway console) | A | F |
 | Locator: trail to this area's computer (or the subway once it's online) | Y | Tab |
@@ -320,12 +361,12 @@ Changes are saved right away to `user://balance.cfg` (same folder as above) and 
 
 ## Rules
 
-- **Autosave:** every time a computer comes online the run is saved (solo and online keep separate saves), and again whenever someone uses the slot machine. After a crash, **CONTINUE SOLO** on the title screen, or **CONTINUE SAVED RUN** in the host's lobby, picks it up at that area's station: computers stay online and their bosses gone, relics taken, the vault open (its rider gone if beaten), the resurrection stone used or not, keys, opened doors and safes, and everyone keeps their character, health, ammo, XP, medkits, chips and upgrades (online, players are matched by name). Monsters, med packs and White's builds start fresh. The save is deleted when the run ends or a new one starts.
+- **Autosave:** every time a computer comes online the run is saved (solo and online keep separate saves), and again whenever someone uses the slot machine. After a crash, **CONTINUE SOLO** on the title screen, or **CONTINUE SAVED RUN** in the host's lobby, picks it up at that area's station: computers stay online and their bosses gone, relics taken, the vault open (its rider gone if beaten), the resurrection stone used or not, keys, opened doors and safes, and everyone keeps their character, health, ammo, XP, medkits, chips and upgrades (online, players are matched by name). Furniture already searched stays empty. Monsters and White's builds start fresh. The save is deleted when the run ends or a new one starts.
 - **Resurrection stone** (Crypt, in the Chapel): online, hold Interact next to it for 2 s to bring back a teammate who died for good (or, if nobody has, one who's down anywhere). They rise at its feet at half health. It cracks after one use.
 
 - **Goal:** bring the 8 area computers online (Dormitory, Laboratory, Prison, Cantina, Junkyard, Bridge, Asylum, Crypt), in any order. A computer is never behind a locked door, and never in its area's boss room: rush the computers for a fast run, or fight the bosses for more credits. Hold Interact for 2.5 s to reboot it. It turns cyan when it's online.
-- **Health:** depends on the character, shown as the 5-segment bar at the bottom left and by the RIG light on the suit (green → yellow → red). Med packs heal 40% of max health. Monsters never drop any.
-- **Ammo:** unlimited. Guns reload automatically when the magazine is empty (even one you switched away from mid-reload), and Reload (R / X) reloads early.
+- **Health:** depends on the character, shown as the 5-segment bar at the bottom left and by the RIG light on the suit (green → yellow → red). Medkits heal 40% of max health. Monsters never drop any.
+- **Ammo:** unlimited for the first tool of each character, scarce for the others (see [Ammo](#ammo)). Guns reload automatically when the magazine is empty (even one you switched away from mid-reload), and Reload (R / X) reloads early.
 - **Sprint:** hold Shift (L3 on a controller) to run 1.5× faster. No stamina: it's always there.
 - **Hitboxes:** each body is a circle on the floor (`hurt_radius` of a monster), and a shot hits the first one it touches. Melee reach is measured to the edge of that circle.
 - **XP and levels:** kills give XP (zombie 1; dog, robot, drone, spitter, patient, screamer, skeleton and wraith 2; mimic 3; boss 12; rider 40). Each level unlocks the next tool. Switch to it yourself with LB/RB. The Engineer's weapons:
@@ -404,7 +445,7 @@ The facility has 8 areas. Each one is its own scene with its own fixed map, look
 
 ## Locked doors and keys
 
-- **Keys** lie in fixed rooms. Walk over one to take it: it joins the team's keys (see the [inventory](#inventory)). **Any key opens any locked door**, in any area, and is used up. There are 8 keys for 8 doors, but not always in the same area: the Cantina has 1 key for 2 doors, the Laboratory 1 key and no door.
+- **Keys** are in the [furniture](#searching-the-furniture) of fixed rooms. Once taken, a key joins the team's keys (see the [inventory](#inventory)). **Any key opens any locked door**, in any area, and is used up. There are 8 keys for 8 doors, but not always in the same area: the Cantina has 1 key for 2 doors, the Laboratory 1 key and no door.
 - **To open a door:** hold Interact next to it for 1 s. It stays open for the rest of the run.
 - **Behind a locked door**, monsters only appear when it opens, so they cost nothing until then.
 - **Sealed doors** (red lock: Bridge, Junkyard, Crypt) take no key: they open when the area's boss dies.
@@ -422,7 +463,7 @@ The facility has 8 areas. Each one is its own scene with its own fixed map, look
 | Asylum | 1 | Merchant |
 | Crypt | 1 | The cemetery |
 
-- **The cemetery** (Crypt, east of the chapel): rows of graves around a mausoleum, and **2 med packs**. Opening its door wakes the 24 zombies in it: they all run out at whoever opened it (52 to 70 px/s, a survivor runs at 82). `World._let_out`; in a resumed run whose door is already open, they're ordinary zombies.
+- **The cemetery** (Crypt, east of the chapel): rows of graves around a mausoleum, and **2 medkits** in the mausoleum. Opening its door wakes the 24 zombies in it: they all run out at whoever opened it (52 to 70 px/s, a survivor runs at 82). `World._let_out`; in a resumed run whose door is already open, they're ordinary zombies.
 
 ## Green and White
 
@@ -436,7 +477,7 @@ Green (the Bruiser) and White (the Occultist) start locked away. Each has a cell
 - **Both halves are kept for good**, even if the run is lost. The one in the facility goes to everyone in the run. They show in the inventory; a complete key isn't used up if you lose the fight: you can try again next run.
 - **Opening a cell** (hold Interact for 1 s): he's in there killing the monsters locked up with him. When they're all dead, or as soon as you hurt him, he turns on you and hunts you through the whole area.
 - **Beating him** makes him playable for good, for everyone in the run, win or lose. He counts as a boss: +20 credits at the end of the run.
-- **On later runs** his cell stays open, with a med pack inside.
+- **On later runs** his cell stays open, with a medkit in the locker, drawers or desk inside.
 - **In multiplayer,** one player with the whole key is enough to open a cell. It only starts open once everyone in the team has beaten him.
 
 | Rival | HP | Attacks | Below 50% |
@@ -468,7 +509,7 @@ The Dormitory holds a sealed **vault**, south of its west corridor: a big hall w
 |---|---|---|---|
 | **Conquest** (white horse, crowned archer) | 1,200 | **Volley:** a fan of 7 gold arrows (1.5 each). **Charge:** rears up (red ring), then gallops in a straight line, trampling for 5. **Arrow rain:** red rings on and around you; arrows land there 1.1 s later (2 each). | Faster; two fans of 9 arrows; charges twice in a row; calls 2 hell hounds every 12 s (up to 4) |
 | **War** (red horse, horned knight, great sword) | 1,400 | **Sweep:** a red cone flashes, then his sword sweeps it (3). **Leap:** a ring marks a spot near you; he lands there (3 under him) and leaves a ring of fire that burns for 4 s. **War horn:** calls 3 zombies (up to 6). | Faster; every sweep comes twice; patches of the floor glow, then burst into fire for 5 s |
-| **Famine** (black horse, hooded rider with scales) | 1,400 | **Weighing:** a sickly ring closes in, then a pulse drains 1 HP from everyone inside (120 px) and heals him 25 for each. **Grain clouds:** rotten grain on and around you, half speed inside for 6 s. **Rot:** a med pack left in his hall rots away after 3 s. | Faster; **all healing in the hall is halved** (med packs, stim, medic turret, regen); calls 3 undead babies every 10 s (up to 6) |
+| **Famine** (black horse, hooded rider with scales) | 1,400 | **Weighing:** a sickly ring closes in, then a pulse drains 1 HP from everyone inside (120 px) and heals him 25 for each. **Grain clouds:** rotten grain on and around you, half speed inside for 6 s. | Faster; **all healing in the hall is halved** (medkits, stim, medic turret, regen); calls 3 undead babies every 10 s (up to 6) |
 | **Death** (pale horse, the reaper) | 1,600 | **Scythe sweep:** a wide arc for 4 (it hurts here, it doesn't kill). **Ghost charge:** rears up, then charges straight through the pillars (4). **Raise:** calls 2 wraiths (up to 4). **Reaping mark:** marks a player; unless the team deals him 60 damage within 5 s, that player drops to 1 HP. | Faster; blinks around the hall like the Lich; **the lights die**, leaving only flashlights |
 
 - While Death the rider is awake, the roaming Death is gone from the facility; it comes back once he falls.
@@ -502,9 +543,9 @@ Each run pays **credits**, in full if it's **won** and half if it's **lost**, ke
 
 ## The music tape
 
-Each run hides **one music tape** in a random room of a random area: always a room you can walk to without a key, never one that already holds something. It floats above the ground in a pink light, and shows on the minimap (a pink bar) once you've explored its spot.
+Each run hides **one music tape** in a random room of a random area: always a room you can walk to without a key, never one that already holds something. It's in a piece of [furniture](#searching-the-furniture).
 
-Walk over it and its track plays, for **4 minutes**. Until it ends:
+Take it and its track plays, for **4 minutes**. Until it ends:
 
 - **every monster killed pays 10 credits**, kept in full at the end of the run, won or lost;
 - **+20% move, attack and reload speed**.
@@ -513,7 +554,7 @@ Walk over it and its track plays, for **4 minutes**. Until it ends:
 - **Multiplayer:** whoever finds it, the whole team gets the bonuses and the credits, and each player hears their own track.
 - The time left and the credits earned show under the computers, top right. It goes on during subway rides and waits while the game is paused. The Death's own music stays silent meanwhile (you still hear the gasp).
 - It's kept in the autosave, time left and credits included.
-- Code: `scripts/tape_item.gd`, `Game.TAPES` / `TAPE_*`, `Sfx.play_tape`. The tracks are `assets/music/<id>.ogg`, all exactly 4 minutes: free tracks supplied by hand, cleared of their vocals, slowed down a touch and extended. **Their authors and licences still have to be written down here.**
+- Code: `Stashes._hide_tape`, `Game.TAPES` / `TAPE_*`, `Sfx.play_tape`. The tracks are `assets/music/<id>.ogg`, all exactly 4 minutes: free tracks supplied by hand, cleared of their vocals, slowed down a touch and extended. **Their authors and licences still have to be written down here.**
 
 ## The shop
 
@@ -523,6 +564,7 @@ Open **SHOP** from the title screen. Everything bought there is yours for good, 
 |---|---|---|
 | **Side-grade** | 5,000 | The other version of a tool's upgrade, for a character you've unlocked (see [Side-grades](#side-grades)). 8 per character |
 | **First half of a cell key** | 2,000 | Green's or White's. With the half lying in the facility, it opens his cell (see [Green and White](#green-and-white)) |
+| **Soldier kit** | 20,000 | You start every run with **2 medkits and 30 ammo** in your inventory (online, for whoever owns it) |
 | **Second chance**, **Third chance** | 5,000 each | One reroll at the [slot machine](#skill-upgrades) each, every run |
 | **Loaded machine** | 15,000 | Every spin of the slot machine costs 1 chip less, every run |
 | **Loyal customer** | 10,000 | The first deal of every run has no malus (see [Devil deals](#devil-deals)) |
@@ -532,7 +574,7 @@ Open **SHOP** from the title screen. Everything bought there is yours for good, 
 | **Music tapes:** Metal 1, Phonk 1 and 2, Synthwave 1 and 2 | 3,000 each | Another track for [the music tape](#the-music-tape), to pick in the options |
 | **Chest** | 10,000 | 3 different things from this shop, at random |
 
-- **The chest** never gives something you already own, nor the Loaded machine, which is worth more than the chest. It needs at least 3 things left to give: with only Red unlocked, there are 22 in all (his 8 side-grades, the 2 key halves, the 2 rerolls, the 5 devil deal items and the 5 tapes).
+- **The chest** never gives something you already own, nor the Loaded machine and the Soldier kit, which are worth more than the chest. It needs at least 3 things left to give: with only Red unlocked, there are 22 in all (his 8 side-grades, the 2 key halves, the 2 rerolls, the 5 devil deal items and the 5 tapes).
 - **Trying other prices:** the [Stats menu](#stats-menu-balance-testing) has a **Shop** entry with all the prices. At 0, everything is free. What you buy that way stays bought: **Erase all progress** in the options takes it back, with everything else.
 - **Planned:** character skins, and items that open hidden rooms.
 - What's for sale is in `Game.shop_items()`, the prices in `Game.PRICES`, the screen in `scripts/shop_menu.gd`.
@@ -601,7 +643,7 @@ The Dormitory, the Prison and the Asylum also have **a Merchant's room** (11×8)
 The 8 maps are fixed: same rooms, corridors, doors, keys and monsters every run. They live in `scripts/ship_maps.gd` (`ShipMaps.MAPS`), in tiles, with the format explained at the top of the file.
 
 1. `scripts/mapgen.gd` turns an area's data into a 116×84-tile grid: rooms and corridors, then the hand-designed layouts, whose pillars become real walls. Round columns (the Barracks) also carry a "bullet cover" shape a little south of their base, so a shot that looks like it hits the column does.
-2. `scripts/world.gd` places the station, computer, boss, doors, keys and relic, then fills every room you can reach with its monsters and med packs. The rest is filled when its door opens.
+2. `scripts/world.gd` places the station, computer, boss, doors and relic, `scripts/stashes.gd` the furniture and what's in it, then every room you can reach gets its monsters. The rest is filled when its door opens.
 3. Furniture, corpses and lamps are still scattered at random, from the run seed (`Game.run_seed`). The Dormitory is the exception: its beds stand in evenly spaced rows along the north and south walls, heads to the wall, with an aisle between.
 
 **Every object is solid** (`World._solid_prop`): players and monsters walk around it. Tall ones (beds, lockers, tables, tanks, crates, cars, the subway car...) also stop shots and block sight; low ones (chairs, wheelchairs, candle stands, instrument trays) don't, and a lunging or charging monster leaps over them. What lies flat on the floor (corpses, bones, blood, glass, shackles) isn't in the way. Random furniture always keeps a clear way around it and stays out of corridor mouths, so nothing can be walled in, and monsters' paths go around it.
@@ -630,7 +672,7 @@ The computer and the [slot machine](#skill-upgrades) stand in the hall, right af
 
 #### Prison
 
-Two ways to the computer from the solitary wing: north through the infirmary (2 med packs), or south through the key room and its 3 hounds. The boss is off the northern one. The red disk is west, with the merchant behind it.
+Two ways to the computer from the solitary wing: north through the infirmary (2 medkits), or south through the key room and its 3 hounds. The boss is off the northern one. The red disk is west, with the merchant behind it.
 
 ![Plan of the Prison](docs/maps/prison.svg)
 
@@ -685,11 +727,12 @@ scripts/
   invite.gd            invite codes: UPnP port opening + noray relay (punch-through, relay)
   ship_maps.gd         the 8 maps: rooms, corridors, doors, keys, monsters, vents
   mapgen.gd            turns a map into tiles (pure data), stamps the hand-designed rooms
-  locked_door.gd key_item.gd safe.gd   locked doors, keys, safes
+  locked_door.gd safe.gd   locked doors, safes
+  stashes.gd stash_menu.gd   the furniture that can be searched and what it holds, its menu
   dispenser.gd dispenser_menu.gd   the Asylum's drug dispenser and its menu
   dropped_item.gd      what players put on the ground
   slot_machine.gd      the slot machine in the Cantina's hall, until someone takes it
-  inventory_menu.gd    inventory: medkits, slot machine, chips, keys, disks, relics, deals
+  inventory_menu.gd    inventory: medkits, ammo, slot machine, chips, keys, disks, relics, deals
   room_templates.gd    hand-designed rooms: boss arenas, set pieces, relic rooms
   world.gd             one area: floor plan, lamps, A* grid, station, computer, boss, fauna, effects. It simulates, it draws nothing
   player.gd            twin-stick movement, aim, guns / melee / summons, abilities, flashlight
@@ -702,7 +745,7 @@ scripts/
   skeleton.gd wraith.gd lich.gd skeleton_mage.gd   Crypt monsters, boss and his mages
   glob.gd              acid glob lobbed by spitters and the Brood Queen
   reaper.gd            the Death: unkillable reaper that hops between areas
-  terminal.gd medpack.gd bullet.gd grenade.gd
+  terminal.gd bullet.gd grenade.gd
   relic.gd             hidden relic: hold Interact for a permanent team bonus (or a vault key)
   merchant.gd deal_menu.gd   the devil deal merchants, their menu
   res_stone.gd         the Crypt's resurrection stone (one use)
@@ -719,15 +762,13 @@ scripts/
     title_scene.gd     the subway station behind the title screen
     sight.gd bake.gd   what the player sees; mesh builder and the shader
   vault_door.gd        the Dormitory vault door: three disk slots, opens with all three
-  tape_item.gd         the music tape
-  half_key.gd          the half of a cell key lying in the facility
   rival.gd green_boss.gd white_boss.gd   Green and White in their cells
   rogue_wolf.gd rogue_turret.gd rogue_mine.gd   White's creations, set on you
   rider.gd             base of the riders of the apocalypse (vault bosses)
   conquest.gd war.gd famine.gd pale_rider.gd   the four riders
   hud.gd               health, ammo, XP, terminals, boss bar, pause menu, end screens
   options.gd           options menu: auto-aim, music tape, rebinding (keyboard + controller)
-  shop_menu.gd         shop (title screen): spends the credits: side-grades, halves of the cell keys, slot machine and devil deal perks, the chest
+  shop_menu.gd         shop (title screen): spends the credits: side-grades, the Soldier kit, halves of the cell keys, slot machine and devil deal perks, the chest
   stats_menu.gd        stats menu: edit any character's / monster's stats (balance testing)
   hook.gd              Engineer grapple
   wolf.gd mine.gd turret.gd mirror.gd   Occultist creations (wolf.gd also makes Purple's spiders)
@@ -752,7 +793,7 @@ tools/                 map checks and plans, sounds, menu pictures, automated st
 ## Tweaking
 
 - Upgrades drawn per spin: `Game.UPGRADE_CHOICES`. Side-grades: `Game.SIDE_GRADES`. Shop prices: `Game.PRICES`. Slot machine: `Game.spin_price()`, `Game.PERKS`. Relic bonuses: `Game.RELICS`. Devil deals: `Game.DEALS`, `Game.MALUS_TIME`. Lost runs: `Game.LOST_SHARE`. Vault keys: `Game.VAULT_KEYS`. Riders of the apocalypse: `Game.RIDERS`.
-- Character stats: `Game.CHARACTERS`. Tool stats: `Game.WEAPONS` (red), `GREEN_TOOLS`, `WHITE_TOOLS`, `PURPLE_TOOLS`. XP thresholds: `Game.XP_LEVELS`. Default bindings: `Game.DEFAULT_BINDINGS`.
+- Character stats: `Game.CHARACTERS`. Tool stats: `Game.WEAPONS` (red), `GREEN_TOOLS`, `WHITE_TOOLS`, `PURPLE_TOOLS`. Ammo: `"cost"`, `"load"`, `"start"` in those tables, `Game.AMMO_FOUND`, `Stashes.AMMO`. Soldier kit: `Game.KIT`. XP thresholds: `Game.XP_LEVELS`. Default bindings: `Game.DEFAULT_BINDINGS`.
 - Enemy stats: the `_init()` of each enemy script (`make_boss()` for the Banshee and Prisoner bosses). Monsters per room: `ShipMaps.MAPS`.
 - Rooms, corridors, doors, keys and vents: `scripts/ship_maps.gd` (then run `python3 tools/check_maps.py`, and `python3 tools/draw_maps.py` to redraw the plans).
 - Floor and corridor tiles, lamp colours: `Game.AREAS`. Flashlight: `Hero3D._lights`.

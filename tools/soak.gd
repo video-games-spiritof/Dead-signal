@@ -30,7 +30,7 @@ func _ready() -> void:
 				if k % 8 == ai: w.spawn_enemy(w.player.global_position + Vector2(60, -30).rotated(k), KINDS[k])
 			var t: Array[float] = []
 			for f in 420:
-				w.player.hp = w.player.max_hp; w.player.dead = false
+				w.player.hp = w.player.max_hp; w.player.dead = false; w.player.stock.fill(9)
 				if f % 40 == 0: w.player.select_weapon((f / 40) % 4); Input.action_release("fire")
 				if f % 40 == 4: Input.action_press("fire")
 				if f % 60 == 0:

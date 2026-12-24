@@ -5,13 +5,11 @@ extends Rider
 ## - Weighing: raises his scales, then a pulse rolls out (sickly ring): every player inside loses
 ##   1 HP and he heals 25 for each.
 ## - Grain clouds: lobs clouds of rotten grain on and around you; inside, you move at half speed.
-## - Rot: a med pack that lies in his hall for 3 s rots away.
 ## - Enraged (below 50%): all healing in the hall is halved (World.heal_mult_at) and he calls
 ##   undead babies (up to 6).
 
 const PULSE_RADIUS := 120.0
 const DRAIN_HEAL := 25.0
-const ROT_TIME := 3.0
 const SICK := Color(0.75, 0.8, 0.3)
 
 var _state := "move"  # move | weigh | sow | call
@@ -20,7 +18,6 @@ var _weigh_cd := 3.0
 var _sow_cd := 1.5
 var _call_cd := 3.0
 var _strafe := 1.0
-var _rot: Dictionary = {}  ## medpack net id -> seconds spent in the hall
 
 
 func _init() -> void:
@@ -37,7 +34,6 @@ func on_enraged() -> void:
 
 
 func think(delta: float, to_p: Vector2, d: float) -> void:
-	_tick_rot(delta)
 	if not aggro:
 		sprite.frame = 0
 		return
@@ -105,21 +101,3 @@ func _sow() -> void:
 			spots.append(p.global_position + Vector2.from_angle(randf() * TAU) * randf_range(30.0, 50.0))
 		for at in spots:
 			world.spawn_hazard(in_hall(at), 24.0, 6.0, 0.0, false, "grain")
-
-
-## med packs lying in his hall rot away after a few seconds
-func _tick_rot(delta: float) -> void:
-	for id in world.med_by_id.keys():
-		var raw: Variant = world.med_by_id[id]
-		if not is_instance_valid(raw) or (raw as Node2D).is_queued_for_deletion():
-			_rot.erase(id)
-			continue
-		var m := raw as Node2D
-		if not home.grow(28.0).has_point(m.global_position):
-			continue
-		_rot[id] = float(_rot.get(id, 0.0)) + delta
-		m.modulate = Color(1, 1, 1).lerp(Color(0.45, 0.4, 0.2), _rot[id] / ROT_TIME)
-		if _rot[id] >= ROT_TIME:
-			_rot.erase(id)
-			world.spawn_spark(m.global_position)
-			m.queue_free()

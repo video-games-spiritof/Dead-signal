@@ -515,12 +515,6 @@ func _adopt(n: Node) -> void:
 		_thing(n, "drop")
 	elif n is ResStone:
 		_thing(n, "stone")
-	elif n is KeyItem or n is HalfKey:
-		_thing(n, "key")
-	elif n is TapeItem:
-		_thing(n, "tape")
-	elif n is Medpack:
-		_thing(n, "medpack")
 	elif n is Merchant:
 		var m := Models.merchant()
 		m.position = Fx3D.flat((n as Node2D).global_position) - Vector3(0, 0, 1.5)
@@ -604,6 +598,33 @@ func _process(delta: float) -> void:
 	if get_tree().paused:
 		delta = 0.0
 	_tick(delta)
+	_tick_leds()
+
+
+## a small light on each piece of furniture that can be searched, out once it's empty
+const LED_AT := {"locker": 1.55, "drawers": .98, "desk": .74, "workbench": .78, "counter": .80, "shelf": 1.70, "sarcophagus": .62,
+	"rust_drum": .70, "mausoleum": 1.55}
+var _leds: MultiMeshInstance3D
+var _leds_shown := ""
+
+
+func _tick_leds() -> void:
+	if Engine.get_process_frames() % 10 != 0:
+		return
+	var now := str(Game.searched.get(world.area, {}), Game.loot.get(world.area, {}), Game.tape_found)
+	if now == _leds_shown:
+		return
+	_leds_shown = now
+	if _leds == null:
+		_leds = fx._multi(BoxMesh.new(), world.stashes.list.size(), Bake.mat("glow"))
+	for i in world.stashes.list.size():
+		var s := world.stashes.list[i]
+		var seen := world.stashes.searched(s["id"])
+		var rect: Rect2 = s["rect"]
+		var at := Fx3D.flat(Vector2(rect.get_center().x, rect.end.y), LED_AT[s["what"]]) + Vector3(0, 0, .10)
+		var on := not seen or not world.stashes.contents(s["id"]).is_empty()
+		_leds.multimesh.set_instance_transform(i, Transform3D(Basis.from_scale(Vector3(.13, .05, .04) if on else Vector3.ZERO), at))
+		_leds.multimesh.set_instance_color(i, Color(1.0, .8, .3) if seen else Color(.35, .95, .85))
 
 
 ## F3: frames a second, and the slowest one of the last 3 s
@@ -729,10 +750,10 @@ func _tick_thing(n: Node2D, r: Node3D) -> void:
 			state = str(Game.safes_open.has(world.area))
 		"stone":
 			state = str(Game.res_stone_used)
-		"key", "tape", "medpack", "drop":
+		"drop":
 			var t := Time.get_ticks_msec() * .001
-			r.position = Fx3D.flat(n.global_position, (.75 if id == "key" or id == "tape" else (.12 if id == "medpack" or n.get("kind") == "medkit" else .4)) + sin(t * 3.0) * .07)
-			r.rotation.y = t * 1.8 if id != "medpack" else 0.0
+			r.position = Fx3D.flat(n.global_position, (.12 if (n as DroppedItem).kind in ["medkit", "ammo"] else .4) + sin(t * 3.0) * .07)
+			r.rotation.y = t * 1.8
 			state = "-"
 		_:
 			state = "-"
@@ -757,12 +778,6 @@ func _tick_thing(n: Node2D, r: Node3D) -> void:
 			m.mesh = Props3D.res_stone(state == "true")
 		"station":
 			m.mesh = Props3D.station()
-		"medpack":
-			m.mesh = Fx3D.mesh("medpack")
-		"tape":
-			m.mesh = Props3D.tape()
-		"key":
-			m.mesh = Props3D.key(KeyItem.GLOW if n is KeyItem else Game.RIVALS[(n as HalfKey).id]["color"], n is HalfKey)
 
 
 func _tick_door(n: Node2D, r: Node3D) -> void:
@@ -950,7 +965,7 @@ static func _all_jobs() -> Array[Callable]:
 			var n := Node3D.new()
 			Models.tool_mesh(n, Models.tool(icon))
 			n.free())
-	for id in ["bullet", "bile", "glob", "laser", "dart", "bone_arrow", "gold_arrow", "grenade", "hook", "net", "cleaver", "medpack"]:
+	for id in ["bullet", "bile", "glob", "laser", "dart", "bone_arrow", "gold_arrow", "grenade", "hook", "net", "cleaver"]:
 		out.append(func() -> void: Fx3D.mesh(id))
 	return out
 

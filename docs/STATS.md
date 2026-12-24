@@ -13,7 +13,8 @@ One per run. For 240 s: 10 credits per kill (paid in full, won or lost), move, a
 ## 1. Characters
 
 All characters use the same XP levels: **0 / 8 / 24 / 50 XP** unlock tools 1 to 4.
-Med packs go in the inventory and heal 40% of max health. The Asylum's drug dispenser sells them for 50 credits, and shields that absorb 30 damage (one active at a time) for 100. 99 of an item at most. They only lie in fixed rooms: monsters never drop any.
+Medkits heal 40% of max health. The Asylum's drug dispenser sells them for 50 credits, and shields that absorb 30 damage (one active at a time) for 100. 99 of an item at most. They're in the furniture of fixed rooms: monsters never drop any.
+Every tool but the first runs on ammo. **Cost per use / uses it comes with / uses per load (3 loads at most):** Shotgun 1 / 12 / 8, Grapple 2 / 5 / 5, Grenade 3 / 3 / 3, Stim 5 / 2 / 2, Shock burst 2 / 4 / 4, Aspiration 3 / 3 / 3, Mine 3 / 3 / 3, Turret 5 / 2 / 2, Mirror 4 / 2 / 2, Clone 5 / 2 / 2, Vanish 3 / 3 / 3, Vision 5 / 2 / 2. Each area hides 2 or 3 finds of 10 ammo, one more for each teammate. The Soldier kit (shop, 20,000 credits) gives 2 medkits and 30 ammo at the start of every run.
 Each computer brought online gives one chip. The slot machine (Cantina, then in the inventory) sells upgrades, one chosen among 3 drawn at random: 1 chip for the first spin of a run, then 2, 3... (1 less each with the Loaded machine). A tool takes two upgrades at most, which add up.
 Everyone can sprint (hold Shift / L3): ×1.5 speed, no stamina. Keys 1–4 (D-pad) pick a tool directly.
 
@@ -21,7 +22,7 @@ Everyone can sprint (hold Shift / L3): ×1.5 speed, no stamina. Keys 1–4 (D-pa
 |---|---|---|---|---|
 | HP | 20 | 25 | 15 | 15 |
 | Speed | 82 | 82 | 82 | 94.3 (+15%) |
-| Reload button | Early reload | — | — | — |
+| Reload button | Early reload, load ammo when empty | Load ammo when empty | Load ammo when empty | Load ammo when empty |
 | Role | Gunner | Close combat | Builder | Assassin |
 
 ### Red: Engineer
@@ -304,7 +305,6 @@ Between attacks it circles its target at about 125 px.
 |---|---|
 | Weighing | 0.8 s ring, then a 120 px pulse: −1 HP per player inside, and he heals 25 per player hit. Every 4 s |
 | Grain clouds | A cloud on each player; inside it you move at half speed for 6 s. Every 5 s |
-| Rot | A med pack lying in his hall rots away after 3 s |
 
 **Enraged:** speed 42. Weighing every 3 s. 2 extra clouds around you, every 3.5 s. **All healing in the hall is halved.** Calls 3 undead babies (max 6 alive), every 10 s.
 

@@ -28,7 +28,8 @@ var speed := 82.0
 var dead := false
 var aim := Vector2.DOWN
 var weapon := 0
-var ammo: Array[int] = []
+var ammo: Array[int] = []  ## in the magazine, for the tools that have one
+var stock: Array[int] = []  ## uses left in each tool, on top of its magazine (not counted for the first)
 var tool_cd: Array[float] = []
 var tool_cd_total: Array[float] = []
 var reloading := 0.0
@@ -145,6 +146,7 @@ func _ready() -> void:
 
 	for i in Game.tools_for(char_id).size():
 		ammo.append(int(tool(i).get("mag", 0)))
+		stock.append(int(tool(i).get("start", 0)))
 		tool_cd.append(0.0)
 		tool_cd_total.append(1.0)
 	select_weapon(0)
@@ -156,7 +158,7 @@ func export_state() -> Dictionary:
 	body_no = 1
 	invisible = false
 	_rage(1.0)  # the stim stays behind
-	return {"armor": armor, "hp": hp, "mhp": max_hp, "ammo": ammo.duplicate(), "weapon": weapon}
+	return {"armor": armor, "hp": hp, "mhp": max_hp, "ammo": ammo.duplicate(), "stock": stock.duplicate(), "weapon": weapon}
 
 
 func import_state(s: Dictionary) -> void:
@@ -167,6 +169,9 @@ func import_state(s: Dictionary) -> void:
 	var a: Array = s.get("ammo", [])
 	for i in mini(a.size(), ammo.size()):
 		ammo[i] = int(a[i])
+	var left: Array = s.get("stock", [])
+	for i in mini(left.size(), stock.size()):
+		stock[i] = int(left[i])
 	reloading = 0.0
 	_end_pull()
 	_cancel_build()
@@ -192,6 +197,41 @@ func tool(i: int) -> Dictionary:
 				t["dmg"] = float(t["dmg"]) * dmg_mult
 			_tools.append(t)
 	return _tools[i]
+
+
+## uses left in a tool, magazine included (the first of each character never runs out)
+func uses_left(i: int = weapon) -> int:
+	return 999 if i == 0 else stock[i] + (ammo[i] if tool(i).has("mag") else 0)
+
+
+func stock_max(i: int = weapon) -> int:
+	return 3 * int(tool(i).get("load", 0))
+
+
+## uses the ammo carried would add to the tool in hand, in one go
+func loads() -> int:
+	if weapon == 0:
+		return 0
+	var w := current()
+	return maxi(0, mini(mini(int(w["load"]), stock_max() - stock[weapon]), Game.item_count(peer_id, "ammo") / int(w["cost"])))
+
+
+## one use of a tool without a magazine
+func _spend(i: int = weapon) -> void:
+	if i > 0:
+		stock[i] = maxi(0, stock[i] - 1)
+
+
+## nothing left in it: says so. (Held down, it doesn't say it again at every frame.)
+func _dry(i: int = weapon) -> bool:
+	if uses_left(i) > 0:
+		return false
+	if tool_cd[i] <= 0.0:
+		tool_cd[i] = 0.8
+		tool_cd_total[i] = 0.8
+		_sfx("empty", 0.0, 0.0)
+		world.say_to(self, "%s: OUT OF AMMO" % str(tool(i)["name"]), Color(1.0, 0.5, 0.4))
+	return true
 
 
 func has_up(i: int) -> bool:
@@ -388,7 +428,7 @@ func _cycle(dir: int) -> void:
 
 func start_reload() -> void:
 	var w := current()
-	if not w.has("mag") or reloading > 0.0 or ammo[weapon] >= int(w["mag"]):
+	if not w.has("mag") or reloading > 0.0 or ammo[weapon] >= int(w["mag"]) or (weapon > 0 and stock[weapon] <= 0):
 		return
 	reload_total = float(w["reload"]) / Game.tape_boost()
 	reloading = reload_total
@@ -428,9 +468,11 @@ func _handle_presses() -> void:
 					_sfx("empty", -6.0, 0.0)
 
 
-## Reload button: only the gunner reloads early (everything else is the 4 tools)
+## Reload button: a tool with nothing left is loaded from the inventory; else the gunner reloads early
 func _use_ability() -> void:
-	if str(_data["ability"]) == "reload":
+	if weapon > 0 and stock[weapon] <= 0 and (uses_left() == 0 or loads() > 0):
+		use_ammo()
+	elif str(_data["ability"]) == "reload":
 		start_reload()
 
 
@@ -508,7 +550,11 @@ func _step(delta: float, real: float) -> void:
 	if reloading > 0.0:
 		reloading -= delta
 		if reloading <= 0.0:
-			ammo[weapon] = int(current()["mag"])
+			var need := int(current()["mag"]) - ammo[weapon]
+			if weapon > 0:
+				need = mini(need, stock[weapon])
+				stock[weapon] -= need
+			ammo[weapon] += need
 	elif current().has("mag") and ammo[weapon] <= 0:
 		start_reload()  # an empty gun always reloads, even after switching away mid-reload
 
@@ -644,7 +690,7 @@ func _assist(dir: Vector2) -> Vector2:
 
 
 func _try_fire() -> void:
-	if tool_cd[weapon] > 0.0 or reloading > 0.0:
+	if tool_cd[weapon] > 0.0 or reloading > 0.0 or _dry():
 		return
 	var w := current()
 	var kind := str(w["kind"])
@@ -658,6 +704,7 @@ func _try_fire() -> void:
 				return
 		"hook":
 			_set_cd(interval)
+			_spend()
 			_fire_hook(w)
 		"chainsaw":
 			_set_cd(interval)
@@ -677,6 +724,7 @@ func _try_fire() -> void:
 			return
 		"stim":
 			_set_cd(interval)
+			_spend()
 			stim_t = float(w["duration"])
 			_regen_t = float(w["regen_every"])
 			world.say_to(self, "STIM — SPEED AND ATTACKS x2", Color(0.5, 1.0, 0.5))
@@ -688,6 +736,7 @@ func _try_fire() -> void:
 			select_weapon(_last_attack)
 		"burst":
 			_set_cd(interval)
+			_spend()
 			world.melee(global_position, aim, float(w["radius"]), 360.0, float(w["dmg"]),
 				float(w["knock"]), float(w["stun"]))
 			_ring_fx(float(w["radius"]), 0.2, Color(1.0, 0.85, 0.4))
@@ -712,6 +761,8 @@ func _try_fire() -> void:
 				pulled += world.expose(global_position, float(w["radius"]), float(w["expose"]))
 			if pulled == 0:
 				world.say_to(self, "NOTHING TO PULL", Color(0.6, 0.7, 0.8))
+			else:
+				_spend()
 			select_weapon(_last_attack)
 		"summon":
 			_set_cd(interval)
@@ -724,6 +775,7 @@ func _try_fire() -> void:
 				_set_cd(0.6)
 				return
 			_set_cd(interval)
+			_spend()
 			world.place_structure(w, _place_pos(), peer_id)
 		"build":
 			if not world.can_place(w):
@@ -794,6 +846,8 @@ func _tick_grenade(delta: float, firing: bool, stick: Vector2) -> void:
 		return
 	if ammo[weapon] <= 0:
 		start_reload()
+		if firing:
+			_dry()
 		return
 	if firing:
 		_g_hold += delta
@@ -1005,6 +1059,7 @@ func _tick_build(delta: float, firing: bool, move: Vector2) -> void:
 		var pos := _build_pos
 		_cancel_build()
 		_set_cd(float(w["interval"]))
+		_spend()
 		world.place_structure(w, pos, peer_id)
 		_sfx(str(w["sfx"]), -2.0)
 
@@ -1164,8 +1219,12 @@ func _vision_start_replay() -> void:
 		world.say_to(self, "NO VISION YET: HOLD 3 S TO RECORD ONE", Color(0.7, 0.6, 0.85))
 		return
 	if tool(3).has("echo"):
-		_start_echo()
+		if (is_instance_valid(_echo) and not _echo.dead) or not _dry(3):
+			_start_echo()
 		return
+	if _dry(3):
+		return
+	_spend(3)
 	_vision_state = "replay"
 	_vision_i = 0
 	_vision_replay_from = global_position
@@ -1326,6 +1385,7 @@ func _start_echo() -> void:
 		_echo.queue_free()
 		world.say_to(self, "ECHO GONE", Color(0.7, 0.6, 0.85))
 		return
+	_spend(3)
 	_echo = world.spawn_echo(self, world.ray_end(global_position, global_position + aim.orthogonal() * 14.0),
 		_vision_rel, _vision_hits)
 	_sfx("portal", -2.0, 0.4)
@@ -1345,12 +1405,15 @@ func _remember(delta: float) -> void:
 func _rewind() -> void:
 	while not _past.is_empty() and world.is_blocked(_past[0][0]):
 		_past.pop_front()  # a door has shut there since
+	if _dry(3):
+		return
 	if tool_cd[3] > 0.0 or _past.is_empty():
 		world.say_to(self, "REWIND: %d S" % ceili(tool_cd[3]), Color(0.7, 0.6, 0.85))
 		_sfx("denied", -4.0, 0.0)
 		return
 	tool_cd[3] = float(tool(3)["rewind"]) * Game.deal_mult(peer_id, "cd")
 	tool_cd_total[3] = tool_cd[3]
+	_spend(3)
 	world.fx_ring(global_position, 18.0, 0.4, Color(0.85, 0.6, 1.0), true)
 	global_position = _past[0][0]
 	hp = minf(float(_past[0][1]), max_hp)
@@ -1371,7 +1434,7 @@ func _rewind() -> void:
 func _tick_vanish(delta: float, firing: bool, move: Vector2) -> void:
 	var w := current()
 	if _vanish_t < 0.0:
-		if firing and tool_cd[weapon] <= 0.0 and not invisible:
+		if firing and tool_cd[weapon] <= 0.0 and not invisible and not _dry():
 			_vanish_t = 0.0
 		return
 	if move.length() > 0.2:
@@ -1385,6 +1448,7 @@ func _tick_vanish(delta: float, firing: bool, move: Vector2) -> void:
 	_vanish_t = -1.0
 	chan = 0.0
 	_set_cd(float(w["interval"]))
+	_spend()
 	_set_invisible(true)
 	if w.has("blink"):  # upgrade: a short blink toward the aim (still unseen)
 		global_position = world.ray_end(global_position, global_position + aim * float(w["blink"]))
@@ -1410,10 +1474,11 @@ func purple_bodies() -> Array:
 ## Clone: the original summons a body and takes control of it; otherwise switch to the next body
 func _clone_press(w: Dictionary) -> void:
 	var bodies := purple_bodies()
-	if body_no == 1 and bodies.size() < int(w["max"]):
-		if tool_cd[weapon] > 0.0:
+	if body_no == 1 and bodies.size() < int(w["max"]) and (uses_left() > 0 or bodies.is_empty()):
+		if tool_cd[weapon] > 0.0 or _dry():
 			return
 		_set_cd(float(w["interval"]))
+		_spend()
 		var used := [1]
 		for b in bodies:
 			used.append((b as PurpleBody).body_no)
@@ -1587,7 +1652,7 @@ func hurt(amount: float, from_dir: Vector2) -> void:
 		_die()
 
 
-## med packs restore 40% of max health
+## medkits restore 40% of max health
 func heal_amount() -> int:
 	return maxi(1, int(ceil(max_hp * 0.4)))
 
@@ -1636,9 +1701,27 @@ func use_shield() -> void:
 	world.say_to(self, "SHIELD  +%d" % int(armor), DroppedItem.COLORS["shield"])
 
 
-## something on the floor goes in the inventory
-func take_item(kind: String) -> void:
-	Game.add_item(peer_id, kind, 1)
+## ammo from the inventory, into the tool in hand
+func use_ammo() -> void:
+	var n := loads()
+	if n <= 0:
+		var why := "NOT ENOUGH AMMO"
+		if weapon == 0:
+			why = "%s: NEEDS NO AMMO" % str(current()["name"])
+		elif stock[weapon] >= stock_max():
+			why = "FULLY LOADED"
+		world.say_to(self, why, Color(1.0, 0.6, 0.5))
+		_sfx("denied", -6.0, 0.0)
+		return
+	Game.add_item(peer_id, "ammo", -n * int(current()["cost"]))
+	stock[weapon] += n
+	_sfx("reload", 0.0, 0.0)
+	world.say_to(self, "%s  +%d" % [str(current()["name"]), n], DroppedItem.COLORS["ammo"])
+
+
+## something found, bought or picked up goes in the inventory
+func take_item(kind: String, n: int = 1) -> void:
+	Game.add_item(peer_id, kind, n)
 	world.sfx_from(self, "heal", -8.0, 0.4)
 	world.say_to(self, "%s  x%d" % [kind.to_upper(), Game.item_count(peer_id, kind)],
 		Color(0.5, 1.0, 0.6) if kind == "medkit" else DroppedItem.COLORS[kind])
@@ -1769,11 +1852,11 @@ func flash_muzzle() -> void:
 ## host -> clients: everything needed to draw this player and fill its owner's HUD
 func net_state() -> Dictionary:
 	var hook_pos = null
-	if is_instance_valid(_hook) and (pulling or _hook.carrying or _hook.reeling()):  # the rope, also while a med pack rides it back
+	if is_instance_valid(_hook) and (pulling or _hook.reeling()):
 		hook_pos = _hook.ground
 	return {"id": peer_id, "c": char_id, "x": position.x, "y": position.y, "a": aim, "mv": _last_move,
 		"w": weapon, "hp": hp, "dd": dead, "st": stim_t, "if": iframes,
-		"sw": _saw_t, "bd": building, "bp": build_progress, "bx": _build_pos, "am": ammo,
+		"sw": _saw_t, "bd": building, "bp": build_progress, "bx": _build_pos, "am": ammo, "sk": stock,
 		"rl": reloading, "rlt": reload_total, "cd": tool_cd, "cdt": tool_cd_total,
 		"hk": hook_pos, "hf": hurt_flash, "wf": wolf_count(),
 		"sh": shield, "ar": armor, "bt": boost_t, "rv": revive_progress, "iv": invisible, "bn": body_no, "ch": chan}
@@ -1799,6 +1882,9 @@ func apply_net_state(d: Dictionary) -> void:
 	var am: Array = d["am"]
 	for i in mini(am.size(), ammo.size()):
 		ammo[i] = int(am[i])
+	var sk: Array = d["sk"]
+	for i in mini(sk.size(), stock.size()):
+		stock[i] = int(sk[i])
 	reloading = float(d["rl"])
 	reload_total = float(d["rlt"])
 	var cd: Array = d["cd"]

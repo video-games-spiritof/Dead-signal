@@ -152,6 +152,7 @@ func _on_peer_disconnected(id: int) -> void:
 		dict.erase(id)
 	Game.medkits.erase(id)
 	Game.shields.erase(id)
+	Game.boxes.erase(id)
 	Game.deals.erase(id)  # a team malus doesn't outlive whoever took it
 	var w := Game.areas.get(area) as World
 	if w:
@@ -407,7 +408,7 @@ func _host_tick(delta: float) -> void:
 		_h_global.rpc({"xp": Game.xp, "kills": Game.kills, "time": Game.run_time,
 			"online": Game.terminals_online, "players": players, "ups": Game.upgrades, "picks": Game.picks, "chips": Game.chips, "spins": Game.spins, "rr": Game.rerolls,
 			"relics": Game.relics, "mask": Game.mask_this_run, "vault": Game.vault_open, "pw": Game.purple_won,
-			"rs": Game.res_stone_used, "bosses": Game.bosses_killed, "deals": Game.deals, "med": Game.medkits, "shl": Game.shields, "drops": Game.drops, "slots": Game.has_slots, "rd": Game.redraws,
+			"rs": Game.res_stone_used, "bosses": Game.bosses_killed, "deals": Game.deals, "med": Game.medkits, "shl": Game.shields, "amb": Game.boxes, "loot": Game.loot, "srch": Game.searched, "drops": Game.drops, "slots": Game.has_slots, "rd": Game.redraws,
 			"keys": Game.keys, "kt": Game.keys_taken, "do": Game.doors_open, "safes": Game.safes_open,
 			"cells": Game.cells, "hf": Game.halves_found, "rb": Game.rivals_beaten,
 			"tape": [Game.tape_found, Game.tape_left, Game.tape_credits]})
@@ -520,6 +521,9 @@ func _h_global(d: Dictionary) -> void:
 		Game.unlock_purple()  # everyone who was there gets Purple
 	Game.medkits = d["med"]
 	Game.shields = d["shl"]
+	Game.boxes = d["amb"]
+	Game.loot = d["loot"]
+	Game.searched = d["srch"]
 	Game.drops = d["drops"]
 	Game.has_slots = bool(d["slots"])
 	var tape: Array = d["tape"]
@@ -563,7 +567,7 @@ func request_medkit() -> void:
 		p.use_medkit()
 
 
-## the local player and an item of the inventory. `what`: "use" (a shield) | "drop" | "bought" (at the dispenser,
+## the local player and an item of the inventory. `what`: "use" (a shield, ammo) | "drop" | "bought" (at the dispenser,
 ## already paid here: credits are each player's own)
 func request_item(what: String, kind: String) -> void:
 	if is_host():
@@ -592,6 +596,27 @@ func _item(p: Player, what: String, kind: String) -> void:
 		p.world.sfx_from(p, "drag", -12.0, 0.5)
 	elif what == "use" and kind == "shield":
 		p.use_shield()
+	elif what == "use" and kind == "ammo":
+		p.use_ammo()
+
+
+## the local player looks into a piece of furniture ("") or takes something out of it (Stashes)
+func request_loot(id: int, kind: String) -> void:
+	if is_host():
+		var w := Game.areas.get(Game.current_area) as World
+		_loot(w.player_by_peer(my_id) if w else null, id, kind)
+	else:
+		_c_loot.rpc_id(1, id, kind)
+
+
+@rpc("any_peer", "reliable")
+func _c_loot(id: int, kind: String) -> void:
+	_loot(_remote_player(multiplayer.get_remote_sender_id()), id, kind)
+
+
+func _loot(p: Player, id: int, kind: String) -> void:
+	if p:
+		p.world.stashes.take(p, id, kind)
 
 
 ## the local player pays the slot machine, or draws again

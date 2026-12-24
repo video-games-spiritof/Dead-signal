@@ -209,29 +209,21 @@ func _markers(c: CanvasItem, xf: Callable, s: float) -> void:
 			c.draw_circle(mm, 3.0 * s, Color(k, 0.8 * k, 0.35 * k))
 			c.draw_circle(mm, 2.0 * s, Color(0.75 * k, 0.1 * k, 0.15 * k))
 
-	# locked doors and keys, once explored: a bar in the lock's colour, a gold dot
+	# locked doors, once explored: a bar in the lock's colour
 	for ld in world.locked_doors:
 		if not ld.is_open() and explored_at(ld.global_position):
 			var lm: Variant = xf.call(ld.global_position, false)
 			if lm != null:
 				var bar := Vector2(6, 2.5) if ld.size.x >= ld.size.y else Vector2(2.5, 6)
 				c.draw_rect(Rect2(lm - bar * s / 2.0, bar * s), LockedDoor.COLORS[ld.key])
-	for ki in world.key_items:
-		if not ki.taken() and explored_at(ki.global_position):
-			var km: Variant = xf.call(ki.global_position, false)
-			if km != null:
-				c.draw_circle(km, 2.0 * s, KeyItem.GLOW)
-
-	if world.tape and not Game.tape_found and explored_at(world.tape.global_position):
-		var tm: Variant = xf.call(world.tape.global_position, false)
-		if tm != null:
-			c.draw_rect(Rect2(tm - Vector2(3, 2) * s, Vector2(6, 4) * s), TapeItem.GLOW)
-
-	var hk := world.half_key
-	if hk and hk.here() and explored_at(hk.global_position):
-		var hm: Variant = xf.call(hk.global_position, false)
-		if hm != null:
-			c.draw_circle(hm, 2.5 * s, Game.RIVALS[hk.id]["color"])
+	# furniture, once explored: a dot while it hasn't been searched, gold if something was left in it
+	for st in world.stashes.list:
+		var spot := (st["rect"] as Rect2).get_center()
+		var seen := world.stashes.searched(st["id"])
+		if explored_at(spot) and not (seen and world.stashes.contents(st["id"]).is_empty()):
+			var at: Variant = xf.call(spot, false)
+			if at != null:
+				c.draw_rect(Rect2(at - Vector2.ONE * s, Vector2.ONE * 2.0 * s), DroppedItem.COLORS["key"] if seen else Color(0.45, 0.9, 0.8))
 
 	# the vault door, once explored: a purple bar, lit once it's open
 	var vd := world.vault_door

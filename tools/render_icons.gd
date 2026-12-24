@@ -164,6 +164,10 @@ func _items() -> void:
 				n.mesh = Props3D.chip()
 			"shield":
 				n.mesh = Props3D.shield()
+			"ammo":
+				n.mesh = Props3D.ammo()
+			"tape":
+				n.mesh = Props3D.tape()
 			_:
 				n.mesh = Props3D.relic(InventoryMenu.ITEM_ORDER[i], false)
 		n.rotation.y = .4

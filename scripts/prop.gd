@@ -12,7 +12,7 @@ const SIZE := {
 }
 
 var what := ""
-var variant := 0  ## 1 = the broken one (tank)
+var variant := 0  ## 1 = the broken one (tank); lockers, drawers and desks: Props3D.FINISH
 var turned := false  ## head to the south (beds), mirrored (corpses)
 var size := Vector2.ZERO  ## its solid part, px
 var back := 0.0  ## px from its position back to the middle of its solid part

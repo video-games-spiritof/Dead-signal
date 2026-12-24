@@ -1,7 +1,7 @@
 class_name ShopMenu
 extends Control
 ## SHOP overlay (title screen): where the credits earned by each run (Game.pay_credits) get spent, for good:
-## the chest (random things), the first half of Green's and White's cell keys, perks for the slot machine and
+## the chest (random things), the Soldier kit, the first half of Green's and White's cell keys, perks for the slot machine and
 ## the devil deals, tracks for the music tape, and the side-grades of the
 ## characters already unlocked (Game.shop_items).
 
@@ -38,20 +38,18 @@ func _ready() -> void:
 	_list.add_theme_constant_override("separation", 4)
 	scroll.add_child(_list)
 	_row("chest", "CHEST", GOLD, [])
+	_perks("kit", "GEAR", GOLD)
 	_header("CELL KEYS")
 	for item in Game.shop_items():
 		if item.begins_with("half:"):
 			var id := item.get_slice(":", 1)
 			var icons := []
 			for flag in [Game.HALF_SHOP, Game.HALF_SHIP]:
-				icons.append(_icon(HalfKey.SHEET, Rect2(HalfKey.frame_of(id, flag) * 64, 0, 64, 40), Vector2(34, 22)))
+				icons.append(_icon(InventoryMenu.HALVES, Rect2(InventoryMenu.half_frame(id, flag) * 64, 0, 64, 40), Vector2(34, 22)))
 			_row(item, Game.item_name(item), Game.RIVALS[id]["color"], icons)
 	for part: Array in [["slot", "SLOT MACHINE", Color(1.0, 0.6, 0.85)], ["deal", "DEVIL DEALS", Color(1.0, 0.5, 0.4)],
-			["tape", "MUSIC TAPES", TapeItem.GLOW]]:
-		_header(part[1])
-		for id: String in Game.PERKS:
-			if Game.PERKS[id]["for"] == part[0]:
-				_row(id, Game.item_name(id), part[2], [])
+			["tape", "MUSIC TAPES", Game.TAPE_COLOR]]:
+		_perks(part[0], part[1], part[2])
 	var who := ""
 	for item in Game.shop_items():
 		if item.begins_with("side:"):
@@ -74,6 +72,13 @@ func _ready() -> void:
 	add_child(_back)
 	_refresh()
 	_focus("chest")
+
+
+func _perks(part: String, title: String, color: Color) -> void:
+	_header(title)
+	for id: String in Game.PERKS:
+		if Game.PERKS[id]["for"] == part:
+			_row(id, Game.item_name(id), color, [])
 
 
 func _header(text: String) -> void:
