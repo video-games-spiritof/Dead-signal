@@ -89,5 +89,4 @@ func look_from(eye: Vector2) -> void:
 	_rect.position = corner
 	_mat.set_shader_parameter("origin", corner / PX)
 	_mat.set_shader_parameter("eye", eye)
-	Bake.set_eye(eye)
 	render_target_update_mode = SubViewport.UPDATE_ONCE

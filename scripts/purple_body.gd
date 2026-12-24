@@ -59,7 +59,7 @@ func take_damage(amount: float, _attacker: Node = null) -> void:
 	hp -= amount * Game.deal_mult(owner_peer, "taken")
 	_flash = 0.1
 	world.spawn_blood(global_position, Vector2.ZERO, 3)
-	world.sfx_at("hurt", global_position, -6.0, 0.2)
+	world.sfx_at("player_hit", global_position, -4.0, 0.1)
 	if hp <= 0.0:
 		dead = true
 		world.spawn_gibs(global_position, 4)

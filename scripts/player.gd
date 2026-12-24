@@ -1577,7 +1577,7 @@ func hurt(amount: float, from_dir: Vector2) -> void:
 	iframes = 0.8
 	hurt_flash = 0.35
 	knock += from_dir * 140.0
-	_sfx("hurt", 0.0)
+	_sfx("player_hit", 0.0)
 	_shake(5.0)
 	world.spawn_blood(global_position, from_dir, 6)
 	if hp <= 0.0:

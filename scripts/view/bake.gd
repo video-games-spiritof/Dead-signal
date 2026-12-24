@@ -5,14 +5,12 @@ extends RefCounted
 ## shadows), `thing` (everything else: it shows none, or its own would cover the side being lit) and
 ## `glow` (unlit).
 
-## The shader of everything in the game: flat colours, black where the player can't see (Sight), and
-## walls that sink out of the way when they stand between the camera and him.
+## The shader of everything in the game: flat colours, black where the player can't see (Sight).
 const CODE := "
 shader_type spatial;
 render_mode %s;
 uniform sampler2D sight : filter_linear, repeat_disable;
 uniform vec2 map;
-uniform vec2 eye;
 uniform float lit = 0.0;  // the lights are on: what he can't see is dim instead of black
 uniform vec3 tint = vec3(1.0);
 varying vec2 at;
@@ -20,13 +18,7 @@ void vertex() {
 	vec3 w = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
 	vec3 n = mat3(MODEL_MATRIX) * NORMAL;
 	at = w.xz;
-	if (UV.y > 0.5) {
-		// UV.x: the middle of this wall, from the mesh's origin
-		float z = (MODEL_MATRIX * vec4(0.0, 0.0, UV.x, 1.0)).z;
-		float sunk = smoothstep(-0.6, 0.5, z - eye.y);
-		VERTEX.y = mix(VERTEX.y, min(VERTEX.y, 0.3), sunk);
-		at += normalize(n + vec3(0.0001)).xz * 0.3;
-	}
+	if (UV.y > 0.5) { at += normalize(n + vec3(0.0001)).xz * 0.3; }  // a wall is seen from in front of it
 	if (!OUTPUT_IS_SRGB) { COLOR.rgb = pow(COLOR.rgb, vec3(2.2)); }
 }
 void fragment() {
@@ -51,9 +43,9 @@ static var _cache: Dictionary = {}  ## primitive -> its triangles
 static var _sight: Texture2D
 static var _map := Vector2.ONE
 static var _lit := 0.0
-static var _eye := Vector2.ZERO
 
-var wall_z := -1.0  ## set while adding a wall: the z of its middle (the shader sinks it), else -1
+var wall := false  ## what is added is part of a wall
+var top := INF  ## nothing is added above this height
 var ground := false  ## what is added is floor or wall
 var _v := [PackedVector3Array(), PackedVector3Array(), PackedVector3Array()]
 var _n := [PackedVector3Array(), PackedVector3Array(), PackedVector3Array()]
@@ -76,7 +68,6 @@ static func mat(kind: String, tint: Color = Color.WHITE) -> ShaderMaterial:
 		m.set_shader_parameter("sight", _sight)
 		m.set_shader_parameter("map", _map)
 		m.set_shader_parameter("lit", _lit)
-		m.set_shader_parameter("eye", _eye)
 		_mats[key] = m
 	return _mats[key]
 
@@ -98,12 +89,6 @@ static func set_lit(k: float) -> void:
 		m.set_shader_parameter("lit", k)
 
 
-static func set_eye(eye: Vector2) -> void:
-	_eye = eye
-	for m: ShaderMaterial in _mats.values():
-		m.set_shader_parameter("eye", eye)
-
-
 ## the triangles of a primitive mesh, unindexed
 static func tris(key: String, make: Callable) -> PackedVector3Array:
 	if not _cache.has(key):
@@ -119,7 +104,10 @@ static func tris(key: String, make: Callable) -> PackedVector3Array:
 func add(t: PackedVector3Array, xf: Transform3D, col: Color, glows: bool = false) -> void:
 	var s := 1 if glows else (2 if ground else 0)
 	var v: PackedVector3Array = xf * t
-	var uv := Vector2(wall_z, 1.0) if wall_z >= 0.0 else Vector2.ZERO
+	var uv := Vector2(0.0, 1.0) if wall else Vector2.ZERO
+	if top < INF:
+		for i in v.size():
+			v[i].y = minf(v[i].y, top)
 	var vs: PackedVector3Array = _v[s]
 	var ns: PackedVector3Array = _n[s]
 	var cs: PackedColorArray = _c[s]
@@ -153,18 +141,11 @@ func box(size: Vector3, col: Color, pos: Vector3, rot: Vector3 = Vector3.ZERO, g
 	add(tris("box", func() -> Mesh: return BoxMesh.new()), _xf(pos, rot, size), col, glows)
 
 
-## only the sides of a box that can be seen: "front" (+Z), "left", "right"
-func sides(size: Vector3, col: Color, pos: Vector3, which: Array[String]) -> void:
-	for side in which:
-		var way: Vector3 = {"front": Vector3.BACK, "left": Vector3.LEFT, "right": Vector3.RIGHT}[side]
-		if not _cache.has(side):
-			var out := PackedVector3Array()
-			var t := tris("box", func() -> Mesh: return BoxMesh.new())
-			for i in range(0, t.size(), 3):
-				if (t[i + 2] - t[i]).cross(t[i + 1] - t[i]).normalized().dot(way) > .9:
-					out.append_array(t.slice(i, i + 3))
-			_cache[side] = out
-		add(_cache[side], _xf(pos, Vector3.ZERO, size), col)
+## a flat shape with four corners, seen from the `way` side
+func face(p: Array[Vector3], way: Vector3, col: Color) -> void:
+	if (p[2] - p[0]).cross(p[1] - p[0]).dot(way) < 0.0:
+		p.reverse()
+	add(PackedVector3Array([p[0], p[1], p[2], p[0], p[2], p[3]]), Transform3D.IDENTITY, col)
 
 
 func prism(size: Vector3, col: Color, pos: Vector3, rot: Vector3 = Vector3.ZERO) -> void:

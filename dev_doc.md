@@ -568,7 +568,7 @@ The game targets old integrated GPUs (Intel Macs):
 
 - **Rebooting an area's computer turns its lights on**, for the rest of the run: rooms and corridors can all be made out, even those you don't see into, and the minimap shows monsters further away. Monsters out of your sight still don't show (`World.lit`, `View3D._tick_lights`). Death the rider still puts out the lights of the Dormitory.
 - Until then, it's almost black. You see what your flashlight and the small light around you reach, and it casts real shadows.
-- **What you can't see is black:** other rooms, around corners, behind a shut door. Walls are twice your height, and those between the camera and you sink out of the way.
+- **What you can't see is black:** other rooms, around corners, behind a shut door. Walls are twice your height at the back of a room and a low edge at its front, so they never hide you. Each one's height is set when the area is built (`View3D._wall_top`) and never changes.
 - Vignette, film grain and a red pulse when your health is low.
 - Dead staff lie in blood pools across the facility.
 - The title screen looks onto an empty subway station (`scripts/view/title_scene.gd`, drawn live).
@@ -770,5 +770,5 @@ godot --path . res://tools/render_icons.tscn   # pictures of the menus and the H
 cd tools && python3 gen_sfx.py ..               # sounds -> assets/sfx (Python 3 with NumPy)
 ```
 
-The zombies, dogs, aliens, Banshee and chainsaw are recordings supplied by hand, trimmed and levelled: `zombie_*`, `dog_growl`, `hound_growl` (the same, lower), `alien*`, `banshee_*` and `chainsaw`. `Sfx.VOICES` limits how many of each long one can be heard at once, so a horde doesn't cover the rest.
+The zombies, dogs, aliens, Banshee, chainsaw and the hits you take are recordings supplied by hand, trimmed and levelled: `zombie_*`, `dog_growl`, `hound_growl` (the same, lower), `alien*`, `banshee_*`, `chainsaw` and `player_hit`. `Sfx.VOICES` limits how many of each long one can be heard at once, so a horde doesn't cover the rest.
 

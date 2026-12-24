@@ -197,13 +197,13 @@ static func add(b: Bake, floor_b: Bake, prop: Prop) -> void:
 					b.limb(p + Vector3(x + cos(a) * .1, .03, sin(a) * .1), p + Vector3(x + cos(a + .9) * .1, .03, sin(a + .9) * .1), .025, .025, IRON, 4)
 			b.limb(p + Vector3(-.05, .03, 0), p + Vector3(.05, .03, 0), .02, .02, IRON, 4)
 		"bars":  # on the wall's face: its cell is the wall's own
-			floor_b.wall_z = p.z
+			floor_b.wall = true
 			for i in 4:
 				floor_b.box(Vector3(.06, 2.3, .06), IRON.lightened(.1), p + Vector3(-.375 + i * .25, 1.15, .62))
 			for y in [.35, 1.95]:
 				floor_b.box(Vector3(1, .07, .05), IRON, p + Vector3(0, y, .6))
 			floor_b.box(Vector3(1, 2.3, .03), Color(.02, .02, .025), p + Vector3(0, 1.15, .515))
-			floor_b.wall_z = -1.0
+			floor_b.wall = false
 		"corpse":
 			_corpse(b, p, r(0, TAU))
 		"junk_car":
@@ -682,7 +682,7 @@ static func key(c: Color, half: bool) -> ArrayMesh:
 ## a shut door across `size` tiles: two leaves (each its own mesh, centred on the opening) and its lock
 static func door_leaf(size: Vector2, side: float, tall: float, kind: String, c: Color) -> ArrayMesh:
 	var b := Bake.new()
-	b.wall_z = 0.0
+	b.wall = true
 	var wide := size.x >= size.y
 	var w := (size.x if wide else size.y) / 2.0
 	var put := func(s: Vector3, col: Color, at: Vector3, glows: bool = false) -> void:
@@ -703,7 +703,7 @@ static func door_leaf(size: Vector2, side: float, tall: float, kind: String, c: 
 
 static func door_frame(size: Vector2, tall: float) -> ArrayMesh:
 	var b := Bake.new()
-	b.wall_z = 0.0
+	b.wall = true
 	var wide := size.x >= size.y
 	var w := (size.x if wide else size.y) / 2.0
 	for side in [-1, 1]:
@@ -714,7 +714,7 @@ static func door_frame(size: Vector2, tall: float) -> ArrayMesh:
 
 static func vent_hole() -> ArrayMesh:
 	var b := Bake.new()  # the frame, and the dark behind it
-	b.wall_z = 0.0
+	b.wall = true
 	b.box(Vector3(1.12, .82, .03), Color(.004, .004, .006), Vector3(0, .95, .505))
 	for y in [.52, 1.38]:
 		b.box(Vector3(1.3, .1, .14), Color(.34, .37, .42), Vector3(0, y, .55))
@@ -723,12 +723,12 @@ static func vent_hole() -> ArrayMesh:
 	return b.mesh()
 
 
-## a vent's cover: `hung` = on its wall (it sinks with it), else around its own middle
+## a vent's cover: `hung` = on its wall, else around its own middle
 static func vent_cover(hung: bool) -> ArrayMesh:
 	var b := Bake.new()
 	var o := Vector3(0, .95, .60) if hung else Vector3.ZERO
 	if hung:
-		b.wall_z = 0.0
+		b.wall = true
 	var steel := Color(.46, .50, .56)
 	for y in [-.36, .36]:
 		b.box(Vector3(1.1, .08, .05), steel, o + Vector3(0, y, 0))

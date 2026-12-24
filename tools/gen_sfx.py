@@ -121,9 +121,6 @@ write("spit", x, 0.6)
 write("slam", lowpass(noise(0.6), 0.05) * env(int(SR * 0.6), 0.001, 0.5, 4) +
       np.sin(2 * np.pi * 50 * t(0.6)) * env(int(SR * 0.6), 0.001, 0.4, 4), 0.9)
 
-# player hurt: harsh short distorted tone
-tt = t(0.25)
-write("hurt", np.tanh(4 * np.sin(2 * np.pi * 180 * tt * (1 - tt))) * env(len(tt), 0.001, 0.25, 5), 0.6)
 
 # terminal beeps
 tt = t(0.12)

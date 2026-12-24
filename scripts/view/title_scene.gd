@@ -23,7 +23,6 @@ func _ready() -> void:
 	var white := Image.create(4, 4, false, Image.FORMAT_R8)  # everything here can be seen
 	white.fill(Color.WHITE)
 	Bake.set_sight(ImageTexture.create_from_image(white), Vector2(400, 400))
-	Bake.set_eye(Vector2(0, 999))
 	Bake.set_lit(0.0)
 	position = Vector3(200, 0, 200)  # the shader looks that map up by position: stay inside it
 	_air()

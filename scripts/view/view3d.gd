@@ -10,6 +10,7 @@ const PITCH := 47.0  ## degrees, how steeply the camera looks down
 const DIST := 15.5
 const CHUNK := 14
 const WALL_H := 3.4  ## well above a survivor's head (1.8)
+const DOOR_H := 1.9  ## doors across a north-south way: the camera looks over them
 const FAR := 21.0  ## tiles: nothing further is drawn
 
 ## floor tile (World.tiles) -> [look, colour]
@@ -212,7 +213,11 @@ func _build_things() -> void:
 	for n in world.entities.get_children():
 		if n is Prop:
 			var p := (n as Prop).position * S
-			Props3D.add(_bake(_solids, p.x, p.y, false), _bake(_chunks, p.x, p.y, true), n)
+			var ground := _bake(_chunks, p.x, p.y, true)
+			var h := _wall_top(floori(p.x), floori(p.y)).y
+			ground.top = h if h > 0.0 else INF
+			Props3D.add(_bake(_solids, p.x, p.y, false), ground, n)
+			ground.top = INF
 	var st := gen.rooms[gen.start_room]
 	for side in [-1, 1]:  # the track goes on into the tunnel
 		var x := st.position.x if side < 0 else st.end.x
@@ -303,20 +308,43 @@ func _floor(b: Bake, x: int, y: int, t: int) -> void:
 				b.ball(_rng.randf_range(.12, .34), Color(.26, .13, .36), Vector3(x + _rng.randf(), -.03, y + _rng.randf()), Vector3(1, .3, 1), 7)
 
 
+## How high a wall stands at its back and at its front (zero = none here): full height, unless it would hide the
+## floor behind it from the camera. Its top then follows the camera's slope, so the one in front of a room is only a
+## low edge. What stands in the middle of a room comes up to the chest.
+func _wall_top(x: int, y: int) -> Vector2:
+	if x < 0 or x >= MapGen.W or y >= MapGen.H or world.tiles[y * MapGen.W + x] != World.T_WALL:
+		return Vector2.ZERO
+	var behind := 1
+	while behind < 5 and not world.gen.is_floor(x, y - behind):
+		behind += 1
+	if behind == 5:
+		return Vector2(WALL_H, WALL_H)
+	var ahead := 1
+	while ahead < 4 and not world.gen.is_floor(x, y + ahead):
+		ahead += 1
+	var low := .3 if ahead == 4 or behind > 1 and world.gen.is_floor(x, y + 1) else 1.2
+	var up := tan(deg_to_rad(PITCH))
+	return Vector2(clampf((behind - 1) * up, low, WALL_H), clampf(behind * up, low, WALL_H))
+
+
 func _wall(x: int, y: int) -> void:
 	var gen := world.gen
 	var b := _bake(_chunks, x, y, true)
 	var style: Array = WALLS[world.area]
 	var c: Color = (style[0] as Color).lightened(snappedf(_rng.randf_range(0, .06), .02))
 	var trim: Color = style[1]
-	b.wall_z = y + .5
-	var shown: Array[String] = ["front"]  # the camera never sees the others: behind, or against the next wall
-	if x == 0 or world.tiles[y * MapGen.W + x - 1] != World.T_WALL:
-		shown.append("left")
-	if x == MapGen.W - 1 or world.tiles[y * MapGen.W + x + 1] != World.T_WALL:
-		shown.append("right")
-	b.sides(Vector3(1, WALL_H, 1), c, Vector3(x + .5, WALL_H / 2, y + .5), shown)
-	b.quad(x, y, x + 1, y + 1, WALL_H, Color(.012, .014, .018))  # black on top
+	var h := _wall_top(x, y)
+	b.wall = true
+	b.top = h.y
+	# the camera never sees the other faces: behind, or against the next wall
+	if _wall_top(x, y + 1).x < h.y:
+		b.face([Vector3(x, 0, y + 1), Vector3(x + 1, 0, y + 1), Vector3(x + 1, h.y, y + 1), Vector3(x, h.y, y + 1)], Vector3.BACK, c)
+	for side in [-1, 1]:
+		var next := _wall_top(x + side, y)
+		if next.x < h.x or next.y < h.y:
+			var at: float = x + (side + 1) / 2
+			b.face([Vector3(at, 0, y), Vector3(at, 0, y + 1), Vector3(at, h.y, y + 1), Vector3(at, h.x, y)], Vector3.RIGHT * side, c)
+	b.face([Vector3(x, h.x, y), Vector3(x + 1, h.x, y), Vector3(x + 1, h.y, y + 1), Vector3(x, h.y, y + 1)], Vector3.UP, Color(.012, .014, .018))  # black on top
 	if gen.is_floor(x, y + 1):
 		var f := y + 1.0
 		b.box(Vector3(1, .14, .06), trim, Vector3(x + .5, .07, f + .02))
@@ -347,11 +375,12 @@ func _wall(x: int, y: int) -> void:
 				if x % 3 == 0:
 					b.box(Vector3(.1, WALL_H, .08), Color(.10, .12, .20), Vector3(x + .5, WALL_H / 2, f + .03))
 				if _rng.randf() < .3:
-					var h := _rng.randf_range(.4, 1.8)
-					b.ball(_rng.randf_range(.2, .42), trim.darkened(.25), Vector3(x + _rng.randf(), h, f), Vector3(1, 1.3, .35), 7)
+					var up := _rng.randf_range(.4, 1.8)
+					b.ball(_rng.randf_range(.2, .42), trim.darkened(.25), Vector3(x + _rng.randf(), up, f), Vector3(1, 1.3, .35), 7)
 				if _rng.randf() < .08:
 					b.ball(.08, Color(.55, .9, .25), Vector3(x + .5, _rng.randf_range(.5, 1.6), f + .12), Vector3.ONE, 6, true)
-	b.wall_z = -1.0
+	b.wall = false
+	b.top = INF
 
 
 # ------------------------------------------------------------------ what can be seen
@@ -544,7 +573,7 @@ func _door(n: Node2D, size: Vector2, kind: String, c: Color, off: Vector2) -> vo
 	r.set_meta("wide", size.x >= size.y)
 	r.set_meta("w", maxf(size.x, size.y) * S / 2.0)
 	add_child(r)
-	var tall := WALL_H - .3
+	var tall := DOOR_H if size.x >= size.y else WALL_H - .3
 	_put(Props3D.door_frame(size * S, tall), Vector3.ZERO, r)
 	for side in [-1.0, 1.0]:
 		var leaf := _put(Props3D.door_leaf(size * S, side, tall, kind, c), Vector3.ZERO, r)

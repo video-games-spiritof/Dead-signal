@@ -203,7 +203,7 @@ func _tick_mark(delta: float) -> void:
 	elif _mark_t <= 0.0:
 		if _marked.hp > 1.0:
 			_marked.hp = 1.0
-			world.sfx_at("hurt", _marked.global_position, 2.0, -0.4)
+			world.sfx_at("player_hit", _marked.global_position, 2.0, -0.4)
 			world.fx_ring(_marked.global_position, 26.0, 0.5, Color(1.0, 0.2, 0.2), false, _marked)
 		_marked = null
 

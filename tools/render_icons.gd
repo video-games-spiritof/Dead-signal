@@ -15,7 +15,6 @@ func _ready() -> void:
 	var white := Image.create(4, 4, false, Image.FORMAT_R8)
 	white.fill(Color.WHITE)
 	Bake.set_sight(ImageTexture.create_from_image(white), Vector2(100, 100))
-	Bake.set_eye(Vector2(0, 999))
 	_port = SubViewport.new()
 	_port.own_world_3d = true
 	_port.transparent_bg = true
