@@ -32,7 +32,7 @@ func _init() -> void:
 
 
 func on_alert() -> void:
-	world.sfx_at("screech", global_position, 4.0, 0.0)
+	world.sfx_at("alien_boss", global_position, 4.0, 0.0)
 	world.sfx_at("roar", global_position, 0.0, 0.2)
 	world.shake_area(5.0)
 	world.on_boss_awake(self, "THE BROOD QUEEN")
@@ -43,7 +43,7 @@ func take_damage(amount: float, dir: Vector2, knockback: float) -> void:
 	if not _wounded and not dead and hp < max_hp * 0.5:
 		_wounded = true
 		speed = 30.0
-		world.sfx_at("screech", global_position, 4.0, 0.0)
+		world.sfx_at("alien_boss", global_position, 4.0, 0.0)
 		world.say("THE BROOD QUEEN CALLS HER BROOD", Color(0.75, 1.0, 0.35))
 
 
@@ -65,7 +65,7 @@ func think(delta: float, to_p: Vector2, d: float) -> void:
 				_t = 0.7
 				_charge_dir = to_p.normalized()
 				world.fx_ring(global_position, 30.0, _t, Color(1.0, 0.2, 0.1), false, self)
-				world.sfx_at("screech", global_position, 0.0, 0.2)
+				world.sfx_at("alien_boss", global_position, 0.0, 0.2)
 			elif ready_to_attack() and _barrage_cd <= 0.0 and can_see_target():
 				_state = "barrage"
 				_t = 0.6
@@ -123,7 +123,7 @@ func _birth() -> void:
 
 
 func on_death() -> void:
-	world.sfx_at("screech", global_position, 4.0, 0.4)
+	world.sfx_at("alien_boss", global_position, 4.0, 0.4)
 	world.shake_area(10.0)
 	world.spawn_gibs(global_position, 16, true)
 	for i in 6:

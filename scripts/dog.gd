@@ -53,7 +53,7 @@ func _ready() -> void:
 
 
 func on_alert() -> void:
-	world.sfx_at("bark", global_position, 0.0, 0.2)
+	world.sfx_at("hound_growl" if mutated else "dog_growl", global_position, 0.0, 0.1)
 	for m in pack:  # the whole pack joins in
 		if is_instance_valid(m) and m != self and not m.dead:
 			m.alert()

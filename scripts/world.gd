@@ -872,8 +872,8 @@ func _let_out(i: int, r: Rect2i, door: Vector2) -> void:
 	for k in int(gen.infos[i].get("heal", 0)):
 		spawn_medpack(cell_center(_random_cell(r, 2)))
 	sfx_at("roar", door, 4.0, -0.2)
-	sfx_at("groan1", door, 2.0, 0.0)
-	sfx_at("groan2", door, 2.0, -0.2)
+	sfx_at("zombie_growl", door, 2.0, 0.0)
+	sfx_at("zombie_moan", door, 4.0, 0.1)
 	shake_area(5.0)
 	say("THE DEAD ARE UP", Color(1.0, 0.4, 0.3))
 

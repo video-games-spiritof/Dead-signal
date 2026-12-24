@@ -22,7 +22,7 @@ func _init() -> void:
 
 
 func on_alert() -> void:
-	world.sfx_at("groan1" if randf() < 0.5 else "groan2", global_position, -2.0, 0.2)
+	world.sfx_at("zombie_growl", global_position, -2.0, 0.15)
 	_groan_t = randf_range(4.0, 9.0)
 
 
@@ -34,7 +34,7 @@ func think(delta: float, to_p: Vector2, d: float) -> void:
 	_groan_t -= delta
 	if _groan_t <= 0.0:
 		_groan_t = randf_range(5.0, 10.0)
-		world.sfx_at("groan1" if randf() < 0.5 else "groan2", global_position, -6.0, 0.25)
+		world.sfx_at("zombie_moan", global_position, -4.0, 0.2)
 	if _windup > 0.0:
 		_windup -= delta
 		sprite.frame = 4

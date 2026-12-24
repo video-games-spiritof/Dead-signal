@@ -22,7 +22,7 @@ func _init() -> void:
 
 
 func on_alert() -> void:
-	world.sfx_at("screech", global_position, -8.0, 0.3)
+	world.sfx_at("alien", global_position, -2.0, 0.2)
 
 
 func think(delta: float, to_p: Vector2, d: float) -> void:

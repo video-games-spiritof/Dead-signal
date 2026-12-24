@@ -55,7 +55,7 @@ func _ready() -> void:
 
 func on_alert() -> void:
 	world.sfx_at("roar", global_position, 4.0, 0.1)
-	world.sfx_at("bark", global_position, 4.0, -0.4)
+	world.sfx_at("hound_growl", global_position, 4.0, 0.0)
 	world.shake_area(4.0)
 	world.on_boss_awake(self, "THE RAVENER")
 
@@ -153,7 +153,7 @@ func _crouch(time: float) -> void:
 	_state = "crouch"
 	_t = time
 	world.fx_ring(global_position, 26.0, time, RED, true, self)
-	world.sfx_at("groan2", global_position, 3.0, -0.5)
+	world.sfx_at("hound_growl", global_position, 3.0, 0.1)
 
 
 func _leap() -> void:

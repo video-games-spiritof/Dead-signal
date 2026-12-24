@@ -44,7 +44,7 @@ func _wake() -> void:
 	aggro = true
 	disguised = false
 	_reveal_t = REVEAL
-	world.sfx_at("screech", global_position, 2.0, 0.1)
+	world.sfx_at("alien", global_position, 2.0, 0.15)
 	world.shake_area(2.0)
 
 

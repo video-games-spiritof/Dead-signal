@@ -750,3 +750,5 @@ godot --path . res://tools/render_icons.tscn   # pictures of the menus and the H
 cd tools && python3 gen_sfx.py ..               # sounds -> assets/sfx (Python 3 with NumPy)
 ```
 
+The zombies, dogs, aliens, Banshee and chainsaw are recordings supplied by hand, trimmed and levelled: `zombie_*`, `dog_growl`, `hound_growl` (the same, lower), `alien*`, `banshee_*` and `chainsaw`. `Sfx.VOICES` limits how many of each long one can be heard at once, so a horde doesn't cover the rest.
+

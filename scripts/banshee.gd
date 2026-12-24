@@ -52,7 +52,7 @@ func _ready() -> void:
 
 
 func on_alert() -> void:
-	_scream()
+	_scream("banshee_wail")
 	if is_boss:
 		world.on_boss_awake(self, "THE BANSHEE")
 
@@ -61,7 +61,7 @@ func on_hurt() -> void:
 	if is_boss and not enraged and hp > 0.0 and hp < max_hp * 0.4:
 		enraged = true
 		speed = 40.0
-		_scream()
+		_scream("banshee_wail")
 		world.say("THE BANSHEE SHRIEKS IN FURY", Color(0.75, 1.0, 0.6))
 
 
@@ -77,7 +77,6 @@ func think(delta: float, to_p: Vector2, d: float) -> void:
 		if _silk_t <= 0.0:
 			world.throw_hostile_net(global_position + to_p.normalized() * 12.0, to_p.normalized(), SILK_TINT,
 				_on_silk_catch if enraged else Callable())
-			world.sfx_at("throw", global_position, 0.0, -0.3)
 			attack_done()
 		return
 	# keep her distance
@@ -90,6 +89,7 @@ func think(delta: float, to_p: Vector2, d: float) -> void:
 		if ready_to_attack() and _silk_cd <= 0.0 and d < 220.0 and _los:
 			_silk_cd = SILK_EVERY
 			_silk_t = 0.5
+			world.sfx_at("banshee_net", global_position, 0.0, 0.05)
 			world.fx_ring(global_position, 18.0, _silk_t, SILK_TINT, true, self)
 			return
 	_spawn -= delta * Game.boss_cd_rate()
@@ -109,9 +109,9 @@ func _on_silk_catch(p: Player) -> void:
 			(e as Baby).pounce(p.global_position)
 
 
-func _scream() -> void:
+func _scream(voice: String = "banshee_cry") -> void:
 	_scream_t = 0.7
-	world.sfx_at("scream", global_position, 0.0, 0.1)
+	world.sfx_at(voice, global_position, 0.0, 0.08)
 	world.shake_area(2.0)
 
 

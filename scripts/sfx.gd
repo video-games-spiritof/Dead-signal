@@ -8,8 +8,12 @@ const NAMES: Array[String] = [
 	"swing", "thud", "place", "snap", "bat", "summon",
 	"chainsaw", "neigh", "zip", "clank", "stim", "vacuum", "portal", "ping", "channel",
 	"scream", "drag", "laser", "servo", "screech", "splat", "wail", "bow", "rattle", "sniper", "gasp", "tension",
+	"zombie_growl", "zombie_moan", "dog_growl", "hound_growl", "alien", "alien_boss", "banshee_wail", "banshee_cry", "banshee_net",
 ]
 const POOL_SIZE := 20
+## Long voices: how many of each can be heard at once, so that a horde doesn't cut every other sound.
+const VOICES := {"zombie_growl": 3, "zombie_moan": 2, "dog_growl": 2, "hound_growl": 2, "alien": 2, "alien_boss": 2,
+	"banshee_wail": 1, "banshee_cry": 2, "banshee_net": 2}
 const HEAR_RANGE := 520.0
 
 var listener := Vector2.ZERO
@@ -44,13 +48,12 @@ func set_loop(sound: String, on: bool, volume_db: float = 0.0) -> void:
 		if not on:
 			return
 		p = AudioStreamPlayer.new()
-		p.stream = _streams.get(sound)
+		var s := (_streams[sound] as AudioStreamWAV).duplicate() as AudioStreamWAV
+		s.loop_mode = AudioStreamWAV.LOOP_FORWARD
+		s.loop_end = int(s.get_length() * s.mix_rate)
+		p.stream = s
 		add_child(p)
-		p.finished.connect(func() -> void:
-			if p.get_meta("on", false):
-				p.play())
 		_loops[sound] = p
-	p.set_meta("on", on)
 	p.volume_db = volume_db
 	if on and not p.playing:
 		p.play()
@@ -94,6 +97,16 @@ func play(sound: String, volume_db: float = 0.0, pitch_var: float = 0.08) -> voi
 	var s: AudioStream = _streams.get(sound)
 	if s == null:
 		return
+	if VOICES.has(sound):
+		var n := 0
+		for o in _pool:
+			n += int(o.playing and o.stream == s)
+		if n >= int(VOICES[sound]):
+			return
+	for i in POOL_SIZE:  # a free player if there is one, else the oldest
+		if not _pool[_next].playing:
+			break
+		_next = (_next + 1) % POOL_SIZE
 	var p := _pool[_next]
 	_next = (_next + 1) % POOL_SIZE
 	p.stream = s
