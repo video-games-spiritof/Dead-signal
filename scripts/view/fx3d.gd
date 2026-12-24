@@ -181,7 +181,7 @@ func flash(at: Vector3, c: Color, e: float, time: float = .07) -> void:
 func scatter(body: Node3D, dir: Vector2, force: float) -> void:
 	for m in body.find_children("*", "MeshInstance3D", true, false):
 		var n := m as MeshInstance3D
-		if not n.is_visible_in_tree():
+		if not n.is_visible_in_tree() or n.name == "halo":  # light doesn't fall to the floor
 			continue
 		var copy := MeshInstance3D.new()
 		copy.mesh = n.mesh

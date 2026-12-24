@@ -1,6 +1,6 @@
 class_name Zombie
 extends Enemy
-## Slow shambler with a bone blade. Telegraphs every swing.
+## Slow shambler with clawed hands. Telegraphs every swing.
 
 const WINDUP := 0.45
 const RECOVER := 0.9

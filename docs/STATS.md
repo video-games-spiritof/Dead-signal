@@ -136,7 +136,7 @@ All of these creations can be destroyed. Monsters near them attack them instead 
 
 | Monster | Where | HP | Speed | XP | Attack |
 |---|---|---|---|---|---|
-| Shambler (zombie) | everywhere but the Asylum and the Crypt | 12 | 27 | 1 | Bone blade: 0.45 s wind-up, 1 dmg at 20 px, 0.9 s recovery |
+| Shambler (zombie) | everywhere but the Asylum and the Crypt | 12 | 27 | 1 | Claws: 0.45 s wind-up, 1 dmg at 20 px, 0.9 s recovery |
 | Hell dog | packs of 3 | 6 | 105 (lunge 250) | 2 | Sprint, 0.32 s crouch, straight lunge for 2 |
 | Mutated hound | vent bursts, key rooms, Cantina, Laboratory | 9 | 135 (lunge 300) | 2 | Same lunge, 3 dmg |
 | Undead baby | Laboratory | 2 | 72 | 0 | Bite: 1 dmg, once a second |

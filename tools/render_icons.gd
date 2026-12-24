@@ -73,9 +73,9 @@ func _hero(who: String, icon: int, yaw: float) -> Hero3D:
 func _heroes() -> void:
 	for q in [["red", 1], ["green", 4], ["white", 14], ["purple", 15]]:
 		_hero(q[0], q[1], .35)
-		(await _shot(Vector2i(288, 288), Vector3(.05, .84, 0), 2.1)).save_png(OUT + "hero_%s.png" % q[0])
+		(await _shot(Vector2i(288, 288), Vector3(.05, .87, 0), 2.05)).save_png(OUT + "hero_%s.png" % q[0])
 	_hero("red", 1, .45)
-	var img: Image = await _shot(Vector2i(256, 256), Vector3(.06, 1.14, 0), 1.55)
+	var img: Image = await _shot(Vector2i(256, 256), Vector3(.02, 1.32, 0), 1.35)
 	var bg := Image.create(256, 256, false, Image.FORMAT_RGBA8)
 	bg.fill(Color(.045, .05, .07))
 	bg.blend_rect(img, Rect2i(0, 0, 256, 256), Vector2i.ZERO)
@@ -95,8 +95,8 @@ func _tools() -> void:
 				var t := Models.tool(i)
 				Models.tool_mesh(n, t)
 				n.rotation = Vector3(0, PI / 2 - .25, .12)
-				var box := (n.get_child(0) as MeshInstance3D).get_aabb()
-				look = n.basis * ((n.get_child(0) as Node3D).position + box.get_center())
+				var box := (n.get_child(0).get_node("body") as MeshInstance3D).get_aabb()
+				look = n.basis * box.get_center()
 				wide = maxf(1.0, maxf(box.size.z * 1.12, box.size.y * 2.3))
 			11:
 				n.add_child(Models.mirror())
@@ -104,7 +104,7 @@ func _tools() -> void:
 				look = Vector3(0, .92, 0)
 				wide = 4.0
 			12:
-				n.add_child(Models.wolf(false))
+				n.add_child(Models.make("wolf"))
 				n.rotation.y = PI / 2 - .4
 				look = Vector3(0, .52, 0)
 				wide = 2.4
@@ -123,7 +123,7 @@ func _tools() -> void:
 				var h := _hero("purple", 14, .3)
 				if i == 17:
 					h.ghost()
-				look = Vector3(.2 if i == 16 else 0.0, 1.32 if i != 19 else 1.33, 0)
+				look = Vector3(.2 if i == 16 else 0.0, 1.42 if i != 19 else 1.55, 0)
 				wide = 2.3 if i != 19 else 1.1
 			_:
 				n.queue_free()
@@ -133,15 +133,15 @@ func _tools() -> void:
 
 
 func _rest() -> void:
-	for q in [["zombie", .5, 1.75], ["dog", -1.0, 1.9]]:
-		var m := Models.make(q[0])
+	for q in [["zombie", .5, 1.8, .84], ["dog", -1.0, 2.1, .56]]:
+		var m := Models._load(q[0])
 		m.rotation.y = q[1]
 		for part in (Models.POSES.get(q[0], {}) as Dictionary).get("rest", {}):
 			(m.find_child(part, true, false) as Node3D).rotation = Models.POSES[q[0]]["rest"][part]
 		_stage.add_child(m)
-		(await _shot(Vector2i(256, 256), Vector3(0, .72, 0), q[2] * 1.1)).save_png(OUT + "%s.png" % q[0])
+		(await _shot(Vector2i(256, 256), Vector3(0, q[3], 0), q[2])).save_png(OUT + "%s.png" % q[0])
 	_stage.add_child(Models.merchant())
-	(await _shot(Vector2i(256, 192), Vector3(0, 1.45, 0), 1.7, 4.0)).save_png(OUT + "merchant.png")
+	(await _shot(Vector2i(256, 192), Vector3(0, 1.60, 0), 1.8, 4.0)).save_png(OUT + "merchant.png")
 	var keys := Image.create(64 * 4, 40, false, Image.FORMAT_RGBA8)
 	for i in 4:
 		var c: Color = Game.RIVALS["green" if i < 2 else "white"]["color"]

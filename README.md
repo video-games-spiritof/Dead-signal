@@ -319,7 +319,7 @@ Changes are saved right away to `user://balance.cfg` (same folder as above) and 
 
 ## Monsters
 
-- **Shambler (zombie):** slow, with a bone blade. It telegraphs each swing (0.45 s wind-up), lurches faster when close, and groans when it notices you.
+- **Shambler (zombie):** slow, dead crewmen, mechanics and medics with bare, clawed hands. It telegraphs each swipe (0.45 s wind-up), lurches faster when close, and groans when it notices you.
 - **Hell dogs:** come in **packs of 3** (Dormitory, Prison). A leader wanders and the others follow. When one notices you, the whole pack comes. Each dog sprints, crouches, then lunges in a straight line (2 damage).
 - **Mutated hound:** bigger, red, faster, tougher, and bites for 3. Some guard rooms, others burst out of vents (see [Vent bursts](#vent-bursts)).
 - **Undead babies** (laboratory): fast and fragile, bite for 1, give no XP. They wait in the dark until they notice you.
@@ -658,7 +658,7 @@ scripts/
   view/                the picture, in low-poly:
     view3d.gd          draws the World on screen: ship, camera, doors, lamps, vents, loading
     actor.gd hero3d.gd monsters; survivors (two-handed grip, flashlight)
-    models.gd          every character, in parts, with its attack poses
+    models.gd          loads every character (assets/models), with its attack poses
     props3d.gd         furniture, computer, doors, relics...
     fx3d.gd            shots, blood, fire, smoke, rings, beams
     title_scene.gd     the subway station behind the title screen
@@ -705,7 +705,7 @@ tools/                 map checks and plans, sounds, menu pictures, automated st
 
 ## Regenerating the art and sounds
 
-Models are code: `scripts/view/models.gd` (characters and monsters) and `scripts/view/props3d.gd` (furniture). There are no 3D files or textures.
+The heroes, their tools and the monsters are low-poly scenes in `assets/models` (flat colours, no textures), cut into parts that `scripts/view/actor.gd` (monsters) and `scripts/view/hero3d.gd` (heroes) move by code. They're made by the Python scripts of `tools/models` ([how to change one](tools/models/README.md)); the human bodies come from [MakeHuman](https://github.com/makehumancommunity/mpfb2)'s public domain (CC0) base. Furniture and a few machines are code: `scripts/view/props3d.gd` and `scripts/view/models.gd`.
 
 ```
 godot --path . res://tools/render_icons.tscn   # pictures of the menus and the HUD, from the models -> assets/icons, icon.png

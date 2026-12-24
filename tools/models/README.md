@@ -1,0 +1,17 @@
+# The 3D models
+
+`assets/models/*.scn` (people, monsters, heroes, tools) are made by the scripts of this folder. You don't need them to play or to build the game: only to change what a character looks like.
+
+1. `pip install bpy scikit-image` (Blender as a Python module) and `git clone https://github.com/makehumancommunity/mpfb2` (the human bodies come from it; its assets are public domain, CC0).
+2. `MPFB=/path/to/mpfb2 OUT=/tmp/models python3 game.py` for the characters (add names to make only some: `python3 game.py zombie hero_red`), then `OUT=/tmp/models python3 tools_game.py` for the tools.
+3. `godot --headless --path . -s res://tools/models/import_models.gd -- /tmp/models` writes the scenes.
+4. `godot --path . res://tools/render_icons.tscn` refreshes the pictures of the menus.
+
+| File | What's in it |
+|---|---|
+| `game.py` | the list of models, their joints and sizes; cuts each one into its moving parts |
+| `marine.py`, `heroes_pal.py` | the four heroes: armour, colours, build |
+| `tools_game.py` | the heroes' tools |
+| `chars.py`, `folk.py` | zombies, Prisoner, Doctor, Banshee, Screamer, patient, baby, riders |
+| `beasts.py` | dogs, spiders, robots, skeletons, robed monsters |
+| `cast.py`, `dress.py`, `body.py` | shared: bodies and poses, clothes, wounds, shapes, low-poly cut |

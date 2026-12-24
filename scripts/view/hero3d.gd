@@ -3,6 +3,9 @@ extends Node3D
 ## A survivor on screen: a Player, a body Purple left standing, or Green, White and Purple as bosses.
 ## Two-handed grip on whatever tool he holds; the flashlight and the glow of his health are his too.
 
+const FIST := .09  ## from the wrist to the middle of the fist
+const TWIST := .32
+
 var view: View3D
 var node: Node2D
 var who := "red"
@@ -19,7 +22,9 @@ var _top: Node3D
 var _hips: Node3D
 var _gun: Node3D
 var _rig_mat: StandardMaterial3D
-var _arms: Dictionary = {}
+var _arms: Dictionary = {}  ## side -> [upper arm, forearm and fist, shoulder, their lengths]
+var _legs: Array = []  ## left and right thigh, left and right shin
+var _tall := 0.0  ## height of his hips
 var _meshes: Array = []
 var _icon := -1
 var _tool: Dictionary = {}
@@ -64,10 +69,12 @@ func _build(size: float) -> void:
 	_hips = body.get_node("hips")
 	_gun = _top.get_node("gun")
 	for side in ["l", "r"]:
-		_arms[side] = [_top.get_node("upper_" + side), _top.get_node("fore_" + side), _top.get_node("hand_" + side)]
+		_arms[side] = [_top.get_node("upper_" + side), _top.get_node("fore_" + side), body.get_meta("sh_" + side), body.get_meta("len_upper_" + side), body.get_meta("len_fore_" + side)]
+	_legs = [_hips.get_node("leg_l"), _hips.get_node("leg_r"), _hips.get_node("leg_l/shin_l"), _hips.get_node("leg_r/shin_r")]
+	_tall = _top.position.y
 	_rig_mat = StandardMaterial3D.new()
 	_rig_mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	(_top.get_node("rig") as MeshInstance3D).material_override = _rig_mat
+	(_top.get_node("body/rig") as MeshInstance3D).material_override = _rig_mat
 	_collect()
 
 
@@ -246,7 +253,7 @@ func _animate(delta: float, down: bool, busy: float, saw: float, stance: bool, s
 	_swing = maxf(0.0, _swing - delta * 4.5)
 	if down:  # flat on his back
 		body.rotation = Vector3(lerp_angle(body.rotation.x, -PI / 2, minf(1.0, delta * 8.0)), body.rotation.y, 0)
-		body.position.y = .3
+		body.position.y = .42
 		_gun.visible = false
 		return
 	_gun.visible = true
@@ -266,54 +273,63 @@ func _animate(delta: float, down: bool, busy: float, saw: float, stance: bool, s
 	var swing := sin(_ph) * (.85 if fast else .6) * (1.0 if walk > .5 else 0.0) * back
 	var quick := minf(1.0, delta * 20.0)
 	_hips.rotation.y = lerp_angle(_hips.rotation.y, turn, minf(1.0, delta * 14.0))
-	var ll := _hips.get_node("leg_l") as Node3D
-	var lr := _hips.get_node("leg_r") as Node3D
-	ll.rotation.x = lerpf(ll.rotation.x, swing, quick)
-	lr.rotation.x = lerpf(lr.rotation.x, -swing, quick)
-	_top.position.y = .52 + absf(cos(_ph)) * .05 * (1.0 if walk > .5 else 0.0)
-	_top.rotation.x = lerpf(_top.rotation.x, .16 if fast else .03, minf(1.0, delta * 8.0))
+	var on := 1.0 if walk > .5 else 0.0
+	var up := cos(_ph) * back
+	(_legs[0] as Node3D).rotation.x = lerpf((_legs[0] as Node3D).rotation.x, swing, quick)
+	(_legs[1] as Node3D).rotation.x = lerpf((_legs[1] as Node3D).rotation.x, -swing, quick)
+	(_legs[2] as Node3D).rotation.x = lerpf((_legs[2] as Node3D).rotation.x, maxf(0.0, -up) * (1.1 if fast else .8) * on, quick)
+	(_legs[3] as Node3D).rotation.x = lerpf((_legs[3] as Node3D).rotation.x, maxf(0.0, up) * (1.1 if fast else .8) * on, quick)
+	_top.position.y = _tall + absf(cos(_ph)) * .05 * on
+	_top.rotation.x = lerpf(_top.rotation.x, .14 if fast else .02, minf(1.0, delta * 8.0))
+	_top.rotation.z = sin(_ph) * .035 * on
 	(_top.get_node("head") as Node3D).rotation.y = sin(_ph * .5) * .04
+	# a gun is shouldered: his chest turns to bring the left hand forward
+	var twist := 0.0 if stance or str(_tool["id"]) in ["none", "saber", "net", "grenade"] else -TWIST
+	var chest := _top.get_node("body") as Node3D
+	chest.rotation.y = lerpf(chest.rotation.y, twist, minf(1.0, delta * 12.0))
 	if stance:  # the katana flat over his head
-		_gun.position = _gun.position.lerp(Vector3(.30, 1.02, .22), quick)
-		_gun.rotation = Vector3(0, -PI / 2, 0)
+		_gun.position = _gun.position.lerp(Vector3(-.42, 1.12, .24), quick)
+		_gun.rotation = Vector3(0, PI / 2, 0)
 	else:
 		var blade := _icon == 15 or _icon == 4
 		var sweep := lerpf(1.3, -1.3, 1.0 - _swing) if _swing > 0.0 and _icon == 15 else 0.0
-		_gun.position = _gun.position.lerp(Vector3(.06, .26 + (.03 * sin(_ph * 2.0) if walk > .5 else 0.0), .30 - _kick * .1), quick)
-		_gun.rotation = Vector3(-_kick * .3 - busy * .5 - (.35 if blade and _swing <= 0.0 and _icon == 15 else 0.0), -saw + sweep, busy * .5)
+		_gun.position = _gun.position.lerp(Vector3(-.10, .24 + (.03 * sin(_ph * 2.0) if walk > .5 else 0.0), .44 - _kick * .1), quick)
+		_gun.rotation = Vector3(-_kick * .3 - busy * .5 - (.45 if blade and _swing <= 0.0 and _icon == 15 else 0.0), -saw + sweep, busy * .5)
 		if _icon == 3 and _swing > 0.0:  # the throw
-			_gun.position += Vector3(0, sin(_swing * PI) * .35, sin(_swing * PI) * .1)
+			_gun.position += Vector3(0, sin(_swing * PI) * .4, sin(_swing * PI) * .1)
 	# both hands on the tool; to reload, the left one goes down to the belt and back
 	var hold := _gun.transform
 	if stance:
-		_reach("r", Vector3(-.31, .36, .02), Vector3(-.24, .98, .2))
-		_reach("l", Vector3(.31, .36, .02), Vector3(.24, .98, .2))
+		_reach("r", _gun.position)
+		_reach("l", Vector3(.40, 1.10, .24))
 	else:
-		_reach("r", Vector3(-.31, .36, .02), hold * (_tool["r"] as Vector3))
-		_reach("l", Vector3(.31, .36, .02), (hold * (_tool["l"] as Vector3)).lerp(Vector3(.26, .02, .20), smoothstep(.15, .85, busy)))
+		_reach("r", _gun.position)
+		_reach("l", (hold * (_tool["l"] as Vector3)).lerp(Vector3(.34, .06, .34), smoothstep(.15, .85, busy)))
 	tip = _gun.global_transform * Vector3(0, .05, float(_tool["tip"]))
 
 
-## bends an arm from the shoulder to a hand's place, elbow down and out
-func _reach(side: String, from: Vector3, to: Vector3) -> void:
-	var a := .30
-	var b := .30
+## bends an arm from the shoulder until its fist is at `to`, elbow down and out
+func _reach(side: String, to: Vector3) -> void:
+	var arm: Array = _arms[side]
+	var from := Basis(Vector3.UP, (_top.get_node("body") as Node3D).rotation.y) * (arm[2] as Vector3)
+	var a: float = arm[3]
+	var b := float(arm[4]) + FIST
 	var d := to - from
-	var l := clampf(d.length(), .05, a + b - .002)
+	var l := clampf(d.length(), .15, a + b - .002)
 	to = from + d.normalized() * l
 	var along := (a * a - b * b + l * l) / (2.0 * l)
 	var out := Vector3(1.0 if side == "l" else -1.0, -1.1, -.2)
 	out = (out - d.normalized() * out.dot(d.normalized())).normalized()
 	var elbow := from + d.normalized() * along + out * sqrt(maxf(0.0, a * a - along * along))
-	_stretch(_arms[side][0], from, elbow)
-	_stretch(_arms[side][1], elbow, to)
-	(_arms[side][2] as Node3D).position = to
+	_lay(arm[0], from, elbow)
+	_lay(arm[1], elbow, to)
 
 
-func _stretch(n: Node3D, a: Vector3, b: Vector3) -> void:
-	var z := b - a
-	var x := Vector3.UP.cross(z).normalized() if absf(z.normalized().y) < .99 else Vector3.RIGHT
-	n.transform = Transform3D(Basis(x, z.cross(x).normalized(), z), a)
+## an arm piece runs along its own +Z: lays it from a towards b
+func _lay(n: Node3D, a: Vector3, b: Vector3) -> void:
+	var z := (b - a).normalized()
+	var x := Vector3.UP.cross(z).normalized() if absf(z.y) < .99 else Vector3.RIGHT
+	n.transform = Transform3D(Basis(x, z.cross(x), z), a)
 
 
 # ------------------------------------------------------------------ pictures (tools/render_icons.gd)

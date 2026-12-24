@@ -141,6 +141,8 @@ func _animate(delta: float, f: int) -> void:
 		q[2] = (q[2] as Vector3).lerp(stance.get(q[3], Vector3.ZERO), quick)
 		(q[0] as Node3D).rotation = (q[1] as Vector3) + (q[2] as Vector3)
 	var top := parts.get("top") as Node3D
+	if top and move in ["walk", "float"] and not _is_posed("top"):  # what follows adds to it
+		top.rotation = Vector3.ZERO
 	position.y = _height()
 	match move:
 		"walk":
@@ -150,6 +152,8 @@ func _animate(delta: float, f: int) -> void:
 			_add("leg_r", -s)
 			_add("arm_l", -s * .35)
 			_add("arm_r", s * .25)
+			_add("shin_l", maxf(0.0, -cos(_ph)) * .9 * go)  # the knee bends as the leg comes forward
+			_add("shin_r", maxf(0.0, cos(_ph)) * .9 * go)
 			if top:
 				top.rotation.z += sin(_ph) * .06 * go
 		"run":
@@ -159,7 +163,7 @@ func _animate(delta: float, f: int) -> void:
 			if leap > 0.0:
 				amp = 1.1
 				_ph = 1.2
-			for leg in [["leg_fl", 0.0], ["leg_fr", .7 if fast else PI], ["leg_bl", PI], ["leg_br", PI + .7 if fast else 0.0], ["leg_ml", PI / 2], ["leg_mr", -PI / 2]]:
+			for leg in [["leg_fl", 0.0], ["leg_fr", .7 if fast else PI], ["leg_bl", PI], ["leg_br", PI + .7 if fast else 0.0], ["leg_ml", PI / 2], ["leg_mr", -PI / 2], ["leg_nl", -PI / 2], ["leg_nr", PI / 2]]:
 				_set_x(leg[0], sin(_ph + float(leg[1])) * amp)
 			if top and model != "mimic":
 				top.position.y = _home("top") + absf(sin(_ph)) * .06 * go
@@ -247,7 +251,7 @@ func _special(delta: float, f: int, go: float, top: Node3D) -> void:
 			(parts["rotor_r"] as Node3D).rotation.y = -_t * 40.0
 			top.rotation.x += clampf(vel.length() * .03, 0, .35)
 		"foreman":
-			(parts["barrels"] as Node3D).rotation.y += delta * (22.0 if f == 4 else 1.0)
+			(parts["barrels"] as Node3D).rotation.z += delta * (22.0 if f == 4 else 1.0)
 		"mimic":
 			for i in 6:
 				_show(["leg_fl", "leg_ml", "leg_bl", "leg_fr", "leg_mr", "leg_br"][i], f >= 2)
@@ -256,7 +260,8 @@ func _special(delta: float, f: int, go: float, top: Node3D) -> void:
 			if f >= 2:
 				(parts["lid"] as Node3D).rotation.x -= .35 + .3 * sin(_t * 12.0)
 		"screamer":
-			(parts["mouth"] as Node3D).scale = Vector3(1.6, 2.6, 1) if f == 4 else Vector3.ONE
+			if f == 4:
+				(parts["head"] as Node3D).rotation.z = sin(_t * 40.0) * .06
 		"patient":
 			body.position.x = randf_range(-.04, .04) if f == 4 else 0.0
 		"skeleton":
@@ -265,6 +270,7 @@ func _special(delta: float, f: int, go: float, top: Node3D) -> void:
 			_show("pile", f == 6)
 		"lich":
 			_show("top", f != 5)
+			(parts["halo"] as Node3D).rotation.z = sin(_t * .8) * .25
 			_show("blink", f == 5)
 			(parts["blink"] as Node3D).rotation.y += delta * 6.0
 		"death":
