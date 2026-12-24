@@ -18,7 +18,6 @@ func _init() -> void:
 	body_radius = 6.0
 	xp_value = 1
 	sense_range = 170.0
-	frames = 5
 	sprite_offset = Vector2(0, -14)
 
 
@@ -39,7 +38,6 @@ func think(delta: float, to_p: Vector2, d: float) -> void:
 	if _windup > 0.0:
 		_windup -= delta
 		sprite.frame = 4
-		sprite.flip_h = to_p.x < 0.0
 		if _windup <= 0.0:
 			if d < REACH + 4.0:
 				hit_target(1, to_p.normalized())

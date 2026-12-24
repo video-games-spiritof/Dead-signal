@@ -32,7 +32,6 @@ func _init() -> void:
 	max_hp = 2000.0
 	speed = 62.0
 	display_name = "PURPLE"
-	frames = 4
 	sprite_offset = Vector2(0, -14)
 	hurt_radius = 16.0
 	body_radius = 9.0
@@ -50,7 +49,6 @@ func make_clone() -> void:
 
 func _ready() -> void:
 	super._ready()
-	sprite.vframes = 3
 	sprite.scale = Vector2(1.0, 1.0) if is_clone else Vector2(1.5, 1.5)
 	if is_clone:
 		base_tint = Color(0.85, 0.75, 1.0, 0.8)
@@ -90,7 +88,6 @@ func think(delta: float, to_p: Vector2, d: float) -> void:
 		"move":
 			anim_t += delta * 9.0
 			sprite.frame = 8 + int(anim_t) % 4  # walking, side view
-			sprite.flip_h = to_p.x < 0.0
 			if d > 50.0:
 				desired = chase_dir(target_pos(), delta) * speed
 			if is_clone:
@@ -118,7 +115,6 @@ func think(delta: float, to_p: Vector2, d: float) -> void:
 				_t = 0.4
 		"charge":
 			sprite.frame = 8
-			sprite.flip_h = _dir.x < 0.0
 			_dir = _dir.slerp(to_p.normalized(), minf(1.0, delta * 3.0))
 			if _t <= 0.0:
 				if is_clone:  # clones just cut in front of them
@@ -166,7 +162,6 @@ func think(delta: float, to_p: Vector2, d: float) -> void:
 				_reappear(to_p)
 		"net":
 			sprite.frame = 8
-			sprite.flip_h = to_p.x < 0.0
 			if _t <= 0.0:
 				world.throw_hostile_net(global_position + to_p.normalized() * 12.0, to_p.normalized())
 				world.sfx_at("throw", global_position, 0.0, 0.0)

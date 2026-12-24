@@ -31,7 +31,6 @@ func _init() -> void:
 	body_radius = 6.0
 	xp_value = 6
 	sense_range = 220.0
-	frames = 5
 	sprite_offset = Vector2(0, -20)
 
 
@@ -68,7 +67,6 @@ func on_hurt() -> void:
 
 func think(delta: float, to_p: Vector2, d: float) -> void:
 	_float += delta
-	sprite.offset.y = sprite_offset.y + sin(_float * 2.5) * 2.0  # hovering
 	_scream_t -= delta
 	sprite.frame = 4 if _scream_t > 0.0 or _silk_t > 0.0 else int(_float * 4.0) % 4
 	if not aggro:
@@ -76,7 +74,6 @@ func think(delta: float, to_p: Vector2, d: float) -> void:
 		return
 	if _silk_t > 0.0:  # winding up the silk trap: she stops to aim
 		_silk_t -= delta
-		sprite.flip_h = to_p.x < 0.0
 		if _silk_t <= 0.0:
 			world.throw_hostile_net(global_position + to_p.normalized() * 12.0, to_p.normalized(), SILK_TINT,
 				_on_silk_catch if enraged else Callable())

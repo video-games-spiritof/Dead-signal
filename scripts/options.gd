@@ -1,7 +1,7 @@
 class_name OptionsMenu
 extends Control
 ## Options overlay (from the title screen or the pause menu).
-## Rebind every action for keyboard/mouse and for controller.
+## Auto-aim, and rebinding every action for keyboard/mouse and for controller.
 ## Settings are saved to user://settings.cfg as soon as they change.
 
 signal closed
@@ -12,6 +12,7 @@ var erased := false
 const LISTEN_TIMEOUT := 6.0
 
 var _rows: Dictionary = {}  # action -> [kb Button, pad Button]
+var _auto: Button
 var _back: Button
 var _hint: Label
 var _erase: Button
@@ -42,6 +43,10 @@ func _ready() -> void:
 	title.add_theme_font_size_override("font_size", 20)
 	title.add_theme_color_override("font_color", Color(0.6, 0.9, 1.0))
 	root.add_child(title)
+
+	_auto = Button.new()
+	_auto.pressed.connect(_on_auto)
+	root.add_child(_auto)
 
 	var header := _grid_row(root)
 	for t in ["ACTION", "KEYBOARD / MOUSE", "CONTROLLER"]:
@@ -102,8 +107,7 @@ func _ready() -> void:
 	bottom.add_child(_back)
 
 	_refresh()
-	var first: Button = _rows[Game.ACTIONS[0][0]][0]
-	first.grab_focus()
+	_auto.grab_focus()
 
 
 func _grid_row(parent: Control) -> HBoxContainer:
@@ -113,7 +117,14 @@ func _grid_row(parent: Control) -> HBoxContainer:
 	return row
 
 
+func _on_auto() -> void:
+	Game.auto_aim = not Game.auto_aim
+	Game.save_settings()
+	_refresh()
+
+
 func _refresh() -> void:
+	_auto.text = "Auto-aim:  %s" % ("ON, at the nearest monster" if Game.auto_aim else "OFF")
 	for action in _rows:
 		var b: Array = Game.bindings[action]
 		for slot in 2:

@@ -9,7 +9,7 @@ extends CharacterBody2D
 ## Multiplayer: the host simulates every player from their PlayerInput (`inp`); on a client
 ## every player is a `puppet` driven by net_state() snapshots.
 
-const GUN_HEIGHT := 11.0
+const AUTO_RANGE := 230.0  ## px: auto-aim looks no further
 const PULL_TIMEOUT := 0.9
 const GRENADE_TAP := 0.2  ## shorter press = quick throw; hold longer to aim the landing spot
 const GRENADE_MAX_RANGE := 220.0
@@ -123,7 +123,8 @@ var _net_pos := Vector2.ZERO
 var _net_move := Vector2.ZERO
 var _net_build_pos := Vector2.ZERO
 var _has_net := false
-var _anim_t := 0.0
+var _auto: Enemy = null  ## who auto-aim is on
+var _auto_t := 0.0
 var _step_t := 0.0
 
 
@@ -514,7 +515,10 @@ func _step(delta: float, real: float) -> void:
 	var playing := world.state == "play"
 	# --- aim
 	var stick := inp.stick
-	if stick.length() > 0.3:
+	_pick_auto(delta)
+	if _auto != null:
+		aim = global_position.direction_to(_auto.global_position)
+	elif stick.length() > 0.3:
 		aim = _assist(stick.normalized())
 	elif inp.using_mouse:
 		var to_mouse := inp.mouse_world - global_position
@@ -548,7 +552,7 @@ func _step(delta: float, real: float) -> void:
 		_end_ram()  # cut short
 
 	# --- move
-	if stick.length() <= 0.3 and not inp.using_mouse and move.length() > 0.2:
+	if _auto == null and stick.length() <= 0.3 and not inp.using_mouse and move.length() > 0.2:
 		aim = aim.slerp(move.normalized(), minf(1.0, delta * 10.0)).normalized()
 	var mult := 1.0
 	if stim_t > 0.0:
@@ -595,6 +599,31 @@ func _step(delta: float, real: float) -> void:
 		_try_fire()
 
 	_animate(delta, move)
+
+
+## Auto-aim (options menu): the nearest monster in his line of sight. It keeps the same one until another is
+## clearly closer; with none around, he aims by hand.
+func _pick_auto(delta: float) -> void:
+	if not inp.auto_aim:
+		_auto = null
+		return
+	if not is_instance_valid(_auto) or _auto.dead or _auto.disguised:
+		_auto = null
+		_auto_t = 0.0
+	_auto_t -= delta
+	if _auto_t > 0.0:
+		return
+	_auto_t = 0.1
+	var was := _auto
+	_auto = null
+	var best := AUTO_RANGE
+	for e: Enemy in world.enemies:
+		if e.dead or e.disguised or e is Reaper:
+			continue
+		var d := global_position.distance_to(e.global_position) * (0.7 if e == was else 1.0)
+		if d < best and world.has_los(global_position, e.global_position):
+			best = d
+			_auto = e
 
 
 ## light aim assist for the controller: snap toward an enemy within ~8 degrees
@@ -774,7 +803,7 @@ func _tick_grenade(delta: float, firing: bool, stick: Vector2) -> void:
 	if _g_hold <= 0.0:
 		return
 	var target := muzzle_ground() + aim * float(w["range"])
-	if _g_hold >= GRENADE_TAP:
+	if _g_hold >= GRENADE_TAP or _auto != null:
 		target = _grenade_target(stick)
 	_cancel_grenade()
 	_set_cd(float(w["interval"]) / _atk_mult())
@@ -789,7 +818,9 @@ func _tick_grenade(delta: float, firing: bool, stick: Vector2) -> void:
 
 func _grenade_target(stick: Vector2) -> Vector2:
 	var v: Vector2
-	if inp.using_mouse:
+	if _auto != null:
+		v = (_auto.global_position - global_position).limit_length(GRENADE_MAX_RANGE)
+	elif inp.using_mouse:
 		v = (inp.mouse_world - global_position).limit_length(GRENADE_MAX_RANGE)
 	else:
 		var tilt := clampf((stick.length() - 0.3) / 0.7, 0.0, 1.0)
@@ -863,7 +894,9 @@ func _tick_sniper(delta: float, firing: bool, stick: Vector2) -> void:
 
 func _sniper_target(stick: Vector2) -> Vector2:
 	var v: Vector2
-	if inp.using_mouse:
+	if _auto != null:
+		v = _auto.global_position - global_position
+	elif inp.using_mouse:
 		v = (inp.mouse_world - global_position).limit_length(SNIPER_MAX_RANGE)
 	else:
 		var tilt := clampf((stick.length() - 0.3) / 0.7, 0.0, 1.0)
@@ -989,10 +1022,6 @@ func _cancel_build() -> void:
 ## each way (±30°)
 func _saw_offset() -> float:
 	return sin(_saw_phase) * deg_to_rad(float(tool(0).get("arc", 70.0)) / 2.0) if _saw_t > 0.0 else 0.0
-
-
-func _slash_fx(reach: float, arc_deg: float, color: Color) -> void:
-	world.fx_slash(global_position, aim.angle(), reach, deg_to_rad(arc_deg), color)
 
 
 func _ring_fx(radius: float, duration: float, color: Color) -> void:
@@ -1810,6 +1839,7 @@ func _puppet_tick(delta: float) -> void:
 		_build_ring.progress = build_progress
 	elif is_instance_valid(_build_ring):
 		_build_ring.queue_free()
+	_pick_auto(delta)
 	# my own grenade reticle / sniper crosshair is drawn locally (my input never leaves this machine for that)
 	var sniper: bool = current().get("sniper", false)
 	if is_local() and (str(current()["kind"]) == "grenade" or sniper):

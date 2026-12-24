@@ -15,7 +15,6 @@ func _init() -> void:
 	is_boss = true
 	xp_value = 40
 	sense_range = 260.0
-	frames = 6
 	sprite_offset = Vector2(0, -26)
 	hurt_radius = 24.0
 	body_radius = 16.0

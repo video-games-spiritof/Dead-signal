@@ -24,7 +24,6 @@ func _init() -> void:
 	xp_value = 3
 	sense_range = 0.0
 	green_blood = true
-	frames = 7
 	sprite_offset = Vector2(0, -12)
 	disguised = true
 
@@ -58,15 +57,14 @@ func wander(delta: float) -> void:
 
 
 ## client: it's disguised while it shows the crate frame
-func apply_net(pos: Vector2, frame_i: int, flip: bool, tint: Color) -> void:
-	super.apply_net(pos, frame_i, flip, tint)
+func apply_net(pos: Vector2, frame_i: int, tint: Color) -> void:
+	super.apply_net(pos, frame_i, tint)
 	disguised = frame_i == 0
 
 
 func think(delta: float, to_p: Vector2, d: float) -> void:
 	if not aggro:
 		sprite.frame = 0
-		sprite.flip_h = false
 		if d < WAKE_RANGE:
 			_wake()
 		return
@@ -77,7 +75,6 @@ func think(delta: float, to_p: Vector2, d: float) -> void:
 	if _windup > 0.0:
 		_windup -= delta
 		sprite.frame = 6
-		sprite.flip_h = to_p.x < 0.0
 		if _windup <= 0.0:
 			if d < REACH + 6.0:
 				hit_target(DAMAGE, to_p.normalized())

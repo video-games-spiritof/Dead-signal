@@ -21,7 +21,6 @@ func _init() -> void:
 	xp_value = 2
 	sense_range = 210.0
 	bloodless = true
-	frames = 7
 	sprite_offset = Vector2(0, -14)
 
 
@@ -71,7 +70,6 @@ func think(delta: float, to_p: Vector2, d: float) -> void:
 	match _state:
 		"draw":
 			sprite.frame = 4
-			sprite.flip_h = to_p.x < 0.0
 			if _t <= 0.0:
 				var dir := to_p.normalized()
 				world.spawn_bullet(global_position + dir * 8.0, dir, 190.0, 2.0, 1.4, 1, 0.0, "bone_arrow", 12.0)

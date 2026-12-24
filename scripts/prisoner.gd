@@ -55,7 +55,6 @@ func _init() -> void:
 	xp_value = 8
 	sense_range = 200.0
 	heavy = true
-	frames = 10  # walk, wind-up, strike, walk with empty hands
 	sprite_offset = Vector2(0, -22)
 
 
@@ -104,7 +103,6 @@ func think(delta: float, to_p: Vector2, d: float) -> void:
 	if _windup > 0.0:
 		_windup -= delta
 		sprite.frame = 4
-		sprite.flip_h = to_p.x < 0.0
 		if _windup <= 0.0:
 			_strike = STRIKE
 			world.sfx_at("thud", global_position, 4.0, 0.0)
@@ -155,7 +153,6 @@ func _throw_and_fetch(delta: float, to_p: Vector2, d: float) -> bool:
 	if _throw_windup > 0.0:
 		_throw_windup -= delta
 		sprite.frame = 4
-		sprite.flip_h = _throw_dir.x < 0.0
 		if _throw_windup > 0.35:  # then he's committed: step aside
 			_throw_dir = to_p.normalized()
 		if _throw_windup <= 0.0:
@@ -232,7 +229,6 @@ func _run_and_smash(delta: float, to_p: Vector2, d: float) -> bool:
 	if _run_windup > 0.0:
 		_run_windup -= delta
 		sprite.frame = 4
-		sprite.flip_h = to_p.x < 0.0
 		if _run_windup <= 0.0:
 			_run_t = RUN_TIME
 			world.sfx_at("roar", global_position, 2.0, 0.0)

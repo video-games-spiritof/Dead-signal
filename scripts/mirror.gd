@@ -20,7 +20,6 @@ var _anim := 0.0
 
 func _ready() -> void:
 	pose = Pose.new()
-	pose.hframes = 2
 	add_child(pose)
 	var l := Lamp.new()
 	l.reach = 1.6

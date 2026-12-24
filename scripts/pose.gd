@@ -4,7 +4,4 @@ extends Node2D
 ## 4 and up its attacks, see Models.POSES), `modulate` its tint. It's also all the network sends.
 
 var frame := 0
-var hframes := 1
-var vframes := 1
-var flip_h := false
 var offset := Vector2.ZERO

@@ -71,7 +71,7 @@ Metal dormitories, a clinical laboratory, a prison, a scrapyard, an alien nest o
 | Inventory, medkit | I, H | R3, LT |
 | Show the way, map | Tab, M | Y, Back |
 
-Everything can be rebound in the options.
+Everything can be rebound in the options, and **auto-aim** can be turned on there.
 
 ---
 

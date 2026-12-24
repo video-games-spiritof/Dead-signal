@@ -19,7 +19,6 @@ const PLAYER_DOT := {
 const COLORS := {
 	"fire": Color(1.0, 0.45, 0.12),
 	"flames": Color(1.0, 0.35, 0.08),
-	"poison": Color(0.45, 1.0, 0.3),
 	"acid": Color(0.7, 1.0, 0.2),
 	"hellfire": Color(1.0, 0.2, 0.08),
 	"grain": Color(0.55, 0.45, 0.25),

@@ -22,7 +22,6 @@ func _init() -> void:
 	mech = true
 	heavy = true
 	rogue = true
-	frames = 1
 	sprite_offset = Vector2(0, -10)
 
 

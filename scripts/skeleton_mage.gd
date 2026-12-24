@@ -22,7 +22,6 @@ func _init() -> void:
 	xp_value = 2
 	sense_range = 220.0
 	bloodless = true
-	frames = 5
 	sprite_offset = Vector2(0, -14)
 
 
@@ -48,7 +47,6 @@ func think(delta: float, to_p: Vector2, d: float) -> void:
 	if d < DRAIN_RANGE and can_see_target() and target_player and not _struct_alive():
 		_drain_t = DRAIN_GAP
 		_cast_t = 0.4
-		sprite.flip_h = to_p.x < 0.0
 		var taken := target_player.drain(DRAIN)
 		if taken > 0.0:
 			world.fx_beam(global_position, target_player.global_position, 0.5, BEAM)

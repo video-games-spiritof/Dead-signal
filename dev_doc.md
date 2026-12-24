@@ -280,7 +280,7 @@ A round minimap sits in the top-left corner:
 | Inventory | R3 (click the right stick) | I |
 | Use a medkit | LT | H |
 | Sprint (hold, ×1.5 speed) | L3 (click the left stick) | Shift |
-| Aim | Right stick (light aim assist) | Mouse |
+| Aim (or [auto-aim](#options-menu)) | Right stick (light aim assist) | Mouse |
 | Attack / use tool | RT | Left click |
 | Previous / next tool | LB / RB | Q / E, mouse wheel |
 | Tool 1 / 2 / 3 / 4 (if unlocked) | D-pad up / right / down / left | 1 / 2 / 3 / 4 |
@@ -296,6 +296,7 @@ On AZERTY and other layouts, keys are bound by **position**: WASD is ZQSD on an 
 
 Open Options from the title screen or the pause menu:
 
+- **Auto-aim** (ON / OFF, off at first): your weapons aim by themselves at the nearest monster in your line of sight, within 230 px, mouse or controller. You still pull the trigger. The Eagle and the grenades go for the same target. It keeps its target until another one is clearly closer, ignores the Reaper and disguised Mimics, and with nobody around you aim by hand. Online, everyone has their own setting.
 - **Rebinding:** each action has one keyboard/mouse input and one controller input. Select one, then press the new key, mouse button, controller button, stick direction or trigger.
   - Esc cancels the capture, and Delete clears a keyboard binding.
   - If you assign an input that another action already uses, it's removed from that other action.
@@ -380,7 +381,7 @@ The facility has 8 areas. Each one is its own scene with its own fixed map, look
 - **Subway:**
   - Every area starts at its subway station: a track along the north wall that runs into a tunnel at each end, a parked car, the platform and a route console.
   - Interact with the console to open the **subway map**. Your station glows red, the stations one ride away are green, and the ones further down the lines are blue. A cyan dot marks an area whose computer is online.
-  - You can only ride to a green station. Pick one with the mouse, or with the stick / arrow keys and Interact (A / Enter), then ride the subway. The short ride also covers the loading time.
+  - You can only ride to a green station. Pick one with the mouse, or with the stick / arrow keys and Interact (A / Enter), then ride the subway. The next area is built during the ride, which lasts until it's ready (1.8 s at least).
   - The line starts at the Dormitory, goes to the Cantina, then forks in two:
 
     ```
@@ -534,7 +535,14 @@ The game targets old integrated GPUs (Intel Macs):
 - **Few draw calls:** floors, walls and furniture are merged into 14×14-tile meshes; blood, chunks, sparks, flames and smoke are one draw call each; every ring, warning and beam is one mesh.
 - **Few materials:** the whole game uses one small shader in a few variants, with flat colours and no textures.
 - **Lighting:** only your own flashlight casts shadows. Lamps don't.
-- **Loading:** the first area of a session builds every model and shows every material behind the loading screen (`scripts/loading.gd`, `View3D._warm_up`), so nothing is prepared in the middle of a fight.
+- **Loading:** three moments, so that nothing is prepared in the middle of a fight:
+  - in the menus, every model is built in the background, one per frame (`scripts/loading.gd`, `View3D.warm_step`);
+  - behind the loading screen, every material is shown once (`View3D._warm_up`), and what's left of the models is built;
+  - during a ride, the next area is built a slice per frame (`Game.prepare_area`, `View3D.build_step`).
+- **Line of sight:** its map only covers what's around the player, and is only redrawn when he moves or a door opens (`scripts/view/sight.gd`).
+- **Walls:** only the faces the camera can see are built.
+- **No glow effect:** it cost about a fifth of each picture and barely showed.
+- **Hordes:** the cemetery's monsters appear two per frame.
 - **Monsters:** those out of sight or more than 21 tiles away aren't drawn. Those more than 650 px (40 tiles) away are paused, even when hunting. Line of sight is cached and refreshed about 5 times a second.
 - **Effects:** rapid hits such as the chainsaw share one blood splash and sound per monster every 0.12 s, blood bursts are capped per frame, and floor stains at 400.
 
@@ -568,7 +576,7 @@ The Dormitory also gets **the Vault** (22×16): a ring of wall with a 3-tile doo
 The Dormitory, the Prison and the Asylum also have **a Merchant's room** (11×8): candles in the corners and a devil deal merchant (`M`) behind his table.
 
 - Boss rooms are a little bigger than their arena, which keeps open floor around it, and the boss never leaves his room. He starts where the layout says.
-- Layouts use a few symbols: `#` pillar, `o` / `p` themed props (solid cover), `~` hazard floor, `C` unused (it marked the computer when bosses guarded it), `B` boss start, `R` relic, `D` vault door, `M` merchant. Every layout keeps its outer ring clear, so corridors can enter anywhere, and every floor cell reachable. `python3 tools/check_templates.py` checks all of them.
+- Layouts use a few symbols: `#` pillar, `o` / `p` themed props (solid cover), `~` hazard floor, `B` boss start, `R` relic, `D` vault door, `M` merchant. Every layout keeps its outer ring clear, so corridors can enter anywhere, and every floor cell reachable. `python3 tools/check_templates.py` checks all of them.
 
 ## The maps
 
@@ -699,7 +707,7 @@ scripts/
   rider.gd             base of the riders of the apocalypse (vault bosses)
   conquest.gd war.gd famine.gd pale_rider.gd   the four riders
   hud.gd               health, ammo, XP, terminals, boss bar, pause menu, end screens
-  options.gd           options menu: rebinding (keyboard + controller)
+  options.gd           options menu: auto-aim, rebinding (keyboard + controller)
   shop_menu.gd         shop (title screen): spends the credits: side-grades, halves of the cell keys, slot machine and devil deal perks, the chest
   stats_menu.gd        stats menu: edit any character's / monster's stats (balance testing)
   hook.gd              Engineer grapple
@@ -712,7 +720,7 @@ scripts/
   minimap.gd           round minimap (explored area, terminals, pings)
   charselect.gd        character select screen
   station.gd subway_menu.gd subway.gd   subway console, subway map (destination picker), ride scene
-  loading.gd           loading screen
+  loading.gd           loading screen; prepares the models behind the menus
   title.gd locator.gd ring.gd slash.gd beam.gd flicker.gd
 shaders/overlay.gdshader   vignette, grain, hurt pulse
 shaders/circle_mask.gdshader   round clip for the minimap

@@ -89,7 +89,6 @@ func think(delta: float, to_p: Vector2, d: float) -> void:
 				_volleys_left = 2 if _mad else 1
 		"draw":
 			sprite.frame = 4
-			sprite.flip_h = to_p.x < 0.0
 			if _t <= 0.0:
 				if _volleys_left < 0:
 					_mark_rain()
@@ -106,7 +105,6 @@ func think(delta: float, to_p: Vector2, d: float) -> void:
 						_volley_cd = 1.6 if _mad else 2.4
 		"windup":
 			sprite.frame = 5
-			sprite.flip_h = _charge_dir.x < 0.0
 			_charge_dir = _charge_dir.slerp(to_p.normalized(), minf(1.0, delta * 2.5))  # tracks you a little
 			if _t <= 0.0:
 				_state = "charge"
@@ -116,7 +114,6 @@ func think(delta: float, to_p: Vector2, d: float) -> void:
 		"charge":
 			anim_t += delta * 16.0
 			sprite.frame = int(anim_t) % 4
-			sprite.flip_h = _charge_dir.x < 0.0
 			desired = _charge_dir * CHARGE_SPEED
 			if not _charge_hit and d < hurt_radius + 10.0:
 				_charge_hit = true

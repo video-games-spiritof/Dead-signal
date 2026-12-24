@@ -133,13 +133,6 @@ func _tools() -> void:
 
 
 func _rest() -> void:
-	for q in [["zombie", .5, 1.8, .84], ["dog", -1.0, 2.1, .56]]:
-		var m := Models._load(q[0])
-		m.rotation.y = q[1]
-		for part in (Models.POSES.get(q[0], {}) as Dictionary).get("rest", {}):
-			(m.find_child(part, true, false) as Node3D).rotation = Models.POSES[q[0]]["rest"][part]
-		_stage.add_child(m)
-		(await _shot(Vector2i(256, 256), Vector3(0, q[3], 0), q[2])).save_png(OUT + "%s.png" % q[0])
 	_stage.add_child(Models.merchant())
 	(await _shot(Vector2i(256, 192), Vector3(0, 1.60, 0), 1.8, 4.0)).save_png(OUT + "merchant.png")
 	var keys := Image.create(64 * 4, 40, false, Image.FORMAT_RGBA8)
@@ -151,7 +144,7 @@ func _rest() -> void:
 	_key(Color(.85, .62, .2), "")
 	(await _shot(Vector2i(64, 40), Vector3(.02, 0, 0), 1.05)).save_png(OUT + "key.png")
 	var b := Bake.new()  # a quarter of Purple's mask
-	b.ball(.5, Models.HEROES["purple"]["main"], Vector3(-.25, -.25, 0), Vector3(1.2, 1.3, .6), 12)
+	b.ball(.5, Color(.36, .15, .50), Vector3(-.25, -.25, 0), Vector3(1.2, 1.3, .6), 12)
 	b.ball(.13, Models.BLACK, Vector3(-.02, -.02, .27), Vector3(1.2, .8, .4), 8)
 	b.node(_stage)
 	var mask: Image = await _shot(Vector2i(64, 64), Vector3(.1, .1, 0), .78, 0.0)

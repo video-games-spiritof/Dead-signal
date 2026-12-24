@@ -105,7 +105,6 @@ func think(delta: float, to_p: Vector2, d: float) -> void:
 				world.sfx_at("wail", global_position, 0.0, 0.2)
 		"windup":
 			sprite.frame = 4
-			sprite.flip_h = _dir.x < 0.0
 			if _t <= 0.0:
 				hit_arc(_dir, SWEEP_REACH, SWEEP_ARC, 4.0)
 				world.fx_slash(global_position, _dir.angle(), SWEEP_REACH,
@@ -121,7 +120,6 @@ func think(delta: float, to_p: Vector2, d: float) -> void:
 				_sweep_cd = 1.4 if mad else 2.0
 		"rear":
 			sprite.frame = 5
-			sprite.flip_h = _dir.x < 0.0
 			_dir = _dir.slerp(to_p.normalized(), minf(1.0, delta * 2.5))
 			if _t <= 0.0:
 				_state = "charge"

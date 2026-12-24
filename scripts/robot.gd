@@ -25,7 +25,6 @@ func _init() -> void:
 	xp_value = 2
 	sense_range = 200.0
 	mech = true
-	frames = 6
 	sprite_offset = Vector2(0, -14)
 
 
@@ -41,14 +40,12 @@ func think(delta: float, to_p: Vector2, d: float) -> void:
 	if _aim_t > 0.0:  # locking on: stands still
 		_aim_t -= delta
 		sprite.frame = 4
-		sprite.flip_h = to_p.x < 0.0
 		if _aim_t <= 0.0:
 			_shots = BURST
 			_shot_t = 0.0
 		return
 	if _shots > 0:
 		sprite.frame = 5
-		sprite.flip_h = to_p.x < 0.0
 		_shot_t -= delta
 		if _shot_t <= 0.0:
 			_shot_t = SHOT_GAP

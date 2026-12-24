@@ -58,12 +58,6 @@ def check(kind, area, rows):
     if len(seen) != len(walk):
         errs.append("%d walkable cells can't be reached" % (len(walk) - len(seen)))
     if kind == "ARENAS":
-        if "C" not in g[0]:
-            errs.append("no computer (C) on the top row")
-        else:
-            cx = g[0].index("C")
-            if any(g[1][x] != "." for x in range(max(0, cx - 1), min(w, cx + 2))):
-                errs.append("the cells in front of the computer must be clear")
         if sum(r.count("B") for r in g) != 1:
             errs.append("needs exactly one boss start (B)")
     if kind == "VAULTS":

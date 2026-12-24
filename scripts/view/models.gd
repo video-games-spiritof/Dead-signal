@@ -67,13 +67,7 @@ const POSES := {
 	"pale_rider": {4: {"arm_r": Vector3(-1.0, 0, -.3), "man": Vector3(-.1, -.5, 0)}, 5: {"horse": Vector3(-.5, 0, 0)}},
 }
 
-## each survivor's colours (what they look like is in their model)
-const HEROES := {
-	"red": {"main": Color(.50, .36, .23), "suit": Color(.36, .27, .19), "dark": Color(.20, .15, .12), "badge": Color(.85, .34, .12), "eye": Color(.25, .95, 1)},
-	"green": {"main": Color(.20, .42, .20), "suit": Color(.17, .30, .17), "dark": Color(.09, .15, .10), "badge": Color(.80, .62, .15), "eye": Color(1, .80, .20)},
-	"white": {"main": Color(.80, .79, .84), "suit": Color(.60, .59, .67), "dark": Color(.30, .28, .38), "badge": Color(.55, .30, .80), "eye": Color(.70, .50, 1)},
-	"purple": {"main": Color(.36, .15, .50), "suit": Color(.25, .11, .36), "dark": Color(.12, .06, .18), "badge": Color(.85, .40, 1), "eye": Color(1, .45, .95)},
-}
+const HEROES := ["red", "green", "white", "purple"]
 
 
 ## a model from assets/models, its materials set the first time

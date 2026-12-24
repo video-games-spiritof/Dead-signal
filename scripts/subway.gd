@@ -1,16 +1,20 @@
 extends Control
-## The subway ride between two areas: a dark tunnel with passing lights. It also hides the
-## loading: a new area is built when the ride ends (areas already visited are instant).
+## The subway ride between two areas: a dark tunnel with passing lights. It also hides the loading: a new area
+## is built meanwhile, and the ride lasts until it's ready.
 
 const RIDE_TIME := 1.8
 
 var from_area := ""
 var to_area := ""
 var _t := 0.0
+var _first := 0  ## the frame it appeared
 var _left := false
+var _begun := false
+var _ready_to_stop := false
 
 
 func _ready() -> void:
+	_first = Engine.get_process_frames()
 	Sfx.set_tension(false)  # the Death's music never follows you out of an area
 	set_anchors_preset(Control.PRESET_FULL_RECT)
 	Sfx.play("zip", -8.0, 0.0)
@@ -25,11 +29,19 @@ func _ready() -> void:
 
 
 func _process(delta: float) -> void:
-	_t += delta
+	_t += minf(delta, 0.05)
 	queue_redraw()
-	if _t >= RIDE_TIME and not _left:
+	if not _begun and _t > 0.0 and Engine.get_process_frames() > _first + 1:
+		_begun = true
+		_prepare()
+	if _t >= RIDE_TIME and _ready_to_stop and not _left:
 		_left = true
 		Game.finish_ride(to_area)
+
+
+func _prepare() -> void:
+	await Game.prepare_area(to_area)
+	_ready_to_stop = true
 
 
 func _draw() -> void:

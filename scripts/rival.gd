@@ -21,7 +21,6 @@ var held := 0  ## what he holds (the "icon" of a tool in Game)
 func _init() -> void:
 	super._init()
 	xp_value = 20
-	frames = 4
 	sprite_offset = Vector2(0, -14)
 	hurt_radius = 13.0
 	body_radius = 7.0
@@ -29,7 +28,6 @@ func _init() -> void:
 
 func _ready() -> void:
 	super._ready()
-	sprite.vframes = 3
 	sprite.scale = Vector2(1.25, 1.25)
 	var l := Lamp.new()  # you see him coming in the dark
 	l.reach = 2.8
@@ -144,7 +142,6 @@ func _look(delta: float, to: Vector2) -> void:
 	if desired.length() > 4.0:
 		anim_t += delta * 10.0
 	sprite.frame = row * 4 + (int(anim_t) % 4 if desired.length() > 4.0 else 0)
-	sprite.flip_h = _aim.x < 0.0
 
 
 ## where he looks. Clients only know his pose (View3D turns him toward whoever is near)
@@ -154,13 +151,6 @@ func facing() -> Vector2:
 
 func hand_shake() -> float:
 	return 0.0
-
-
-## base monsters flip with their movement: he faces what he fights
-func _physics_process(delta: float) -> void:
-	super._physics_process(delta)
-	if not puppet and not dead:
-		sprite.flip_h = _aim.x < 0.0
 
 
 ## hurt every living player within `r` and in sight, thrown back at `push`

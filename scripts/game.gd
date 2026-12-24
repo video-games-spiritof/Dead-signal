@@ -205,17 +205,13 @@ const TOOL_PICKS := 2  ## upgrades and side-grades a tool can take in a run
 ## Playable characters. "ability" is what the Reload button does ("reload" for the gunner, nothing otherwise).
 const CHARACTERS: Dictionary = {
 	"red": {"name": "ENGINEER", "color": Color(0.85, 0.35, 0.2), "hp": 20, "speed": 82.0,
-		"ability": "reload", "texture": "res://assets/icons/hero_red.png",
-		"blurb": "Gunner. Pistol, shotgun, grappling hook and grenades."},
+		"ability": "reload", "texture": "res://assets/icons/hero_red.png"},
 	"green": {"name": "BRUISER", "color": Color(0.4, 0.85, 0.3), "hp": 25, "speed": 82.0,
-		"ability": "", "texture": "res://assets/icons/hero_green.png",
-		"blurb": "Close combat: chainsaw, stims, shock burst, aspiration. The most health."},
+		"ability": "", "texture": "res://assets/icons/hero_green.png"},
 	"white": {"name": "OCCULTIST", "color": Color(0.85, 0.8, 1.0), "hp": 15, "speed": 82.0,
-		"ability": "", "texture": "res://assets/icons/hero_white.png",
-		"blurb": "Builder: cyber wolf, mines, turrets, mirror portals. Fragile."},
+		"ability": "", "texture": "res://assets/icons/hero_white.png"},
 	"purple": {"name": "PURPLE", "color": Color(0.7, 0.35, 1.0), "hp": 15, "speed": 94.3,
-		"ability": "", "texture": "res://assets/icons/hero_purple.png",
-		"blurb": "Assassin: charged katana dash, clones, invisibility, nets. Fragile and fast."},
+		"ability": "", "texture": "res://assets/icons/hero_purple.png"},
 }
 const CHARACTER_ORDER: Array[String] = ["red", "green", "white", "purple"]
 
@@ -410,12 +406,6 @@ const DEALS: Dictionary = {
 		"malus": "You take +25% damage", "bonus": "+50% credits if you win the run",
 		"m": {"taken": 1.25}, "b": {"credits": 1.5}},
 }
-
-
-## The merchants' areas: wherever ShipMaps puts one.
-func merchant_areas() -> Array[String]:
-	return AREA_ORDER.filter(func(a: String) -> bool:
-		return (ShipMaps.MAPS[a]["rooms"] as Dictionary).values().any(func(r: Dictionary) -> bool: return r.get("item", "") == "merchant"))
 
 
 ## product of a stat over this player's deals (1.0 = no effect)
@@ -765,6 +755,7 @@ var run_seed := 0
 var character := "red"
 var current_area := ""
 var lobby_mode := "host"  ## title -> lobby: "host" or "join"
+var _slice := 0  ## when this frame's share of prepare_area() began
 var loading: Loading  ## the loading screen
 var areas: Dictionary = {}  ## area id -> World (kept alive; out of the tree while you're elsewhere)
 var terminals_online: Dictionary = {}  ## area id -> true
@@ -809,6 +800,7 @@ var res_stone_used := false  ## the Crypt's resurrection stone has been used thi
 var save_area := ""  ## host: where this run's save resumes ("" = not saved yet)
 var mastery: Dictionary = {}  ## peer -> Purple's Mastery stacks this run (+1% saber attack speed each)
 var using_mouse := false
+var auto_aim := false  ## options menu: weapons aim at the nearest monster by themselves
 
 ## settings
 var bindings: Dictionary = {}  ## action -> [kb_dict, pad_dict]
@@ -1383,6 +1375,19 @@ func ride(from_id: String, dest: String) -> void:
 	refresh_hosting()
 
 
+## During the ride: builds the area it leads to (the first time), a bit at each frame.
+func prepare_area(id: String) -> void:
+	var w := host_area(id)
+	refresh_hosting()  # nobody's there yet
+	if w.view == null:
+		w.view = View3D.new()
+		w.view.world = w
+	while is_instance_valid(w) and is_instance_valid(w.view) and not w.view.build_step():
+		if Time.get_ticks_usec() - _slice > 6000:
+			await get_tree().process_frame
+			_slice = Time.get_ticks_usec()
+
+
 func finish_ride(dest: String) -> void:
 	if Net.is_host():
 		Net.host_arrived(dest)
@@ -1477,10 +1482,6 @@ func _drop_areas() -> void:
 				w.get_parent().remove_child(w)
 			w.queue_free()
 	areas.clear()
-
-
-func char_data() -> Dictionary:
-	return CHARACTERS[character]
 
 
 func char_data_for(char_id: String) -> Dictionary:
@@ -1909,6 +1910,7 @@ func load_settings() -> void:
 	bindings = DEFAULT_BINDINGS.duplicate(true)
 	var cfg := ConfigFile.new()
 	if cfg.load(SETTINGS_PATH) == OK:
+		auto_aim = bool(cfg.get_value("game", "auto_aim", false))
 		for spec in ACTIONS:
 			var saved: Variant = cfg.get_value("bindings", spec[0], null)
 			if saved is Array and saved.size() == 2 and saved[0] is Dictionary and saved[1] is Dictionary:
@@ -1924,6 +1926,7 @@ func save_settings() -> void:
 	var cfg := ConfigFile.new()
 	for action in bindings:
 		cfg.set_value("bindings", action, bindings[action])
+	cfg.set_value("game", "auto_aim", auto_aim)
 	cfg.save(SETTINGS_PATH)
 
 

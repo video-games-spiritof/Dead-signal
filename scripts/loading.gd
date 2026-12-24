@@ -1,6 +1,6 @@
 class_name Loading
 extends CanvasLayer
-## The loading screen, from the moment a run is launched to the first picture of its area (View3D._warm_up
+## The loading screen. It also prepares the models while the main menu is on screen. It shows, from the moment a run is launched to the first picture of its area (View3D._warm_up
 ## fills the bar, then closes it). It's always there, only moved out of sight, so that it can be shown at
 ## once, even right before something that keeps the game busy.
 
@@ -11,6 +11,8 @@ var on := false
 var _fill: ColorRect
 var _k := 0.0
 var _goal := 0.0
+var _idle := 0  ## frames since the game started
+var _preparing := true
 
 
 func _ready() -> void:
@@ -25,6 +27,9 @@ func _ready() -> void:
 
 
 func _process(delta: float) -> void:
+	_idle += 1
+	if _idle > 20 and not on and _preparing:  # behind the menus, one model per frame
+		_preparing = View3D.warm_step()
 	if on:
 		_k = move_toward(_k, _goal, delta * 3.0)
 		_fill.size.x = BAR.size.x * _k

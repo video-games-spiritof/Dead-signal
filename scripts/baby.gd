@@ -22,7 +22,6 @@ func _init() -> void:
 	body_radius = 4.0
 	xp_value = 0
 	sense_range = 400.0
-	frames = 4
 	sprite_offset = Vector2(0, -6)
 
 

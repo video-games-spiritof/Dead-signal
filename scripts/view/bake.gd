@@ -51,6 +51,7 @@ static var _cache: Dictionary = {}  ## primitive -> its triangles
 static var _sight: Texture2D
 static var _map := Vector2.ONE
 static var _lit := 0.0
+static var _eye := Vector2.ZERO
 
 var wall_z := -1.0  ## set while adding a wall: the z of its middle (the shader sinks it), else -1
 var ground := false  ## what is added is floor or wall
@@ -75,6 +76,7 @@ static func mat(kind: String, tint: Color = Color.WHITE) -> ShaderMaterial:
 		m.set_shader_parameter("sight", _sight)
 		m.set_shader_parameter("map", _map)
 		m.set_shader_parameter("lit", _lit)
+		m.set_shader_parameter("eye", _eye)
 		_mats[key] = m
 	return _mats[key]
 
@@ -97,6 +99,7 @@ static func set_lit(k: float) -> void:
 
 
 static func set_eye(eye: Vector2) -> void:
+	_eye = eye
 	for m: ShaderMaterial in _mats.values():
 		m.set_shader_parameter("eye", eye)
 
@@ -148,6 +151,20 @@ static func _xf(pos: Vector3, rot: Vector3, scl: Vector3) -> Transform3D:
 
 func box(size: Vector3, col: Color, pos: Vector3, rot: Vector3 = Vector3.ZERO, glows: bool = false) -> void:
 	add(tris("box", func() -> Mesh: return BoxMesh.new()), _xf(pos, rot, size), col, glows)
+
+
+## only the sides of a box that can be seen: "front" (+Z), "left", "right"
+func sides(size: Vector3, col: Color, pos: Vector3, which: Array[String]) -> void:
+	for side in which:
+		var way: Vector3 = {"front": Vector3.BACK, "left": Vector3.LEFT, "right": Vector3.RIGHT}[side]
+		if not _cache.has(side):
+			var out := PackedVector3Array()
+			var t := tris("box", func() -> Mesh: return BoxMesh.new())
+			for i in range(0, t.size(), 3):
+				if (t[i + 2] - t[i]).cross(t[i + 1] - t[i]).normalized().dot(way) > .9:
+					out.append_array(t.slice(i, i + 3))
+			_cache[side] = out
+		add(_cache[side], _xf(pos, Vector3.ZERO, size), col)
 
 
 func prism(size: Vector3, col: Color, pos: Vector3, rot: Vector3 = Vector3.ZERO) -> void:

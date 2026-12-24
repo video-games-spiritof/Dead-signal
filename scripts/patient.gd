@@ -20,7 +20,6 @@ func _init() -> void:
 	body_radius = 6.0
 	xp_value = 2
 	sense_range = 190.0
-	frames = 7
 	sprite_offset = Vector2(0, -14)
 
 
@@ -47,7 +46,6 @@ func think(delta: float, to_p: Vector2, d: float) -> void:
 		"windup":
 			sprite.frame = 4
 			_dir = _dir.slerp(to_p.normalized(), minf(1.0, delta * 4.0))
-			sprite.flip_h = _dir.x < 0.0
 			sprite.offset.x = randf_range(-1.0, 1.0)  # shaking
 			if _t <= 0.0:
 				sprite.offset.x = 0.0
@@ -57,7 +55,6 @@ func think(delta: float, to_p: Vector2, d: float) -> void:
 				world.sfx_at("drag", global_position, -2.0, 0.3)
 		"charge":
 			sprite.frame = 5
-			sprite.flip_h = _dir.x < 0.0
 			desired = _dir * CHARGE_SPEED
 			if not _hit and d < hurt_radius + 8.0:
 				_hit = true

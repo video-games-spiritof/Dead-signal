@@ -31,7 +31,6 @@ func _init() -> void:
 	is_boss = true  # never knocked back
 	never_sleeps = true  # it roams the whole area, not just near you
 	bloodless = true
-	frames = 7
 	sprite_offset = Vector2(0, -20)
 
 
@@ -131,7 +130,6 @@ func think(delta: float, to_p: Vector2, d: float) -> void:
 				world.sfx_at("wail", global_position, 0.0, -0.3)
 		"windup":
 			sprite.frame = 4
-			sprite.flip_h = to_p.x < 0.0
 			if _t <= 0.0:
 				_state = "swing"
 				_t = 0.3

@@ -28,7 +28,6 @@ func _init() -> void:
 	sense_range = 220.0
 	heavy = true
 	is_boss = true
-	frames = 6
 	sprite_offset = Vector2(0, -22)
 
 
@@ -73,7 +72,6 @@ func think(delta: float, to_p: Vector2, d: float) -> void:
 				_t = 0.4
 		"dart":
 			sprite.frame = 4
-			sprite.flip_h = to_p.x < 0.0
 			if _t <= 0.0:
 				var n := 5 if _mad else 3
 				var spread := deg_to_rad(12.0)
@@ -87,7 +85,6 @@ func think(delta: float, to_p: Vector2, d: float) -> void:
 		"windup":
 			sprite.frame = 5
 			_dir = _dir.slerp(to_p.normalized(), minf(1.0, delta * 3.0))
-			sprite.flip_h = _dir.x < 0.0
 			if _t <= 0.0:
 				_state = "lunge"
 				_t = 0.35

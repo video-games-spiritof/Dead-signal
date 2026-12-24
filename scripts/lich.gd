@@ -45,7 +45,6 @@ func _init() -> void:
 	heavy = true
 	is_boss = true
 	bloodless = true
-	frames = 6
 	sprite_offset = Vector2(0, -24)
 
 
@@ -104,7 +103,6 @@ func think(delta: float, to_p: Vector2, d: float) -> void:
 				world.fx_ring(global_position, 22.0, _t, Color(0.6, 0.9, 1.0), true, self)
 		"cast_trail":
 			sprite.frame = 4
-			sprite.flip_h = to_p.x < 0.0
 			if _t <= 0.0:
 				_start_trail(to_p)
 				_state = "move"

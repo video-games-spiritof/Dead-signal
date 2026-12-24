@@ -75,7 +75,6 @@ func think(delta: float, to_p: Vector2, d: float) -> void:
 				world.sfx_at("roar", global_position, 4.0, -0.4)
 		"windup":
 			sprite.frame = 4
-			sprite.flip_h = _dir.x < 0.0
 			if _t <= 0.0:
 				hit_arc(_dir, SWEEP_REACH, SWEEP_ARC, 3.0)
 				world.fx_slash(global_position, _dir.angle(), SWEEP_REACH,

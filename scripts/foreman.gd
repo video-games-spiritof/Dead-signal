@@ -31,7 +31,6 @@ func _init() -> void:
 	heavy = true
 	is_boss = true
 	mech = true
-	frames = 6
 	sprite_offset = Vector2(0, -26)
 
 
@@ -83,7 +82,6 @@ func think(delta: float, to_p: Vector2, d: float) -> void:
 				world.sfx_at("servo", global_position, 0.0, 0.3)
 		"sweep":
 			sprite.frame = 4
-			sprite.flip_h = to_p.x < 0.0
 			var total := 1.1 if _hot else 1.5
 			var k := 1.0 - clampf(_t / total, 0.0, 1.0)
 			var a := _sweep_from + _sweep_arc * k * _sweep_dir

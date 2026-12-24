@@ -17,7 +17,6 @@ var progress := 0.0
 var _light: Lamp
 var _ring: Ring
 var _beep_t := 0.0
-var _denied_t := 0.0
 
 
 func _ready() -> void:

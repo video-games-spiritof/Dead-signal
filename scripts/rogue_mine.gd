@@ -18,7 +18,6 @@ func _init() -> void:
 	xp_value = 0
 	mech = true
 	heavy = true
-	frames = 2
 	sprite_offset = Vector2(0, -4)
 
 

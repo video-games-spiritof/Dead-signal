@@ -25,8 +25,6 @@ var _flash := 0.0
 func _ready() -> void:
 	net_pos = position
 	pose = Pose.new()
-	pose.hframes = 4
-	pose.vframes = 3
 	add_child(pose)
 
 

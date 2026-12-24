@@ -18,7 +18,6 @@ func _init() -> void:
 	xp_value = 2
 	sense_range = 200.0
 	green_blood = true
-	frames = 5
 	sprite_offset = Vector2(0, -14)
 
 
@@ -34,7 +33,6 @@ func think(delta: float, to_p: Vector2, d: float) -> void:
 	if _windup > 0.0:
 		_windup -= delta
 		sprite.frame = 4
-		sprite.flip_h = to_p.x < 0.0
 		if _windup <= 0.0:
 			var lead := target_player.velocity * 0.5 if target_player and not _struct_alive() else Vector2.ZERO
 			world.spawn_glob(global_position, target_pos() + lead)

@@ -82,7 +82,6 @@ func think(delta: float, to_p: Vector2, d: float) -> void:
 				_weigh_cd = 3.0 if mad else 4.0
 		"sow":
 			sprite.frame = 4
-			sprite.flip_h = to_p.x < 0.0
 			if _t <= 0.0:
 				_sow()
 				_state = "move"

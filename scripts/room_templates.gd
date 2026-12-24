@@ -6,7 +6,7 @@ extends RefCounted
 ## - RELIC_ROOMS: where each area's hidden relic stands (10 x 8).
 ## - MERCHANT_ROOM: the devil deal merchant's room (11 x 8).
 ## Legend:  . floor   # pillar / wall (solid, casts shadows)   o p  themed props (solid cover, see
-##          "props")   ~ hazard floor (see "hazard")   C clear spot in the middle of the north wall
+##          "props")   ~ hazard floor (see "hazard")
 ##          B boss start (arena, vault)   R relic (relic room)   D vault door (floor until it opens)
 ##          M merchant (his money table stands on the next row)
 ## "round": true makes each block of props one round column (round collision and shadow).
@@ -17,7 +17,7 @@ extends RefCounted
 
 const ARENAS: Dictionary = {
 	"dormitory": {"name": "The Barracks", "props": {"o": "pillar"}, "round": true, "rows": [
-		".........C...........",
+		".....................",
 		".....................",
 		".....................",
 		".....................",
@@ -35,7 +35,7 @@ const ARENAS: Dictionary = {
 		".....................",
 	]},
 	"laboratory": {"name": "Specimen Hall", "props": {}, "rows": [
-		".........C...........",
+		".....................",
 		".....................",
 		".....................",
 		"...##..........##....",
@@ -53,7 +53,7 @@ const ARENAS: Dictionary = {
 		".....................",
 	]},
 	"prison": {"name": "The Yard", "props": {}, "rows": [
-		".........C...........",
+		".....................",
 		".....................",
 		".....................",
 		"...###........###....",
@@ -71,7 +71,7 @@ const ARENAS: Dictionary = {
 		".....................",
 	]},
 	"junkyard": {"name": "The Crusher Yard", "props": {"o": "car_stack"}, "rows": [
-		".........C...........",
+		".....................",
 		".....................",
 		".....................",
 		"..oo.............oo..",
@@ -89,7 +89,7 @@ const ARENAS: Dictionary = {
 		".....................",
 	]},
 	"bridge": {"name": "The Hatchery", "props": {}, "hazard": "acid", "rows": [
-		".........C...........",
+		".....................",
 		".....................",
 		".....................",
 		"....#..........#.....",
@@ -107,7 +107,7 @@ const ARENAS: Dictionary = {
 		".....................",
 	]},
 	"asylum": {"name": "Operating Theatre", "props": {"o": "optable"}, "rows": [
-		".........C...........",
+		".....................",
 		".....................",
 		".....................",
 		".....#........#......",
@@ -125,7 +125,7 @@ const ARENAS: Dictionary = {
 		".....................",
 	]},
 	"crypt": {"name": "The Tomb", "props": {"o": "sarcophagus"}, "rows": [
-		".........C...........",
+		".....................",
 		".....................",
 		".....................",
 		"...oo..........oo....",

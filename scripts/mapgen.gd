@@ -23,6 +23,7 @@ var start_room := 0  ## the subway station
 var boss_room := -1
 ## {"id": "arena" | "vault" | "merchant" | "set" | "relic", "room": index, "origin": top-left cell, "rows"}
 var stamps: Array[Dictionary] = []
+var _walls := PackedByteArray()  ## not 0: a wall
 var dist := PackedInt32Array()  ## BFS steps from the last _bfs, -1 = unreachable
 
 
@@ -55,6 +56,7 @@ func load_area(area: String) -> void:
 			"after": str(v.get("after", "")), "fake": bool(v.get("fake", false))})
 	_stamp_rooms(area)
 	_bfs(rooms[start_room].get_center())
+	_mark_walls()
 
 
 func _rect(r: Array) -> Rect2i:
@@ -72,11 +74,6 @@ func room_with(key: String, value: String) -> int:
 		if str(infos[i].get(key, "")) == value:
 			return i
 	return -1
-
-
-## the room a stamp of this id landed in (-1: none)
-func stamp_room(id: String) -> int:
-	return int(stamp_of(id).get("room", -1))
 
 
 func stamp_of(id: String, room: int = -1) -> Dictionary:
@@ -106,13 +103,20 @@ func is_floor(x: int, y: int) -> bool:
 
 ## A wall is any empty cell touching a floor cell (8-neighbourhood).
 func is_wall(x: int, y: int) -> bool:
-	if is_floor(x, y):
-		return false
-	for dy in range(-1, 2):
-		for dx in range(-1, 2):
-			if is_floor(x + dx, y + dy):
-				return true
-	return false
+	return in_bounds(x, y) and _walls[y * W + x] != 0
+
+
+func _mark_walls() -> void:
+	_walls.resize(W * H)
+	_walls.fill(0)
+	for y in H:
+		for x in W:
+			if grid[y * W + x] == VOID:
+				continue
+			for dy in range(maxi(0, y - 1), mini(H, y + 2)):
+				for dx in range(maxi(0, x - 1), mini(W, x + 2)):
+					if grid[dy * W + dx] == VOID:
+						_walls[dy * W + dx] = 1
 
 
 ## which zones can be walked to from the station while the doors in `shut` (their rects) stay shut
@@ -190,15 +194,14 @@ func _bfs(from: Vector2i, shut: Array[Rect2i] = []) -> void:
 		for y in range(r.position.y, r.end.y):
 			for x in range(r.position.x, r.end.x):
 				dist[idx(x, y)] = -2
-	var queue: Array[Vector2i] = [from]
-	dist[idx(from.x, from.y)] = 0
+	var queue := PackedInt32Array([idx(from.x, from.y)])  # no floor on the map's edge: no neighbour out of it
+	dist[queue[0]] = 0
 	var head := 0
 	while head < queue.size():
 		var p := queue[head]
 		head += 1
-		var d := dist[idx(p.x, p.y)]
-		for o in [Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, 1), Vector2i(0, -1)]:
-			var q: Vector2i = p + o
-			if is_floor(q.x, q.y) and dist[idx(q.x, q.y)] == -1:
-				dist[idx(q.x, q.y)] = d + 1
+		var d := dist[p] + 1
+		for q: int in [p + 1, p - 1, p + W, p - W]:
+			if dist[q] == -1 and grid[q] != VOID:
+				dist[q] = d
 				queue.append(q)

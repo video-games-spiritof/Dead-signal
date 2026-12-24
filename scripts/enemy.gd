@@ -29,7 +29,6 @@ var dmg_mult := 1.0  ## stats menu: everything this monster deals is scaled by i
 var speed_mult := 1.0  ## stats menu: scales all of its movement
 var green_blood := false
 var sprite_offset := Vector2(0, -14)
-var frames := 4
 var heavy := false  ## bosses / prisoner: resist stuns, can't be pulled or teleported
 var is_boss := false  ## area bosses: nothing the players do ever moves them (no knockback)
 var never_sleeps := false  ## the Death keeps roaming (and recovering) even far from everyone
@@ -67,7 +66,6 @@ var _detour_t := 0.0  ## follows the path for this long, even with the target in
 var _repath := 0.0
 var _wander := Vector2.ZERO
 var _wander_t := 0.0
-var _sense_t := 0.0
 var anim_t := 0.0
 var foe: Enemy  ## another monster it fights before anyone else (Green's and White's cells)
 var rogue := false  ## White's stolen creations: what they hit in `foe` really hurts
@@ -92,11 +90,9 @@ func _ready() -> void:
 	shape.shape = circle
 	add_child(shape)
 	sprite = Pose.new()
-	sprite.hframes = frames
 	sprite.offset = sprite_offset
 	add_child(sprite)
 	hp = max_hp
-	_sense_t = randf() * 0.3
 	anim_t = randf() * 4.0
 
 
@@ -220,8 +216,6 @@ func _physics_process(delta: float) -> void:
 			_path = PackedVector2Array()
 	else:
 		_blocked_t = 0.0
-	if absf(velocity.x) > 2.0:
-		sprite.flip_h = velocity.x < 0.0
 
 
 ## minimap visibility, from the point of view of whoever this machine is watching:
@@ -242,11 +236,9 @@ func _update_seen(delta: float) -> void:
 
 
 ## client: mirror the host
-func apply_net(pos: Vector2, frame_i: int, flip: bool, tint: Color) -> void:
+func apply_net(pos: Vector2, frame_i: int, tint: Color) -> void:
 	net_pos = pos
-	if frame_i < frames:
-		sprite.frame = frame_i
-	sprite.flip_h = flip
+	sprite.frame = frame_i
 	sprite.modulate = tint
 
 

@@ -28,7 +28,6 @@ func _init() -> void:
 	heavy = true
 	is_boss = true
 	green_blood = true
-	frames = 6
 	sprite_offset = Vector2(0, -24)
 
 
@@ -73,7 +72,6 @@ func think(delta: float, to_p: Vector2, d: float) -> void:
 				world.sfx_at("spit", global_position, 2.0, 0.0)
 		"barrage":
 			sprite.frame = 4
-			sprite.flip_h = to_p.x < 0.0
 			if _t <= 0.0:
 				var n := 5 if _wounded else 3
 				var at := target_pos()
@@ -87,7 +85,6 @@ func think(delta: float, to_p: Vector2, d: float) -> void:
 				_barrage_cd = 2.6 if _wounded else 3.6
 		"windup":
 			sprite.frame = 5
-			sprite.flip_h = _charge_dir.x < 0.0
 			_charge_dir = _charge_dir.slerp(to_p.normalized(), minf(1.0, delta * 2.0))  # tracks you a little
 			if _t <= 0.0:
 				_state = "charge"

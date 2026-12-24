@@ -31,7 +31,6 @@ func _init() -> void:
 	green_blood = true
 	heavy = true
 	is_boss = true
-	frames = 6
 	sprite_offset = Vector2(0, -29)
 
 

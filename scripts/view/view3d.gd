@@ -39,7 +39,6 @@ var _actors: Dictionary = {}  ## node -> Actor or Hero3D
 var _things: Dictionary = {}  ## node -> Node3D (doors, computer, keys...)
 var _lamps: Array = []  ## [Lamp, OmniLight3D, height, what it belongs to]
 var _look := Vector2.INF
-var _shake_t := 0.0
 var _env: Environment
 var _sun: DirectionalLight3D
 var _lights := -1.0  ## the area's lights: 0 out .. 1 on (-1: not looked at yet)
@@ -54,7 +53,10 @@ var _solids: Dictionary = {}
 var _shades: Dictionary = {}
 var _cover: CanvasLayer
 var _built := false
+var _step := 0  ## how far build_step() got
 static var _warmed := false
+static var _jobs: Array[Callable] = []  ## models still to prepare (warm_step)
+static var _jobs_n := 0
 static var _count_on := false  ## F3
 var _count: Label
 var _worst := 0.0
@@ -67,18 +69,15 @@ func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	if _built:
 		return
+	while not build_step():  # what the subway ride didn't have the time to do, if anything
+		pass
 	_built = true
-	_rng.seed = hash(world.area)
 	_air()
-	_sight = Sight.new()
 	add_child(_sight)
-	_sight.setup()
 	Bake.set_sight(_sight.get_texture(), Vector2(MapGen.W, MapGen.H))
 	fx = Fx3D.new()
 	fx.view = self
 	fx.world = world
-	_refresh_solid()
-	_build()
 	add_child(fx)
 	cam = Camera3D.new()
 	cam.fov = 38
@@ -100,6 +99,7 @@ func _enter_tree() -> void:
 	if _built:  # back on screen: this area's map of what's seen is the one to use again
 		Bake.set_sight(_sight.get_texture(), Vector2(MapGen.W, MapGen.H))
 		cam.make_current()
+		_sight.redraw()
 		_look = Vector2.INF
 
 
@@ -112,9 +112,6 @@ func _air() -> void:
 	env.ambient_light_energy = .018
 	env.tonemap_mode = Environment.TONE_MAPPER_FILMIC
 	env.tonemap_exposure = 1.25
-	env.glow_enabled = true
-	env.glow_intensity = .35
-	env.glow_hdr_threshold = 1.3
 	var we := WorldEnvironment.new()
 	we.environment = env
 	_env = env
@@ -128,6 +125,13 @@ func _air() -> void:
 	var layer := CanvasLayer.new()  # vignette, grain, red pulse when hurt
 	layer.layer = 1
 	add_child(layer)
+	var night := ColorRect.new()  # takes a little light away everywhere, so that dark corners are really black
+	night.color = Color(.02, .02, .02)
+	night.set_anchors_preset(Control.PRESET_FULL_RECT)
+	night.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	night.material = CanvasItemMaterial.new()
+	(night.material as CanvasItemMaterial).blend_mode = CanvasItemMaterial.BLEND_MODE_SUB
+	layer.add_child(night)
 	var r := ColorRect.new()
 	r.set_anchors_preset(Control.PRESET_FULL_RECT)
 	r.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -151,18 +155,60 @@ static func _bake(from: Dictionary, x: float, z: float, ground: bool) -> Bake:
 	return from[c]
 
 
-func _build() -> void:
+## Builds the floors, walls and furniture, a bit more at each call: true once there's nothing left. The subway
+## ride calls it before the area is shown (Game.prepare_area); otherwise _ready does it all.
+func build_step() -> bool:
+	var rows := MapGen.H
+	if _step == 0:
+		_rng.seed = hash(world.area)
+		_sight = Sight.new()
+		_sight.setup()
+		_refresh_solid()
+	if _step < rows:
+		for y in range(_step, mini(_step + 4, rows)):
+			_build_row(y)
+		_step += 4
+		if _step >= rows:
+			_step = rows
+			_build_things()
+		return false
+	for from: Dictionary in [_chunks, _solids, _shades]:
+		if from.is_empty():
+			continue
+		var c: Vector2i = from.keys()[0]
+		var n := (from[c] as Bake).node(self)
+		from.erase(c)
+		if from == _chunks:
+			n.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		elif from == _shades:
+			n.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY
+		return false
+	return true
+
+
+func _build_row(y: int) -> void:
+	for x in MapGen.W:
+		var t := world.tiles[y * MapGen.W + x]
+		if t == World.T_WALL:
+			_wall(x, y)
+		elif t >= 0:
+			_floor(_bake(_chunks, x, y, true), x, y, t)
+			if _rng.randf() < .045:
+				var c: Color = (FLOORS[t][1] as Color).darkened(.4)
+				_bake(_solids, x, y, false).box(Vector3(.12, .08, .16), c, Vector3(x + _rng.randf(), .03, y + _rng.randf()), Vector3(0, _rng.randf() * 90, 20))
+	# what stops the light: the walls at their full height, whatever the camera is shown
+	var from := -1
+	for x in MapGen.W + 1:
+		var wall := x < MapGen.W and world.tiles[y * MapGen.W + x] == World.T_WALL
+		if from >= 0 and (not wall or x % CHUNK == 0):
+			_bake(_shades, from, y, false).box(Vector3(x - from - .08, WALL_H, .92), Color.WHITE, Vector3((from + x) / 2.0, WALL_H / 2, y + .5))
+			from = -1
+		if wall and from < 0:
+			from = x
+
+
+func _build_things() -> void:
 	var gen := world.gen
-	for y in MapGen.H:
-		for x in MapGen.W:
-			var t := world.tiles[y * MapGen.W + x]
-			if t == World.T_WALL:
-				_wall(x, y)
-			elif t >= 0:
-				_floor(_bake(_chunks, x, y, true), x, y, t)
-				if _rng.randf() < .045:
-					var c: Color = (FLOORS[t][1] as Color).darkened(.4)
-					_bake(_solids, x, y, false).box(Vector3(.12, .08, .16), c, Vector3(x + _rng.randf(), .03, y + _rng.randf()), Vector3(0, _rng.randf() * 90, 20))
 	for n in world.entities.get_children():
 		if n is Prop:
 			var p := (n as Prop).position * S
@@ -172,19 +218,6 @@ func _build() -> void:
 		var x := st.position.x if side < 0 else st.end.x
 		if gen.is_wall(x - 1 if side < 0 else x, st.position.y):
 			Props3D.tunnel(_bake(_solids, x, st.position.y, false), Vector3(x, 0, st.position.y + .44), side)
-	var off := GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	for c in _chunks:
-		(_chunks[c] as Bake).node(self).cast_shadow = off
-	for c in _solids:
-		(_solids[c] as Bake).node(self)
-	var plain := StandardMaterial3D.new()
-	for c in _shades:
-		var n := (_shades[c] as Bake).node(self)
-		n.material_override = plain
-		n.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY
-	_chunks.clear()
-	_solids.clear()
-	_shades.clear()
 	for i in world.vents.size():
 		var v := world.vents[i]
 		_vent_nodes.append(null)
@@ -277,8 +310,13 @@ func _wall(x: int, y: int) -> void:
 	var c: Color = (style[0] as Color).lightened(snappedf(_rng.randf_range(0, .06), .02))
 	var trim: Color = style[1]
 	b.wall_z = y + .5
-	b.box(Vector3(1, WALL_H, 1), c, Vector3(x + .5, WALL_H / 2, y + .5))
-	b.box(Vector3(1.002, .02, 1.002), Color(.012, .014, .018), Vector3(x + .5, WALL_H, y + .5))  # black on top
+	var shown: Array[String] = ["front"]  # the camera never sees the others: behind, or against the next wall
+	if x == 0 or world.tiles[y * MapGen.W + x - 1] != World.T_WALL:
+		shown.append("left")
+	if x == MapGen.W - 1 or world.tiles[y * MapGen.W + x + 1] != World.T_WALL:
+		shown.append("right")
+	b.sides(Vector3(1, WALL_H, 1), c, Vector3(x + .5, WALL_H / 2, y + .5), shown)
+	b.quad(x, y, x + 1, y + 1, WALL_H, Color(.012, .014, .018))  # black on top
 	if gen.is_floor(x, y + 1):
 		var f := y + 1.0
 		b.box(Vector3(1, .14, .06), trim, Vector3(x + .5, .07, f + .02))
@@ -314,8 +352,6 @@ func _wall(x: int, y: int) -> void:
 				if _rng.randf() < .08:
 					b.ball(.08, Color(.55, .9, .25), Vector3(x + .5, _rng.randf_range(.5, 1.6), f + .12), Vector3.ONE, 6, true)
 	b.wall_z = -1.0
-	# what stops the light: the wall at its full height, whatever the camera is shown
-	_bake(_shades, x, y, false).box(Vector3(.92, WALL_H, .92), Color.WHITE, Vector3(x + .5, WALL_H / 2, y + .5))
 
 
 # ------------------------------------------------------------------ what can be seen
@@ -806,12 +842,10 @@ func _warm_up() -> void:
 	var home := _look
 	if not _warmed:
 		_warmed = true
-		var jobs := _jobs()
 		var since := Time.get_ticks_msec()
-		for i in jobs.size():
-			jobs[i].call()
+		while warm_step():
 			if Time.get_ticks_msec() - since > 30:  # a picture now and then: the loading bar moves
-				Game.loading.reach(.1 + .6 * i / jobs.size())
+				Game.loading.reach(.7 - .6 * _jobs.size() / _jobs_n)
 				await get_tree().process_frame
 				if not is_inside_tree():
 					return
@@ -834,6 +868,8 @@ func _warm_up() -> void:
 		_sight.look_from(s)
 		_look = s
 		for n in _actors:
+			if not is_instance_valid(n) or not is_instance_valid(_actors[n]):  # online, one can die meanwhile
+				continue
 			var it := _actors[n] as Node3D
 			it.visible = near((n as Node2D).global_position, 14.0)
 		fx.tick(.016)
@@ -855,8 +891,19 @@ func _warm_up() -> void:
 	Game.loading.close()
 
 
-## builds every model once (their meshes are kept), so that none is made in the middle of a fight
-func _jobs() -> Array[Callable]:
+## Builds one more model, false once they're all done (their meshes are kept), so that none is made in the middle
+## of a fight. The main menu already does it in the background (Loading).
+static func warm_step() -> bool:
+	if _jobs_n == 0:
+		_jobs = _all_jobs()
+		_jobs_n = _jobs.size()
+	if _jobs.is_empty():
+		return false
+	(_jobs.pop_back() as Callable).call()
+	return true
+
+
+static func _all_jobs() -> Array[Callable]:
 	var out: Array[Callable] = []
 	for kind in Models.KINDS:
 		out.append(func() -> void: Models.make(kind).free())

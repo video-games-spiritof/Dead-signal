@@ -8,7 +8,6 @@ const DRAIN := 0.5
 const DRAIN_GAP := 0.8
 
 var _drain_t := 0.0
-var _bob := 0.0
 
 
 func _init() -> void:
@@ -19,7 +18,6 @@ func _init() -> void:
 	xp_value = 2
 	sense_range = 150.0
 	bloodless = true
-	frames = 5
 	sprite_offset = Vector2(0, -18)
 
 
@@ -34,8 +32,6 @@ func on_alert() -> void:
 
 
 func think(delta: float, to_p: Vector2, d: float) -> void:
-	_bob += delta
-	sprite.offset.y = sprite_offset.y + sin(_bob * 3.0) * 2.0
 	anim_t += delta * 5.0
 	sprite.frame = int(anim_t) % 4
 	if not aggro:
@@ -44,7 +40,6 @@ func think(delta: float, to_p: Vector2, d: float) -> void:
 		return
 	if d < hurt_radius + 8.0:
 		sprite.frame = 4
-		sprite.flip_h = to_p.x < 0.0
 		_drain_t -= delta
 		if _drain_t <= 0.0:
 			_drain_t = DRAIN_GAP

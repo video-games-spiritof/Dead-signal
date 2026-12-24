@@ -21,7 +21,6 @@ const T_GRAVEYARD := 23
 const T_RAILS := 22
 const T_OIL := 20  ## Junkyard: oil slick (the Oil Pits)
 const LAYER_LOW := 64  ## low props (chairs, candles...): in the way of feet, not of shots or sight
-const DOG_PACKS := 2
 
 @export var area := "dormitory"
 var puppet := false  ## client copy: no simulation, mirrors the host
@@ -849,6 +848,18 @@ func _fill_zone(i: int, r: Rect2i) -> void:
 const HORDE_SPEED := Vector2(52, 70)  ## px/s, a survivor runs at 82
 
 
+var _horde: Array = []  ## [cell, kind] still to appear: two per frame, so that nothing freezes
+
+
+func _tick_horde() -> void:
+	for k in mini(2, _horde.size()):
+		var q: Array = _horde.pop_back()
+		var e := _spawn_enemy_at_cell(q[0], q[1])
+		if e:
+			e.speed = rng.randf_range(HORDE_SPEED.x, HORDE_SPEED.y)
+			e.aggro = true
+
+
 func _let_out(i: int, r: Rect2i, door: Vector2) -> void:
 	for kind: String in gen.infos[i]["has"]:
 		for k in int(gen.infos[i]["has"][kind]):
@@ -857,10 +868,7 @@ func _let_out(i: int, r: Rect2i, door: Vector2) -> void:
 				var other := _random_cell(r, 1)
 				if cell_center(other).distance_to(door) < cell_center(c).distance_to(door):
 					c = other
-			var e := _spawn_enemy_at_cell(c, kind)
-			if e:
-				e.speed = rng.randf_range(HORDE_SPEED.x, HORDE_SPEED.y)
-				e.aggro = true
+			_horde.append([c, kind])
 	for k in int(gen.infos[i].get("heal", 0)):
 		spawn_medpack(cell_center(_random_cell(r, 2)))
 	sfx_at("roar", door, 4.0, -0.2)
@@ -1931,14 +1939,6 @@ func find_path(from: Vector2, to: Vector2) -> PackedVector2Array:
 	return astar.get_point_path(a, b, true)
 
 
-static func _seg_dist(a: Vector2, b: Vector2, p: Vector2) -> Vector2:
-	## returns (distance, t along segment)
-	var ab := b - a
-	var l2 := ab.length_squared()
-	var t := 0.0 if l2 == 0.0 else clampf((p - a).dot(ab) / l2, 0.0, 1.0)
-	return Vector2((a + ab * t).distance_to(p), t)
-
-
 ## the first monster a shot moving a -> b touches
 func enemy_on_segment(a: Vector2, b: Vector2) -> Enemy:
 	var best: Enemy = null
@@ -2671,7 +2671,7 @@ func _plan_vents() -> void:
 				for x in range(h.position.x, h.end.x):
 					var c := Vector2i(x, y)
 					var d := (Vector2(c) + Vector2(0.5, 0.5)).distance_to(from)
-					if d < 3.5 or d > 13.0 or not is_open(c) or _kept_clear(c) or not _sees_cell(from, c):
+					if d < 3.5 or d > 13.0 or not is_open(c) or _kept_clear(c):
 						continue
 					for out: Vector2i in [Vector2i.DOWN, Vector2i.LEFT, Vector2i.RIGHT]:  # the near wall would hide it
 						var w := c - out
@@ -2680,7 +2680,7 @@ func _plan_vents() -> void:
 							continue
 						var score := absf(d - 5.5) + (0.0 if out == Vector2i.DOWN else 8.0) \
 							+ (3.0 if gen.cell(x, y) != MapGen.CORR else 0.0) + (20.0 if w.y + 2.0 > from.y else 0.0)
-						if score < best_score:
+						if score < best_score and _sees_cell(from, c):
 							best_score = score
 							best = {"wall": w, "out": out}
 		if not best.is_empty():
@@ -2814,6 +2814,7 @@ func lit() -> bool:
 
 func _process(delta: float) -> void:
 	_sync_drops()
+	_tick_horde()
 	if state == "play" and is_displayed() and Net.is_host():
 		Game.run_time += delta
 		Game.tick_death(delta)
@@ -2870,7 +2871,7 @@ func build_snapshot() -> Dictionary:
 		if e.dead:
 			continue
 		var tint := e.sprite.modulate
-		es.append_array([e.net_id, e.position.x, e.position.y, e.sprite.frame, 1.0 if e.sprite.flip_h else 0.0,
+		es.append_array([e.net_id, e.position.x, e.position.y, e.sprite.frame,
 			tint.r, tint.g, tint.b])
 	var bs := PackedFloat32Array()
 	for id in bat_by_id.keys():
@@ -2930,13 +2931,13 @@ func apply_snapshot(snap: Dictionary, view_peer: int) -> void:
 	# monsters (anything missing from the snapshot has died)
 	var es: PackedFloat32Array = snap["e"]
 	var alive := {}
-	for i in range(0, es.size(), 8):
+	for i in range(0, es.size(), 7):
 		var id := int(es[i])
 		alive[id] = true
 		var e := _live(enemy_by_id, id) as Enemy
 		if e:
-			e.apply_net(Vector2(es[i + 1], es[i + 2]), int(es[i + 3]), es[i + 4] > 0.5,
-				Color(es[i + 5], es[i + 6], es[i + 7]))
+			e.apply_net(Vector2(es[i + 1], es[i + 2]), int(es[i + 3]),
+				Color(es[i + 4], es[i + 5], es[i + 6]))
 	for id in enemy_by_id.keys():
 		if not alive.has(id):
 			var e := _live(enemy_by_id, id) as Enemy

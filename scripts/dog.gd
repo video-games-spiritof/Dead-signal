@@ -31,7 +31,6 @@ func _init() -> void:
 	body_radius = 6.0
 	xp_value = 2
 	sense_range = 240.0
-	frames = 4
 	sprite_offset = Vector2(0, -12)
 
 
@@ -96,7 +95,6 @@ func think(delta: float, to_p: Vector2, d: float) -> void:
 			desired = Vector2.ZERO
 			_dash_dir = _dash_dir.slerp(to_p.normalized(), minf(1.0, delta * 6.0))
 			sprite.frame = 2
-			sprite.flip_h = _dash_dir.x < 0.0
 			if _t <= 0.0:
 				_state = "dash"
 				_t = DASH_TIME

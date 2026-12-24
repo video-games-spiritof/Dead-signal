@@ -58,7 +58,6 @@ func _ready() -> void:
 	shape.shape = circle
 	add_child(shape)
 	pose = Pose.new()
-	pose.hframes = 4
 	if pup:
 		pose.scale = Vector2(0.75, 0.75)
 		add_child(pose)
@@ -162,7 +161,6 @@ func _path_dir(goal: Vector2, delta: float) -> Vector2:
 func _animate(delta: float, vel: Vector2) -> void:
 	if vel.length() > 5.0:
 		_anim += delta * 12.0
-		pose.flip_h = vel.x < 0.0
 	pose.frame = int(_anim) % 4 if thrall != "mimic" else 2 + int(_anim) % 2  # a mimic's first two are a crate
 
 

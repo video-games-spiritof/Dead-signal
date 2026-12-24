@@ -1,20 +1,23 @@
 class_name Sight
 extends SubViewport
-## What the player can see from where he stands. The GPU draws a small map of it every frame (4 pixels per
-## tile): white where no wall is in between. Every material reads it, so whatever is behind a wall,
+## What the player can see from where he stands. The GPU draws a small map of it each time he moves (4 pixels
+## per tile, only around him): white where no wall is in between. Every material reads it, so whatever is behind a wall,
 ## around a corner or in the next room is simply black.
 
 const PX := 4
+const REACH := 24  ## tiles: nothing further is seen
 
 var _mat: ShaderMaterial
 var _img: Image
 var _walls: ImageTexture
+var _rect: ColorRect  ## what gets drawn: a square around him
+var _eye := Vector2.INF
 
 
 func _init() -> void:
 	size = Vector2i(MapGen.W, MapGen.H) * PX
 	disable_3d = true
-	render_target_update_mode = SubViewport.UPDATE_ALWAYS
+	render_target_update_mode = SubViewport.UPDATE_DISABLED
 	render_target_clear_mode = SubViewport.CLEAR_MODE_ALWAYS
 
 
@@ -29,8 +32,10 @@ render_mode unshaded;
 uniform sampler2D walls : filter_nearest;
 uniform vec2 map;
 uniform vec2 eye;
+uniform vec2 origin;
+uniform float side;
 void fragment() {
-	vec2 to = UV * map;
+	vec2 to = origin + UV * side;
 	vec2 d = to - eye;
 	float far = length(d);
 	float seen = 1.0;
@@ -57,18 +62,32 @@ void fragment() {
 }"
 	_mat.set_shader_parameter("walls", _walls)
 	_mat.set_shader_parameter("map", Vector2(MapGen.W, MapGen.H))
-	var r := ColorRect.new()
-	r.size = Vector2(size)
-	r.material = _mat
-	add_child(r)
+	_mat.set_shader_parameter("side", float(REACH * 2 + 1))
+	_rect = ColorRect.new()
+	_rect.size = Vector2.ONE * (REACH * 2 + 1) * PX
+	_rect.material = _mat
+	add_child(_rect)
 
 
 ## `solid`: 255 for each cell that blocks the view (walls and shut doors)
 func refresh(solid: PackedByteArray) -> void:
 	_img = Image.create_from_data(MapGen.W, MapGen.H, false, Image.FORMAT_R8, solid)
 	_walls.update(_img)
+	redraw()
+
+
+## the next picture gets a new map, even if he doesn't move
+func redraw() -> void:
+	_eye = Vector2.INF
 
 
 func look_from(eye: Vector2) -> void:
+	if eye.is_equal_approx(_eye):
+		return
+	_eye = eye
+	var corner := (eye * PX).floor() - Vector2.ONE * REACH * PX
+	_rect.position = corner
+	_mat.set_shader_parameter("origin", corner / PX)
 	_mat.set_shader_parameter("eye", eye)
 	Bake.set_eye(eye)
+	render_target_update_mode = SubViewport.UPDATE_ONCE

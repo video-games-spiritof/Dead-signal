@@ -14,7 +14,6 @@ var _shots := 0
 var _shot_t := 0.0
 var _orbit := 1.0
 var _orbit_t := 0.0
-var _hover := 0.0
 
 
 func _init() -> void:
@@ -25,7 +24,6 @@ func _init() -> void:
 	xp_value = 2
 	sense_range = 210.0
 	mech = true
-	frames = 5
 	sprite_offset = Vector2(0, -22)
 
 
@@ -34,8 +32,6 @@ func on_alert() -> void:
 
 
 func think(delta: float, to_p: Vector2, d: float) -> void:
-	_hover += delta
-	sprite.offset.y = sprite_offset.y + sin(_hover * 5.0) * 1.5
 	anim_t += delta * 20.0
 	sprite.frame = int(anim_t) % 4  # rotors
 	if not aggro:
