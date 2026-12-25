@@ -123,7 +123,7 @@ func _turn(delta: float, f: int) -> void:
 func _dress(p: Pose) -> void:
 	var c := p.modulate if p else Color.WHITE
 	var a := c.a * node.modulate.a * (p.self_modulate.a if p else 1.0)
-	var look := "flash" if c.r > 2.0 else ("ghost" if a < .9 or model == "wraith" else "")
+	var look := "flash" if c.r > 2.0 else ("ghost" if a < .9 or model == "wraith" else ("aglow" if model == "baby" else ""))
 	body.visible = a > .12
 	c = Color(c.r, c.g, c.b) if look != "flash" and model != "mutant" else Color.WHITE
 	if look != _look or not c.is_equal_approx(_tint):

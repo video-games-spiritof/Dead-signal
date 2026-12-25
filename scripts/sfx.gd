@@ -34,6 +34,9 @@ func _ready() -> void:
 		var p := AudioStreamPlayer.new()
 		add_child(p)
 		_pool.append(p)
+	var limiter := AudioEffectHardLimiter.new()
+	limiter.ceiling_db = -0.5
+	AudioServer.add_bus_effect(0, limiter)
 	_ambient = AudioStreamPlayer.new()
 	_ambient.stream = _streams.get("ambient")
 	_ambient.volume_db = -6.0
@@ -87,7 +90,7 @@ func set_tension(on: bool) -> void:
 
 
 ## The music tape (Game._tick_tape, every frame): `at` is where it should be. It covers the Death's music.
-const TAPE_DB := -6.0
+const TAPE_DB := 4.0  ## it leads: the hum of the place stops, and a limiter keeps the whole mix from crackling
 var _tape: AudioStreamPlayer
 var _tape_id := ""
 var _tape_on := false
@@ -109,6 +112,7 @@ func play_tape(id: String, at: float, paused: bool) -> void:
 		_mute_tension(true)
 		_tape_check = 0
 	_tape.stream_paused = paused
+	_ambient.volume_db = -6.0 if paused else -60.0
 	_tape_check += 1
 	if not paused and _tape_check % 120 == 0 and _tape.playing and absf(_tape.get_playback_position() - at) > 1.0:
 		_tape.seek(at)  # after a long hitch, or the host's word
@@ -119,6 +123,7 @@ func stop_tape() -> void:
 		return
 	_tape_on = false
 	_tape.stop()
+	_ambient.volume_db = -6.0
 	_mute_tension(false)
 
 

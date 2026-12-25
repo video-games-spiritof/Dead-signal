@@ -31,6 +31,8 @@ const KINDS := {
 	"ground": ["diffuse_lambert, specular_disabled", "ROUGHNESS = 1.0;"],
 	"thing": ["diffuse_lambert_wrap, specular_disabled, shadows_disabled", "ROUGHNESS = 0.45;  // how far the light wraps around"],
 	"glow": ["unshaded", ""],
+	"aglow": ["diffuse_lambert_wrap, specular_disabled, shadows_disabled",  # a faint light of its own, still only where the player can see
+		"ROUGHNESS = 0.45; EMISSION = (COLOR.rgb * 0.13 + vec3(0.01, 0.045, 0.025)) * tint * seen;"],
 	"flash": ["unshaded", "ALBEDO = vec3(1.7) * seen;"],  # just hurt
 	"ghost_thing": ["diffuse_lambert_wrap, specular_disabled, shadows_disabled, depth_draw_always", "ROUGHNESS = 0.45; ALPHA = 0.35;"],
 	"ghost_glow": ["unshaded", "ALPHA = 0.5;"],
@@ -234,7 +236,7 @@ func node(parent: Node3D = null, pos: Vector3 = Vector3.ZERO) -> MeshInstance3D:
 	return n
 
 
-## one look for all the meshes of a body: "" (its own), "flash", "ghost", with a tint
+## one look for all the meshes of a body: "" (its own), "flash", "ghost", "aglow", with a tint
 static func dress(meshes: Array, look: String, tint: Color) -> void:
 	for m: MeshInstance3D in meshes:
 		m.material_override = mat("flash") if look == "flash" else null
@@ -244,5 +246,7 @@ static func dress(meshes: Array, look: String, tint: Color) -> void:
 			var kind := "glow" if m.mesh.surface_get_material(i) == mat("glow") else "thing"
 			if look == "ghost":
 				m.set_surface_override_material(i, mat("ghost_" + kind, tint))
+			elif look == "aglow" and kind == "thing":
+				m.set_surface_override_material(i, mat("aglow", tint))
 			else:
 				m.set_surface_override_material(i, null if tint == Color.WHITE or kind == "glow" else mat(kind, tint))
