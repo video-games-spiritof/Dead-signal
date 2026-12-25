@@ -67,7 +67,10 @@ func _physics_process(delta: float) -> void:
 		return
 	flash = maxf(0.0, flash - delta)
 	stun = maxf(0.0, stun - delta)
-	slow = maxf(0.0, slow - delta)
+	exposed = maxf(0.0, exposed - delta)
+	tick_status(delta)
+	if dead:
+		return
 	attack_pause = maxf(0.0, attack_pause - delta * Game.boss_cd_rate())
 	sprite.modulate = status_tint()
 	target_player = world.nearest_player(global_position)
@@ -87,8 +90,7 @@ func _physics_process(delta: float) -> void:
 	desired = Vector2.ZERO
 	if world.state == "play" and stun <= 0.0:
 		_think(delta, p.global_position - global_position)
-	if slow > 0.0:
-		desired *= 0.5
+	desired *= pace()
 	velocity = desired + knock
 	knock = knock.move_toward(Vector2.ZERO, 700.0 * delta)
 	move_and_slide()

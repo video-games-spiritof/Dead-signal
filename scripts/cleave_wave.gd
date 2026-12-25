@@ -3,7 +3,7 @@ extends Node2D
 ## The Prisoner's cleave: three crescents of force race away from him along the floor, in a fan, with
 ## a gap between them to slip through. Walls stop them. Each hits a player (or a build of White's)
 ## once per cleave. Client copies are visual only.
-## Green's Cleave waves are the same thing: one crescent, for the monsters.
+## Green's Cleave waves are the same thing: one crescent, for the monsters. So is what Purple's Parry sends.
 
 const SPEED := 165.0
 const FAN := 34.0  ## degrees between two crescents
@@ -19,6 +19,8 @@ var visual_only := false
 var reach := 190.0
 var saw := 0.0  ## > 0: Green's, damage to each monster
 var peer := 0
+var strike: Strike
+var violet := false
 var _r := 16.0
 var _lanes: Array = []  ## [direction, how far before a wall]
 var _hit: Array = []
@@ -61,7 +63,9 @@ func _cut(lane: Vector2) -> void:
 				and world.has_los(global_position, e.global_position):
 			_hit.append(e)
 			world.attacker = peer
+			world.strike = strike
 			e.take_damage(saw, lane, 20.0)
+			world.strike = null
 			world.attacker = 0
 
 

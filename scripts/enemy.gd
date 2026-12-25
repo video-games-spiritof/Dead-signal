@@ -5,6 +5,15 @@ extends CharacterBody2D
 
 const RADAR_RANGE := 220.0  ## Blind Faith's bonus: always on the map this close
 const SLEEP_DISTANCE := 650.0
+const WEAKENED := 0.7
+const CRIPPLE_STEP := 0.2
+const CRIPPLE_MOST := 0.8
+const CRIPPLE_TIME := 4.0  ## since the last hit, like the poison
+const POISON_STEP := 2.0  ## damage a second
+const POISON_MOST := 15.0
+const POISON_TIME := 5.0
+const BURN_TICK := 0.5
+const PREY_RANGE := 160.0
 const EXPOSED_MULT := 1.3
 const SLAM_DMG := 6.0  ## breacher: thrown against a wall
 const SLAM_STUN := 1.5
@@ -47,16 +56,22 @@ var desired := Vector2.ZERO
 var knock := Vector2.ZERO
 var flash := 0.0
 var stun := 0.0  ## cannot act while > 0
-var slow := 0.0  ## moves at 30% speed while > 0
+var _slows: Dictionary = {}  ## speed multiplier -> how long it still lasts; the strongest one counts, they don't add up
+var _cripple := 0.0  ## crippling ammo: speed lost so far (another slow: it doesn't add up with the others either)
+var _cripple_t := 0.0
+var _burns: Dictionary = {}  ## damage over time: what -> [damage per second, time left, whose]
+var _burn_t := 0.0
+var tamer: Player  ## Domination: whose chain it obeys while `_obeys` > 0
+var _obeys := 0.0
+var _tame_dmg := 0.0  ## what its blows deal then
+var _tame_t := 0.0
+var _victim: Enemy
 var exposed := 0.0  ## Exposed: takes EXPOSED_MULT damage while > 0
-var rooted := 0.0  ## bear trap: can't move while > 0
 var fear := 0.0  ## Dread: runs away from `_fear_from` while > 0
 var _fear_from := Vector2.ZERO
-var pact_t := 0.0  ## Pact: if it dies while > 0, it gets up on `pact_peer`'s side
-var pact_peer := 0
 var slam_t := 0.0  ## breacher: hurt and stunned if it hits a wall while > 0
 var _slam_peer := 0
-var weaken := 0.0  ## upgraded mirror: half speed and half attack speed while > 0
+var weaken := 0.0  ## upgraded mirror: WEAKENED speed and attack speed while > 0
 var attack_pause := 0.0  ## bosses: no new attack (or summon) until this runs out
 var sprite: Pose
 var _path := PackedVector2Array()
@@ -137,14 +152,17 @@ func _physics_process(delta: float) -> void:
 		return
 	flash = maxf(0.0, flash - delta)
 	stun = maxf(0.0, stun - delta)
-	slow = maxf(0.0, slow - delta)
 	weaken = maxf(0.0, weaken - delta)
 	exposed = maxf(0.0, exposed - delta)
-	rooted = maxf(0.0, rooted - delta)
 	fear = maxf(0.0, fear - delta)
-	pact_t = maxf(0.0, pact_t - delta)
 	attack_pause = maxf(0.0, attack_pause - delta * Game.boss_cd_rate())
+	tick_status(delta)
+	if dead:
+		return
 	sprite.modulate = status_tint()
+	if _obeys > 0.0:
+		_obey(delta)
+		return
 	_los_t -= delta
 	if _los_t <= 0.0:
 		_los_t = randf_range(0.18, 0.26)
@@ -178,7 +196,7 @@ func _physics_process(delta: float) -> void:
 		desired = (global_position - _fear_from).normalized() * maxf(speed, 60.0)
 	elif world.state == "play" and not p.dead:
 		world.hostile_mult = dmg_mult
-		think(delta * (0.5 if weaken > 0.0 else 1.0), to_p, d)  # weakened: attacks wind up twice as slow
+		think(delta * (WEAKENED if weaken > 0.0 else 1.0), to_p, d)  # weakened: attacks wind up slower too
 		world.hostile_mult = 1.0
 	elif not aggro or p.dead:
 		wander(delta)
@@ -187,12 +205,9 @@ func _physics_process(delta: float) -> void:
 	if not aggro and post.has_area() and not post.has_point(global_position + desired * 0.2):
 		desired = Vector2.ZERO
 	desired *= speed_mult
-	if slow > 0.0:
-		desired *= 0.3  # 70% slow
+	desired *= pace()
 	if weaken > 0.0:
-		desired *= 0.5
-	if rooted > 0.0:
-		desired = Vector2.ZERO
+		desired *= WEAKENED
 	if collision_mask & 1:  # lunges and charges leap over chairs and candles
 		var leap := desired.length() > speed * 1.5 * speed_mult
 		collision_mask = collision_mask & ~World.LAYER_LOW if leap else collision_mask | World.LAYER_LOW
@@ -372,13 +387,109 @@ func stun_for(t: float) -> void:
 	stun = maxf(stun, t * (0.3 if heavy else 1.0))
 
 
-func slow_for(t: float) -> void:
-	slow = maxf(slow, t)
+func slow_for(t: float, mult: float = 0.3) -> void:
+	_slows[mult] = maxf(float(_slows.get(mult, 0.0)), t)
 
 
-## bear trap: held in place (it can still attack what's in reach)
-func root_for(t: float) -> void:
-	rooted = maxf(rooted, t * (0.3 if heavy else 1.0))
+## crippling ammo: slower with each attack
+func cripple() -> void:
+	_cripple = minf(CRIPPLE_MOST, _cripple + CRIPPLE_STEP)
+	_cripple_t = CRIPPLE_TIME
+
+
+## poisonous ammo: worse with each attack
+func poison(peer: int) -> void:
+	var now: float = _burns["poison"][0] if _burns.has("poison") else 0.0
+	_burns["poison"] = [minf(POISON_MOST, now + POISON_STEP), POISON_TIME, peer]
+
+
+func burn(what: String, dps: float, t: float, peer: int) -> void:
+	_burns[what] = [dps, t, peer]
+
+
+## its speed, slows included (1 = none)
+func pace() -> float:
+	var m := 1.0 - _cripple
+	for k: float in _slows:
+		m = minf(m, k)
+	return m
+
+
+## slows wearing off, damage over time
+func tick_status(delta: float) -> void:
+	for k: float in _slows.keys():
+		_slows[k] -= delta
+		if _slows[k] <= 0.0:
+			_slows.erase(k)
+	_cripple_t -= delta
+	if _cripple_t <= 0.0:
+		_cripple = 0.0
+	_obeys = maxf(0.0, _obeys - delta)
+	if _burns.is_empty():
+		return
+	_burn_t -= delta
+	if _burn_t > 0.0:
+		return
+	_burn_t = BURN_TICK
+	for what: String in _burns.keys():
+		var b: Array = _burns[what]
+		b[1] -= BURN_TICK
+		if b[1] <= -0.01:
+			_burns.erase(what)
+			continue
+		world.attacker = b[2]
+		take_damage(float(b[0]) * BURN_TICK, Vector2.ZERO, 0.0)
+		world.attacker = 0
+		if dead:
+			return
+
+
+## Domination: Gold's chain holds it, it goes for the other monsters. False: that one can't be
+func obey(gold: Player, dmg: float) -> bool:
+	if heavy or disguised or dead:
+		return false
+	tamer = gold
+	_tame_dmg = dmg
+	_obeys = 0.3
+	alert()
+	return true
+
+
+func _obey(delta: float) -> void:
+	_tame_t -= delta
+	desired = Vector2.ZERO
+	if stun <= 0.0 and is_instance_valid(tamer):
+		_victim = null
+		var near := PREY_RANGE
+		for e: Enemy in world.enemies:
+			var d := e.global_position.distance_to(global_position)
+			if e != self and not e.dead and not e.disguised and e._obeys <= 0.0 and d < near \
+					and world.has_los(global_position, e.global_position):
+				near = d
+				_victim = e
+		var run := maxf(speed * 1.4, 70.0) * speed_mult
+		if _victim == null:
+			if global_position.distance_to(tamer.global_position) > 45.0:
+				desired = global_position.direction_to(tamer.global_position) * run
+		else:
+			var to := _victim.global_position - global_position
+			if to.length() > body_radius + _victim.hurt_radius + 6.0:
+				desired = to.normalized() * run
+			elif _tame_t <= 0.0:
+				_tame_t = 1.0
+				world.attacker = tamer.peer_id
+				world.strike = tamer.new_strike()
+				_victim.take_damage(_tame_dmg, to.normalized(), 40.0)
+				world.strike = null
+				world.attacker = 0
+				world.sfx_at("hit", global_position, -6.0, 0.2)
+	desired *= pace()
+	velocity = desired + knock
+	knock = knock.move_toward(Vector2.ZERO, 700.0 * delta)
+	move_and_slide()
+	if desired != Vector2.ZERO:
+		anim_t += delta * 8.0
+	sprite.frame = int(anim_t) % 4 if kind != "mimic" else 2 + int(anim_t) % 2  # its first two are a crate
 
 
 ## Dread: runs away from `from` (bosses don't, nor does a skeleton lying in a pile)
@@ -402,9 +513,13 @@ func status_tint() -> Color:
 		return Color(0.7, 0.8, 1.6)
 	if fear > 0.0:
 		return Color(1.35, 0.6, 1.5)
+	if _obeys > 0.0:
+		return Color(0.75, 0.55, 1.6)
 	if exposed > 0.0:
 		return Color(1.5, 0.8, 0.45)
-	if slow > 0.0:
+	if _burns.has("poison"):
+		return Color(0.65, 1.35, 0.5)
+	if pace() < 1.0:
 		return Color(0.85, 0.85, 1.1)
 	if weaken > 0.0:
 		return Color(1.1, 0.75, 1.3)
@@ -414,11 +529,15 @@ func status_tint() -> Color:
 func take_damage(amount: float, dir: Vector2, knockback: float) -> void:
 	if dead:
 		return
+	var hit_by := world.strike  # not for what this blow sets off
+	world.strike = null
 	if amount < 1000.0:
 		amount *= Game.relic_mult("dmg")  # team relic bonus (everything that hurts monsters is the team's)
 		amount *= Game.deal_damage(world.attacker, is_boss)
 		if exposed > 0.0:
 			amount *= EXPOSED_MULT
+		if hit_by:
+			amount += hit_by.bonus
 	hp -= amount
 	on_hurt()
 	if home_room >= 0:
@@ -440,6 +559,9 @@ func take_damage(amount: float, dir: Vector2, knockback: float) -> void:
 			world.sfx_at("hit", global_position, -4.0)
 	if hp <= 0.0:
 		die(dir)
+	if hit_by:
+		hit_by.land(self)
+		world.strike = hit_by
 
 
 func die(dir: Vector2) -> void:
@@ -464,8 +586,6 @@ func die(dir: Vector2) -> void:
 	world.hostile_mult = dmg_mult  # e.g. the fury baby's rot
 	on_death()
 	world.hostile_mult = prev_mult
-	if pact_t > 0.0 and not heavy:
-		world.raise_thrall(self)
 	queue_free()
 
 

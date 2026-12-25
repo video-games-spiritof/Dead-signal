@@ -39,6 +39,7 @@ var _tint := Color.WHITE
 var _aim := Vector2.DOWN
 var _tag: Label3D
 var _drone: MeshInstance3D
+var _cheer := 0.0  ## how far up his fist is (Player.cheer_t)
 var _cape: Cape  ## Gold's
 
 
@@ -170,6 +171,7 @@ func _player(delta: float, p: Player, mine: bool) -> void:
 			view.fx.flash(tip, Color(1, .8, .4), 4.0)
 		_kick = 1.0
 		view.fx.puff(tip, .1 + p.muzzle_t * 1.6, Color(1, .85, .4, .95))
+	_cheer = move_toward(_cheer, 1.0 if p.cheer_t > .15 else 0.0, delta * 8.0)
 	var tint := Color(.8, 1.4, .8) if p.stim_t > 0.0 else (Color(1.35, 1.2, .7) if p.boost_t > 0.0 else Color.WHITE)
 	_dress("ghost" if p.invisible else "", tint)
 	body.visible = true
@@ -343,6 +345,9 @@ func _animate(delta: float, down: bool, busy: float, saw: float, stance: bool, s
 	else:
 		_reach("r", _gun.position)
 		_reach("l", (hold * (_tool["l"] as Vector3)).lerp(Vector3(.34, .06, .34), smoothstep(.15, .85, busy)))
+	if _cheer > 0.0:  # his free fist goes up in the air and shakes
+		var fist := Vector3(.30, 1.18 + .11 * sin(_t * 24.0), .10 + .05 * sin(_t * 24.0 + .8))
+		_reach("l", (hold * (_tool["l"] as Vector3)).lerp(fist, smoothstep(0.0, 1.0, _cheer)))
 	tip = _gun.global_transform * Vector3(0, .05, float(_tool["tip"]))
 	_wear(delta, false)
 

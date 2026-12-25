@@ -111,7 +111,7 @@ func think(delta: float, to_p: Vector2, d: float) -> void:
 	if _state != "depart" and Game.death_leaving_soon():
 		# about to move on: it stops where it is and black smoke gathers around it for 3 s
 		_state = "depart"
-		world.spawn_hazard(global_position, 26.0, Game.DEATH_WARN + 0.3, 0.0, false, "death_smoke")
+		world.spawn_hazard(global_position, 26.0, Game.DEATH_WARN + 0.3, 0.0, 0.0, "death_smoke")
 		world.sfx_at("wail", global_position, -2.0, -0.7)
 	elif _state == "depart" and not Game.death_leaving_soon():
 		_state = "hunt"  # its marked prey just walked in: it stays

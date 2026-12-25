@@ -14,7 +14,7 @@ One per run. For 240 s: 10 credits per kill (paid in full, won or lost), move, a
 
 All characters use the same XP levels: **0 / 8 / 24 / 50 XP** unlock tools 1 to 4.
 Medkits heal 40% of max health. The Asylum's drug dispenser sells them for 50 credits, and shields that absorb 30 damage (one active at a time) for 100. 99 of an item at most. They're in the furniture of fixed rooms: monsters never drop any.
-Every tool but the first runs on ammo. **Cost per use / uses it comes with / uses per load (3 loads at most):** Shotgun 1 / 12 / 8, Grapple 2 / 5 / 5, Grenade 3 / 3 / 3, Stim 5 / 2 / 2, Shock burst 2 / 4 / 4, Aspiration 3 / 3 / 3, Mine 3 / 3 / 3, Turret 5 / 2 / 2, Mirror 4 / 2 / 2, Clone 5 / 2 / 2, Vanish 3 / 3 / 3, Vision 5 / 2 / 2. Each area hides 2 or 3 finds of 10 ammo, one more for each teammate. The Soldier kit (shop, 20,000 credits) gives 2 medkits and 30 ammo at the start of every run.
+Every tool but the first runs on ammo. **Cost per use / uses it comes with / uses per load (3 loads at most):** Shotgun 1 / 12 / 8, Grapple 2 / 5 / 5, Grenade 3 / 3 / 3, Stim 5 / 2 / 2, Shock burst 2 / 4 / 4, Aspiration 3 / 3 / 3, Mine 3 / 3 / 3, Turret 5 / 2 / 2, Mirror 4 / 2 / 2, Clone 5 / 2 / 2, Vanish 3 / 3 / 3, Vision 5 / 2 / 2. Each area hides 2 or 3 finds of 10 ammo, one more for each teammate. The Soldier kit (shop, 4,000 credits) gives 2 medkits and 30 ammo at the start of every run.
 Each computer brought online gives one chip. The slot machine (Cantina, then in the inventory) sells upgrades, one chosen among 3 drawn at random: 1 chip for the first spin of a run, then 2, 3... (1 less each with the Loaded machine). A tool takes two upgrades at most, which add up.
 Everyone can sprint (hold Shift / L3): ×1.5 speed, no stamina. Keys 1–4 (D-pad) pick a tool directly.
 
@@ -40,18 +40,18 @@ Everyone can sprint (hold Shift / L3): ×1.5 speed, no stamina. Keys 1–4 (D-pa
 |---|---|
 | Pistol | **Machine gun:** 2 dmg every 0.09 s, ±6° spread, mag 30, reload 1.5 s |
 | Shotgun | **Breacher:** same damage, knockback up to 560 px/s; against a wall: 6 dmg and 1.5 s stun |
-| Grapple | **Harpoon:** same range and damage, reels the monster in, then a 1 s stun |
-| Grenade | **Sticky grenade:** 25 dmg, 30 px radius, 1 s fuse once stuck |
+| Grapple | **Harpoon:** same range and damage, reels the monster in, then a 3 s stun |
+| Grenade | **Vortex grenade:** 1 s fuse once stuck, pulls within 90 px (up to 240 px/s), then the usual 10 dmg in 56 px |
 | Pistol | **Ricochet:** 2 bounces, ×1.5 dmg after each. (The Eagle and the Machine gun can't go together) |
 | Shotgun | **Double barrel:** 2 shells per shot, 1.3 s/shot |
-| Grapple | **Live wire:** 6 dmg and 0.4 s stun within 26 px of the rope, once each |
-| Grenade | **Flashbang:** 3 s stun (bosses 0.9 s) within 100 px, 0 dmg alone |
+| Grapple | **Swap:** both trade places at 430 px/s, 2 dmg and 0.5 s stun |
+| Grenade | **Napalm grenade:** flames in 56 px for 4 s, 2 dmg/s |
 
 ### Green: Bruiser
 
 | Lv | Tool | Base stats | Upgrade |
 |---|---|---|---|
-| 1 | Chainsaw | 4.4 dmg every 0.4 s (2.5 hits/s), 22 px reach, 60° arc (the blade sweeps ±30° while held), no knockback | **Chainsaw+:** 8.8 dmg, 44 px reach, +1 HP per kill |
+| 1 | Chainsaw | 4.4 dmg every 0.4 s (2.5 hits/s), 22 px reach, 60° arc (the blade sweeps ±30° while held), no knockback | **Chainsaw+:** +2 HP per kill |
 | 2 | Stim pack | ×2 speed, +1 HP every 1.5 s, lasts 10 s, 20 s cooldown | **Stim+:** also 1 s of invincibility, then a shield of 25% max HP |
 | 3 | Shock burst | 8 dmg in a 40 px radius, 0.4 s stun, then a dash backwards, 3 s cooldown | **Shock+:** 3 electric bolts orbit you for 5 s, hurting and slowing |
 | 4 | Aspiration | Pulls and stuns (0.7 s) monsters within 110 px, 10 s cooldown | **Aspiration+:** leaves a ring of flames as wide as the pull for 4 s |
@@ -62,12 +62,12 @@ Everyone can sprint (hold Shift / L3): ×1.5 speed, no stamina. Keys 1–4 (D-pa
 |---|---|
 | Chainsaw | **Cleave waves:** 3 dmg per monster, one wave per swing, 120 px |
 | Stim pack | **Rage:** ×1.5 dmg, ×1.5 attack speed |
-| Shock burst | **Ram:** 0.26 s forward dash at 430 px/s, 8 dmg to each monster |
+| Shock burst | **Hell's claw:** dragged at 340 px/s along the dash; ×0.5 speed for 3 s |
 | Aspiration | **Exposed:** ×1.3 damage taken for 4 s, bosses included |
 | Chainsaw | **Grinder:** +25% per hit on the same target, up to ×2.5 |
 | Stim pack | **Second heart:** back at 30% HP, 2 s of invincibility, ends the stim |
-| Shock burst | **Chain lightning:** 5 jumps of 95 px, 8 dmg and 0.3 s stun each |
-| Aspiration | **Meat shield:** +1 shield per monster, up to 8 |
+| Shock burst | **New blood:** +5 HP after the dash |
+| Aspiration | **Meat shield:** +2 shield per monster, up to 16 |
 
 ### White: Occultist
 
@@ -76,44 +76,44 @@ All of these creations can be destroyed. Monsters near them attack them instead 
 | Lv | Tool | Base stats | Upgrade |
 |---|---|---|---|
 | 1 | Cyber wolf | Instant, 1 at a time. Half your HP, twice your speed, bites for 2 per second. 6 s cooldown | **Wolf pack:** full HP, bites for 4, plus 2 small wolves with base stats |
-| 2 | Mine | 3 s channel, up to 5. Deals 2 dmg in a 30 px blast, slows by 70% for 4 s, reveals targets for 5 s. 3 HP | **Seeker mine:** hidden underground; runs at monsters within ~80 px |
-| 3 | Turret | 3 s channel, up to 3. 8 HP, 210 px range, 1 dmg per shot, 12 rounds, 2 s reload | **Medic turret:** 24 rounds, heals allies within 96 px for 1 HP every 2 s (0.67 each when several heal the same ally) |
-| 4 | Mirror | Instant, up to 2, 4 HP. Teleports anything except bosses between the pair. 1.5 s cooldown | **Mirror+:** allies get +50% speed and attack speed for 5 s; monsters get −50% |
+| 2 | Mine | 3 s channel, up to 5. Deals 2 dmg in a 30 px blast, slows by 70% for 4 s, reveals targets for 5 s. Hidden underground: monsters can't see or hit it | **Seeker mine:** pops out (3 HP) and runs at monsters within ~80 px |
+| 3 | Turret | 3 s channel, up to 3. 8 HP, 210 px range, 1 dmg per shot, 12 rounds, 2 s reload | **Medic turret:** 24 rounds, heals allies within 96 px for 1 HP every 4 s, whatever the number of turrets |
+| 4 | Mirror | Instant, up to 2, 4 HP. Teleports anything except bosses between the pair. 1.5 s cooldown | **Mirror+:** allies get +30% speed and attack speed for 5 s; monsters get −30% |
 
 **Side-grades:**
 
 | Tool | Side-grade |
 |---|---|
-| Cyber wolf | **Alpha:** 200% of your HP, speed ×0.9 of yours, draws monsters within 160 px (not bosses) |
+| Cyber wolf | **Alpha:** 200% of your HP, 6 dmg, draws monsters within 160 px (not bosses) |
 | Cyber wolf | **Martyr:** 12 dmg, 40 px, when killed (pups too) |
-| Mine | **Pact:** a slowed monster that dies gets up with its full HP, bites for 3 per second, 15 s, 3 at most |
-| Mine | **Bear trap:** held for 3 s (bosses 0.9 s) |
-| Turret | **Shoulder turret:** 1, follows you, can't be hit; as a Medic, 1 HP every 6 s |
+| Mine | **Goodbye gift:** 10 ammo if it kills |
+| Mine | **Sticky fire:** 30 px, 4 s, 2 dmg/s, ×0.6 speed |
+| Turret | **Second shot:** a bomb every 4 s: 36 px, 3 s, ×0.6 speed, no dmg |
 | Turret | **Tesla:** 90 px, 2 dmg to 3 monsters every 0.6 s, same rounds and reload |
 | Mirror | **Three mirrors:** up to 3, in a loop |
-| Mirror | **Razor mirror:** 8 dmg and 1.5 s stun |
+| Mirror | **Unexpected help:** a small wolf every 15 s, 1 at a time (half your HP, 2 dmg) |
 
 ### Purple (unlocked by beating Purple in the vault)
 
 | Lv | Tool | Base stats | Upgrade |
 |---|---|---|---|
-| 1 | Katana | 8 dmg, 120° arc, 32 px reach, one slash per second. Hold to charge (up to 3 s) for a dash of 70, 120 or 170 px that stops at the first monster in the way to slash it. For the first 2 s of a charge: defensive stance (half speed, immune to everything but the Death) | **Katana+:** 12 dmg; a charged slash does ×3 and leaves smoke for 3 s that hides you |
-| 2 | Clone | 1 clone (bodies I and II), 12 s cooldown. If body I dies, every clone dies too | **Clone+:** 2 clones (bodies I, II and III) |
-| 3 | Vanish | Stand still for 1 s to turn invisible until you move or get hit. 4 s cooldown | **Vanish+:** a 72 px blink toward your aim, and +0.5 HP/s while unseen |
-| 4 | Vision | Hold 3 s to record (up to 10 s of moves, katana, tools and knockbacks), tap to stop. Tap to replay it on the body you control, from where it stands, 2× faster. Holding 3 s again erases it | **Mastery:** +1% katana attack speed per monster killed during a replay, for the rest of the run, no limit |
+| 1 | Katana | 8 dmg, 120° arc, 32 px reach, one slash per second. Hold to charge (up to 3 s) for a dash of 70, 120 or 170 px that stops at the first monster in the way to slash it. For the first 2 s of a charge: defensive stance (half speed, immune to everything but the Death) | **Deadly smoke:** a charged slash does ×3 and leaves smoke for 3 s that hides you |
+| 2 | Clone | 1 clone (bodies I and II), 12 s cooldown. If body I dies, every clone dies too, and he loses what they lose | **Clone+:** 2 clones (bodies I, II and III) |
+| 3 | Vanish | Stand still for 1 s to turn invisible until you move or get hit. 4 s cooldown | **Vanish+:** +0.5 HP/s while unseen |
+| 4 | Vision | Hold 3 s to record (up to 10 s of moves, katana, tools and knockbacks), tap to stop. Tap to replay it on the body you control, from where it stands, 2× faster. Holding 3 s again erases it | **Master of speed:** +1% katana attack speed per monster killed during a replay, for the rest of the run, no limit |
 
 **Side-grades:**
 
 | Tool | Side-grade |
 |---|---|
-| Katana | **Parry:** 8 dmg sent back up to 260 px, 0.4 s between two; next slash ×3 |
-| Katana | **Bloodrush:** next slash charged to the maximum (170 px dash) |
-| Clone | **Decoy:** draws monsters within 160 px (not bosses); 12 dmg, 40 px, when killed |
-| Clone | **Crossing:** katana damage within 40 px of both bodies, every 2 s |
+| Katana | **Parry:** 8 dmg sent back up to 260 px, 0.4 s between two; the next slash that lands sends a shockwave: 8 dmg, 120 px |
+| Katana | **Illusion:** back to the start of the dash if its slash kills nothing |
+| Clone | **Hidden fuse:** 12 dmg, 40 px, when killed |
+| Clone | **Crossing:** 8 dmg along the lines between the bodies, every 4 s |
 | Vanish | **Ambush:** half speed unseen; next slash ×3 |
-| Vanish | **Dread:** 110 px, 2 s |
-| Vision | **Echo:** 50% dmg, normal speed |
-| Vision | **Rewind:** 5 s back, 15 s cooldown |
+| Vanish | **Dread:** 110 px, 3 s |
+| Vision | **Master of strength:** +1 katana dmg per kill during a replay, no limit |
+| Vision | **Master of vitality:** +1 max HP per kill during a replay, no limit |
 
 ### Gold (unlocked at the memorial, 100,000 credits)
 
@@ -121,19 +121,19 @@ HP 20, speed 82. Tools 2 to 4 cost credits saved between runs, and he stands sti
 
 | Lv | Tool | Base | Upgrade |
 |---|---|---|---|
-| 1 | Chain | 200 px throw, 0.7 s cooldown, holds up to 260 px. Monster: 6 dmg/s (a hit every 0.25 s, no knockback). Ally: +1% dmg per second, max +20% | **Chain+:** 12 dmg/s; +2% per second, max +30% |
-| 2 | Medkit | 10 credits, 1.5 s | **Medkit+:** 2 at once |
-| 3 | Ammo | 10 credits, 1.5 s: 10 ammo | **Ammo+:** 20 ammo |
-| 4 | Forge | 30 credits, 2.5 s: a drone (50 bullets, 2 dmg, one every 0.35 s, 170 px) or a stasis module (3 charges, 110 px, 3 s; bosses 0.9 s) | **Forge+:** 100 bullets, 6 charges |
+| 1 | Chain | 200 px throw, 0.7 s cooldown, holds up to 260 px. Monster: 6 dmg/s (a hit every 0.25 s, no knockback). Ally: +1% dmg per second, max +20% | **Golden chain:** 12 dmg/s; +2% per second, max +30% |
+| 2 | Medkit | 10 credits, 1.5 s | **Protective medkit:** 40% of max HP, and a 10 HP shield |
+| 3 | Ammo | 10 credits, 1.5 s: 10 ammo | **Explosive ammo:** 4 dmg within 26 px, once per attack |
+| 4 | Forge | 30 credits, 2.5 s: a drone (50 bullets, 2 dmg, one every 0.35 s, 170 px) or a stasis module (3 charges, 110 px, 3 s; bosses 0.9 s) | **Bigger magazine:** 100 bullets, 6 charges |
 
 Reloading a gadget: 10 ammo for 50 bullets, or for 1 charge.
 
 | Tool | Side-grades |
 |---|---|
-| Chain | **Shackles:** ×0.5 speed on the chained monster. **Forked chain:** 2 more links, 95 px apart |
-| Medkit | **Field surgeon:** heals 15% of max HP within 80 px. **Plated kit:** shield of 25% of max HP within 80 px |
-| Ammo | **Supply line:** gadgets within 80 px get back half of what they hold. **Hot loads:** +20% dmg for 20 s within 80 px |
-| Forge | **Twin barrels:** 2 bullets for 1. **Cryo:** +30% dmg taken during the stasis |
+| Chain | **Domination:** the chained monster hits the others for 6 a second (12 with Golden chain), within 160 px. Not bosses. **Forked chain:** 2 more links, 95 px apart |
+| Medkit | **Creatine medkit:** +8 dmg per attack for 10 s. **Energizing medkit:** ×1.2 speed and attack speed for 10 s |
+| Ammo | **Crippling ammo:** -20% speed per attack, up to -80%, for 4 s after the last one. **Poisonous ammo:** +2 dmg/s per attack, up to 15, for 5 s after the last one |
+| Forge | **Diamond neurons:** a net every 4 s, 2 s stun; stasis: 2 dmg/s. **First principles:** 10 credits |
 
 Passive: 1 credit for each monster that dies in the room or corridor he's in.
 

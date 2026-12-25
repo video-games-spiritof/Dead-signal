@@ -11,6 +11,7 @@ var dmg := 1.0
 var life := 0.5
 var team := 0
 var peer := 0  ## the player it belongs to (World.attacker)
+var strike: Strike
 var slow_on_hit := 0.0  ## sedative darts slow the player they hit
 var knock := 30.0
 var height := 11.0
@@ -41,7 +42,9 @@ func _physics_process(delta: float) -> void:
 		if e:
 			if not visual_only:
 				world.attacker = peer
+				world.strike = strike
 				e.take_damage(dmg, vel.normalized(), knock)
+				world.strike = null
 				world.attacker = 0
 				if slam:
 					e.thrown(peer)

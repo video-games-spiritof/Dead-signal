@@ -85,6 +85,8 @@ func _right() -> void:
 	for row: Array in [["medkit", "MEDKIT", GREEN], ["ammo", "AMMO", DroppedItem.COLORS["ammo"]], ["shield", "SHIELD", BLUE]]:
 		if Game.item_count(me, row[0]) > 0:
 			_row(ITEMS, region(row[0]), "%s  x%d" % [row[1], Game.item_count(me, row[0])], "", row[2])
+	for kind: String in Game.specials(me, "medkit") + Game.specials(me, "ammo"):
+		_row(ITEMS, region(kind), "%s  x%d" % [Game.kind_name(kind), Game.item_count(me, kind)], "", DroppedItem.tint(kind))
 	if Game.keys > 0:
 		_row(KEY_ICON, Rect2(0, 0, 64, 40), "KEY  x%d" % Game.keys, "", GOLD)
 	if _y == 66.0:

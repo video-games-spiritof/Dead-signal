@@ -69,4 +69,4 @@ func think(delta: float, to_p: Vector2, d: float) -> void:
 
 func on_death() -> void:
 	if fury:
-		world.spawn_hazard(global_position, 14.0, 2.0, 0.0, false, "rot")
+		world.spawn_hazard(global_position, 14.0, 2.0, 0.0, 0.0, "rot")

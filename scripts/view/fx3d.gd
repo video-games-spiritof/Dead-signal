@@ -467,7 +467,7 @@ func _effect(n: Node) -> void:
 			if w._r <= float(lane[1]):
 				var a := (lane[0] as Vector2).angle()
 				var h := deg_to_rad(CleaveWave.HALF)
-				var c := Color(.8, .9, 1) if w.saw <= 0.0 else Color(1, .62, .3)
+				var c := Color(.8, .9, 1) if w.saw <= 0.0 else (Color(.8, .45, 1) if w.violet else Color(1, .62, .3))
 				fence(w.global_position, w._r, a - h, a + h, .9 if w.saw <= 0.0 else .5, Color(c, .35 + .6 * fade))
 				arc(w.global_position, w._r, a - h, a + h, 12.0 if w.saw <= 0.0 else 6.0, Color(c, .1 + .3 * fade))
 	elif n is Bolts:

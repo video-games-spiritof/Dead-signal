@@ -100,4 +100,4 @@ func _sow() -> void:
 		for i in (2 if mad else 1):
 			spots.append(p.global_position + Vector2.from_angle(randf() * TAU) * randf_range(30.0, 50.0))
 		for at in spots:
-			world.spawn_hazard(in_hall(at), 24.0, 6.0, 0.0, false, "grain")
+			world.spawn_hazard(in_hall(at), 24.0, 6.0, 0.0, 0.0, "grain")

@@ -294,10 +294,6 @@ func _special(delta: float, f: int, go: float, top: Node3D) -> void:
 			var d: Vector2 = node.get("_aim")
 			body.rotation.y = 0.0
 			top.rotation.y = atan2(d.x, d.y)
-			if node.get("shoulder"):
-				body.scale = Vector3.ONE * .6
-				body.position = Vector3(.62, .75, .15)  # always on the side the camera sees
-				_show("base", false)
 			if float(node.get("_muzzle")) > 0.0:
 				view.fx.puff(top.global_position + top.global_basis.z * .75, .12, Color(1, .85, .4, .9))
 		"mine", "rogue_mine":

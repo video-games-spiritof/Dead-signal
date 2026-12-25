@@ -27,6 +27,6 @@ func _process(delta: float) -> void:
 		if not visual_only:
 			world.sfx_at("splat", to, -2.0, 0.15)
 			world.hostile_mult = dmg_mult
-			world.spawn_hazard(to, POOL_RADIUS, POOL_LIFE, 0.0, false, "acid")
+			world.spawn_hazard(to, POOL_RADIUS, POOL_LIFE, 0.0, 0.0, "acid")
 			world.hostile_mult = 1.0
 		queue_free()

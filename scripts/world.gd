@@ -54,6 +54,7 @@ var entities: Node2D
 var glow: Node2D  ## shots and effects
 var hud: Hud
 var player: Player
+var strike: Strike  ## what that attack does on top (special ammo, creatine), or null
 var attacker := 0  ## peer whose attack is being resolved (0 = nobody's): damage deals, kills, noise
 var station: Station
 var enemies: Array[Enemy] = []
@@ -221,11 +222,11 @@ func remove_player(peer: int) -> void:
 
 ## White's mines, turrets, mirrors and wolves don't stay behind when White leaves the area
 func _remove_builds_of(p: Player) -> void:
-	for what in ["mine", "turret", "mirror", "echo"]:
+	for what in ["mine", "turret", "mirror"]:
 		for n in structure_list(what):
 			if int(n.get_meta("owner", 0)) == p.peer_id:
 				n.queue_free()
-	for wf in structure_list("wolf") + structure_list("thrall"):
+	for wf in structure_list("wolf") + structure_list("helper"):
 		if (wf as Wolf).owner_player == p:
 			wf.queue_free()
 
@@ -963,7 +964,7 @@ func _dormitory_dressing(i: int) -> void:
 			if not _bed_fits(x, row, south):
 				continue
 			var at := Vector2(x + 0.5, row + 1) * TILE + Vector2(0, 2 if south else -2)
-			_solid_prop("bunk", at, Vector2(14, 24)).turned = south
+			_solid_prop("bunk", at, Vector2(14, 24), true).turned = south
 			var by := Vector2i(x + 1, row)
 			if locker and not south and by.x < r.end.x - 1 and is_open(by) and not _kept_clear(by) and not _by_corridor(by, 1):
 				_solid_prop("locker", cell_center(by) + Vector2(0, -2), Vector2(12, 8))
@@ -1067,7 +1068,7 @@ func _bridge_dressing(i: int) -> void:
 ## Asylum: restraint beds, wheelchairs, blood.
 func _asylum_dressing(i: int) -> void:
 	for k in rng.randi_range(0, 2):
-		_place_prop("hbed", i, 1, Vector2(24, 6))
+		_place_prop("hbed", i, 1, Vector2(24, 6), true)
 	if rng.randf() < 0.5:
 		_place_prop("wheelchair", i, 1, Vector2(12, 12), true)
 	for k in rng.randi_range(0, 2):
@@ -1325,7 +1326,7 @@ func _shop_dressing(i: int) -> void:
 				_place_prop("counter", i, 1, Vector2(18, 10))
 		"hospital":
 			for k in 6:
-				_place_prop("hbed", i, 1, Vector2(24, 6))
+				_place_prop("hbed", i, 1, Vector2(24, 6), true)
 			for k in 3:
 				_place_prop("wheelchair", i, 1, Vector2(12, 12), true)
 
@@ -1388,7 +1389,7 @@ func spawn_clone_body(p: Player, pos: Vector2, hp_now: float, no: int, invis: bo
 
 ## upgraded saber: a smoke cloud that hides whoever stands in it from the monsters
 func spawn_smoke(pos: Vector2, life: float) -> void:
-	spawn_hazard(pos, SMOKE_RADIUS, life, 0.0, false, "smoke")
+	spawn_hazard(pos, SMOKE_RADIUS, life, 0.0, 0.0, "smoke")
 	_smokes.append([pos, Time.get_ticks_msec() + int(life * 1000.0)])
 
 
@@ -1404,20 +1405,17 @@ func is_smoked(pos: Vector2) -> bool:
 	return false
 
 
-## Purple's net, thrown along his aim
-func throw_net(p: Player, w: Dictionary) -> void:
-	var from := p.global_position + p.aim * 10.0
-	emit(["net", from, p.aim, float(w["speed"]), float(w["range"])])
-	_net_local(p, from, p.aim, float(w["speed"]), float(w["range"]), float(w["stun"]),
-		int(w.get("spiders", 0)), puppet)
+## the net of one of Gold's drones
+func throw_net(from: Vector2, dir: Vector2, stun: float) -> void:
+	emit(["net", from, dir, 260.0, 200.0])
+	_net_local(from, dir, 260.0, 200.0, stun, 0, puppet)
 
 
-func _net_local(p: Player, from: Vector2, dir: Vector2, spd: float, reach: float, stun: float,
+func _net_local(from: Vector2, dir: Vector2, spd: float, reach: float, stun: float,
 		spiders: int, visual: bool, hostile: bool = false) -> PurpleNet:
 	var n := PurpleNet.new()
 	n.hostile = hostile
 	n.world = self
-	n.owner_player = p
 	n.dir = dir
 	n.speed = spd
 	n.reach = reach
@@ -1434,7 +1432,7 @@ func _net_local(p: Player, from: Vector2, dir: Vector2, spd: float, reach: float
 func throw_hostile_net(from: Vector2, dir: Vector2, tint: Color = Color.WHITE,
 		on_catch: Callable = Callable()) -> void:
 	emit(["net", from, dir, 240.0, 220.0, tint])
-	var n := _net_local(null, from, dir, 240.0, 220.0, 1.5, 4, puppet, true)
+	var n := _net_local(from, dir, 240.0, 220.0, 1.5, 4, puppet, true)
 	n.modulate = tint
 	n.on_catch = on_catch
 
@@ -1456,20 +1454,22 @@ func _cleave_local(at: Vector2, dir: Vector2, from: Enemy, visual: bool) -> void
 	glow.add_child(w)
 
 
-## Green's Cleave waves: one crescent that cuts the monsters
-func saw_wave(at: Vector2, dir: Vector2, dmg: float) -> void:
-	emit(["saw_wave", at, dir])
-	_saw_wave_local(at, dir, dmg, puppet)
+## Green's Cleave waves, or what Purple's Parry sends (violet): one crescent that cuts the monsters
+func saw_wave(at: Vector2, dir: Vector2, dmg: float, violet: bool = false) -> void:
+	emit(["saw_wave", at, dir, violet])
+	_saw_wave_local(at, dir, dmg, puppet, violet)
 
 
-func _saw_wave_local(at: Vector2, dir: Vector2, dmg: float, visual: bool) -> void:
+func _saw_wave_local(at: Vector2, dir: Vector2, dmg: float, visual: bool, violet: bool) -> void:
 	var w := CleaveWave.new()
 	w.world = self
 	w.position = at
 	w.dir = dir
 	w.saw = dmg
 	w.reach = CleaveWave.SAW_REACH
+	w.violet = violet
 	w.peer = attacker
+	w.strike = strike
 	w.visual_only = visual
 	glow.add_child(w)
 
@@ -1489,32 +1489,6 @@ func melee_target(origin: Vector2, dir: Vector2, reach: float, arc_deg: float) -
 	return best
 
 
-## Chain lightning: from `at` to the nearest monster, then from one to the next
-func chain_lightning(at: Vector2, jumps: int, dmg: float) -> void:
-	var hit: Array = []
-	var from := at
-	for i in jumps:
-		var next: Enemy = null
-		var best := 95.0
-		for e: Enemy in enemies:
-			if e.dead or e.disguised or e in hit:
-				continue
-			var d := e.global_position.distance_to(from) - e.hurt_radius
-			if d < best and has_los(from, e.global_position):
-				best = d
-				next = e
-		if next == null:
-			break
-		hit.append(next)
-		var to := next.global_position
-		fx_beam(from, to, 0.35, Color(0.55, 0.85, 1.0))
-		next.stun_for(0.3)
-		next.take_damage(dmg, (to - from).normalized(), 0.0)
-		from = to
-	if not hit.is_empty():
-		sfx_at("snap", at, 0.0, 0.2)
-
-
 ## Exposed: everything within `radius` takes more damage for a while. Returns how many
 func expose(center: Vector2, radius: float, seconds: float) -> int:
 	var n := 0
@@ -1524,19 +1498,6 @@ func expose(center: Vector2, radius: float, seconds: float) -> int:
 			e.exposed = maxf(e.exposed, seconds)
 			n += 1
 	return n
-
-
-## Flashbang: stuns everything that can see it
-func flashbang(at: Vector2, radius: float, seconds: float) -> void:
-	sfx_at("explosion", at, -4.0, 0.3)
-	make_noise(at, 200.0)
-	fx_ring(at, radius, 0.35, Color(1, 1, 1))
-	fx_ring(at, radius * 0.5, 0.25, Color(1, 1, 0.9))
-	for e: Enemy in enemies:
-		if not e.dead and not e.disguised and e.global_position.distance_to(at) < radius + e.hurt_radius * 0.5 \
-				and has_los(at, e.global_position):
-			e.stun_for(seconds)
-			e.alert()
 
 
 ## the Prisoner's cleaver flies from `at` to `to` and stays there until drop_cleaver()
@@ -1567,27 +1528,6 @@ func _cleaver_gone_local() -> void:
 	if is_instance_valid(cleaver):
 		cleaver.queue_free()
 	cleaver = null
-
-
-## upgraded net: mechanical spiders (twice an undead baby's stats) pin the caught monster
-func spawn_spiders(p: Player, prey: Enemy, count: int) -> void:
-	var list := structure_list("spider")
-	for i in count:
-		var wf := Wolf.new()
-		wf.world = self
-		wf.owner_player = p
-		wf.spider = true
-		wf.prey = prey
-		wf.hp = 4.0
-		wf.dmg = 1.0
-		wf.run_speed = 144.0
-		wf.position = ray_end(prey.global_position, prey.global_position + Vector2.from_angle(TAU * i / count) * 14.0)
-		entities.add_child(wf)
-		wf.net_id = new_id()
-		bat_by_id[wf.net_id] = wf
-		emit(["bat_add", wf.net_id, wf.position, minion_kind(wf)])
-		list.append(wf)
-	_structures["spider"] = list
 
 
 ## ------------------------------------------------------------------ the dormitory vault
@@ -1658,7 +1598,7 @@ func _apply_stamps() -> void:
 			var at := origin + c
 			match str(t.get("hazard", "")):
 				"acid":  # alien acid that never dries: hurts players standing in it
-					_hazard_local(cell_center(at), 9.0, 1e9, 0.0, false, "acid", puppet)
+					_hazard_local(cell_center(at), 9.0, 1e9, 0.0, 0.0, "acid", puppet)
 				"oil":  # a black slick of oil (just the look of it)
 					set_tile(at, T_OIL)
 				_:  # warning stripes
@@ -1750,7 +1690,7 @@ func _prop_group(what: String, origin: Vector2i, group: Array) -> void:
 	var top_left := Vector2(origin + lo) * TILE
 	var size := Vector2(hi - lo + Vector2i.ONE) * TILE
 	var body := StaticBody2D.new()
-	body.collision_layer = 1
+	body.collision_layer = LAYER_LOW if what == "bunk" else 1  # everything passes over a bed but feet
 	var shape := CollisionShape2D.new()
 	var rect := RectangleShape2D.new()
 	rect.size = size - Vector2(4, 6)
@@ -1894,9 +1834,11 @@ func _add_body(to: Node2D, at: Vector2, size: Vector2, low: bool) -> void:
 	body.position = at
 	var shape := CollisionShape2D.new()
 	if low:  # round, so whoever walks into it slides past
-		var circle := CircleShape2D.new()
-		circle.radius = size.x / 2.0
-		shape.shape = circle
+		var round := CapsuleShape2D.new()  # as long as a bed, or a plain circle
+		round.radius = minf(size.x, size.y) / 2.0
+		round.height = maxf(size.x, size.y)
+		shape.shape = round
+		shape.rotation = PI / 2.0 if size.x > size.y else 0.0
 	else:
 		var rect := RectangleShape2D.new()
 		rect.size = size
@@ -2218,6 +2160,7 @@ func _bullet_local(ground_pos: Vector2, vel: Vector2, life: float, team: int, te
 	b.retarget = retarget
 	b.bounces = bounces
 	b.peer = attacker
+	b.strike = strike
 	b.slow_on_hit = 2.0 if texture_name == "dart" else 0.0
 	b.look = texture_name
 	glow.add_child(b)
@@ -2231,28 +2174,36 @@ func spawn_grenade(ground_pos: Vector2, dir: Vector2, w: Dictionary) -> void:
 ## throw a grenade at a chosen landing spot (stops short of walls)
 func spawn_grenade_at(ground_pos: Vector2, target: Vector2, w: Dictionary) -> void:
 	var dir := (target - ground_pos).normalized()
-	var to := ray_end(ground_pos, target) - dir * 6.0
-	emit(["grenade", ground_pos, to, float(w["fuse"]), float(w["radius"]), w.has("sticky"),
-		float(w.get("flash", 0.0)), float(w.get("flash_radius", 0.0))])
-	_grenade_local(ground_pos, to, float(w["fuse"]), float(w["radius"]), float(w["dmg"]), puppet,
-		bool(w.get("cluster", false)), w.has("sticky"), float(w.get("flash", 0.0)), float(w.get("flash_radius", 0.0)))
+	_send_grenade(ground_pos, ray_end(ground_pos, target) - dir * 6.0, w)
 
 
-func _grenade_local(from: Vector2, to: Vector2, fuse: float, radius: float, dmg: float, visual: bool,
-		cluster: bool = false, sticky: bool = false, flash: float = 0.0,
-		flash_radius: float = 0.0) -> void:
+## a turret's bomb (White's Second shot): it leaves a circle where monsters are slower
+func lob_goo(from: Vector2, to: Vector2) -> void:
+	_send_grenade(from, to, {"fuse": 0.0, "radius": 36.0, "dmg": 0.0, "goo": 3.0})
+	sfx_at("throw", from, -6.0, 0.3)
+
+
+func _send_grenade(from: Vector2, to: Vector2, w: Dictionary) -> void:
+	var g := {"fuse": w["fuse"], "radius": w["radius"], "vortex": w.get("vortex", 0.0), "goo": w.get("goo", 0.0)}
+	emit(["grenade", from, to, g])
+	g.merge({"dmg": w["dmg"], "cluster": w.has("cluster"), "napalm": w.get("napalm", 0.0)})
+	_grenade_local(from, to, g, puppet)
+
+
+func _grenade_local(from: Vector2, to: Vector2, w: Dictionary, visual: bool) -> void:
 	var g := Grenade.new()
-	g.flash = flash
-	g.flash_radius = flash_radius
-	g.sticky = sticky
-	g.cluster = cluster
+	g.vortex = float(w["vortex"])
+	g.goo = float(w["goo"])
+	g.napalm = float(w.get("napalm", 0.0))
+	g.cluster = bool(w.get("cluster", false))
 	g.world = self
 	g.from = from
 	g.to = to
-	g.fuse = fuse
-	g.radius = radius
-	g.dmg = dmg
+	g.fuse = float(w["fuse"])
+	g.radius = float(w["radius"])
+	g.dmg = float(w.get("dmg", 0.0))
 	g.peer = attacker
+	g.strike = strike
 	g.visual_only = visual
 	glow.add_child(g)
 
@@ -2274,6 +2225,7 @@ func explode(pos: Vector2, radius: float, dmg: float) -> void:
 ## upgraded grenade: 3 smaller blasts around the first one
 func cluster_explode(pos: Vector2, radius: float, dmg: float) -> void:
 	var peer := attacker
+	var by := strike
 	await get_tree().create_timer(0.3, false).timeout
 	if not is_inside_tree():
 		return
@@ -2281,7 +2233,9 @@ func cluster_explode(pos: Vector2, radius: float, dmg: float) -> void:
 	for i in 3:
 		var at := ray_end(pos, pos + Vector2.from_angle(start + TAU * i / 3.0) * radius * 0.9)
 		attacker = peer
+		strike = by
 		explode(at, radius * 0.55, dmg * 0.5)
+		strike = null
 		attacker = 0
 
 
@@ -2312,25 +2266,61 @@ func spawn_wreck(pos: Vector2) -> void:
 
 
 ## skill upgrades: burning / poison patch on the floor
-func spawn_hazard(pos: Vector2, radius: float, life: float, dps: float, slows: bool, kind: String) -> void:
+func spawn_hazard(pos: Vector2, radius: float, life: float, dps: float, slow: float, kind: String) -> void:
 	emit(["hazard", pos, radius, life, kind])
-	_hazard_local(pos, radius, life, dps, slows, kind, puppet)
+	_hazard_local(pos, radius, life, dps, slow, kind, puppet)
 
 
-func _hazard_local(pos: Vector2, radius: float, life: float, dps: float, slows: bool, kind: String,
+func _hazard_local(pos: Vector2, radius: float, life: float, dps: float, slow: float, kind: String,
 		visual: bool) -> void:
 	var h := Hazard.new()
 	h.world = self
 	h.radius = radius
 	h.life = life
 	h.dps = dps
-	h.slows = slows
+	h.slow = slow
 	h.kind = kind
 	h.dmg_mult = hostile_mult  # left by a monster: its stats-menu damage multiplier
 	h.peer = attacker
 	h.visual_only = visual
 	h.global_position = pos
 	glow.add_child(h)
+
+
+## Green's Hell's claw: what the burst hit is dragged along his dash, then slower
+func claw(at: Vector2, radius: float, dash: Vector2, seconds: float) -> void:
+	for e: Enemy in enemies:
+		if e.dead or e.disguised or e.global_position.distance_to(at) > radius + e.hurt_radius or not has_los(at, e.global_position):
+			continue
+		e.slow_for(seconds, 0.5)
+		if not e.heavy:
+			e.knock = dash
+
+
+## Purple's Crossing: a shockwave from `a` to `b`, walls or not. `hit`: who already took one this time
+func shock_line(a: Vector2, b: Vector2, dmg: float, hit: Array) -> void:
+	fx_beam(a, b, 0.45, Color(0.85, 0.45, 1.0))
+	for e: Enemy in enemies.duplicate():
+		if not e.dead and not e.disguised and not e in hit and Hitbox.crosses(a, b, e.global_position, e.hurt_radius + 8.0):
+			hit.append(e)
+			spawn_spark(e.global_position + Vector2(0, -10))
+			e.take_damage(dmg, (b - a).normalized(), 40.0)
+
+
+## explosive ammo: a small blast, without the noise of a real one
+func pop(at: Vector2, radius: float, dmg: float) -> void:
+	fx_ring(at, radius, 0.2, Color(1.0, 0.65, 0.25))
+	spawn_spark(at + Vector2(0, -8))
+	sfx_at("explosion", at, -14.0, 0.5)
+	for e: Enemy in enemies.duplicate():
+		if not e.dead and e.global_position.distance_to(at) <= radius + e.hurt_radius * 0.5 and has_los(at, e.global_position):
+			e.take_damage(dmg, (e.global_position - at).normalized(), 20.0)
+
+
+## an attack of something `peer` built or sent, made with the special ammo `mix`
+func strike_of(peer: int, mix: String = "") -> Strike:
+	var p := player_by_peer(peer)
+	return p.new_strike(mix) if p else null
 
 
 ## upgraded shock burst: electric bolts circling the player
@@ -2459,9 +2449,9 @@ func place_structure(w: Dictionary, pos: Vector2, owner_peer: int = 0) -> void:
 	var params := {"hp": w.get("hp", 0.0), "dmg": w.get("dmg", 0.0),
 		"slow_time": w.get("slow_time", 0.0),
 		"haste": w.get("haste", false), "blast": w.get("blast", 0.0), "seek": w.get("seek", false),
+		"napalm": w.get("napalm", 0.0), "gift": w.get("gift", 0), "mix": w.get("mix", ""), "bomb": w.get("bomb", 0.0), "help": w.get("help", 0.0),
 		"rounds": w.get("rounds", 0), "reload_time": w.get("reload_time", 0.0),
-		"heal_radius": w.get("heal_radius", 0.0), "root": w.get("root", 0.0), "pact": w.get("pact", false),
-		"shoulder": w.get("shoulder", false), "tesla": w.get("tesla", 0), "razor": w.get("razor", 0.0), "owner": owner_peer}
+		"heal_radius": w.get("heal_radius", 0.0), "tesla": w.get("tesla", 0), "owner": owner_peer}
 	var id := new_id()
 	emit(["st_add", id, what, pos, params])
 	_structure_local(id, what, pos, params)
@@ -2479,8 +2469,9 @@ func _structure_local(id: int, what: String, pos: Vector2, w: Dictionary) -> voi
 			mn.blast = float(w["blast"])
 			mn.slow_time = float(w["slow_time"])
 			mn.seek = bool(w["seek"])
-			mn.root = float(w["root"])
-			mn.pact = bool(w["pact"])
+			mn.napalm = float(w["napalm"])
+			mn.gift = int(w["gift"])
+			mn.mix = str(w["mix"])
 			n = mn
 			decals.add_child(mn)
 		"turret":
@@ -2491,7 +2482,8 @@ func _structure_local(id: int, what: String, pos: Vector2, w: Dictionary) -> voi
 			tu.rounds = int(w["rounds"])
 			tu.reload_time = float(w["reload_time"])
 			tu.heal_radius = float(w["heal_radius"])
-			tu.shoulder = bool(w["shoulder"])
+			tu.bomb = float(w["bomb"])
+			tu.mix = str(w["mix"])
 			tu.tesla = int(w["tesla"])
 			n = tu
 			entities.add_child(tu)
@@ -2499,7 +2491,7 @@ func _structure_local(id: int, what: String, pos: Vector2, w: Dictionary) -> voi
 			var m := Mirror.new()
 			m.world = self
 			m.haste = bool(w.get("haste", false))
-			m.razor = float(w["razor"])
+			m.help = float(w["help"])
 			n = m
 			entities.add_child(m)
 		"clone":
@@ -2513,13 +2505,6 @@ func _structure_local(id: int, what: String, pos: Vector2, w: Dictionary) -> voi
 			cb.invisible = bool(w["iv"])
 			n = cb
 			entities.add_child(cb)
-		"echo":
-			var ec := Echo.new()
-			ec.world = self
-			ec.owner_peer = int(w["owner"])
-			ec.owner_player = player_by_peer(ec.owner_peer)
-			n = ec
-			entities.add_child(ec)
 	if n:
 		n.set("puppet", puppet)
 		n.set_meta("net_id", id)
@@ -2532,14 +2517,9 @@ func _structure_local(id: int, what: String, pos: Vector2, w: Dictionary) -> voi
 	_structures[what] = list
 
 
-## Minions mirrored to clients (the "bat" channel): kind 1 wolf, 2 small wolf, 3 spider,
-## 4 alpha, 10 and up a thrall (Wolf.THRALLS).
+## Minions mirrored to clients (the "bat" channel): kind 1 wolf, 2 small wolf, 4 alpha.
 static func minion_kind(n: Node) -> int:
 	var wf := n as Wolf
-	if wf.thrall != "":
-		return 10 + Wolf.THRALLS.find(wf.thrall)
-	if wf.spider:
-		return 3
 	if wf.alpha:
 		return 4
 	return 2 if wf.pup else 1
@@ -2550,14 +2530,26 @@ func summon_wolves(p: Player, w: Dictionary) -> void:
 	for old in structure_list("wolf"):
 		(old as Node).queue_free()
 	var list: Array = []
-	var lead := _make_wolf(p, p.global_position + p.aim * 10.0, float(w["hp_frac"]), float(w["dmg"]), false, null, w)
+	var lead := _make_wolf(p, ray_end(p.global_position, p.global_position + p.aim * 10.0), float(w["hp_frac"]), float(w["dmg"]), false, null, w)
 	list.append(lead)
 	var base: Dictionary = Game.WHITE_TOOLS[0]
 	for i in int(w["pups"]):  # upgrade: small wolves with the base stats follow the leader
 		var at := p.global_position + p.aim.rotated(0.8 * (1 - 2 * i)) * 10.0
-		list.append(_make_wolf(p, at, float(base["hp_frac"]), float(base["dmg"]), true, lead, w))
+		list.append(_make_wolf(p, ray_end(p.global_position, at), float(base["hp_frac"]), float(base["dmg"]), true, lead, w))
 	_structures["wolf"] = list
 	spawn_spark(p.global_position + p.aim * 10.0)
+
+
+## Unexpected help: a small wolf comes out of a mirror, unless the last one is still around
+func send_help(m: Mirror) -> void:
+	var p := player_by_peer(int(m.get_meta("owner", 0)))
+	if p == null or p.dead or not structure_list("helper").is_empty():
+		return
+	var base: Dictionary = Game.WHITE_TOOLS[0]
+	var at := ray_end(m.global_position, m.global_position + Vector2(0, 10))
+	_structures["helper"] = [_make_wolf(p, at, float(base["hp_frac"]), float(base["dmg"]), true, null, base)]
+	sfx_at("summon", at, -2.0, 0.3)
+	fx_ring(at, 14.0, 0.4, Color(0.4, 0.9, 1.0), true)
 
 
 func _make_wolf(p: Player, pos: Vector2, hp_frac: float, dmg: float, pup: bool, lead: Wolf, w: Dictionary) -> Wolf:
@@ -2568,10 +2560,10 @@ func _make_wolf(p: Player, pos: Vector2, hp_frac: float, dmg: float, pup: bool, 
 	wf.dmg = dmg
 	wf.alpha = w.has("alpha") and not pup
 	wf.martyr = float(w.get("martyr", 0.0))
-	wf.run_speed = p.speed * (0.9 if wf.alpha else 2.0)
+	wf.run_speed = p.speed * 2.0
 	wf.pup = pup
 	wf.leader = lead
-	wf.position = ray_end(p.global_position, pos)
+	wf.position = pos
 	entities.add_child(wf)
 	wf.net_id = new_id()
 	bat_by_id[wf.net_id] = wf
@@ -2579,46 +2571,15 @@ func _make_wolf(p: Player, pos: Vector2, hp_frac: float, dmg: float, pup: bool, 
 	return wf
 
 
-## Pact: a monster that just died gets up on White's side (3 at most, the oldest one falls)
-const THRALL_MAX := 3
-
-
-func raise_thrall(e: Enemy) -> void:
-	var p := player_by_peer(e.pact_peer)
-	if p == null or not e.kind in Wolf.THRALLS:
-		return
-	var list := structure_list("thrall")
-	while list.size() >= THRALL_MAX:
-		(list.pop_front() as Node).queue_free()
-	var wf := Wolf.new()
-	wf.world = self
-	wf.owner_player = p
-	wf.thrall = e.kind
-	wf.hp = e.max_hp
-	wf.dmg = 3.0
-	wf.run_speed = clampf(e.speed * 1.3, 70.0, 150.0)
-	wf.position = e.global_position
-	entities.add_child(wf)
-	wf.net_id = new_id()
-	bat_by_id[wf.net_id] = wf
-	emit(["bat_add", wf.net_id, wf.position, minion_kind(wf)])
-	list.append(wf)
-	_structures["thrall"] = list
-	fx_ring(wf.position, 18.0, 0.5, Color(0.75, 0.45, 1.0), true)
-	sfx_at("summon", wf.position, -2.0, -0.3)
-
-
-## what makes monsters forget the players: the closest alpha wolf, or clone of a Purple with the Decoy
+## what makes monsters forget the players: the closest alpha wolf
 const LURE_RANGE := 160.0
 
 
 func lure_for(pos: Vector2) -> Node2D:
 	var best: Node2D = null
 	var best_d := LURE_RANGE
-	for n: Node2D in structure_list("wolf") + structure_list("clone"):
-		if n is Wolf and not ((n as Wolf).alpha and not (n as Wolf).dead):
-			continue
-		if n is PurpleBody and not (n as PurpleBody).is_decoy():
+	for n: Node2D in structure_list("wolf"):
+		if not (n as Wolf).alpha or (n as Wolf).dead:
 			continue
 		var d := n.global_position.distance_to(pos)
 		if d < best_d and has_los(pos, n.global_position):
@@ -2636,27 +2597,14 @@ func frighten(center: Vector2, radius: float, seconds: float) -> void:
 	sfx_at("scream", center, -8.0, -0.3)
 
 
-## Echo: a ghost plays Purple's recording from `pos`
-func spawn_echo(p: Player, pos: Vector2, rel: Array[Vector2], hits: Array) -> Echo:
-	var params := {"owner": p.peer_id}
-	var id := new_id()
-	emit(["st_add", id, "echo", pos, params])
-	_structure_local(id, "echo", pos, params)
-	var ec := struct_by_id[id] as Echo
-	ec.start = pos
-	ec.rel = rel.duplicate()
-	ec.hits = hits.duplicate()
-	return ec
-
-
 ## closest Occultist build near a monster, for monsters to attack instead of the player
 func structure_target(pos: Vector2, radius: float) -> Node2D:
 	var best: Node2D = null
 	var best_d := radius
-	for what in ["mirror", "wolf", "mine", "turret", "clone", "spider", "thrall"]:
+	for what in ["mirror", "wolf", "mine", "turret", "clone", "helper"]:
 		for node in structure_list(what):
 			if node.get("buried") or node.get("invisible"):
-				continue  # seeker mine underground, turret on a shoulder, Purple's body unseen
+				continue  # seeker mine underground, Purple's body unseen
 			var n := node as Node2D
 			if n == null or bool(n.get("dead")):
 				continue
@@ -2682,8 +2630,8 @@ func mark_teleported(b: Node) -> void:
 
 
 ## Bruiser aspiration: yank every (non-boss) monster in range right next to `center`.
-func vacuum(center: Vector2, radius: float, stun: float) -> int:
-	var n := 0
+func vacuum(center: Vector2, radius: float, stun: float) -> Array[Enemy]:
+	var caught: Array[Enemy] = []
 	for e: Enemy in enemies:
 		if e.dead or e.heavy or e.disguised:
 			continue
@@ -2694,8 +2642,8 @@ func vacuum(center: Vector2, radius: float, stun: float) -> int:
 		# knockback decays at 700 px/s², so this speed stops it ~18 px from the centre
 		e.knock = to / d * sqrt(2.0 * 700.0 * maxf(d - 18.0, 0.0))
 		e.stun_for(stun)
-		n += 1
-	return n
+		caught.append(e)
+	return caught
 
 
 ## minimap event marker (e.g. a snare catching something)
@@ -3107,7 +3055,7 @@ func build_snapshot() -> Dictionary:
 		else:
 			struct_by_id.erase(id)
 	var crawlers := PackedFloat32Array()  # builds that move: id, x, y, flags
-	for node in structure_list("clone") + structure_list("echo"):  # Purple's bodies (flags: number * 2 + invisible)
+	for node in structure_list("clone"):  # Purple's bodies (flags: number * 2 + invisible)
 		var cb := node as PurpleBody
 		crawlers.append_array([int(cb.get_meta("net_id", 0)), cb.position.x, cb.position.y,
 			cb.body_no * 2 + (1 if cb.invisible else 0)])
@@ -3279,9 +3227,7 @@ func apply_dump(dump: Dictionary) -> void:
 func _bat_local(id: int, pos: Vector2, kind: int) -> Node2D:
 	var wf := Wolf.new()
 	wf.pup = kind == 2
-	wf.spider = kind == 3
 	wf.alpha = kind == 4
-	wf.thrall = Wolf.THRALLS[kind - 10] if kind >= 10 else ""
 	var b: Node2D = wf
 	b.set("world", self)
 	b.set("puppet", true)
@@ -3327,7 +3273,7 @@ func apply_event(ev: Array) -> void:
 			_bullet_local(ev[1], ev[2], float(ev[3]), int(ev[4]), str(ev[5]), float(ev[6]), 0.0, 0.0, true,
 				float(ev[7]), int(ev[8]))
 		"grenade":
-			_grenade_local(ev[1], ev[2], float(ev[3]), float(ev[4]), 0.0, true, false, bool(ev[5]), float(ev[6]), float(ev[7]))
+			_grenade_local(ev[1], ev[2], ev[3], true)
 		"slash":
 			var s := Slash.new()
 			s.global_position = ev[1]
@@ -3371,13 +3317,13 @@ func apply_event(ev: Array) -> void:
 			if not struct_by_id.has(int(ev[1])):
 				_structure_local(int(ev[1]), str(ev[2]), ev[3], ev[4])
 		"net":
-			var vn := _net_local(null, ev[1], ev[2], float(ev[3]), float(ev[4]), 0.0, 0, true)
+			var vn := _net_local(ev[1], ev[2], float(ev[3]), float(ev[4]), 0.0, 0, true)
 			if ev.size() > 5:
 				vn.modulate = ev[5]
 		"cleave":
 			_cleave_local(ev[1], ev[2], null, true)
 		"saw_wave":
-			_saw_wave_local(ev[1], ev[2], 1.0, true)
+			_saw_wave_local(ev[1], ev[2], 1.0, true, bool(ev[3]))
 		"cleaver":
 			_cleaver_local(ev[1], ev[2], null, true)
 		"cleaver_gone":
@@ -3386,7 +3332,7 @@ func apply_event(ev: Array) -> void:
 			if not bat_by_id.has(int(ev[1])):
 				_bat_local(int(ev[1]), ev[2], int(ev[3]))
 		"hazard":
-			_hazard_local(ev[1], float(ev[2]), float(ev[3]), 0.0, false, str(ev[4]), true)
+			_hazard_local(ev[1], float(ev[2]), float(ev[3]), 0.0, 0.0, str(ev[4]), true)
 		"bolts":
 			var bp := player_by_peer(int(ev[1]))
 			if bp:

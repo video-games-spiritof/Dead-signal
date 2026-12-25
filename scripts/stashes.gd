@@ -5,6 +5,8 @@ extends Node
 ## (Game.loot) and who takes it. Most of it is empty.
 
 const MOST := 3  ## in a room, or a stretch of corridor or street: the rest of the furniture is only scenery
+const MOST_IN_ALL := 9  ## in an area
+const MOST_IN_CITY := 15
 const REACH := 15.0  ## px from the furniture
 const TITLES := {"locker": "LOCKER", "drawers": "DRAWERS", "desk": "DESK", "workbench": "WORKBENCH", "counter": "COUNTER",
 	"shelf": "SHELF", "sarcophagus": "SARCOPHAGUS", "rust_drum": "DRUM", "mausoleum": "MAUSOLEUM",
@@ -58,15 +60,30 @@ func furnish() -> void:
 			_put_one(i, _hides(info))
 
 
-## no more than MOST in the same place, drawn at random: the others can't be searched. Every machine
-## makes the same draw
+## no more than MOST in the same place, nor than MOST_IN_ALL in the area, drawn at random: the others can't be
+## searched. Every machine makes the same draw. Where something always lies, one stays, and one for the music tape
 func _thin_out() -> void:
 	for i in world.gen.zones().size():
 		var here := in_room(i)
 		while here.size() > MOST:
 			var s: Dictionary = here.pop_at(_dice.randi() % here.size())
-			list.erase(s)
-			by_id.erase(s["id"])
+			_drop(s)
+	var kept: Array[Dictionary] = []
+	for i in world.gen.rooms.size():
+		var here := in_room(i)
+		if not here.is_empty() and (_hides(world.gen.infos[i]) or str(world.gen.infos[i].get("tag", "")) == "cell"):
+			kept.append(here[_dice.randi() % here.size()])
+	var quiet := _quiet_ones()
+	if not quiet.is_empty():
+		kept.append(quiet[_dice.randi() % quiet.size()])
+	var others := list.filter(func(s: Dictionary) -> bool: return not s in kept)
+	while list.size() > (MOST_IN_CITY if world.area == "city" else MOST_IN_ALL) and not others.is_empty():
+		_drop(others.pop_at(_dice.randi() % others.size()))
+
+
+func _drop(s: Dictionary) -> void:
+	list.erase(s)
+	by_id.erase(s["id"])
 
 
 ## does something always lie in that room?
@@ -155,15 +172,19 @@ func _hide(kind: String, where: Array) -> void:
 	loot[id].append(kind)
 
 
-## the music tape: in a room that holds nothing else and can be walked to without opening any door
 func _hide_tape() -> void:
+	_hide("tape", _quiet_ones())
+
+
+## where the music tape can be: in a room that holds nothing else and can be walked to without opening any door
+func _quiet_ones() -> Array[Dictionary]:
 	var shut: Array[Rect2i] = []
 	for d in world.gen.doors:
 		shut.append(d["rect"])
 	var open := world.gen.reachable_zones(shut)
-	_hide("tape", list.filter(func(s: Dictionary) -> bool:
+	return list.filter(func(s: Dictionary) -> bool:
 		var info := world.gen.infos[s["room"]]
-		return open[s["room"]] and not (info.has("tag") or info.has("item") or info.has("slot") or info.has("drugs") or info.has("stone"))))
+		return open[s["room"]] and not (info.has("tag") or info.has("item") or info.has("slot") or info.has("drugs") or info.has("stone")))
 
 
 ## a save from before the furniture moved: nothing gets lost, it goes next to where it was

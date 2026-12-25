@@ -5,12 +5,12 @@ extends Node2D
 
 const ENTER_RADIUS := 9.0
 const EXIT_DIST := 16.0
-const RAZOR_STUN := 1.5
 
 var world: World
 var puppet := false  ## client copy: drawn only
-var haste := false  ## upgrade: allies +50% speed and attack speed, monsters -50%, for 5 s
-var razor := 0.0  ## side-grade: what monsters take going through (they come out stunned)
+var haste := false  ## upgrade: allies +30% speed and attack speed, monsters -30%, for 5 s
+var help := 0.0  ## side-grade: seconds before a small wolf comes out of the last mirror placed (0 = none)
+var _help_t := 0.0
 var hp := 4.0
 var dead := false
 var _flash := 0.0
@@ -36,9 +36,14 @@ func _process(delta: float) -> void:
 	pose.modulate = Color(4, 4, 4) if _flash > 0.0 else Color.WHITE
 
 
-func _physics_process(_delta: float) -> void:
+func _physics_process(delta: float) -> void:
 	if puppet:
 		return
+	if help > 0.0 and world.structure_list("mirror").back() == self:
+		_help_t += delta
+		if _help_t >= help:
+			_help_t = 0.0
+			world.send_help(self)
 	var other := world.other_mirror(self)
 	if other == null:
 		return
@@ -56,15 +61,9 @@ func _physics_process(_delta: float) -> void:
 			world.mark_teleported(b)
 			if haste:
 				if b is Player:
-					(b as Player).boost(5.0, 1.5)
+					(b as Player).boost(5.0, 1.3)
 				elif b is Enemy:
 					(b as Enemy).weaken_for(5.0)
-			if razor > 0.0 and b is Enemy:
-				world.attacker = int(get_meta("owner", 0))
-				(b as Enemy).stun_for(RAZOR_STUN)
-				(b as Enemy).take_damage(razor, dir, 0.0)
-				world.attacker = 0
-				world.fx_slash(out, dir.angle(), 18.0, TAU, Color(0.8, 0.9, 1.0))
 			world.sfx_at("portal", global_position, -2.0)
 			world.spawn_spark(global_position + Vector2(0, -12))
 			world.spawn_spark(out + Vector2(0, -12))

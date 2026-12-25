@@ -1,18 +1,17 @@
 class_name PurpleNet
 extends Node2D
-## Purple's net: flies in a straight line and catches the first monster it touches (stunned for
+## The net of Gold's drones: flies in a straight line and catches the first monster it touches (stunned for
 ## `stun` seconds; bosses shrug most of it off). Walls stop it, and an enemy shot that crosses it
-## tears it apart. Upgraded, the caught monster gets `spiders` mechanical spiders on it.
+## tears it apart.
 ## Client copies are visual only. Thrown by Purple the boss (`hostile`), it catches players
 ## instead (dazed, and 4 hostile spiders), and the players' shots tear it apart.
 
 var world: World
-var owner_player: Player
 var dir := Vector2.RIGHT
 var speed := 260.0
 var reach := 200.0
 var stun := 2.0
-var spiders := 0
+var spiders := 0  ## hostile: how many land on whoever it catches
 var visual_only := false
 var hostile := false
 var on_catch: Callable  ## hostile nets: called with the caught player (host)
@@ -56,8 +55,6 @@ func _catch(e: Enemy) -> void:
 	e.stun_for(stun)
 	world.fx_ring(e.global_position, e.hurt_radius + 6.0, stun, Color(0.9, 0.85, 0.6), true, e)
 	world.sfx_at("snap", e.global_position, 0.0, 0.0)
-	if spiders > 0:
-		world.spawn_spiders(owner_player, e, spiders)
 	queue_free()
 
 

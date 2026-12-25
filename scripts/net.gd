@@ -153,6 +153,8 @@ func _on_peer_disconnected(id: int) -> void:
 	Game.medkits.erase(id)
 	Game.shields.erase(id)
 	Game.boxes.erase(id)
+	Game.special.erase(id)
+	Game.mastery.erase(id)
 	Game.deals.erase(id)  # a team malus doesn't outlive whoever took it
 	var w := Game.areas.get(area) as World
 	if w:
@@ -408,7 +410,7 @@ func _host_tick(delta: float) -> void:
 		_h_global.rpc({"xp": Game.xp, "kills": Game.kills, "time": Game.run_time,
 			"online": Game.terminals_online, "players": players, "ups": Game.upgrades, "picks": Game.picks, "chips": Game.chips, "spins": Game.spins, "rr": Game.rerolls,
 			"relics": Game.relics, "mask": Game.mask_this_run, "vault": Game.vault_open, "pw": Game.purple_won, "gh": Game.gold_here, "gk": Game.gold_kills,
-			"rs": Game.res_stone_used, "bosses": Game.bosses_killed, "deals": Game.deals, "med": Game.medkits, "shl": Game.shields, "amb": Game.boxes, "loot": Game.loot, "srch": Game.searched, "drops": Game.drops, "slots": Game.has_slots, "rd": Game.redraws,
+			"rs": Game.res_stone_used, "bosses": Game.bosses_killed, "deals": Game.deals, "med": Game.medkits, "shl": Game.shields, "amb": Game.boxes, "spc": Game.special, "mst": Game.mastery, "loot": Game.loot, "srch": Game.searched, "drops": Game.drops, "slots": Game.has_slots, "rd": Game.redraws,
 			"keys": Game.keys, "kt": Game.keys_taken, "do": Game.doors_open, "safes": Game.safes_open,
 			"cells": Game.cells, "hf": Game.halves_found, "rb": Game.rivals_beaten,
 			"tape": [Game.tape_found, Game.tape_left, Game.tape_credits]})
@@ -524,6 +526,10 @@ func _h_global(d: Dictionary) -> void:
 	Game.medkits = d["med"]
 	Game.shields = d["shl"]
 	Game.boxes = d["amb"]
+	Game.special = d["spc"]
+	if d["mst"] != Game.mastery:
+		Game.mastery = d["mst"]
+		Game.relics_version += 1
 	Game.loot = d["loot"]
 	Game.searched = d["srch"]
 	Game.drops = d["drops"]
@@ -571,18 +577,7 @@ func _h_charge(n: int) -> void:
 	Game.spend_credits(n)
 
 
-## the local player uses a medkit from the inventory
-func request_medkit() -> void:
-	if not is_host():
-		_c_press.rpc_id(1, ["heal"])
-		return
-	var w := Game.areas.get(Game.current_area) as World
-	var p: Player = w.player_by_peer(my_id) if w else null
-	if p and not p.dead and w.state == "play":
-		p.use_medkit()
-
-
-## the local player and an item of the inventory. `what`: "use" (a shield, or ammo for the tool `tool_i`) | "drop" | "bought" (at the dispenser,
+## the local player and an item of the inventory. `what`: "use" (a medkit, a shield, or ammo for the tool `tool_i`) | "drop" | "bought" (at the dispenser,
 ## already paid here: credits are each player's own)
 func request_item(what: String, kind: String, tool_i: int = 0) -> void:
 	if is_host():
@@ -598,7 +593,7 @@ func _c_item(what: String, kind: String, tool_i: int) -> void:
 
 
 func _item(p: Player, what: String, kind: String, tool_i: int) -> void:
-	if p == null or not kind in DroppedItem.COLORS:
+	if p == null or not Game.valid_kind(kind):
 		return
 	if what == "bought":  # even if he just went down: it's paid
 		Game.add_item(p.peer_id, kind, 1)
@@ -611,8 +606,10 @@ func _item(p: Player, what: String, kind: String, tool_i: int) -> void:
 		p.world.sfx_from(p, "drag", -12.0, 0.5)
 	elif what == "use" and kind == "shield":
 		p.use_shield()
-	elif what == "use" and kind == "ammo":
-		p.use_ammo(tool_i)
+	elif what == "use" and Game.base_kind(kind) == "ammo":
+		p.use_ammo(tool_i, kind)
+	elif what == "use" and Game.base_kind(kind) == "medkit":
+		p.use_medkit(kind)
 
 
 ## the local player looks into a piece of furniture ("") or takes something out of it (Stashes)

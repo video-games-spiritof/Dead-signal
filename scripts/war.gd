@@ -113,7 +113,7 @@ func think(delta: float, to_p: Vector2, d: float) -> void:
 				world.sfx_at("slam", _to, 2.0, -0.3)
 				for i in 10:
 					var at := _to + Vector2.from_angle(TAU * i / 10.0) * (LEAP_RADIUS + 8.0)
-					world.spawn_hazard(at, 10.0, 4.0, 0.0, false, "hellfire")
+					world.spawn_hazard(at, 10.0, 4.0, 0.0, 0.0, "hellfire")
 				_state = "land"
 				_t = 0.6
 		"land":
@@ -155,5 +155,5 @@ func _tick_fires(delta: float) -> void:
 	for i in range(_fires.size() - 1, -1, -1):
 		_fires[i][1] -= delta
 		if _fires[i][1] <= 0.0:
-			world.spawn_hazard(_fires[i][0], 16.0, 5.0, 0.0, false, "hellfire")
+			world.spawn_hazard(_fires[i][0], 16.0, 5.0, 0.0, 0.0, "hellfire")
 			_fires.remove_at(i)

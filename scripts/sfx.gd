@@ -7,7 +7,7 @@ const NAMES: Array[String] = [
 	"levelup", "heal", "denied", "step", "ambient",
 	"swing", "thud", "place", "snap", "bat", "summon",
 	"chainsaw", "neigh", "zip", "clank", "stim", "vacuum", "portal", "ping", "channel",
-	"scream", "drag", "laser", "servo", "screech", "splat", "wail", "bow", "rattle", "sniper", "gasp", "tension", "player_hit", "container_open", "siren", "thruster",
+	"scream", "drag", "laser", "servo", "screech", "splat", "wail", "bow", "rattle", "sniper", "gasp", "tension", "player_hit", "container_open", "cheer", "siren", "thruster",
 	"zombie_growl", "zombie_moan", "dog_growl", "hound_growl", "alien", "alien_boss", "banshee_wail", "banshee_cry", "banshee_net",
 ]
 const POOL_SIZE := 20

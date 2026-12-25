@@ -1,10 +1,8 @@
 class_name GrappleHook
 extends Node2D
 ## Red's grapple. Flies out fast; when it bites a wall, object (terminal) or monster, the player is
-## reeled in to it. A monster that gets hooked takes damage and is stunned. As a harpoon (side-grade), it reels the monster in to Red instead; bosses and anything
-## bolted down still pull him to them.
-
-const WIRE_REACH := 26.0  ## live wire: how far from the rope it still arcs
+## reeled in to it. A monster that gets hooked takes damage and is stunned. As a harpoon (side-grade), it reels the monster in to Red instead, and Swap has
+## them trade places; bosses and anything bolted down still pull him to them.
 
 var world: World
 var player: Player
@@ -17,8 +15,11 @@ var stun := 0.5
 var pull_speed := 430.0
 var target_enemy: Enemy
 var harpoon := false
-var wire := 0.0  ## live wire: damage to every monster near the rope, once each
-var _zapped: Array = []
+var swap := false  ## side-grade: they trade places
+var strike: Strike
+var _from := Vector2.ZERO  ## swap: where each of them was, and how far along they are
+var _to := Vector2.ZERO
+var _along := 0.0
 var _reel_t := 0.0
 var _state := "fly"  # fly | attached | retract
 var _travelled := 0.0
@@ -44,9 +45,20 @@ func _physics_process(delta: float) -> void:
 				target_enemy = e
 				e.stun_for(stun)
 				world.attacker = player.peer_id
+				world.strike = strike
 				e.take_damage(dmg, dir, 0.0)
+				world.strike = null
 				world.attacker = 0
-				if harpoon and not e.heavy:
+				if swap and not e.heavy:
+					ground = e.global_position
+					world.sfx_at("clank", ground, 0.0, 0.1)
+					_state = "retract"
+					if not e.dead:
+						_state = "swap"
+						_from = player.global_position
+						_to = ground
+						player.start_pull(self)
+				elif harpoon and not e.heavy:
 					_state = "retract" if e.dead else "reel"
 					ground = e.global_position
 					world.sfx_at("clank", ground, 0.0, 0.1)
@@ -67,32 +79,36 @@ func _physics_process(delta: float) -> void:
 				return
 		"reel":
 			_reel(delta)
+		"swap":
+			_trade(delta)
 		"retract":
 			ground = ground.move_toward(player.global_position, speed * 1.5 * delta)
 			if ground.distance_to(player.global_position) < 8.0:
 				queue_free()
 				return
-	if wire > 0.0 and _state != "retract":
-		_electrify()
 	global_position = ground
-
-
-func _electrify() -> void:
-	for e: Enemy in world.enemies.duplicate():
-		if e.dead or e.disguised or e in _zapped or not Hitbox.crosses(player.global_position, ground, e.global_position, e.hurt_radius + WIRE_REACH) \
-				or not world.has_los(player.global_position, e.global_position):
-			continue
-		_zapped.append(e)
-		world.attacker = player.peer_id
-		e.stun_for(0.4)
-		e.take_damage(wire, Vector2.ZERO, 0.0)
-		world.attacker = 0
-		world.fx_beam(player.global_position, e.global_position, 0.25, Color(0.55, 0.85, 1.0))
-		world.sfx_at("snap", e.global_position, -6.0, 0.2)
 
 
 func reeling() -> bool:
 	return _state == "reel"
+
+
+func swapping() -> bool:
+	return _state == "swap"
+
+
+## swap: Red flies to where the monster was while it's dragged to where he stood (over anything low)
+func _trade(delta: float) -> void:
+	_along = minf(1.0, _along + pull_speed * delta / maxf(1.0, _from.distance_to(_to)))
+	player.global_position = _from.lerp(_to, _along)
+	if is_instance_valid(target_enemy) and not target_enemy.dead:
+		target_enemy.global_position = _to.lerp(_from, _along)
+		target_enemy.knock = Vector2.ZERO
+		target_enemy.stun_for(stun if _along >= 1.0 else 0.2)
+		ground = target_enemy.global_position
+	if _along >= 1.0:
+		player.end_swap()
+		queue_free()
 
 
 ## harpoon: drag the monster to Red's feet

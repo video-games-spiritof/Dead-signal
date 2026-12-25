@@ -56,9 +56,9 @@ const WHITE_TOOLS: Array[Dictionary] = [
 ##   charge = short / medium / long) and slash at the end.
 ## - Clone: summons a body and takes control of it (Player._purple_*). Pressing it again switches
 ##   between bodies (I, II, III); only the original (I) can summon. If I dies, every clone dies.
+##   A clone's wounds are I's too.
 ## - Vanish: 1 s standing still, then invisible (monsters lose you) until you move or get hurt;
 ##   if you have a clone, control passes to the next body.
-## - Net: thrown in a line, stuns the first monster it catches for 2 s; enemy shots destroy it.
 const PURPLE_TOOLS: Array[Dictionary] = [
 	{"name": "KATANA", "icon": 15, "kind": "saber", "dmg": 8.0, "interval": 1.0, "range": 32.0, "arc": 120.0,
 		"knock": 60.0, "charge_max": 3.0, "dashes": [70.0, 120.0, 170.0], "charged_mult": 1.0,
@@ -109,8 +109,8 @@ const UPGRADES: Dictionary = {
 			"set": {"name": "CLUSTER GRENADE", "cluster": true}},
 	],
 	"green": [
-		{"desc": "Twice the reach and damage, and each kill heals you a little.",
-			"set": {"name": "CHAINSAW+", "range": 44.0, "dmg": 8.8, "heal_on_kill": 1}},
+		{"desc": "Each kill heals you by 2 HP.",
+			"set": {"name": "CHAINSAW+", "heal_on_kill": 2}},
 		{"desc": "Also 1 s of invincibility, then a shield of 25% of your health.",
 			"set": {"name": "STIM PACK+", "invuln": 1.0, "shield": 0.25}},
 		{"desc": "3 electric bolts circle you for 5 s, hurting and slowing monsters.",
@@ -121,32 +121,32 @@ const UPGRADES: Dictionary = {
 	"white": [
 		{"desc": "The wolf gets your full health and bites harder; 2 small wolves follow it.",
 			"set": {"name": "WOLF PACK", "hp_frac": 1.0, "dmg": 4.0, "pups": 2}},
-		{"desc": "Hidden underground; pops out and runs at monsters nearby to explode.",
+		{"desc": "Pops out of the ground and runs at monsters nearby to explode.",
 			"set": {"name": "SEEKER MINE", "seek": true}},
-		{"desc": "24 rounds, and it heals allies in a wide radius around it.",
+		{"desc": "24 rounds, and it heals the allies around it: 1 HP every 4 s.",
 			"set": {"name": "MEDIC TURRET", "rounds": 24, "heal_radius": 96.0}},
-		{"desc": "Allies going through get +50% speed and attack speed for 5 s; monsters get -50%.",
+		{"desc": "Allies going through get +30% speed and attack speed for 5 s; monsters get -30%.",
 			"set": {"name": "MIRROR+", "haste": true}},
 	],
 	"purple": [
-		{"desc": "Base damage +50%. A charged slash deals x3 and leaves a smoke cloud for 3 s that hides you.",
-			"set": {"name": "KATANA+", "dmg": 12.0, "charged_mult": 3.0, "smoke": 3.0}},
+		{"desc": "A charged slash deals x3 and leaves a smoke cloud for 3 s that hides you.",
+			"set": {"name": "DEADLY SMOKE", "charged_mult": 3.0, "smoke": 3.0}},
 		{"desc": "A second clone: up to three bodies (I, II, III).",
 			"set": {"name": "CLONE+", "max": 2}},
-		{"desc": "Once invisible, blink a short way toward your aim; health slowly comes back while unseen.",
-			"set": {"name": "VANISH+", "blink": 72.0, "regen": 0.5}},
-		{"desc": "Mastery: each monster killed during a Vision replay gives +1% katana attack speed for the rest of the run (no limit).",
-			"set": {"name": "VISION+", "mastery": true}},
+		{"desc": "Health slowly comes back while unseen.",
+			"set": {"name": "VANISH+", "regen": 0.5}},
+		{"desc": "Each monster killed during a Vision replay gives +1% katana attack speed for the rest of the run (no limit).",
+			"set": {"name": "MASTER OF SPEED", "learn_speed": true}},
 	],
 	"gold": [
 		{"desc": "Twice the damage, and a chained ally grows stronger twice as fast, up to +30% damage.",
-			"set": {"name": "CHAIN+", "dmg": 12.0, "rate": 0.02, "most": 0.3}},
-		{"desc": "Two medkits for the price of one.",
-			"set": {"name": "MEDKIT+", "n": 2}},
-		{"desc": "Twice the ammo for the same price.",
-			"set": {"name": "AMMO+", "n": 20}},
+			"set": {"name": "GOLDEN CHAIN", "dmg": 12.0, "rate": 0.02, "most": 0.3}},
+		{"desc": "Makes medkits that also give a shield of 10 HP.",
+			"set": {"name": "PROTECTIVE MEDKIT", "protective": true}},
+		{"desc": "Each attack of a weapon loaded with it also makes a small explosion: 4 damage.",
+			"set": {"name": "EXPLOSIVE AMMO", "explosive": true}},
 		{"desc": "What he forges holds twice as much: 100 bullets, or 6 charges.",
-			"set": {"name": "FORGE+", "double": true}},
+			"set": {"name": "BIGGER MAGAZINE", "double": true}},
 	],
 }
 
@@ -161,96 +161,95 @@ const SIDE_GRADES: Dictionary = {
 				"reload": 1.5, "knock": 12.0, "sfx": "machinegun", "shake": 0.5, "noise": 260.0}},
 		{"desc": "Blows monsters away. Thrown against a wall: 6 damage and stunned for 1.5 s.",
 			"set": {"name": "BREACHER", "knock": 130.0, "slam": true}},
-		{"desc": "Pulls the monster to you, stunned for 1 s. You still fly to walls, objects and bosses.",
-			"set": {"name": "HARPOON", "harpoon": true, "stun": 1.0}},
-		{"desc": "Sticks to the first monster or boss it touches: 25 damage, small radius.",
-			"set": {"name": "STICKY GRENADE", "sticky": true, "dmg": 25.0, "radius": 30.0}},
+		{"desc": "Pulls the monster to you, stunned for 3 s. You still fly to walls, objects and bosses.",
+			"set": {"name": "HARPOON", "harpoon": true, "stun": 3.0}},
+		{"desc": "Sticks to the first monster or boss it touches, pulls the others to it, then explodes.",
+			"set": {"name": "VORTEX GRENADE", "vortex": 90.0}},
 		{"desc": "Bullets bounce off walls twice, and hit 50% harder after each bounce.",
 			"set": {"name": "RICOCHET", "bounce": 2}},
 		{"desc": "Fires 2 shells at once, then takes longer to fire again.",
 			"set": {"name": "DOUBLE BARREL", "shells": 2, "interval": 1.3, "shake": 6.0}},
-		{"desc": "The rope electrocutes every monster near it: 6 damage.",
-			"set": {"name": "LIVE WIRE", "wire": 6.0}},
-		{"desc": "Stuns for 3 s in a wide radius, bosses for 1 s. No damage of its own.",
-			"set": {"name": "FLASHBANG", "flash": 3.0, "flash_radius": 100.0}},
+		{"desc": "You and the monster you hook trade places. You still fly to walls, objects and bosses.",
+			"set": {"name": "SWAP", "swap": true}},
+		{"desc": "The explosion leaves a circle of flames for 4 s.",
+			"set": {"name": "NAPALM GRENADE", "napalm": 4.0}},
 	],
 	"green": [
 		{"desc": "Each swing throws a cutting wave ahead: 3 damage to everything on its way.",
 			"set": {"name": "CLEAVE WAVES", "waves": 3.0}},
 		{"desc": "+50% damage and attack speed while it lasts.",
 			"set": {"name": "RAGE", "rage": 0.5}},
-		{"desc": "The dash goes forward instead, through monsters: 8 damage to each.",
-			"set": {"name": "RAM", "ram": 8.0, "dash": 430.0, "dash_time": 0.26}},
+		{"desc": "Monsters hit are dragged backwards with you, and move at half speed for 3 s.",
+			"set": {"name": "HELL'S CLAW", "claw": 3.0}},
 		{"desc": "Everything around you, bosses included, takes +30% damage from the whole team for 4 s.",
 			"set": {"name": "EXPOSED", "expose": 4.0}},
 		{"desc": "Damage climbs up to x2.5 while you stay on the same target.",
 			"set": {"name": "GRINDER", "grind": 2.5}},
 		{"desc": "If you'd die while it's active, it ends and you come back at 30% health.",
 			"set": {"name": "SECOND HEART", "heart": 0.3}},
-		{"desc": "Lightning jumps between up to 5 monsters: 8 damage to each.",
-			"set": {"name": "CHAIN LIGHTNING", "chain": 5}},
-		{"desc": "1 point of shield per monster pulled, up to 8.",
-			"set": {"name": "MEAT SHIELD", "meat": 8}},
+		{"desc": "The dash backwards ends with 5 HP back.",
+			"set": {"name": "NEW BLOOD", "new_blood": 5}},
+		{"desc": "2 points of shield per monster pulled, up to 16.",
+			"set": {"name": "MEAT SHIELD", "meat": 16}},
 	],
 	"white": [
-		{"desc": "One big, slow wolf with twice your health. Monsters go for it first.",
-			"set": {"name": "ALPHA", "alpha": true, "hp_frac": 2.0}},
-		{"desc": "A monster killed while slowed by the mine gets up and fights for you for 15 s.",
-			"set": {"name": "PACT", "pact": true}},
-		{"desc": "Only one, but it sits on your shoulder: it follows you and shoots.",
-			"set": {"name": "SHOULDER TURRET", "shoulder": true, "max": 1}},
+		{"desc": "One big wolf with twice your health that bites for 6. Monsters go for it first.",
+			"set": {"name": "ALPHA", "alpha": true, "hp_frac": 2.0, "dmg": 6.0}},
+		{"desc": "A mine that kills leaves 10 ammo behind.",
+			"set": {"name": "GOODBYE GIFT", "gift": 10}},
+		{"desc": "Every 4 s, also fires a bomb that leaves a circle on the ground for 3 s: monsters in it move 40% slower.",
+			"set": {"name": "SECOND SHOT", "bomb": 4.0}},
 		{"desc": "A third mirror: they make a loop, 1 to 2 to 3 to 1.",
 			"set": {"name": "THREE MIRRORS", "max": 3}},
 		{"desc": "Explodes when it's killed: 12 damage.",
 			"set": {"name": "MARTYR", "martyr": 12.0}},
-		{"desc": "Holds everything in the blast in place for 3 s.",
-			"set": {"name": "BEAR TRAP", "root": 3.0}},
+		{"desc": "The explosion leaves a small fire for 4 s: 2 damage a second, and monsters in it move 40% slower.",
+			"set": {"name": "STICKY FIRE", "napalm": 4.0}},
 		{"desc": "Short range, but its arc hits 3 monsters at once.",
 			"set": {"name": "TESLA", "tesla": 3, "dmg": 2.0}},
-		{"desc": "Monsters going through take 8 damage and come out stunned.",
-			"set": {"name": "RAZOR MIRROR", "razor": 8.0}},
+		{"desc": "Every 15 s, a small wolf comes out of the last mirror placed and hunts. One at a time.",
+			"set": {"name": "UNEXPECTED HELP", "help": 15.0}},
 	],
 	"purple": [
-		{"desc": "A hit blocked in the defensive stance is sent back, and your next slash deals x3.",
+		{"desc": "A hit blocked in the defensive stance is sent back, and your next slash that lands sends a shockwave through monsters.",
 			"set": {"name": "PARRY", "parry": 8.0}},
-		{"desc": "Monsters go for your clones first, and a clone explodes when it's killed: 12 damage.",
-			"set": {"name": "DECOY", "decoy": 12.0}},
+		{"desc": "A clone explodes when it's killed: 12 damage.",
+			"set": {"name": "HIDDEN FUSE", "blast": 12.0}},
 		{"desc": "Walk unseen at half speed. The slash that breaks it deals x3.",
 			"set": {"name": "AMBUSH", "ambush": true}},
-		{"desc": "A ghost replays the recording next to you while you keep playing, at half damage.",
-			"set": {"name": "ECHO", "echo": 0.5}},
-		{"desc": "A kill fully charges your next slash.",
-			"set": {"name": "BLOODRUSH", "rush": true}},
-		{"desc": "Switching bodies slashes around both of them (every 2 s).",
-			"set": {"name": "CROSSING", "crossing": 2.0}},
-		{"desc": "When you reappear, monsters nearby flee for 2 s.",
-			"set": {"name": "DREAD", "dread": 2.0}},
-		{"desc": "No recording: tap to go back to where you were 5 s ago, with the health you had then.",
-			"set": {"name": "REWIND", "rewind": 15.0}},
+		{"desc": "Each monster killed during a Vision replay gives +1 katana damage for the rest of the run (no limit).",
+			"set": {"name": "MASTER OF STRENGTH", "learn_strength": true}},
+		{"desc": "When a dash's slash kills nothing, you're back where it started.",
+			"set": {"name": "ILLUSION", "illusion": true}},
+		{"desc": "Switching bodies sends a shockwave between them all: 8 damage to every monster on its way (every 4 s).",
+			"set": {"name": "CROSSING", "crossing": 4.0}},
+		{"desc": "When you reappear, monsters nearby flee for 3 s.",
+			"set": {"name": "DREAD", "dread": 3.0}},
+		{"desc": "Each monster killed during a Vision replay gives +1 max health for the rest of the run (no limit).",
+			"set": {"name": "MASTER OF VITALITY", "learn_vitality": true}},
 	],
 	"gold": [
-		{"desc": "A chained monster moves at half speed.",
-			"set": {"name": "SHACKLES", "shackle": true}},
-		{"desc": "Making one also heals you and the allies around you by 15%.",
-			"set": {"name": "FIELD SURGEON", "surgeon": 0.15}},
-		{"desc": "Making some also reloads the drones and stasis modules around you by half.",
-			"set": {"name": "SUPPLY LINE", "supply": 0.5}},
-		{"desc": "Drones fire two bullets for the price of one.",
-			"set": {"name": "TWIN BARRELS", "twin": true}},
+		{"desc": "A chained monster fights the others for you: it deals the chain's damage instead of taking it.",
+			"set": {"name": "DOMINATION", "dominate": true}},
+		{"desc": "Makes medkits that also give +8 damage per attack for 10 s.",
+			"set": {"name": "CREATINE MEDKIT", "creatine": true}},
+		{"desc": "Each attack of a weapon loaded with it also slows by 20%, up to 80%.",
+			"set": {"name": "CRIPPLING AMMO", "crippling": true}},
+		{"desc": "Every 4 s, drones also fire a net that stuns for 2 s. Stasis deals 2 damage a second to what it holds.",
+			"set": {"name": "DIAMOND NEURONS", "neurons": 2.0}},
 		{"desc": "The chain jumps on to 2 more monsters or allies near the first one.",
 			"set": {"name": "FORKED CHAIN", "links": 3}},
-		{"desc": "Making one also gives you and the allies around you a shield of 25% of max health.",
-			"set": {"name": "PLATED KIT", "plate": 0.25}},
-		{"desc": "Making some also gives you and the allies around you +20% damage for 20 s.",
-			"set": {"name": "HOT LOADS", "hot": 20.0}},
-		{"desc": "Monsters caught by a stasis module take +30% damage while it holds them.",
-			"set": {"name": "CRYO", "cryo": true}},
+		{"desc": "Makes medkits that also give +20% speed and attack speed for 10 s.",
+			"set": {"name": "ENERGIZING MEDKIT", "energizing": true}},
+		{"desc": "Each attack of a weapon loaded with it also poisons: 2 damage a second, up to 15.",
+			"set": {"name": "POISONOUS AMMO", "poisonous": true}},
+		{"desc": "The forge costs 10 credits instead of 30.",
+			"set": {"name": "FIRST PRINCIPLES", "credits": 10}},
 	],
 }
 ## picks that can't go together on one tool
 const CLASHES: Dictionary = {
 	"red": [[0, 4]],  # Eagle, machine gun
-	"purple": [[3, 11], [7, 11]],  # Rewind has no recording for the Mastery or the Echo to play
 }
 const TOOL_PICKS := 2  ## upgrades and side-grades a tool can take in a run
 
@@ -484,12 +483,11 @@ func deal_flag(peer: int, flag: String) -> bool:
 	return false
 
 
-const HOT_LOADS := 1.2
 
 
 ## damage dealt to monsters by this player (0 = nobody in particular)
 func deal_damage(peer: int, to_boss: bool) -> float:
-	var m := float(rage.get(peer, 1.0)) * (1.0 + float(chained.get(peer, 0.0))) * (HOT_LOADS if run_time < float(hot.get(peer, 0.0)) else 1.0)
+	var m := float(rage.get(peer, 1.0)) * (1.0 + float(chained.get(peer, 0.0)))
 	if not deals.has(peer):
 		return m
 	return m * deal_mult(peer, "dmg") * (deal_mult(peer, "boss_dmg") if to_boss else 1.0)
@@ -783,7 +781,7 @@ const ACTIONS: Array = [
 	["fire", "Attack", 0.3], ["reload", "Reload", 0.5],
 	["prev_weapon", "Previous tool", 0.5], ["next_weapon", "Next tool", 0.5],
 	["interact", "Interact", 0.5], ["locator", "Locator", 0.5], ["map", "Full map", 0.5],
-	["inventory", "Inventory", 0.5], ["heal", "Use a medkit", 0.5], ["stasis", "Stasis module", 0.5],
+	["inventory", "Inventory", 0.5], ["heal", "Use a medkit", 0.5], ["stasis", "Stasis module", 0.5], ["cheer", "Cheer", 0.5],
 	["sprint", "Sprint (hold)", 0.5], ["tool_1", "Tool 1", 0.5], ["tool_2", "Tool 2", 0.5],
 	["tool_3", "Tool 3", 0.5], ["tool_4", "Tool 4", 0.5], ["pause", "Pause", 0.5],
 ]
@@ -812,6 +810,7 @@ const DEFAULT_BINDINGS: Dictionary = {
 	"inventory": [{"t": "key", "c": KEY_I}, {"t": "btn", "b": JOY_BUTTON_RIGHT_STICK}],
 	"heal": [{"t": "key", "c": KEY_H}, {"t": "axis", "a": JOY_AXIS_TRIGGER_LEFT, "v": 1.0}],
 	"stasis": [{"t": "key", "c": KEY_G}, {"t": "btn", "b": JOY_BUTTON_B}],
+	"cheer": [{"t": "key", "c": KEY_C}, {}],
 	"sprint": [{"t": "key", "c": KEY_SHIFT}, {"t": "btn", "b": JOY_BUTTON_LEFT_STICK}],
 	"tool_1": [{"t": "key", "c": KEY_1}, {"t": "btn", "b": JOY_BUTTON_DPAD_UP}],
 	"tool_2": [{"t": "key", "c": KEY_2}, {"t": "btn", "b": JOY_BUTTON_DPAD_RIGHT}],
@@ -855,6 +854,7 @@ var deals: Dictionary = {}  ## peer -> Array of {"id", "area", "on" (bonus time)
 var medkits: Dictionary = {}  ## peer -> medkits carried (host-owned, synced)
 var shields: Dictionary = {}  ## peer -> dispenser shields carried (host-owned, synced)
 var boxes: Dictionary = {}  ## peer -> units of ammo carried (host-owned, synced)
+var special: Dictionary = {}  ## peer -> {kind: how many} of Gold's special medkits and ammo (see MIXES)
 ## what lies in the furniture (Stashes): area -> {its id: [kinds]}, and what has been looked into: area -> {id: true}
 var loot: Dictionary = {}  ## (both host-owned, synced; an area is filled when it's first built)
 var searched: Dictionary = {}
@@ -875,7 +875,6 @@ var gold_given := 0  ## credits offered to the memorial so far (this machine's p
 var gold_paid_in := 0  ## the run (its seed) in which the last one was offered: Gold comes in the next one
 var gold_here := false  ## he stands at the memorial in this run: somebody has paid, and hasn't met him yet (synced)
 var gold_kills: Dictionary = {}  ## peer -> monsters that died in the room Gold was in: 1 credit each, shown at the end
-var hot: Dictionary = {}  ## peer -> run time until which his damage is up (Gold's Hot loads)
 var chained: Dictionary = {}  ## peer -> damage bonus from Gold's chain (0.2 = +20%)
 var purple_won := false  ## Purple was beaten this run (synced: every player unlocks him)
 var mask_this_run := false  ## the team took this run's rider's piece (kept only if the run is won)
@@ -891,7 +890,7 @@ var doors_open: Dictionary = {}  ## door_id -> true: unlocked this run
 var safes_open: Dictionary = {}  ## area -> true: its safe has been cracked this run
 var res_stone_used := false  ## the Crypt's resurrection stone has been used this run (synced)
 var save_area := ""  ## host: where this run's save resumes ("" = not saved yet)
-var mastery: Dictionary = {}  ## peer -> Purple's Mastery stacks this run (+1% saber attack speed each)
+var mastery: Dictionary = {}  ## peer -> what Purple learned this run in his Visions: {"speed", "strength", "vitality"}, one more for each kill
 var using_mouse := false
 var auto_aim := false  ## options menu: weapons aim at the nearest monster by themselves
 var tape := FIRST_TAPE  ## options menu: what plays when the music tape is found (this machine)
@@ -943,7 +942,7 @@ func reset_run() -> void:
 	mask_this_run = false
 	purple_won = false
 	gold_kills = {}
-	hot = {}
+	special = {}
 	chained = {}
 	halves_found = {}
 	rivals_beaten = {}
@@ -1473,10 +1472,10 @@ func save_run(area: String) -> void:
 		var p: Player = w.player_by_peer(peer) if w else null
 		var st := {}
 		if p:
-			st = {"gadgets": p.gadgets.duplicate(true), "armor": p.armor, "hp": p.hp, "mhp": p.max_hp, "ammo": p.ammo.duplicate(), "stock": p.stock.duplicate(), "weapon": p.weapon}
+			st = {"gadgets": p.gadgets.duplicate(true), "armor": p.armor, "hp": p.hp, "mhp": p.max_hp, "ammo": p.ammo.duplicate(), "stock": p.stock.duplicate(), "mixes": p.mixes.duplicate(true), "weapon": p.weapon}
 		people[_save_key(peer)] = {"char": Net.char_of(peer), "state": st,
 			"ups": upgrades.get(peer, []), "picks": picks.get(peer, 0),
-			"chips": chips_of(peer), "spins": spins.get(peer, 0), "rerolls": rerolls.get(peer, 0), "mastery": mastery.get(peer, 0), "gold": gold_kills.get(peer, 0),
+			"chips": chips_of(peer), "spins": spins.get(peer, 0), "rerolls": rerolls.get(peer, 0), "mastery": mastery.get(peer, {}), "special": special.get(peer, {}), "gold": gold_kills.get(peer, 0),
 			"deals": deals.get(peer, []), "medkits": medkits_of(peer), "shields": item_count(peer, "shield"), "boxes": item_count(peer, "ammo"), "redraws": redraws.get(peer, [])}
 	var data := {"seed": run_seed, "area": area, "xp": xp, "kills": kills, "time": run_time,
 		"online": terminals_online.keys(), "relics": relics.keys(), "vault": vault_open,
@@ -1542,7 +1541,9 @@ func _apply_save(s: Dictionary) -> void:
 		chips[peer] = int(who.get("chips", 0))
 		spins[peer] = int(who.get("spins", 0))
 		rerolls[peer] = int(who.get("rerolls", 0))
-		mastery[peer] = int(who.get("mastery", 0))
+		var known: Variant = who.get("mastery", {})  # an older save: attack speed only
+		mastery[peer] = (known as Dictionary).duplicate() if known is Dictionary else {"speed": int(known)}
+		special[peer] = (who.get("special", {}) as Dictionary).duplicate()
 		gold_kills[peer] = int(who.get("gold", 0))
 		medkits[peer] = int(who.get("medkits", 0))
 		shields[peer] = int(who.get("shields", 0))
@@ -1749,10 +1750,20 @@ func upgraded_tool(peer: int, char_id: String, tool_i: int) -> Dictionary:
 		t.merge(info, true)
 		names.append(str(info["name"]).trim_suffix("+") if on.size() > 1 else str(info["name"]))
 	if not names.is_empty():
-		t["name"] = " + ".join(names)
-	if t.has("flash") and on.size() == 1:
-		t["dmg"] = 0.0  # a flashbang alone only stuns
+		t["name"] = _joined(names)
 	return t
+
+
+## "VORTEX GRENADE" and "NAPALM GRENADE" make a "VORTEX + NAPALM GRENADE"
+static func _joined(names: Array[String]) -> String:
+	if names.size() < 2:
+		return names[0]
+	var last := " " + names[1].get_slice(" ", names[1].get_slice_count(" ") - 1)
+	if names[0].ends_with(last):
+		names[0] = names[0].trim_suffix(last)
+	if names[0].begins_with("MASTER OF "):
+		names[1] = names[1].trim_prefix("MASTER OF ")
+	return " + ".join(names)
 
 
 ## could this pick be added to what the player already has?
@@ -1787,8 +1798,64 @@ func medkits_of(peer: int) -> int:
 	return int(medkits.get(peer, 0))
 
 
+## Gold's special medkits and ammo are items of their own: "medkit:pc", "ammo:s"... Each letter is something it does
+## on top, one or two of them (whatever he picked for the tool that made it).
+const MIXES: Dictionary = {
+	"p": {"flag": "protective", "name": "PROTECTIVE", "color": Color(0.4, 0.75, 1.0), "does": "10 HP shield"},
+	"c": {"flag": "creatine", "name": "CREATINE", "color": Color(1.0, 0.55, 0.35), "does": "+8 damage for 10 s"},
+	"e": {"flag": "energizing", "name": "ENERGIZING", "color": Color(1.0, 0.9, 0.35), "does": "+20% speed for 10 s"},
+	"x": {"flag": "explosive", "name": "EXPLOSIVE", "color": Color(1.0, 0.55, 0.2), "does": "blast of 4 damage"},
+	"s": {"flag": "crippling", "name": "CRIPPLING", "color": Color(0.45, 0.85, 1.0), "does": "-20% speed"},
+	"t": {"flag": "poisonous", "name": "POISONOUS", "color": Color(0.6, 1.0, 0.35), "does": "poison, +2 damage/s"},
+}
+
+
+## "medkit:pc" is a "medkit"...
+static func base_kind(kind: String) -> String:
+	return kind.get_slice(":", 0)
+
+
+## ...that does "pc"
+static func mix_of(kind: String) -> String:
+	return kind.get_slice(":", 1) if ":" in kind else ""
+
+
+static func kind_name(kind: String) -> String:
+	var names: Array[String] = []
+	for k in mix_of(kind):
+		names.append(MIXES[k]["name"])
+	return ("%s %s" % [" + ".join(names), base_kind(kind).to_upper()]).strip_edges()
+
+
+## what a special one does, in words
+static func mix_text(mix: String) -> String:
+	var does: Array[String] = []
+	for k in mix:
+		does.append(MIXES[k]["does"])
+	return ", ".join(does)
+
+
+## is it a kind of item that can exist? (kinds come from other machines)
+static func valid_kind(kind: String) -> bool:
+	if not DroppedItem.COLORS.has(base_kind(kind)):
+		return false
+	for k in mix_of(kind):
+		if not (k in "pce" if base_kind(kind) == "medkit" else base_kind(kind) == "ammo" and k in "xst"):
+			return false
+	return true
+
+
+## the special medkits ("medkit") or ammo ("ammo") a player carries
+func specials(peer: int, base: String) -> Array:
+	var mine: Array = (special.get(peer, {}) as Dictionary).keys().filter(func(k: String) -> bool: return base_kind(k) == base)
+	mine.sort()
+	return mine
+
+
 ## how many of an item ("medkit", "ammo", "shield", "chip" or "key") a player carries; the keys are the team's
 func item_count(peer: int, kind: String) -> int:
+	if ":" in kind:
+		return int((special.get(peer, {}) as Dictionary).get(kind, 0))
 	match kind:
 		"medkit":
 			return medkits_of(peer)
@@ -1810,6 +1877,12 @@ func room_for(peer: int, kind: String) -> bool:
 ## host
 func add_item(peer: int, kind: String, n: int) -> void:
 	var now := clampi(item_count(peer, kind) + n, 0, MAX_STACK)
+	if ":" in kind:
+		if not special.has(peer):
+			special[peer] = {}
+		special[peer][kind] = now
+		if now <= 0:
+			(special[peer] as Dictionary).erase(kind)
 	match kind:
 		"medkit":
 			medkits[peer] = now
@@ -1828,12 +1901,18 @@ func add_item(peer: int, kind: String, n: int) -> void:
 func drop_item(peer: int, kind: String, area: String, at: Vector2) -> void:
 	if item_count(peer, kind) <= 0:
 		return
-	var n := mini(AMMO_FOUND, item_count(peer, kind)) if kind == "ammo" else 1
+	var n := mini(AMMO_FOUND, item_count(peer, kind)) if base_kind(kind) == "ammo" else 1
 	add_item(peer, kind, -n)
+	put_down(kind, n, area, at, peer)
+
+
+## host: something lies on the ground there. `by`: who has to step away before he can pick it up
+func put_down(kind: String, n: int, area: String, at: Vector2, by: int = 0) -> void:
 	var id := 1
 	while drops.has(id):
 		id += 1
-	drops[id] = [area, kind, at, peer, n]
+	drops[id] = [area, kind, at, by, n]
+	Net.mark_global_dirty()
 
 
 func pick_drop(id: int) -> void:
@@ -1924,9 +2003,20 @@ func _slot_changed() -> void:
 		save_run(save_area)
 
 
-## Purple's Mastery: saber attack speed multiplier (+1% per Vision kill, no limit)
-func mastery_mult(peer: int) -> float:
-	return 1.0 + 0.01 * int(mastery.get(peer, 0))
+## kills Purple learned from in his Visions. `what`: "speed" (+1% saber attack speed each), "strength" (+1 saber
+## damage) or "vitality" (+1 max health); no limit
+func learned(peer: int, what: String) -> int:
+	return int((mastery.get(peer, {}) as Dictionary).get(what, 0))
+
+
+## host
+func learn(peer: int, what: String) -> void:
+	if not mastery.has(peer):
+		mastery[peer] = {}
+	mastery[peer][what] = learned(peer, what) + 1
+	if what == "vitality":
+		relics_version += 1  # everyone's max health is worked out again
+	Net.mark_global_dirty()
 
 
 ## host: apply a player's choice

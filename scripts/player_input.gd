@@ -3,7 +3,7 @@ extends RefCounted
 ## One player's controls for this frame. The local player reads the real devices;
 ## on the host, remote players get theirs from the network (Net._c_input / _c_press).
 
-const PRESS_ACTIONS: Array[String] = ["next_weapon", "prev_weapon", "reload", "heal", "stasis", "tool_1", "tool_2", "tool_3", "tool_4"]
+const PRESS_ACTIONS: Array[String] = ["next_weapon", "prev_weapon", "reload", "heal", "stasis", "cheer", "tool_1", "tool_2", "tool_3", "tool_4"]
 
 var move := Vector2.ZERO
 var stick := Vector2.ZERO  ## right stick (aim)

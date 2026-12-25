@@ -1,9 +1,8 @@
 class_name Mine
 extends Node2D
-## White's mine (max 5, a 6th replaces the oldest). Explodes when a monster steps on it:
-## small damage, slows everything in the blast and shows them on the minimap.
-## Upgrade (seek): hidden underground (monsters can't see or attack it); when a monster comes
-## close it pops out and scuttles toward it to explode.
+## White's mine (max 5, a 6th replaces the oldest), hidden underground: monsters can't see or attack it. Explodes
+## when one steps on it: small damage, slows everything in the blast and shows them on the minimap.
+## Upgrade (seek): when a monster comes close it pops out and scuttles toward it to explode.
 
 const CHECK_EVERY := 0.1
 const SEEK_RANGE := 80.0
@@ -16,10 +15,11 @@ var dmg := 2.0
 var blast := 30.0
 var slow_time := 4.0
 var seek := false
-var root := 0.0  ## bear trap: holds what it catches for this long
-var pact := false  ## what dies while it slows it gets up on White's side
+var napalm := 0.0  ## sticky fire: leaves a small fire for that long
+var gift := 0  ## goodbye gift: ammo left behind if it kills
+var mix := ""  ## the special ammo it was made with (Strike)
 var emerged := false  ## seek: out of the ground, running
-var buried := false  ## seek: underground, invisible to monsters
+var buried := true  ## underground, invisible to monsters
 var net_pos := Vector2.ZERO
 var hp := 3.0
 var dead := false
@@ -33,7 +33,6 @@ var _flash := 0.0
 func _ready() -> void:
 	pose = Pose.new()
 	add_child(pose)
-	buried = seek
 	net_pos = position
 	_check = randf() * CHECK_EVERY
 
@@ -41,7 +40,7 @@ func _ready() -> void:
 func _physics_process(delta: float) -> void:
 	_t += delta
 	_flash -= delta
-	buried = seek and not emerged
+	buried = not emerged
 	pose.frame = int(_t * (8.0 if emerged else 1.5)) % 2
 	pose.modulate = Color(4, 4, 4) if _flash > 0.0 else Color(1, 1, 1, 0.22 if buried else 1.0)
 	if puppet:
@@ -91,22 +90,22 @@ func _detonate() -> void:
 	dead = true
 	var caught := world.enemies.filter(func(e: Enemy) -> bool:
 		return not e.dead and e.global_position.distance_to(global_position) <= blast + e.hurt_radius)
-	if pact:  # before the blast: what it kills counts
-		for e: Enemy in caught:
-			e.pact_t = slow_time
-			e.pact_peer = int(get_meta("owner", 0))
 	world.attacker = int(get_meta("owner", 0))
+	world.strike = world.strike_of(world.attacker, mix)
 	world.explode(global_position, blast, dmg)
+	world.strike = null
+	if napalm > 0.0:
+		world.spawn_hazard(global_position, blast, napalm, 2.0, 0.6, "fire")
 	world.attacker = 0
+	var killed := false
 	for e: Enemy in caught:
-		if not e.dead:
+		if e.dead:
+			killed = true
+		else:
 			e.slow_for(slow_time)
 			e.reveal(REVEAL_TIME)
-			if root > 0.0:
-				e.root_for(root)
-	if root > 0.0:
-		world.sfx_at("snap", global_position, 2.0, -0.3)
-		world.fx_ring(global_position, blast, 0.4, Color(1.0, 0.75, 0.35), true)
+	if killed and gift > 0:
+		Game.put_down("ammo", gift, world.area, global_position)
 	world.minimap_ping(global_position, Color(0.3, 1.0, 0.35))
 	queue_free()
 

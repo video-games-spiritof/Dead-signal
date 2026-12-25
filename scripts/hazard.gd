@@ -20,6 +20,7 @@ const COLORS := {
 	"fire": Color(1.0, 0.45, 0.12),
 	"flames": Color(1.0, 0.35, 0.08),
 	"acid": Color(0.7, 1.0, 0.2),
+	"goo": Color(0.35, 0.7, 1.0),  # White's second shot
 	"hellfire": Color(1.0, 0.2, 0.08),
 	"grain": Color(0.55, 0.45, 0.25),
 	"smoke": Color(0.5, 0.42, 0.6),
@@ -33,7 +34,7 @@ var world: World
 var radius := 12.0
 var life := 3.0
 var dps := 2.0
-var slows := false
+var slow := 0.0  ## > 0: speed multiplier of the monsters inside
 var kind := "fire"
 var dmg_mult := 1.0  ## player-hurting kinds: the stats-menu damage multiplier of the monster that left it
 var peer := 0  ## the player who left it (World.attacker)
@@ -80,8 +81,9 @@ func _process(delta: float) -> void:
 		if e.dead:
 			continue
 		if e.global_position.distance_to(global_position) <= radius + e.hurt_radius * 0.5:
-			if slows:
-				e.slow_for(0.6)
-			world.attacker = peer
-			e.take_damage(dps * TICK, Vector2.ZERO, 0.0)
-			world.attacker = 0
+			if slow > 0.0:
+				e.slow_for(0.6, slow)
+			if dps > 0.0:
+				world.attacker = peer
+				e.take_damage(dps * TICK, Vector2.ZERO, 0.0)
+				world.attacker = 0

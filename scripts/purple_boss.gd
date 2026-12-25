@@ -188,7 +188,7 @@ func _slash() -> void:
 	world.fx_slash(global_position, _dir.angle(), SLASH_REACH, deg_to_rad(120.0), VIOLET)
 	world.sfx_at("swing", global_position, 2.0, -0.2)
 	world.shake_area(3.0)
-	world.spawn_hazard(global_position, 36.0, 3.0, 0.0, false, "smoke")
+	world.spawn_hazard(global_position, 36.0, 3.0, 0.0, 0.0, "smoke")
 
 
 func _reappear(to_p: Vector2) -> void:

@@ -73,8 +73,8 @@ func _ready() -> void:
 	_terms = _label(Vector2(400, 8), 11, Color(0.55, 0.95, 1.0))
 	_terms.size = Vector2(228, 16)
 	_terms.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
-	_weapon = _label(Vector2(408, 296), 12, Color(0.9, 0.92, 0.95))
-	_weapon.size = Vector2(220, 16)
+	_weapon = _label(Vector2(308, 296), 12, Color(0.9, 0.92, 0.95))
+	_weapon.size = Vector2(320, 16)
 	_weapon.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	_msg = _label(Vector2(0, 58), 15, Color.WHITE)
 	_msg.size = Vector2(640, 20)
@@ -198,6 +198,13 @@ func _process(delta: float) -> void:
 			_weapon.text += ("  %d/%d" % [n, int(w["max"])]) if int(w["max"]) > 0 else ("  x%d" % n)
 		if p.stim_t > 0.0:
 			_weapon.text += "  STIM %ds" % ceili(p.stim_t)
+		if not p.mixes.is_empty() and not (p.mixes[p.weapon] as Array).is_empty():  # Gold's ammo in it, and how much
+			var next: Array = p.mixes[p.weapon][0]
+			_weapon.text += "  %s %d" % [Game.kind_name("ammo:" + str(next[0])).trim_suffix(" AMMO"), next[1]]
+		if p.creatine_t > 0.0:
+			_weapon.text += "  CREATINE %ds" % ceili(p.creatine_t)
+		if p.energy_t > 0.0:
+			_weapon.text += "  ENERGY %ds" % ceili(p.energy_t)
 	for i in _weapon_icons.size():
 		var unlocked := i < Game.level
 		_weapon_icons[i].visible = unlocked
@@ -218,10 +225,10 @@ func _process(delta: float) -> void:
 	var left := ceili(Game.tape_left)
 	_tape.text = "" if left <= 0 else "%s  %d:%02d\n+20%% speed    %d credits" % [Game.TAPES[Game.current_tape()], left / 60, left % 60, Game.tape_credits]
 	_tick_upgrade(delta)
-	if prompt == "" and p and p.is_local() and not p.dead and p.hp <= p.max_hp * 0.35 and Game.medkits_of(p.peer_id) > 0 and p.heal_mult() > 0.0:
-		prompt = "%s USE A MEDKIT  (%d)" % [Game.btn_for("heal"), Game.medkits_of(p.peer_id)]
-	if prompt == "" and p and p.is_local() and not p.dead and p.uses_left() == 0 and p.loads() > 0:
-		prompt = "%s LOAD AMMO  (%d)" % [Game.btn_for("reload"), Game.item_count(p.peer_id, "ammo")]
+	if prompt == "" and p and p.is_local() and not p.dead and p.hp <= p.max_hp * 0.35 and p.medkit_at_hand() != "" and p.heal_mult() > 0.0:
+		prompt = "%s USE A %s  (%d)" % [Game.btn_for("heal"), Game.kind_name(p.medkit_at_hand()), Game.item_count(p.peer_id, p.medkit_at_hand())]
+	if prompt == "" and p and p.is_local() and not p.dead and p.uses_left() == 0 and p.loads(p.weapon, p.ammo_for()) > 0:
+		prompt = "%s LOAD %s  (%d)" % [Game.btn_for("reload"), Game.kind_name(p.ammo_for()), Game.item_count(p.peer_id, p.ammo_for())]
 	_tick_count()
 	_prompt.text = prompt
 	prompt = ""

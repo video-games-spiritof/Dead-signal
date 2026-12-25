@@ -111,7 +111,7 @@ A masked assassin, unlocked for good by beating Purple in the Dormitory vault (s
 | 3 | **Vanish** | Stand still for 1 s: you turn invisible and monsters lose you, until you move or get hurt. Charging the katana doesn't give you away. |
 | 4 | **Vision** | Purple records himself and plays it back. **Hold** the Vision button (the 4 key / D-pad left, or Attack with Vision selected) for 3 s: recording starts (holding it again later erases the old one). Play normally (moves, katana, every tool; knockbacks too) and **tap** it to stop, or it stops on its own at 10 s. **Tap** it again: whichever body you control replays the whole sequence from where it stands, twice as fast. Body switches and everything else in the recording are replayed too; only a tap on Vision stops it early. |
 
-- **Bodies:** you're **I** (the original), your clones are **II** and **III**. Only you see the numbers. Switching (only with the clone skill) moves you to the next number. If the body you control dies, control passes to the next body; if **I** dies, every clone dies with him. Monsters attack bodies that stand near them (unless they're invisible). Clones don't ride the subway.
+- **Bodies:** you're **I** (the original), your clones are **II** and **III**. Only you see the numbers. Switching (only with the clone skill) moves you to the next number. If the body you control dies, control passes to the next body; if **I** dies, every clone dies with him. **What a clone loses, I loses too**, wherever he is. Monsters attack bodies that stand near them (unless they're invisible). Clones don't ride the subway.
 
 ### Gold (unlockable)
 
@@ -144,7 +144,7 @@ Upgrades come from the **slot machine** that shines in the middle of the **Canti
 - **Three upgrades a run**, for 6 chips; four with the Loaded machine. The 8th computer's chip can still be spent, before the extraction.
 - **Rerolls:** the shop sells two, each usable once per run. A reroll replaces the 3 cards with another set.
 - **Chips are personal:** in co-op everyone gets their own, and pays their own prices. They're shown in the inventory and don't stay between runs.
-- **A tool takes two** at most: two versions add up (Eagle + Ricochet, Chainsaw+ + Grinder...). A few can't go together, and are never offered on top of each other: the Eagle with the Machine gun, and Rewind with Mastery or Echo, which need a recording.
+- **A tool takes two** at most: two versions add up (Eagle + Ricochet, Chainsaw+ + Grinder...). Only two can't go together, and are never offered on top of each other: the Eagle with the Machine gun.
 - Every draw is fully random, so a second upgrade for the same tool can come up from the second spin on. It needs side-grades: without any, a tool only has its own upgrade.
 - The draw is fixed by the run: quitting and resuming doesn't change it, and each player has their own.
 - You can upgrade a tool you haven't unlocked yet; it arrives upgraded.
@@ -157,22 +157,22 @@ Solo pauses the game while you choose; online it keeps running. If you quit befo
 | | Shotgun | A trail of fire down the middle of the blast, 3 s, damage over time |
 | | Grapple | A successful grapple gives 3 s of x2 speed and x2 fire rate |
 | | Grenade | **Cluster:** 3 smaller blasts go off around the first one |
-| Green | Chainsaw | x2 reach and damage, and each kill heals 1 HP |
+| Green | Chainsaw | Each kill heals 2 HP |
 | | Stim pack | Also 1 s of invincibility, then a shield of 25% of max health |
 | | Shock burst | 3 electric bolts circle you for 5 s, hurting and slowing monsters |
 | | Aspiration | Leaves a circle of flames as wide as the pull, 4 s |
 | White | Cyber wolf | **Wolf pack:** the wolf gets your full health and bites for 4, and 2 small wolves (base stats) follow it |
-| | Mine | **Seeker mine:** hidden underground (monsters can't see or attack it); when a monster comes within ~80 px, it pops out and runs at it to explode |
-| | Turret | **Medic turret:** 24 rounds, and heals allies within 96 px (1 HP every 2 s; 0.67 each when several medic turrets heal the same ally) |
-| | Mirror | Allies going through get +50% speed and attack speed for 5 s; monsters get -50% |
-| Purple | Katana | Base damage +50% (12). A charged slash deals x3 and leaves a smoke cloud for 3 s; monsters can't see whoever stands in it |
+| | Mine | **Seeker mine:** when a monster comes within ~80 px, it pops out of the ground and runs at it to explode |
+| | Turret | **Medic turret:** 24 rounds, and heals allies within 96 px (1 HP every 4 s, however many turrets are around) |
+| | Mirror | Allies going through get +30% speed and attack speed for 5 s; monsters get -30% |
+| Purple | Katana | **Deadly smoke:** a charged slash deals x3 and leaves a smoke cloud for 3 s; monsters can't see whoever stands in it |
 | | Clone | A second clone: up to three bodies (I, II, III) |
-| | Vanish | Once invisible, blink a short way toward your aim (still unseen); health slowly comes back (0.5 HP/s) while unseen |
-| | Vision | **Mastery:** every monster killed during a Vision replay gives +1% katana attack speed for the rest of the run, with no limit (kept in the save) |
-| Gold | Chain | Twice the damage; a chained ally grows stronger twice as fast, up to +30% |
-| | Medkit | Two for the price of one |
-| | Ammo | 20 for the same price |
-| | Forge | What he makes holds twice as much: 100 bullets, 6 charges |
+| | Vanish | Health slowly comes back (0.5 HP/s) while unseen |
+| | Vision | **Master of speed:** every monster killed during a Vision replay, whatever kills it, gives +1% katana attack speed for the rest of the run, with no limit (kept in the save) |
+| Gold | Chain | **Golden chain:** twice the damage; a chained ally grows stronger twice as fast, up to +30% |
+| | Medkit | **Protective medkit:** makes a special medkit, which also gives a shield of 10 HP (not on top of another one) |
+| | Ammo | **Explosive ammo:** makes special ammo. Each attack of a weapon loaded with it also makes a small explosion where it first hits: 4 damage, 26 px |
+| | Forge | **Bigger magazine:** what he makes holds twice as much: 100 bullets, 6 charges |
 
 - **Shield:** shown as a blue bar left of the health spine. It absorbs damage before health and stays until broken. A new shield refills it to 25% of max health; it never stacks above that.
 - **White's builds** take the upgrade when they're built: rebuild older mines, turrets and mirrors (or cast the wolf again) to get it.
@@ -185,32 +185,34 @@ A side-grade is another version of a skill upgrade: a different way to play the 
 - **Buying:** each one costs **1,000 credits** in the [shop](#the-shop), or comes out of a chest, and is yours for good. The shop only offers those of the characters you've unlocked.
 - **Using it:** the side-grades you own join the draws of the slot machine, and add up with what the tool already has (see [Skill upgrades](#skill-upgrades)).
 - **Multiplayer:** everyone picks among the side-grades they own themselves.
-- They live in `Game.SIDE_GRADES`, the pairs that can't go together in `Game.CLASHES`.
+- They live in `Game.SIDE_GRADES`, the pair that can't go together in `Game.CLASHES`.
 
 | | Tool | First side-grade | Second side-grade |
 |---|---|---|---|
 | Red | Pistol | **Machine gun:** 2 damage every 0.09 s, 30 rounds, 1.5 s reload. ±6°, so it misses more with distance | **Ricochet:** bullets bounce off walls twice, +50% damage after each bounce |
 | | Shotgun | **Breacher:** same damage, but it sends monsters flying. One thrown against a wall or a tall object takes 6 more and is stunned for 1.5 s. Bosses don't move | **Double barrel:** 2 shells at once, then 1.3 s before the next shot instead of 0.8 |
-| | Grapple | **Harpoon:** pulls the monster to you instead of you to it, stunned for 1 s. You still fly to walls, objects and bosses | **Live wire:** the rope electrocutes every monster within 26 px of it: 6 damage, once each, and a 0.4 s stun |
-| | Grenade | **Sticky grenade:** sticks to the first monster or boss it touches, in flight or on the floor, and goes off 1 s later: 25 damage, 30 px radius | **Flashbang:** stuns for 3 s within 100 px, bosses for 1 s. No damage alone; with another version, the grenade keeps that one's damage and stuns too |
+| | Grapple | **Harpoon:** pulls the monster to you instead of you to it, stunned for 3 s. You still fly to walls, objects and bosses | **Swap:** you and the monster you hook trade places, over anything low. You still fly to walls, objects and bosses |
+| | Grenade | **Vortex grenade:** sticks to the first monster or boss it touches, in flight or on the floor, pulls every monster within 90 px to it for 1 s (not bosses), then explodes as usual | **Napalm grenade:** the explosion leaves a circle of flames of its size for 4 s (2 damage a second) |
 | Green | Chainsaw | **Cleave waves:** each swing throws a cutting wave 120 px ahead, 3 damage to everything on its way | **Grinder:** +25% damage per hit in a row on the same target, up to ×2.5 |
 | | Stim pack | **Rage:** +50% damage and attack speed while it lasts | **Second heart:** if you'd die while it's active, it ends and you come back at 30% health |
-| | Shock burst | **Ram:** the dash goes forward, further, and through monsters: 8 damage to each | **Chain lightning:** jumps between up to 5 monsters, 95 px apart at most: 8 damage to each |
-| | Aspiration | **Exposed:** everything in the pull's radius, bosses included, takes +30% damage from the whole team for 4 s | **Meat shield:** 1 point of shield per monster pulled, up to 8 |
-| White | Cyber wolf | **Alpha:** one big wolf with twice your health, a little slower than you. Monsters within 160 px that can see it go for it first (bosses don't) | **Martyr:** a wolf explodes when it's killed: 12 damage, 40 px radius |
-| | Mine | **Pact:** a monster killed while slowed by the mine gets up (violet) and fights for you for 15 s, 3 at most. Not bosses, nor White's stolen creations | **Bear trap:** holds everything in the blast in place for 3 s, bosses for about 1 s |
-| | Turret | **Shoulder turret:** only one, on your shoulder: it follows you, shoots, and nothing can hit it. With the Medic, it heals every 6 s instead of 2 | **Tesla:** 90 px range, an arc every 0.6 s that deals 2 damage to 3 monsters at once |
-| | Mirror | **Three mirrors:** they make a loop, 1 → 2 → 3 → 1 | **Razor mirror:** monsters going through take 8 damage and come out stunned for 1.5 s |
-| Purple | Katana | **Parry:** a hit blocked in the defensive stance sends 8 damage back to whoever stands on that side, and your next slash does ×3 | **Bloodrush:** a kill fully charges your next slash: a tap is enough for the longest dash |
-| | Clone | **Decoy:** monsters within 160 px go for the clones you're not in first, and a clone explodes when it's killed (12 damage) | **Crossing:** switching bodies slashes all around both of them, once every 2 s |
-| | Vanish | **Ambush:** you can walk unseen at half speed (no sprint). The slash that breaks it does ×3 | **Dread:** when you reappear, monsters within 110 px flee for 2 s, except bosses |
-| | Vision | **Echo:** a ghost replays the recording next to you at normal speed while you keep playing, its slashes at 50% damage. Nothing can hit it. Tap again to call it back | **Rewind:** no recording; a tap takes you back to where you were 5 s ago, with the health you had then. 15 s cooldown |
-| Gold | Chain | **Shackles:** a chained monster moves at half speed | **Forked chain:** it jumps on to 2 more monsters or allies, 95 px apart at most |
-| | Medkit | **Field surgeon:** making one also heals him and the allies within 80 px by 15% | **Plated kit:** making one also gives them a shield of 25% of max health |
-| | Ammo | **Supply line:** making some also reloads the gadgets of everyone within 80 px by half | **Hot loads:** making some also gives them +20% damage for 20 s |
-| | Forge | **Twin barrels:** drones fire two bullets for the price of one | **Cryo:** monsters caught by a stasis module take +30% damage while it holds them |
+| | Shock burst | **Hell's claw:** what the burst hits is dragged backwards with you (not bosses), and moves at half speed for 3 s | **New blood:** the dash ends with 5 HP back |
+| | Aspiration | **Exposed:** everything in the pull's radius, bosses included, takes +30% damage from the whole team for 4 s | **Meat shield:** 2 points of shield per monster pulled, up to 16 |
+| White | Cyber wolf | **Alpha:** one big wolf with twice your health that bites for 6. Monsters within 160 px that can see it go for it first (bosses don't) | **Martyr:** a wolf explodes when it's killed: 12 damage, 40 px radius |
+| | Mine | **Goodbye gift:** a mine that kills at least one monster leaves 10 ammo behind | **Sticky fire:** the explosion leaves a small fire (30 px) for 4 s: 2 damage a second, and monsters in it move 40% slower |
+| | Turret | **Second shot:** every 4 s, it also throws a bomb at its target. It does no damage, but leaves a circle (36 px) for 3 s where monsters move 40% slower. Slows don't add up: the strongest one counts | **Tesla:** 90 px range, an arc every 0.6 s that deals 2 damage to 3 monsters at once |
+| | Mirror | **Three mirrors:** they make a loop, 1 → 2 → 3 → 1 | **Unexpected help:** every 15 s, a small wolf (base stats) comes out of the last mirror placed and hunts, unless the previous one is still around |
+| Purple | Katana | **Parry:** a hit blocked in the defensive stance sends 8 damage back to whoever stands on that side, and your next slash that lands sends a shockwave 120 px ahead, through monsters: 8 damage | **Illusion:** when the slash that ends a dash kills nothing, he's back where the dash started |
+| | Clone | **Hidden fuse:** a clone explodes when it's killed (12 damage, 40 px) | **Crossing:** switching bodies sends a shockwave in a straight line between all of them, walls or not: 8 damage to every monster on its way, once every 4 s |
+| | Vanish | **Ambush:** you can walk unseen at half speed (no sprint). The slash that breaks it does ×3 | **Dread:** when you reappear, monsters within 110 px flee for 3 s, except bosses |
+| | Vision | **Master of strength:** like Master of speed, with +1 katana damage for each kill | **Master of vitality:** like Master of speed, with +1 max health for each kill |
+| Gold | Chain | **Domination:** a chained monster (violet) attacks the others instead of you. It takes no damage from the chain: it deals it, 6 a second. Not bosses, which take the chain's damage as usual | **Forked chain:** it jumps on to 2 more monsters or allies, 95 px apart at most |
+| | Medkit | **Creatine medkit:** the medkit also gives +8 damage per attack for 10 s | **Energizing medkit:** the medkit also gives +20% move and attack speed for 10 s |
+| | Ammo | **Crippling ammo:** each attack also slows what it hits by 20%, up to 80%, until 4 s without a hit | **Poisonous ammo:** each attack also poisons what it hits: 2 damage a second more, up to 15, until 5 s without a hit |
+| | Forge | **Diamond neurons:** every 4 s, the drones he makes also fire a net that stuns a monster for 2 s; his stasis modules deal 2 damage a second to what they hold | **First principles:** the forge costs 10 credits instead of 30 |
 
-- **×3 bonuses add up**, they don't multiply: a Parry on top of a Katana+ dash is ×5, with an Ambush as well ×7. A ring around Purple shows that the next slash is a strong one.
+- **×3 bonuses add up**, they don't multiply: an Ambush on top of a Deadly smoke dash is ×5. After a parry, a ring around Purple shows that the next slash sends a shockwave.
+- **Special medkits and ammo** are items of their own (`Game.MIXES`): Gold with two versions of a tool makes one item that does both. They can be dropped for a friend. See [Inventory](#inventory) and [Ammo](#ammo).
+- **"Per attack"** (`scripts/strike.gd`): the pellets of a shotgun shot are one attack. They share the +8 of the creatine and make one explosion, one slow, one poison. Turrets, mines, wolves and the drone of whoever took the medkit get the +8 too.
 
 ## Hidden relics
 
@@ -266,7 +268,8 @@ Press **I** (controller: **R3**, click the right stick) to open it; the same key
 
 - **Dropping:** medkits, ammo, shields, chips and keys have a **Drop** button that puts one (ammo: 10) on the ground, for a teammate or for later. Walk over it to take it back (step away first if you dropped it). It stays there for the whole run, resumed or not (`Game.drops`, `scripts/dropped_item.gd`). What belongs to the whole team and gives a bonus (slot machine, disks, relics, cell keys) can't be dropped.
 - **99 of an item at most** (`Game.MAX_STACK`): beyond that, it stays on the ground.
-- **Medkits:** use one from the menu, or with **H** (controller: **LT**) without opening it. It isn't spent if you're at full health or if nothing can heal you. When your health is low, the HUD reminds you that you have one.
+- **Gold's special medkits and ammo** share the card of the plain ones: a button on it (1 / 2, 2 / 2...) shows the next kind you carry.
+- **Medkits:** use one from the menu, or with **H** (controller: **LT**) without opening it. It isn't spent if you're at full health or if nothing can heal you (a special one is, for what it gives). The button takes the plain ones first. When your health is low, the HUD reminds you that you have one.
 - **Ammo:** one button for each tool that runs on it, with what the tool has left, what a load adds and what it costs. Pick any of them, in your hands or not. Reload (R / X) loads the one in your hands once it has nothing left. See [Ammo](#ammo).
 - **Shields:** bought from the [drug dispenser](#the-drug-dispenser). Each absorbs 30 damage, and only one can be active at a time: a pale bar left of your health.
 - **Slot machine:** nothing shows until someone has taken it from the Cantina; then spin it from here (see [Skill upgrades](#skill-upgrades)).
@@ -278,8 +281,9 @@ Press **I** (controller: **R3**, click the right stick) to open it; the same key
 
 Nothing lies on the floor any more. **Lockers, drawers, desks, workbenches, shelves, kitchen counters, drums, sarcophagi and the mausoleum** can be searched when a small light glows on them: stand next to one and press Interact. What it holds opens like the inventory: take things one by one, or press Interact again to take everything, then once more to close. Solo pauses the game; online it keeps running, and the first to take something has it.
 
+- **Nine at most in each area, 15 in the city** (`Stashes.MOST_IN_ALL`, `MOST_IN_CITY`), wherever a key or a medkit always lies included.
 - **Three at most in the same room** (or stretch of corridor or street), drawn at random for each run (`Stashes.MOST`): the rest of the furniture is only scenery, with no light on it.
-- **Most of them are empty:** 10 to 22 in each area on average, 4 to 8 with something in them. In the city, about 28, most of them full.
+- **Some are empty:** 4 to 7 of the 9 hold something. In the city, they all do.
 - **Fixed finds:** medkits, keys, the halves of the cell keys and the [music tape](#the-music-tape) are in the same rooms as before, in a piece of furniture drawn at random in that room.
 - **Ammo** can be in any of them, anywhere in the area (but Green's and White's cells).
 - **A small blue light** glows on what hasn't been searched, a gold one where you left something, none on what's empty. The minimap shows the same, as dots, once you've explored the spot.
@@ -304,7 +308,7 @@ The first tool of each character (pistol, chainsaw, wolf, katana, and their upgr
 | | Mirror | 4 | 2 | 2 | 6 |
 | Purple | Clone | 5 a clone (switching bodies is free) | 2 | 2 | 6 |
 | | Vanish | 3 | 3 | 3 | 9 |
-| | Vision | 5 a replay, Echo or Rewind (recording is free) | 2 | 2 | 6 |
+| | Vision | 5 a replay (recording is free) | 2 | 2 | 6 |
 
 - **Finding it:** 2 or 3 finds of 10 in each area, plus one for each teammate.
 - **Loading:** pick the tool in the inventory, or press Reload (R / X) once the tool in hand has nothing left. Each time puts in one load, or less if you can't afford it. Nothing is spent on a full tool or on the first one.
@@ -349,6 +353,7 @@ A round minimap sits in the top-left corner:
 | Inventory | R3 (click the right stick) | I |
 | Use a medkit | LT | H |
 | Use a [stasis module](#gold-unlockable) | B | G |
+| Cheer: raise your fist and shake it (everyone hears it, monsters don't care) | none (can be set in the options) | C |
 | Sprint (hold, ×1.5 speed) | L3 (click the left stick) | Shift |
 | Aim (or [auto-aim](#options-menu)) | Right stick (light aim assist) | Mouse |
 | Attack / use tool | RT | Left click |
@@ -700,7 +705,7 @@ The 9 maps are fixed: same rooms, corridors, doors, keys and monsters every run.
 2. `scripts/world.gd` places the station, computer, boss, doors and relic, `scripts/stashes.gd` the furniture and what's in it, then every room you can reach gets its monsters. The rest is filled when its door opens.
 3. Furniture, corpses and lamps are still scattered at random, from the run seed (`Game.run_seed`). The Dormitory is the exception: its beds stand in evenly spaced rows along the north and south walls, heads to the wall, with an aisle between.
 
-**Every object is solid** (`World._solid_prop`): players and monsters walk around it. Tall ones (beds, lockers, tables, tanks, crates, cars, the subway car...) also stop shots and block sight; low ones (chairs, wheelchairs, candle stands, instrument trays) don't, and a lunging or charging monster leaps over them. What lies flat on the floor (corpses, bones, blood, glass, shackles) isn't in the way. Random furniture always keeps a clear way around it and stays out of corridor mouths, so nothing can be walled in, and monsters' paths go around it.
+**Every object is solid** (`World._solid_prop`): players and monsters walk around it. Tall ones (lockers, tables, tanks, crates, cars, the subway car...) also stop shots and block sight; low ones (beds, chairs, wheelchairs, candle stands, instrument trays) don't: shots, shockwaves, chains and blows pass over them, both ways, and a lunging or charging monster leaps over them. What lies flat on the floor (corpses, bones, blood, glass, shackles) isn't in the way. Random furniture always keeps a clear way around it and stays out of corridor mouths, so nothing can be walled in, and monsters' paths go around it.
 
 A new run starts in the Dormitory's south room, not at the subway.
 
@@ -834,8 +839,9 @@ scripts/
   shop_menu.gd         shop (title screen): spends the credits: side-grades, the Soldier kit, halves of the cell keys, slot machine and devil deal perks, the chest
   stats_menu.gd        stats menu: edit any character's / monster's stats (balance testing)
   hook.gd              Engineer grapple
+  strike.gd            one attack, and what special ammo and creatine add to it
   wolf.gd mine.gd turret.gd mirror.gd   Occultist creations (wolf.gd also makes Purple's spiders)
-  purple_body.gd echo.gd purple_net.gd   Purple's clone bodies; the ghost of his Echo; the net thrown by Purple the boss and the Banshee
+  purple_body.gd purple_net.gd   Purple's clone bodies; the net thrown by Gold's drones, Purple the boss and the Banshee
   purple_boss.gd mech_spider.gd  Purple the boss (and his clones), his net's spiders
   upgrade_menu.gd      slot machine screen: the reels, the 3 cards, the reroll
   hazard.gd bolts.gd   upgrade effects: fire / poison patches, electric bolts; hostile floors: aliens' acid,
@@ -874,5 +880,5 @@ godot --path . res://tools/render_icons.tscn   # pictures of the menus and the H
 cd tools && python3 gen_sfx.py ..               # sounds -> assets/sfx (Python 3 with NumPy)
 ```
 
-The zombies, dogs, aliens, Banshee, chainsaw, the hits you take and the furniture you open are recordings supplied by hand, trimmed and levelled: `zombie_*`, `dog_growl`, `hound_growl` (the same, lower), `alien*`, `banshee_*`, `chainsaw`, `player_hit` and `container_open`. `Sfx.VOICES` limits how many of each long one can be heard at once, so a horde doesn't cover the rest.
+The zombies, dogs, aliens, Banshee, chainsaw, the hits you take and the furniture you open are recordings supplied by hand, trimmed and levelled: `zombie_*`, `dog_growl`, `hound_growl` (the same, lower), `alien*`, `banshee_*`, `chainsaw`, `player_hit`, `cheer` and `container_open`. `Sfx.VOICES` limits how many of each long one can be heard at once, so a horde doesn't cover the rest.
 

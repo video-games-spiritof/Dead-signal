@@ -134,7 +134,7 @@ func fight(delta: float, to_p: Vector2, d: float) -> void:
 						p.knock = to.normalized() * sqrt(1000.0 * maxf(0.0, to.length() - 24.0))  # stops next to him
 						p.daze(0.5)
 				if mad:
-					world.spawn_hazard(global_position, 46.0, 4.0, 0.0, false, "hellfire")
+					world.spawn_hazard(global_position, 46.0, 4.0, 0.0, 0.0, "hellfire")
 				_pull_cd = 11.0
 				_state = "hunt"
 				_saw = 0.0

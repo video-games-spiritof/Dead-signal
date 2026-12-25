@@ -152,11 +152,11 @@ func _tick_trail(delta: float) -> void:
 		_trail_step -= step
 		if _trail_step <= 0.0:
 			_trail_step = TRAIL_STEP
-			world.spawn_hazard(_trail_pos, TRAIL_RADIUS, TRAIL_LIFE, 0.0, false, _frost())
+			world.spawn_hazard(_trail_pos, TRAIL_RADIUS, TRAIL_LIFE, 0.0, 0.0, _frost())
 	if blocked or _trail_left <= 0.0:
 		_trail_on = false
 		if _mad:  # the tip bursts into a big circle of ice
-			world.spawn_hazard(_trail_pos, TIP_RADIUS, TRAIL_LIFE, 0.0, false, _frost())
+			world.spawn_hazard(_trail_pos, TIP_RADIUS, TRAIL_LIFE, 0.0, 0.0, _frost())
 			world.fx_ring(_trail_pos, TIP_RADIUS, 0.3, Color(0.6, 0.9, 1.0), false, null)
 			world.sfx_at("snap", _trail_pos, 2.0, -0.3)
 

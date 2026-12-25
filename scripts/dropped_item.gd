@@ -15,8 +15,13 @@ var by := 0  ## peer who dropped it, until they've stepped away
 var _taken := false  ## gone, but not freed yet
 
 
+## a special one glows in its own colour
+static func tint(of: String) -> Color:
+	return Game.MIXES[Game.mix_of(of)[0]]["color"] if ":" in of else COLORS[of]
+
+
 func _ready() -> void:
-	var l := Lamp.make(COLORS[kind], 1.4, 1.2)
+	var l := Lamp.make(tint(kind), 1.4, 1.2)
 	l.position = Vector2(0, -6)
 	add_child(l)
 

@@ -3,7 +3,7 @@ extends Node2D
 ## One of Purple's bodies that he isn't controlling right now (clone skill, see Player). It stands
 ## where it was left; monsters can attack it like a build (unless it's invisible). Bodies are
 ## numbered I (the original), II and III; only Purple's own player sees the numbers. If body I
-## dies, every clone dies with it. Replicated as a structure ("clone"); its position, number and
+## dies, every clone dies with it; a clone's wounds are its own too. Replicated as a structure ("clone"); its position, number and
 ## invisibility ride in the snapshot.
 
 const ROMAN: Array[String] = ["", "I", "II", "III"]
@@ -43,20 +43,22 @@ func _process(delta: float) -> void:
 			* Game.deal_mult(owner_peer, "heal"))
 
 
-func is_decoy_blast() -> bool:
-	return body_no > 1 and owner_player.tool(1).has("decoy")
-
-
-## Decoy: monsters go for the clones first (never the original, nor one they can't see)
-func is_decoy() -> bool:
-	return body_no > 1 and not dead and not invisible and is_instance_valid(owner_player) and owner_player.tool(1).has("decoy")
-
-
 ## monsters attack it like a build (structure_target skips it while invisible)
 func take_damage(amount: float, _attacker: Node = null) -> void:
 	if dead or puppet or invisible:
 		return
-	hp -= amount * Game.deal_mult(owner_peer, "taken")
+	amount *= Game.deal_mult(owner_peer, "taken")
+	var lost := minf(hp, amount)
+	lose(amount)
+	if body_no > 1 and is_instance_valid(owner_player):
+		owner_player.wound_original(lost)
+
+
+## host: health lost, whatever the cause (a clone's wounds are the original's too)
+func lose(amount: float) -> void:
+	if dead:
+		return
+	hp -= amount
 	_flash = 0.1
 	world.spawn_blood(global_position, Vector2.ZERO, 3)
 	world.sfx_at("player_hit", global_position, -4.0, 0.1)
@@ -64,7 +66,7 @@ func take_damage(amount: float, _attacker: Node = null) -> void:
 		dead = true
 		world.spawn_gibs(global_position, 4)
 		if is_instance_valid(owner_player):
-			if is_decoy_blast():
-				owner_player.decoy_blast(global_position)
+			if body_no > 1:
+				owner_player.blow_fuse(global_position)
 			owner_player.purple_body_lost(self)
 		queue_free()

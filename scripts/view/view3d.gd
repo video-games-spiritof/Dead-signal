@@ -710,7 +710,7 @@ func _adopt(n: Node) -> void:
 		_actor(n, (n as Enemy).kind)
 	elif n is Wolf:
 		var wf := n as Wolf
-		_actor(n, wf.thrall if wf.thrall != "" else ("spider" if wf.spider else ("pup" if wf.pup else ("alpha" if wf.alpha else "wolf"))))
+		_actor(n, "pup" if wf.pup else ("alpha" if wf.alpha else "wolf"))
 	elif n is Mine:
 		_actor(n, "mine")
 	elif n is Turret:
@@ -994,7 +994,7 @@ func _tick_thing(n: Node2D, r: Node3D) -> void:
 			state = str(Game.res_stone_used)
 		"drop":
 			var t := Time.get_ticks_msec() * .001
-			r.position = Fx3D.flat(n.global_position, (.12 if (n as DroppedItem).kind in ["medkit", "ammo"] else .4) + sin(t * 3.0) * .07)
+			r.position = Fx3D.flat(n.global_position, (.12 if Game.base_kind((n as DroppedItem).kind) in ["medkit", "ammo"] else .4) + sin(t * 3.0) * .07)
 			r.rotation.y = t * 1.8
 			state = "-"
 		_:

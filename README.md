@@ -79,6 +79,7 @@ Metal dormitories, a clinical laboratory, a prison, a scrapyard, an alien nest o
 | Interact, search | F | A |
 | Reload, load ammo | R | X |
 | Inventory, medkit | I, H | R3, LT |
+| Cheer | C | |
 | Show the way, map | Tab, M | Y, Back |
 
 Everything can be rebound in the options, and **auto-aim** can be turned on there.

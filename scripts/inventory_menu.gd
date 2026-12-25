@@ -18,6 +18,7 @@ const DIM := Color(0.55, 0.6, 0.66)
 var _page: Control
 var _shown := ""  ## what the page was drawn from
 var _heal: Button
+var _picked := {"medkit": "medkit", "ammo": "ammo"}  ## which kind each card shows: the plain one, or one of Gold's
 var _loads: Array[Button] = []  ## one for each weapon that runs on ammo
 var _shield: Button  ## null while there is none
 var _slot: Button  ## null until the machine is found
@@ -63,7 +64,7 @@ func _process(_delta: float) -> void:
 		close()
 	elif _state() != _shown:
 		var on := get_viewport().gui_get_focus_owner()
-		var which := on.name if on and (on.name.begins_with("drop_") or on.name.begins_with("load_")) else &""
+		var which := on.name if on and (on.name.begins_with("drop_") or on.name.begins_with("load_") or on.name.begins_with("kind_")) else &""
 		var use := [_heal, _shield, _slot].find(on) if on else -1
 		_draw_page()
 		var next: Button = null
@@ -84,7 +85,7 @@ func _me() -> Player:
 
 func _state() -> String:
 	var me := Net.my_id
-	return str([Game.medkits_of(me), Game.item_count(me, "ammo"), Game.level, _me().stock, _me().ammo, _me().gadgets, _me().funds(), Game.item_count(me, "shield"), _me().armor, _me().hp >= _me().max_hp, Game.chips_of(me), Game.spins.get(me, 0), Game.picks_left(me),
+	return str([Game.special.get(me, {}), _me().mixes, Game.medkits_of(me), Game.item_count(me, "ammo"), Game.level, _me().stock, _me().ammo, _me().gadgets, _me().funds(), Game.item_count(me, "shield"), _me().armor, _me().hp >= _me().max_hp, Game.chips_of(me), Game.spins.get(me, 0), Game.picks_left(me),
 		Game.has_slots, Game.keys, Game.relics.size(), Game.cells, Game.mask_this_run, Game.deals.get(me, [])])
 
 
@@ -106,15 +107,19 @@ func _left() -> void:
 	var p := _me()
 	_label(_page, "TO USE", Rect2(40, 50, 260, 14), 10, DIM)
 	_y = 66.0
-	var kits := Game.medkits_of(me)
-	_heal = _card("medkit", "MEDKIT  x%d" % kits, GREEN, "Heals 40%% of your max health.  Key: %s" % Game.btn_for("heal"))
+	var kit := _kind("medkit")
+	var plain := kit == "medkit"
+	var kits := Game.item_count(me, kit)
+	_heal = _card(kit, "%s  x%d" % [Game.kind_name(kit), kits], GREEN if plain else DroppedItem.tint(kit),
+		"Heals 40%% of your max health.  Key: %s" % Game.btn_for("heal") if plain else "Also: %s" % Game.mix_text(Game.mix_of(kit)))
+	_kind_button(_heal.get_parent(), "medkit", Rect2(120, 25, 38, 18))
 	_heal.text = "Use"
-	if kits > 0 and p.hp >= p.max_hp:
+	if plain and kits > 0 and p.hp >= p.max_hp:
 		_heal.text = "Full health"
-	elif kits > 0 and p.heal_mult() <= 0.0:
+	elif plain and kits > 0 and p.heal_mult() <= 0.0:
 		_heal.text = "Can't heal"
-	_heal.disabled = kits <= 0 or p.hp >= p.max_hp or p.heal_mult() <= 0.0
-	_heal.pressed.connect(Net.request_medkit)
+	_heal.disabled = kits <= 0 or (plain and (p.hp >= p.max_hp or p.heal_mult() <= 0.0))
+	_heal.pressed.connect(Net.request_item.bind("use", kit))
 
 	_ammo_card(p)
 
@@ -162,18 +167,21 @@ func _left() -> void:
 
 ## ammo, and a button for each weapon it can go in: what the weapon has left, what a load adds and takes
 func _ammo_card(p: Player) -> void:
-	var have := Game.item_count(Net.my_id, "ammo")
-	var high := 58 if p.char_id != "gold" else 34
-	var box := _box("ammo", "AMMO  x%d" % have, DroppedItem.COLORS["ammo"],
-		_ammo_hint(p), high)
+	var kind := _kind("ammo")
+	var have := Game.item_count(Net.my_id, kind)
+	var several := _kinds("ammo").size() > 1
+	var high := (58 if p.char_id != "gold" else 34) + (20 if several else 0)
+	var box := _box(kind, "%s  x%d" % [Game.kind_name(kind), have], DroppedItem.tint(kind),
+		_ammo_hint(p) if kind == "ammo" else "Each attack: %s" % Game.mix_text(Game.mix_of(kind)), high)
+	_kind_button(box, "ammo", Rect2(56, high - 21, 60, 18))
 	if have > 0:
-		_drop_button(box, "ammo", Rect2(202, 3, 62, 18))
+		_drop_button(box, kind, Rect2(202, high - 21, 62, 18) if several else Rect2(202, 3, 62, 18))
 	_loads.clear()
 	for i in range(1, Game.level):
 		var w := p.tool(i)
 		if not w.has("cost"):  # Gold works for credits
 			continue
-		var n := p.loads(i)
+		var n := p.loads(i, kind)
 		var left := p.uses_left(i)
 		var b := Button.new()
 		b.name = "load_%d" % i
@@ -181,12 +189,14 @@ func _ammo_card(p: Player) -> void:
 		b.position = Vector2(56 + (i - 1) * 70, 27)
 		b.size = Vector2(68, 30)
 		b.disabled = n <= 0
-		b.pressed.connect(Net.request_item.bind("use", "ammo", i))
+		b.pressed.connect(Net.request_item.bind("use", kind, i))
 		_picture(b, preload("res://assets/icons/tools.png"), Rect2(int(w["icon"]) * 160, 0, 160, 80), Rect2(3, 1, 36, 18))
 		_label(b, str(left), Rect2(43, 0, 22, 14), 11, Color(1.0, 0.35, 0.3) if left == 0 else Color.WHITE)
 		var what := "+%d for %d" % [n, n * int(w["cost"])]
 		if n <= 0:
 			what = "Full" if p.stock[i] >= p.stock_max(i) else "Needs %d" % int(w["cost"])
+			if kind != "ammo" and not p.takes_mix(i):
+				what = "Plain only"
 		_label(b, what, Rect2(4, 16, 62, 12), 9, GREEN if n > 0 else DIM)
 		_loads.append(b)
 	_y += high + 3
@@ -200,28 +210,61 @@ func _ammo_card(p: Player) -> void:
 	_page.add_child(row)
 	var x := 6.0
 	for k in Game.GADGETS.size():
-		var kind: String = Game.GADGETS.keys()[k]
-		if not p.gadgets.has(kind):
+		var gadget: String = Game.GADGETS.keys()[k]
+		if not p.gadgets.has(gadget):
 			continue
-		var g: Dictionary = p.gadgets[kind]
-		var spec: Dictionary = Game.GADGETS[kind]
-		var n := p.gadget_loads(kind)
+		var g: Dictionary = p.gadgets[gadget]
+		var spec: Dictionary = Game.GADGETS[gadget]
+		var n := p.gadget_loads(gadget, kind)
 		var b := Button.new()
 		b.name = "load_%d" % (Player.GADGET + k)
 		row.add_child(b)
 		b.position = Vector2(x, 2)
 		b.size = Vector2(126, 30)
 		b.disabled = n <= 0
-		b.pressed.connect(Net.request_item.bind("use", "ammo", Player.GADGET + k))
+		b.pressed.connect(Net.request_item.bind("use", kind, Player.GADGET + k))
 		_picture(b, preload("res://assets/icons/tools.png"), Rect2(int(spec["icon"]) * 160, 0, 160, 80), Rect2(3, 5, 40, 20))
 		_label(b, "%s  %d/%d" % [str(spec["name"]).get_slice(" ", 0), g["n"], g["most"]], Rect2(46, 1, 78, 14), 10, Color(1.0, 0.35, 0.3) if int(g["n"]) == 0 else Color.WHITE)
 		var what := "+%d for %d ammo" % [n, spec["ammo"]]
 		if n <= 0:
 			what = "Full" if int(g["n"]) >= int(g["most"]) else "Needs %d ammo" % spec["ammo"]
+			if kind != "ammo" and gadget != "drone":
+				what = "Plain only"
 		_label(b, what, Rect2(46, 15, 78, 12), 9, GREEN if n > 0 else DIM)
 		_loads.append(b)
 		x += 130
 	_y += 37
+
+
+## the kinds of it he carries, the plain one first
+func _kinds(base: String) -> Array:
+	return [base] + Game.specials(Net.my_id, base)
+
+
+## the one its card shows
+func _kind(base: String) -> String:
+	var kinds := _kinds(base)
+	if not _picked[base] in kinds or (_picked[base] == base and Game.item_count(Net.my_id, base) == 0):
+		_picked[base] = kinds[-1]
+	return _picked[base]
+
+
+## shows the next kind on that card
+func _kind_button(to: Control, base: String, at: Rect2) -> void:
+	var kinds := _kinds(base)
+	if kinds.size() < 2:
+		return
+	var b := Button.new()
+	b.name = "kind_" + base
+	b.add_theme_font_size_override("font_size", 10)
+	to.add_child(b)
+	b.position = at.position
+	b.size = at.size
+	b.text = ("%d / %d" if at.size.x < 50 else "Kind %d / %d") % [kinds.find(_picked[base]) + 1, kinds.size()]
+	b.pressed.connect(func() -> void:
+		var i := (kinds.find(_picked[base]) + 1) % kinds.size()
+		_picked[base] = kinds[i] if i > 0 or Game.item_count(Net.my_id, base) > 0 else kinds[1]
+		_shown = "")
 
 
 func _ammo_hint(p: Player) -> String:
@@ -233,7 +276,7 @@ func _ammo_hint(p: Player) -> String:
 ## something to use; what can be put down has a second button for it
 func _card(item: String, title: String, color: Color, info: String, mine: bool = true) -> Button:
 	var box := _box(item, title, color, info, 48)
-	if mine and item in DroppedItem.COLORS and Game.item_count(Net.my_id, item) > 0:
+	if mine and Game.base_kind(item) in DroppedItem.COLORS and Game.item_count(Net.my_id, item) > 0:
 		_drop_button(box, item, Rect2(56, 25, 60, 18))
 	var b := Button.new()
 	b.add_theme_font_size_override("font_size", 10)
@@ -273,7 +316,7 @@ func _drop_button(to: Control, kind: String, at: Rect2) -> void:
 	to.add_child(b)  # first: it takes its size from the theme
 	b.position = at.position
 	b.size = at.size
-	b.text = "Drop" if kind != "ammo" else "Drop %d" % mini(Game.AMMO_FOUND, Game.item_count(Net.my_id, kind))
+	b.text = "Drop" if Game.base_kind(kind) != "ammo" else "Drop %d" % mini(Game.AMMO_FOUND, Game.item_count(Net.my_id, kind))
 	b.pressed.connect(Net.request_item.bind("drop", kind))
 
 
@@ -343,7 +386,7 @@ static func half_frame(rival: String, flag: int) -> int:
 
 
 static func region(item: String) -> Rect2:
-	return Rect2(ITEM_ORDER.find(item) * 64, 0, 64, 64)
+	return Rect2(ITEM_ORDER.find(Game.base_kind(item)) * 64, 0, 64, 64)
 
 
 func _picture(to: Control, sheet: Texture2D, region: Rect2, at: Rect2) -> void:

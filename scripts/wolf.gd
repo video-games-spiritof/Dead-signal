@@ -3,17 +3,9 @@ extends CharacterBody2D
 ## White's cybernetic wolf. Runs to the nearest monster and bites it; when there's nothing
 ## to hunt it stays near its owner. Monsters attack it like White's builds (it has real health).
 ## Pups (upgrade) are smaller wolves with the base stats that follow the leader.
-## Spiders (Purple's upgraded net) are tiny mechanical spiders: they go for the netted monster
-## (`prey`) first, slow what they bite, and fall apart after SPIDER_LIFE seconds.
+## Alpha (side-grade): big, and monsters go for it first (World.lure_for). Martyr: explodes when killed.
+## A mirror with Unexpected help sends a small one too.
 
-## Alpha (side-grade): big and slow, monsters go for it first (World.lure_for). Martyr: explodes when killed.
-## Thralls (Pact) are monsters that got up again: same body, on White's side for THRALL_LIFE seconds.
-
-const SPIDER_LIFE := 10.0
-const THRALL_LIFE := 15.0
-## the monsters a pact can bring back (their place in this list is what the network sends)
-const THRALLS: Array[String] = ["zombie", "dog", "mutant", "baby", "fury_baby", "robot", "drone", "spitter", "mimic",
-	"patient", "screamer", "skeleton", "wraith", "skeleton_mage"]
 const MARTYR_BLAST := 40.0
 
 const HUNT_RANGE := 420.0
@@ -24,12 +16,8 @@ var world: World
 var owner_player: Player
 var leader: Wolf  ## pups: the big wolf they follow
 var pup := false
-var spider := false
 var alpha := false
-var thrall := ""  ## the monster it was
 var martyr := 0.0  ## damage of its last explosion
-var prey: Enemy  ## spiders: the monster caught in the net
-var _life := SPIDER_LIFE
 var net_id := 0
 var puppet := false  ## client copy: follows net_pos
 var net_pos := Vector2.ZERO
@@ -63,12 +51,10 @@ func _ready() -> void:
 		add_child(pose)
 	var eye := Lamp.new()  # faint cyan glow so it reads in the dark
 	eye.reach = 1.0
-	eye.color = Color(0.9, 0.4, 1.0) if spider or thrall != "" else Color(0.4, 0.9, 1.0)
+	eye.color = Color(0.4, 0.9, 1.0)
 	eye.energy = 0.8
 	if alpha:
 		eye.reach = 2.0
-	if thrall != "":
-		_life = THRALL_LIFE
 	eye.position = Vector2(0, -12)
 	add_child(eye)
 	_side = Vector2.from_angle(randf() * TAU) * 18.0
@@ -77,19 +63,12 @@ func _ready() -> void:
 
 func _physics_process(delta: float) -> void:
 	_flash -= delta
-	pose.modulate = Color(4, 4, 4) if _flash > 0.0 else (Color(0.75, 0.55, 1.6) if thrall != "" else Color.WHITE)
+	pose.modulate = Color(4, 4, 4) if _flash > 0.0 else Color.WHITE
 	if puppet:
 		var step := net_pos - position
 		position = position.lerp(net_pos, minf(1.0, delta * 15.0))
 		_animate(delta, step / maxf(delta, 0.001))
 		return
-	if spider or thrall != "":
-		_life -= delta
-		if _life <= 0.0:
-			dead = true
-			world.spawn_spark(global_position + Vector2(0, -4))
-			queue_free()
-			return
 	_bite_t -= delta
 	_retarget -= delta
 	if not is_instance_valid(_target) or _target.dead or _retarget <= 0.0:
@@ -115,20 +94,14 @@ func _physics_process(delta: float) -> void:
 			< BITE_RANGE + _target.hurt_radius + (5.0 if alpha else 0.0):
 		_bite_t = BITE_EVERY
 		world.attacker = owner_player.peer_id if is_instance_valid(owner_player) else 0
-		_target.take_damage(dmg, (_target.global_position - global_position).normalized(), 0.0 if spider else 30.0)
+		world.strike = world.strike_of(world.attacker)
+		_target.take_damage(dmg, (_target.global_position - global_position).normalized(), 30.0)
+		world.strike = null
 		world.attacker = 0
-		if spider:  # it ties the monster down
-			_target.slow_for(1.2)
-			world.sfx_at("snap", global_position, -10.0, 0.4)
-		elif thrall != "":
-			world.sfx_at("hit", global_position, -6.0, 0.2)
-		else:
-			world.sfx_at("bark", global_position, -8.0, -0.2 if alpha else 0.3)
+		world.sfx_at("bark", global_position, -8.0, -0.2 if alpha else 0.3)
 
 
 func _find_target() -> Enemy:
-	if spider and is_instance_valid(prey) and not prey.dead:
-		return prey
 	var best: Enemy = null
 	var best_d := HUNT_RANGE
 	for e: Enemy in world.enemies:
@@ -161,7 +134,7 @@ func _path_dir(goal: Vector2, delta: float) -> Vector2:
 func _animate(delta: float, vel: Vector2) -> void:
 	if vel.length() > 5.0:
 		_anim += delta * 12.0
-	pose.frame = int(_anim) % 4 if thrall != "mimic" else 2 + int(_anim) % 2  # a mimic's first two are a crate
+	pose.frame = int(_anim) % 4
 
 
 ## monsters bite back (it's one of White's creations: they target it like a build)

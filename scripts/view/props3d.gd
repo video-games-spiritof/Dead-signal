@@ -815,7 +815,7 @@ static func dispenser() -> ArrayMesh:
 
 ## what a player put on the ground
 static func dropped(kind: String) -> ArrayMesh:
-	match kind:
+	match Game.base_kind(kind):
 		"medkit":
 			return medpack()
 		"key":

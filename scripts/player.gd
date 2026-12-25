@@ -41,6 +41,10 @@ var armor := 0.0  ## what's left of a shield from the drug dispenser (Game.SHIEL
 var shield := 0.0  ## absorbs damage before health (upgraded stim / fountain), never above 25% max hp
 var boost_t := 0.0  ## upgraded grapple / mirror: speed and attack speed x boost_mult
 var boost_mult := 1.0
+var energy_t := 0.0  ## energizing medkit: ENERGY speed and attack speed while > 0
+var creatine_t := 0.0  ## creatine medkit: CREATINE damage more per attack while > 0
+var medic_at := -100.0  ## when a medic turret last healed him (Game.run_time)
+var mixes: Array = []  ## for each tool, the special uses loaded in it, the first to go first: [[letters of Game.MIXES, how many]]
 var pulling := false  ## being reeled in by the grapple
 var building := false  ## occultist channelling a build
 var build_progress := 0.0
@@ -50,8 +54,12 @@ var knock := Vector2.ZERO
 const GADGET := 10  ## use_ammo(GADGET + n) loads the nth of Game.GADGETS
 const CHAIN_REACH := 260.0  ## a chain longer than that snaps
 const CHAIN_TICK := 0.25
-const AROUND := 80.0  ## px: "the allies around him"
-var gadgets: Dictionary = {}  ## what Gold made for him: kind -> {"n": what's left, "most", "twin" or "cryo"}
+const DOSE_TIME := 10.0  ## what a special medkit gives lasts that long
+const ENERGY := 1.2
+const CREATINE := 8.0
+const PROTECTION := 10.0
+const NET_EVERY := 4.0  ## Diamond neurons: a drone's net
+var gadgets: Dictionary = {}  ## what Gold made for him: kind -> {"n": what's left, "most", "mix": special bullets, like `mixes`, "neurons"}
 var craft_i := 0  ## which gadget his forge is set on
 var chain_head = null  ## Vector2 while it flies
 var chain_ends: Array = []  ## for the view: [where, on a monster] for each link
@@ -63,6 +71,7 @@ var _link_lost := 0.0
 var _chain_held := false
 var _chain_t := 0.0
 var _drone_cd := 0.0
+var _net_cd := 0.0
 
 var _data: Dictionary
 var _tools: Array[Dictionary] = []  ## this player's tools with their upgrades applied
@@ -79,8 +88,7 @@ var _last_attack := 0
 var _regen_t := 0.0
 var _dash_t := 0.0
 var _dash_vel := Vector2.ZERO
-var _ram_dmg := 0.0  ## > 0: this dash is a ram
-var _rammed: Array = []
+var _new_blood := 0  ## health back when this dash ends
 var _ground: Enemy  ## Grinder: who the chainsaw is on
 var _grind_mult := 1.0
 var _hook: GrappleHook
@@ -117,25 +125,22 @@ var _saber_pending := false  ## a charged dash is on: slash when it ends
 var _vanish_t := -1.0  ## seconds into the vanish channel (-1: not channelling)
 var _switch_cd := 0.0
 # Purple's side-grades
-const MULT := 3.0  ## parry, ambush: the slash that follows
+const MULT := 3.0  ## ambush: the slash that follows
 const PARRY_RANGE := 260.0
 const DREAD_RADIUS := 110.0
-const DECOY_BLAST := 40.0
-const REWIND_STEPS := 50  ## one every REWIND_EVERY: 5 s
-const REWIND_EVERY := 0.1
-var _riposte := false  ## Parry: a hit was sent back, the next slash is stronger
+const FUSE_BLAST := 40.0
+const WAVE_DMG := 8.0  ## Parry's and Crossing's shockwaves
+var _riposte := false  ## Parry: a hit was sent back, the next slash that lands sends a shockwave
 var _parry_cd := 0.0
-var _rush := false  ## Bloodrush: the next slash is fully charged
+var _dash_from := Vector2.ZERO  ## Illusion: where this dash started
 var _ambush := false  ## Ambush: this dash started unseen
 var _cross_cd := 0.0
-var _echo: Echo
-var _vision_hits: Array = []  ## Echo: [frame, aim, charged] of the slashes recorded
-var _past: Array = []  ## Rewind: [position, health], the oldest first
-var _past_t := 0.0
 var _clone_held := false
 var _chan_ring: Ring
 var _saw_phase := 0.0
 var saw_angle := 0.0  ## chainsaw: where the blade is in its sweep, around the aim
+const CHEER_TIME := 1.1
+var cheer_t := 0.0  ## > 0: his fist is up in the air
 var muzzle_t := 0.0  ## > 0: the muzzle flash shows
 var rope_to = null  ## clients: where the grapple's head is (or null)
 var _last_move := Vector2.ZERO
@@ -166,6 +171,7 @@ func _ready() -> void:
 	for i in Game.tools_for(char_id).size():
 		ammo.append(int(tool(i).get("mag", 0)))
 		stock.append(int(tool(i).get("start", 0)))
+		mixes.append([])
 		tool_cd.append(0.0)
 		tool_cd_total.append(1.0)
 	select_weapon(0)
@@ -178,7 +184,7 @@ func export_state() -> Dictionary:
 	invisible = false
 	_rage(1.0)  # the stim stays behind
 	_drop_chain()
-	return {"gadgets": gadgets.duplicate(true), "armor": armor, "hp": hp, "mhp": max_hp, "ammo": ammo.duplicate(), "stock": stock.duplicate(), "weapon": weapon}
+	return {"gadgets": gadgets.duplicate(true), "armor": armor, "hp": hp, "mhp": max_hp, "ammo": ammo.duplicate(), "stock": stock.duplicate(), "mixes": mixes.duplicate(true), "weapon": weapon}
 
 
 func import_state(s: Dictionary) -> void:
@@ -193,6 +199,9 @@ func import_state(s: Dictionary) -> void:
 	var left: Array = s.get("stock", [])
 	for i in mini(left.size(), stock.size()):
 		stock[i] = int(left[i])
+	var special: Array = s.get("mixes", [])
+	for i in mini(special.size(), mixes.size()):
+		mixes[i] = (special[i] as Array).duplicate(true)
 	reloading = 0.0
 	_end_pull()
 	_cancel_build()
@@ -231,14 +240,67 @@ func stock_max(i: int = weapon) -> int:
 	return 3 * int(tool(i).get("load", 0))
 
 
-## uses the ammo carried would add to a tool, in one go
-func loads(i: int = weapon) -> int:
+## uses the ammo carried (plain, or one of the special kinds) would add to a tool, in one go
+func loads(i: int = weapon, kind: String = "ammo") -> int:
 	if i == 0:
 		return 0
 	var w := tool(i)
-	if not w.has("cost"):
+	if not w.has("cost") or (":" in kind and not takes_mix(i)):
 		return 0
-	return maxi(0, mini(mini(int(w["load"]), stock_max(i) - stock[i]), Game.item_count(peer_id, "ammo") / int(w["cost"])))
+	return maxi(0, mini(mini(int(w["load"]), stock_max(i) - stock[i]), Game.item_count(peer_id, kind) / int(w["cost"])))
+
+
+## special ammo only does something in what attacks
+func takes_mix(i: int) -> bool:
+	var w := tool(i)
+	return str(w["kind"]) in ["gun", "grenade", "hook", "burst", "vacuum"] or str(w.get("what", "")) in ["mine", "turret"]
+
+
+## the ammo to load a tool with, when nobody says which: plain first
+func ammo_for(i: int = weapon) -> String:
+	if loads(i) == 0:
+		for kind: String in Game.specials(peer_id, "ammo"):
+			if loads(i, kind) > 0:
+				return kind
+	return "ammo"
+
+
+## `n` uses of a tool: the special ammo in it goes first. Returns what it was
+func _use_mix(i: int = weapon, n: int = 1) -> String:
+	return pour(mixes[i], n)
+
+
+static func pour(from: Array, n: int) -> String:
+	if from.is_empty():
+		return ""
+	var mix: String = from[0][0]
+	while n > 0 and not from.is_empty():
+		var k := mini(n, int(from[0][1]))
+		n -= k
+		from[0][1] = int(from[0][1]) - k
+		if int(from[0][1]) <= 0:
+			from.pop_front()
+	return mix
+
+
+static func fill_up(to: Array, mix: String, n: int) -> void:
+	if mix == "":
+		return
+	if not to.is_empty() and to[-1][0] == mix:
+		to[-1][1] = int(to[-1][1]) + n
+	else:
+		to.append([mix, n])
+
+
+## what an attack of his does on top (null = nothing); `parts`: shared between that many hits
+func new_strike(mix: String = "", parts: float = 1.0) -> Strike:
+	if mix == "" and creatine_t <= 0.0:
+		return null
+	var k := Strike.new()
+	k.world = world
+	k.mix = mix
+	k.bonus = CREATINE / parts if creatine_t > 0.0 else 0.0
+	return k
 
 
 ## one use of a tool without a magazine
@@ -281,7 +343,7 @@ func _sync_relics() -> void:
 	var first := _relics_ver < 0
 	_relics_ver = Game.relics_version
 	var old_max := max_hp
-	max_hp = int(round(Balance.char_stat(char_id, "hp") * Game.relic_mult("hp") * Game.deal_mult(peer_id, "hp")))
+	max_hp = int(round(Balance.char_stat(char_id, "hp") * Game.relic_mult("hp") * Game.deal_mult(peer_id, "hp"))) + Game.learned(peer_id, "vitality")
 	if Game.deal_flag(peer_id, "one_hp"):
 		max_hp = 1  # Undying Fool's malus
 	speed = Balance.char_stat(char_id, "speed") * Game.relic_mult("speed") * Game.deal_mult(peer_id, "speed")
@@ -343,6 +405,10 @@ func drain(amount: float) -> float:
 	hp -= taken
 	hurt_flash = maxf(hurt_flash, 0.12)
 	_calm_t = 0.0
+	if body_no > 1:
+		wound_original(taken)
+		if dead:
+			return taken
 	if hp <= 0.0:
 		hp = 0.0
 		if char_id == "purple" and _purple_survive():
@@ -385,7 +451,7 @@ func boost(seconds: float, mult: float) -> void:
 ## attack speed: boosts, the Junkyard relic, the music tape (the stim only doubles speed)
 func _atk_mult() -> float:
 	return float(Game.rage.get(peer_id, 1.0)) * (boost_mult if boost_t > 0.0 else 1.0) * Game.relic_mult("atk") * Game.deal_mult(peer_id, "atk") * Game.tape_boost() \
-		* Balance.char_stat(char_id, "atk") / 100.0  # stats menu
+		* Balance.char_stat(char_id, "atk") / 100.0 * (ENERGY if energy_t > 0.0 else 1.0)  # stats menu, medkit
 
 
 ## the person at this machine controls this player
@@ -486,6 +552,10 @@ func _handle_presses() -> void:
 				use_medkit()
 			"stasis":
 				use_stasis()
+			"cheer":
+				if cheer_t <= 0.0:
+					cheer_t = CHEER_TIME
+					_sfx("cheer", 0.0, 0.04)
 			"tool_1", "tool_2", "tool_3", "tool_4":  # straight to a tool (1-4), if it's unlocked
 				var i := int(a.right(1)) - 1
 				if i == 3 and char_id == "purple":
@@ -503,8 +573,8 @@ func _use_ability() -> void:
 			craft_i = wrapi(craft_i + 1, 0, Game.GADGETS.size())
 			_sfx("beep", -8.0, 0.2)
 		return
-	if weapon > 0 and stock[weapon] <= 0 and (uses_left() == 0 or loads() > 0):
-		use_ammo()
+	if weapon > 0 and stock[weapon] <= 0 and (uses_left() == 0 or loads(weapon, ammo_for()) > 0):
+		use_ammo(weapon, ammo_for())
 	elif str(_data["ability"]) == "reload":
 		start_reload()
 
@@ -543,6 +613,7 @@ func _physics_process(delta: float) -> void:
 	else:
 		_step(delta, delta)
 	world.attacker = 0
+	world.strike = null
 	if _vision_state == "recording" and _vision_rel.size() < _vision_frames.size():
 		var rel := global_position - _vision_origin
 		if not _vision_rel.is_empty() and rel.distance_to(_vision_rel[-1]) > 60.0:
@@ -579,13 +650,14 @@ func _step(delta: float, real: float) -> void:
 	_switch_cd = maxf(0.0, _switch_cd - delta)
 	_parry_cd = maxf(0.0, _parry_cd - delta)
 	_cross_cd = maxf(0.0, _cross_cd - delta)
-	if char_id == "purple" and tool(3).has("rewind"):
-		_remember(delta)
 	if invisible:
 		var regen := float(tool(2).get("regen", 0.0)) if char_id == "purple" else 0.0
 		if regen > 0.0 and hp < max_hp:  # upgraded vanish: health comes back while unseen
 			hp = minf(max_hp, hp + regen * delta * heal_mult())
 	boost_t = maxf(0.0, boost_t - delta)
+	energy_t = maxf(0.0, energy_t - delta)
+	cheer_t = maxf(0.0, cheer_t - delta)
+	creatine_t = maxf(0.0, creatine_t - delta)
 	_tick_chain(delta)
 	_tick_drone(delta)
 	if reloading > 0.0:
@@ -625,18 +697,18 @@ func _step(delta: float, real: float) -> void:
 		_dash_t -= delta
 		velocity = _dash_vel
 		move_and_slide()
-		if _ram_dmg > 0.0:
-			_tick_ram()
 		if _saber_pending and _dash_blocked_by_enemy():  # the first monster in the way takes the slash
 			_dash_t = 0.0
+		if _dash_t <= 0.0 and _new_blood > 0:
+			heal(_new_blood)
+			_new_blood = 0
+			_sfx("heal", 0.0, 0.0)
+			world.spawn_spark(global_position + Vector2(0, -16))
 		if _dash_t <= 0.0 and _saber_pending:  # Purple's charged dash ends in a slash
 			_saber_pending = false
 			_saber_slash(true)
 		_animate(delta, Vector2.ZERO)
 		return
-
-	if _ram_dmg > 0.0:
-		_end_ram()  # cut short
 
 	# --- move
 	if _auto == null and stick.length() <= 0.3 and not inp.using_mouse and move.length() > 0.2:
@@ -646,6 +718,8 @@ func _step(delta: float, real: float) -> void:
 		mult *= 2.0
 	if boost_t > 0.0:
 		mult *= boost_mult
+	if energy_t > 0.0:
+		mult *= ENERGY
 	if slowed_t > 0.0:
 		mult *= slowed_mult
 	var sneaking: bool = invisible and tool(2).has("ambush")
@@ -742,6 +816,8 @@ func _try_fire() -> void:
 	var interval := float(w["interval"])
 	if not w.get("utility", false):
 		interval /= _atk_mult()  # boosts / relic
+	if kind != "gun" and kind != "grenade":  # those count their shells first
+		world.strike = new_strike()
 	match kind:
 		"gun", "grenade":
 			_set_cd(interval)
@@ -750,6 +826,7 @@ func _try_fire() -> void:
 		"hook":
 			_set_cd(interval)
 			_spend()
+			world.strike = new_strike(_use_mix())
 			_fire_hook(w)
 		"chainsaw":
 			_set_cd(interval)
@@ -782,32 +859,39 @@ func _try_fire() -> void:
 		"burst":
 			_set_cd(interval)
 			_spend()
+			world.strike = new_strike(_use_mix())
 			world.melee(global_position, aim, float(w["radius"]), 360.0, float(w["dmg"]),
 				float(w["knock"]), float(w["stun"]))
 			_ring_fx(float(w["radius"]), 0.2, Color(1.0, 0.85, 0.4))
 			_dash_t = float(w["dash_time"])
 			_dash_vel = -aim * float(w["dash"])  # dash away from where you look
-			if w.has("ram"):
-				_start_ram(float(w["ram"]))
-			if w.has("chain"):
-				world.chain_lightning(global_position, int(w["chain"]), float(w["dmg"]))
+			if w.has("claw"):
+				world.claw(global_position, float(w["radius"]), _dash_vel, float(w["claw"]))
+			_new_blood = int(w.get("new_blood", 0))
 			iframes = maxf(iframes, _dash_t + 0.05)
 			if w.has("bolts"):
 				world.spawn_bolts(self, float(w["bolts"]))
 		"vacuum":
 			_set_cd(interval)
-			var pulled := world.vacuum(global_position, float(w["radius"]), float(w["stun"]))
+			var caught := world.vacuum(global_position, float(w["radius"]), float(w["stun"]))
+			var pulled := caught.size()
 			world.fx_ring(global_position, float(w["radius"]), 0.35, Color(0.6, 0.85, 1.0), true, self)
 			if w.has("flames"):
-				world.spawn_hazard(global_position, float(w["radius"]), float(w["flames"]), 1.5, false, "flames")
+				world.spawn_hazard(global_position, float(w["radius"]), float(w["flames"]), 1.5, 0.0, "flames")
 			if w.has("meat") and pulled > 0:
-				shield = maxf(shield, minf(shield + pulled, float(w["meat"])))
+				shield = maxf(shield, minf(shield + 2 * pulled, float(w["meat"])))
 			if w.has("expose"):
 				pulled += world.expose(global_position, float(w["radius"]), float(w["expose"]))
 			if pulled == 0:
 				world.say_to(self, "NOTHING TO PULL", Color(0.6, 0.7, 0.8))
 			else:
 				_spend()
+				var strike := new_strike(_use_mix())
+				if strike:
+					world.strike = null
+					for e in caught:
+						if not e.dead:
+							strike.land(e)
 			select_weapon(_last_attack)
 		"summon":
 			_set_cd(interval)
@@ -824,9 +908,6 @@ func _try_fire() -> void:
 				return
 			_start_build()
 			return
-		"net":
-			_set_cd(interval)
-			world.throw_net(self, w)
 		"place":
 			if not world.can_place(w):
 				_set_cd(0.6)
@@ -867,6 +948,7 @@ func _fire_gun(w: Dictionary) -> bool:
 		return false
 	var shells := mini(int(w.get("shells", 1)), ammo[weapon])
 	ammo[weapon] -= shells
+	world.strike = new_strike(_use_mix(weapon, shells), float(int(w.get("pellets", 1)) * shells))
 	var origin := muzzle_ground()
 	if not world.has_los(global_position, origin):
 		origin = global_position
@@ -884,7 +966,7 @@ func _fire_gun(w: Dictionary) -> bool:
 				var at := world.ray_end(origin, origin + aim * k)
 				if at.distance_to(origin) < k - 4.0:
 					break  # hit a wall
-				world.spawn_hazard(at, 11.0, 3.0, 2.0, false, "fire")
+				world.spawn_hazard(at, 11.0, 3.0, 2.0, 0.0, "fire")
 		muzzle_t = 0.07
 		world.emit(["muzzle", peer_id])
 		knock -= aim * float(w["shake"]) * 8.0
@@ -919,6 +1001,7 @@ func _tick_grenade(delta: float, firing: bool, stick: Vector2) -> void:
 	_cancel_grenade()
 	_set_cd(float(w["interval"]) / _atk_mult())
 	ammo[weapon] -= 1
+	world.strike = new_strike(_use_mix())
 	var origin := muzzle_ground() if world.has_los(global_position, muzzle_ground()) else global_position
 	world.spawn_grenade_at(origin, target, w)
 	_sfx(str(w["sfx"]), -3.0)
@@ -987,6 +1070,7 @@ func _tick_sniper(delta: float, firing: bool, stick: Vector2) -> void:
 		return
 	_set_cd(float(w["interval"]) / _atk_mult())
 	ammo[weapon] -= 1
+	world.strike = new_strike(_use_mix())
 	var origin := muzzle_ground()
 	if not world.has_los(global_position, origin):
 		origin = global_position
@@ -1037,7 +1121,8 @@ func _fire_hook(w: Dictionary) -> void:
 	_hook.stun = float(w["stun"])
 	_hook.pull_speed = float(w["pull"])
 	_hook.harpoon = w.has("harpoon")
-	_hook.wire = float(w.get("wire", 0.0))
+	_hook.swap = w.has("swap")
+	_hook.strike = world.strike
 	world.glow.add_child(_hook)
 
 
@@ -1056,6 +1141,8 @@ func _tick_pull(delta: float) -> void:
 	if not is_instance_valid(_hook):
 		_end_pull()
 		return
+	if _hook.swapping():
+		return  # it carries him
 	var to := _hook.ground - global_position
 	var stop := 12.0
 	if is_instance_valid(_hook.target_enemy):
@@ -1068,6 +1155,11 @@ func _tick_pull(delta: float) -> void:
 	move_and_slide()
 	if _pull_t > 0.1 and global_position.distance_to(before) < 0.5:
 		_end_pull()  # blocked by something
+
+
+func end_swap() -> void:
+	iframes = maxf(iframes, 0.3)
+	_end_pull()
 
 
 func _end_pull() -> void:
@@ -1120,7 +1212,7 @@ func _tick_build(delta: float, firing: bool, move: Vector2) -> void:
 			_craft(w)
 		else:
 			_spend()
-			world.place_structure(w, pos, peer_id)
+			world.place_structure(w.merged({"mix": _use_mix()}), pos, peer_id)
 		_sfx(str(w["sfx"]), -2.0)
 
 
@@ -1191,9 +1283,11 @@ func _tick_chain(delta: float) -> void:
 			p.chain_bonus = minf(float(w["most"]), p.chain_bonus + float(w["rate"]) * delta)
 			Game.chained[p.peer_id] = p.chain_bonus
 		elif hit:
-			if w.has("shackle"):
-				(n as Enemy).slow_for(CHAIN_TICK * 1.5)
+			if w.has("dominate") and (n as Enemy).obey(self, float(w["dmg"]) * _atk_mult()):
+				continue
+			world.strike = new_strike("", 1.0 / CHAIN_TICK)
 			(n as Enemy).take_damage(float(w["dmg"]) * CHAIN_TICK * _atk_mult(), Vector2.ZERO, 0.0)
+			world.strike = null
 
 
 func _fly_chain(delta: float) -> void:
@@ -1263,18 +1357,25 @@ func _new_gadget(kind: String) -> Dictionary:
 	var w := tool(3)
 	var g := {"most": int(Game.GADGETS[kind]["most"]) * (2 if w.has("double") else 1)}
 	g["n"] = g["most"]
-	if w.has("twin") and kind == "drone":
-		g["twin"] = true
-	if w.has("cryo") and kind == "stasis":
-		g["cryo"] = true
+	if w.has("neurons"):
+		g["neurons"] = float(w["neurons"])
 	return g
+
+
+## the item a craft tool makes: a plain one, or a special one
+func _made(w: Dictionary) -> String:
+	var mix := ""
+	for k: String in Game.MIXES:
+		if w.has(Game.MIXES[k]["flag"]):
+			mix += k
+	return str(w["what"]) + (":" + mix if mix != "" else "")
 
 
 func _cant_craft(w: Dictionary) -> String:
 	if funds() < int(w["credits"]):
 		return "NOT ENOUGH CREDITS"
 	if w["what"] != "gadget":
-		return "" if Game.room_for(peer_id, w["what"]) else "NO ROOM FOR MORE"
+		return "" if Game.room_for(peer_id, _made(w)) else "NO ROOM FOR MORE"
 	var ally := _ally_ahead()
 	var has: Dictionary = (ally if ally else self).gadgets.get(craft_kind(), {})
 	return "ALREADY FULL" if not has.is_empty() and int(has["n"]) >= int(_new_gadget(craft_kind())["most"]) else ""
@@ -1290,22 +1391,7 @@ func _craft(w: Dictionary) -> void:
 		var ally := _ally_ahead()
 		(ally if ally else self).take_gadget(craft_kind(), _new_gadget(craft_kind()))
 		return
-	take_item(w["what"], int(w["n"]))
-	for p in world.alive_players():
-		if p.global_position.distance_to(global_position) > AROUND:
-			continue
-		if w.has("surgeon"):
-			p.heal_f(p.max_hp * float(w["surgeon"]))
-			world.spawn_spark(p.global_position + Vector2(0, -16))
-		if w.has("plate"):
-			p.add_shield(float(w["plate"]))
-		if w.has("hot"):
-			Game.hot[p.peer_id] = Game.run_time + float(w["hot"])
-			world.say_to(p, "HOT LOADS  ·  +20% DAMAGE", DroppedItem.COLORS["ammo"])
-		if w.has("supply"):
-			for kind: String in p.gadgets:
-				var g: Dictionary = p.gadgets[kind]
-				g["n"] = mini(int(g["most"]), int(g["n"]) + ceili(int(g["most"]) * float(w["supply"])))
+	take_item(_made(w), int(w["n"]))
 
 
 func take_gadget(kind: String, g: Dictionary) -> void:
@@ -1315,23 +1401,27 @@ func take_gadget(kind: String, g: Dictionary) -> void:
 	world.say_to(self, "%s%s" % [Game.GADGETS[kind]["name"], "  ·  PRESS %s" % Game.btn_for("stasis") if kind == "stasis" and is_local() else ""], Color(1.0, 0.8, 0.4))
 
 
-## what 10 ammo would add to it
-func gadget_loads(kind: String) -> int:
-	if not gadgets.has(kind) or Game.item_count(peer_id, "ammo") < int(Game.GADGETS[kind]["ammo"]):
+## what 10 ammo would add to it (special ammo only does something in the drone)
+func gadget_loads(kind: String, item: String = "ammo") -> int:
+	if not gadgets.has(kind) or Game.item_count(peer_id, item) < int(Game.GADGETS[kind]["ammo"]) or (":" in item and kind != "drone"):
 		return 0
 	return mini(int(Game.GADGETS[kind]["load"]), int(gadgets[kind]["most"]) - int(gadgets[kind]["n"]))
 
 
-func _load_gadget(k: int) -> void:
+func _load_gadget(k: int, item: String) -> void:
 	if k < 0 or k >= Game.GADGETS.size():
 		return
 	var kind: String = Game.GADGETS.keys()[k]
-	var n := gadget_loads(kind)
+	var n := gadget_loads(kind, item)
 	if n <= 0:
 		_sfx("denied", -6.0, 0.0)
 		return
-	Game.add_item(peer_id, "ammo", -int(Game.GADGETS[kind]["ammo"]))
+	Game.add_item(peer_id, item, -int(Game.GADGETS[kind]["ammo"]))
 	gadgets[kind]["n"] = int(gadgets[kind]["n"]) + n
+	if ":" in item:
+		if not gadgets[kind].has("mix"):
+			gadgets[kind]["mix"] = []
+		fill_up(gadgets[kind]["mix"], Game.mix_of(item), n)
 	_sfx("reload", 0.0, 0.0)
 	world.say_to(self, "%s  +%d" % [Game.GADGETS[kind]["name"], n], DroppedItem.COLORS["ammo"])
 
@@ -1352,8 +1442,8 @@ func use_stasis() -> void:
 		if not e.dead and not e.disguised and e.global_position.distance_to(global_position) < reach + e.hurt_radius \
 				and world.has_los(global_position, e.global_position):
 			e.stun_for(float(spec["time"]))
-			if g.has("cryo"):
-				e.exposed = maxf(e.exposed, float(spec["time"]))
+			if g.has("neurons"):
+				e.burn("stasis", float(g["neurons"]), float(spec["time"]) * (0.3 if e.heavy else 1.0), peer_id)
 	world.fx_ring(global_position, reach, 0.45, Color(0.3, 0.65, 1.0))
 	world.fx_ring(global_position, reach * 0.6, 0.35, Color(0.6, 0.85, 1.0))
 	_sfx("portal", 0.0, 0.3)
@@ -1372,6 +1462,7 @@ func _tick_drone(delta: float) -> void:
 	if g.is_empty() or int(g["n"]) <= 0:
 		return
 	_drone_cd -= delta
+	_net_cd -= delta
 	if _drone_cd > 0.0:
 		return
 	_drone_cd = 0.1
@@ -1391,8 +1482,13 @@ func _tick_drone(delta: float) -> void:
 	g["n"] = int(g["n"]) - 1
 	var at := drone_at() if world.has_los(global_position, drone_at()) else global_position
 	var dir := at.direction_to(best.global_position)
-	for k in 2 if g.has("twin") else 1:
-		world.spawn_bullet(at + dir.orthogonal() * (k * 6.0 - 3.0 * int(g.has("twin"))), dir.rotated(randf_range(-0.03, 0.03)), 520.0, float(spec["dmg"]), 0.45, 0, 10.0, "bullet", 22.0)
+	world.strike = new_strike(pour(g.get("mix", []), 1))
+	world.spawn_bullet(at, dir.rotated(randf_range(-0.03, 0.03)), 520.0, float(spec["dmg"]), 0.45, 0, 10.0, "bullet", 22.0)
+	world.strike = null
+	if g.has("neurons") and _net_cd <= 0.0:
+		_net_cd = NET_EVERY
+		world.throw_net(at, dir, 2.0)
+		world.sfx_at("throw", at, -6.0, 0.2)
 	world.sfx_at("pistol", at, -12.0, 0.5)
 	if int(g["n"]) <= 0:
 		world.say_to(self, "DRONE: OUT OF BULLETS", Color(1.0, 0.5, 0.4))
@@ -1418,7 +1514,7 @@ func _tick_saber(delta: float, firing: bool) -> void:
 	var w := current()
 	if firing and tool_cd[weapon] <= 0.0 and _dash_t <= 0.0:
 		if _saber_hold < 0.0:
-			_saber_hold = 0.0 if not _rush else float(w["charge_max"])  # Bloodrush: already charged
+			_saber_hold = 0.0
 		var before := int(_saber_hold)
 		_saber_hold = minf(_saber_hold + delta, float(w["charge_max"]))
 		if int(_saber_hold) > before:  # each charge level clicks in
@@ -1427,14 +1523,13 @@ func _tick_saber(delta: float, firing: bool) -> void:
 		chan = _saber_hold / float(w["charge_max"]) if _saber_hold >= SABER_TAP else 0.0
 		return
 	if _saber_hold < 0.0:
-		if _rush or _riposte:
+		if _riposte:
 			chan = 1.0  # the ring says the next slash is a strong one
 		return
-	_rush = false
 	var level := int(_saber_hold)  # 0 = a plain slash
 	_saber_hold = -1.0
 	chan = 0.0
-	_set_cd(float(w["interval"]) / (_atk_mult() * Game.mastery_mult(peer_id)))
+	_set_cd(float(w["interval"]) / (_atk_mult() * (1.0 + 0.01 * Game.learned(peer_id, "speed"))))
 	if level <= 0:
 		_saber_slash(false)
 		return
@@ -1443,6 +1538,7 @@ func _tick_saber(delta: float, firing: bool) -> void:
 	_dash_vel = aim * 420.0
 	_dash_t = global_position.distance_to(to) / 420.0
 	iframes = maxf(iframes, _dash_t + 0.05)
+	_dash_from = global_position
 	_ambush = invisible and tool(2).has("ambush")
 	_set_invisible(false)  # dashing is moving
 	_sfx("drag", -2.0, 0.3)
@@ -1467,11 +1563,6 @@ func _vision_input(real: float) -> void:
 	var vt := tool(3)
 	var is_vision_tool := str(current()["kind"]) == "vision"
 	var btn := Game.level >= 4 and (inp.vision or (is_vision_tool and inp.fire))
-	if vt.has("rewind"):  # one tap, nothing to record
-		if btn and _vision_hold <= 0.0:
-			_rewind()
-		_vision_hold = 1.0 if btn else 0.0
-		return
 	if btn:
 		_vision_hold += real
 		if not _vision_armed and _vision_hold >= float(vt["hold"]):
@@ -1527,7 +1618,6 @@ func _vision_input(real: float) -> void:
 func _vision_start_recording() -> void:
 	_vision_frames.clear()
 	_vision_rel.clear()
-	_vision_hits.clear()
 	_vision_origin = global_position
 	_vision_rec_t = 0.0
 	_vision_state = "recording"
@@ -1544,10 +1634,6 @@ func _vision_stop_recording() -> void:
 func _vision_start_replay() -> void:
 	if _vision_frames.is_empty():
 		world.say_to(self, "NO VISION YET: HOLD 3 S TO RECORD ONE", Color(0.7, 0.6, 0.85))
-		return
-	if tool(3).has("echo"):
-		if (is_instance_valid(_echo) and not _echo.dead) or not _dry(3):
-			_start_echo()
 		return
 	if _dry(3):
 		return
@@ -1593,30 +1679,6 @@ func _grind(w: Dictionary) -> float:
 	return _grind_mult
 
 
-## Ram: the dash goes where he looks, through the monsters
-func _start_ram(dmg: float) -> void:
-	_ram_dmg = dmg
-	_rammed.clear()
-	_dash_vel = -_dash_vel
-	collision_mask &= ~(4 | World.LAYER_LOW)
-
-
-func _tick_ram() -> void:
-	for e: Enemy in world.enemies.duplicate():
-		if not e.dead and not e in _rammed and e.global_position.distance_to(global_position) < e.hurt_radius + 9.0:
-			_rammed.append(e)
-			var side := _dash_vel.orthogonal().normalized()
-			e.take_damage(_ram_dmg, side * signf(side.dot(e.global_position - global_position)), 160.0)
-	if _dash_t <= 0.0:
-		_end_ram()
-
-
-func _end_ram() -> void:
-	_ram_dmg = 0.0
-	_rammed.clear()
-	collision_mask |= 4 | World.LAYER_LOW
-
-
 func _dash_blocked_by_enemy() -> bool:
 	for i in get_slide_collision_count():
 		if get_slide_collision(i).get_collider() is Enemy:
@@ -1633,43 +1695,47 @@ func _dash_blocked_by_enemy() -> bool:
 
 func _saber_slash(charged: bool) -> void:
 	var w := tool(0)
-	if _vision_state == "recording":
-		_vision_hits.append([_vision_rel.size(), aim, charged])
-	var extra := 0.0  # these bonuses add up with a charged slash's, they don't multiply
-	if _riposte:
-		_riposte = false
-		chan = 0.0
-		extra += MULT - 1.0
-	if _ambush or (invisible and tool(2).has("ambush")):
+	var mult := float(w["charged_mult"]) if charged else 1.0
+	var sneak: bool = _ambush or (invisible and tool(2).has("ambush"))
+	if sneak:
 		_ambush = false
 		_set_invisible(false)
-		extra += MULT - 1.0
-	saber_hit(global_position, aim, charged, 1.0, extra)
-	_shake(float(w["shake"]) * (2.0 if charged else 1.0))
-	if charged and w.has("smoke"):  # upgrade: a smoke cloud hides him where he lands
-		world.spawn_smoke(global_position, float(w["smoke"]))
-
-
-## one slash of the saber, his own or his Echo's (`part` of the damage)
-func saber_hit(at: Vector2, dir: Vector2, charged: bool, part: float, extra: float = 0.0) -> void:
-	var w := tool(0)
-	var dmg := float(w["dmg"]) * ((float(w["charged_mult"]) if charged else 1.0) + extra) * part
+		mult += MULT - 1.0  # it adds up with a charged slash's bonus, it doesn't multiply
+	var at := global_position
 	var reach := float(w["range"]) + (8.0 if charged else 0.0)
-	world.melee(at, dir, reach, float(w["arc"]), dmg, float(w["knock"]), 0.0)
-	if world.melee_kills > 0 and (_vision_state == "replay" or part < 1.0) and tool(3).get("mastery", false):
-		Game.mastery[peer_id] = int(Game.mastery.get(peer_id, 0)) + world.melee_kills
-		world.say_to(self, "MASTERY: KATANA +%d%% SPEED" % int(Game.mastery[peer_id]), Color(0.85, 0.6, 1.0))
-	world.fx_slash(at, dir.angle(), reach, deg_to_rad(float(w["arc"])),
-		Color(1.0, 0.35, 0.6) if extra > 0.0 else (Color(0.85, 0.45, 1.0) if charged else Color(0.9, 0.8, 1.0)))
+	world.strike = new_strike()
+	var hits := world.melee(at, aim, reach, float(w["arc"]), (float(w["dmg"]) + Game.learned(peer_id, "strength")) * mult, float(w["knock"]), 0.0)
+	var killed := world.melee_kills > 0
+	if _riposte and hits > 0:  # Parry
+		_riposte = false
+		chan = 0.0
+		world.saw_wave(at, aim, WAVE_DMG, true)
+		_sfx("slam", -4.0, 0.3)
+	world.strike = null
+	world.fx_slash(at, aim.angle(), reach, deg_to_rad(float(w["arc"])),
+		Color(1.0, 0.35, 0.6) if sneak else (Color(0.85, 0.45, 1.0) if charged else Color(0.9, 0.8, 1.0)))
 	world.sfx_at(str(w["sfx"]), at, -2.0 if charged else -4.0)
 	world.make_noise(at, float(w["noise"]))
+	_shake(float(w["shake"]) * (2.0 if charged else 1.0))
+	if charged and w.has("smoke"):  # upgrade: a smoke cloud hides him where he lands
+		world.spawn_smoke(at, float(w["smoke"]))
+	if charged and w.has("illusion") and not killed:
+		world.fx_ring(at, 14.0, 0.3, Color(0.85, 0.6, 1.0), true)
+		global_position = _dash_from
+		velocity = Vector2.ZERO
+		iframes = maxf(iframes, 0.2)
+		world.fx_ring(_dash_from, 14.0, 0.3, Color(0.85, 0.6, 1.0), false, self)
+		_sfx("zip", -4.0, 0.3)
 
 
 ## a monster died by my hand (or by something of mine)
 func on_kill() -> void:
-	if char_id == "purple" and tool(0).has("rush") and not _rush and not dead:
-		_rush = true
-		world.fx_ring(global_position, 14.0, 0.3, Color(1.0, 0.3, 0.45), true, self)
+	if char_id != "purple" or _vision_state != "replay":
+		return
+	for row: Array in [["speed", "MASTERY: KATANA +%d%% SPEED"], ["strength", "MASTERY: KATANA +%d DAMAGE"], ["vitality", "MASTERY: +%d MAX HEALTH"]]:
+		if tool(3).has("learn_" + str(row[0])):
+			Game.learn(peer_id, row[0])
+			world.say_to(self, str(row[1]) % Game.learned(peer_id, row[0]), Color(0.85, 0.6, 1.0))
 
 
 ## Parry: what the stance just blocked goes back to whoever stands on that side
@@ -1697,63 +1763,32 @@ func _parry(from_dir: Vector2) -> void:
 		world.attacker = turn
 
 
-## Decoy: a clone was killed
-func decoy_blast(at: Vector2) -> void:
+## Hidden fuse: a clone was killed
+func blow_fuse(at: Vector2) -> void:
+	if not tool(1).has("blast"):
+		return
 	var turn := world.attacker
 	world.attacker = peer_id
-	world.explode(at, DECOY_BLAST, float(tool(1)["decoy"]))
+	world.explode(at, FUSE_BLAST, float(tool(1)["blast"]))
 	world.attacker = turn
 
 
-## Echo: the ghost sets off next to him (a tap while it's out calls it back)
-func _start_echo() -> void:
-	if is_instance_valid(_echo) and not _echo.dead:
-		_echo.dead = true
-		_echo.queue_free()
-		world.say_to(self, "ECHO GONE", Color(0.7, 0.6, 0.85))
+## a clone lost that much health: so does body I, the original
+func wound_original(amount: float) -> void:
+	if amount <= 0.0 or dead:
 		return
-	_spend(3)
-	_echo = world.spawn_echo(self, world.ray_end(global_position, global_position + aim.orthogonal() * 14.0),
-		_vision_rel, _vision_hits)
-	_sfx("portal", -2.0, 0.4)
-
-
-## Rewind: where he was and how he was doing, ten times a second
-func _remember(delta: float) -> void:
-	_past_t -= delta
-	if _past_t > 0.0:
+	if body_no > 1:
+		for b in purple_bodies():
+			if (b as PurpleBody).body_no == 1:
+				(b as PurpleBody).lose(amount)
 		return
-	_past_t = REWIND_EVERY
-	_past.append([global_position, hp])
-	if _past.size() > REWIND_STEPS:
-		_past.pop_front()
-
-
-func _rewind() -> void:
-	while not _past.is_empty() and world.is_blocked(_past[0][0]):
-		_past.pop_front()  # a door has shut there since
-	if _dry(3):
-		return
-	if tool_cd[3] > 0.0 or _past.is_empty():
-		world.say_to(self, "REWIND: %d S" % ceili(tool_cd[3]), Color(0.7, 0.6, 0.85))
-		_sfx("denied", -4.0, 0.0)
-		return
-	tool_cd[3] = float(tool(3)["rewind"]) * Game.deal_mult(peer_id, "cd")
-	tool_cd_total[3] = tool_cd[3]
-	_spend(3)
-	world.fx_ring(global_position, 18.0, 0.4, Color(0.85, 0.6, 1.0), true)
-	global_position = _past[0][0]
-	hp = minf(float(_past[0][1]), max_hp)
-	_past.clear()
-	_dash_t = 0.0
-	_saber_pending = false
-	_saber_hold = -1.0
-	chan = 0.0
-	knock = Vector2.ZERO
-	velocity = Vector2.ZERO
-	iframes = maxf(iframes, 0.5)
-	world.fx_ring(global_position, 18.0, 0.4, Color(0.85, 0.6, 1.0), false, self)
-	_sfx("portal", 0.0, -0.3)
+	hp -= amount
+	hurt_flash = 0.35
+	_calm_t = 0.0
+	_sfx("player_hit", -4.0)
+	if hp <= 0.0:
+		hp = 0.0
+		_die()
 
 
 ## Vanish: stand still for `channel` seconds, then invisible until he moves or gets hurt. With a
@@ -1777,8 +1812,6 @@ func _tick_vanish(delta: float, firing: bool, move: Vector2) -> void:
 	_set_cd(float(w["interval"]))
 	_spend()
 	_set_invisible(true)
-	if w.has("blink"):  # upgrade: a short blink toward the aim (still unseen)
-		global_position = world.ray_end(global_position, global_position + aim * float(w["blink"]))
 	select_weapon(_last_attack)  # vanishing never switches bodies: only the clone skill does
 
 
@@ -1810,7 +1843,6 @@ func _clone_press(w: Dictionary) -> void:
 		for b in bodies:
 			used.append((b as PurpleBody).body_no)
 		var new_no := 2 if not (2 in used) else 3
-		_past.clear()  # Rewind never goes back to another body's past
 		world.spawn_clone_body(self, global_position, hp, 1, invisible)  # the original stays here
 		body_no = new_no
 		invisible = false
@@ -1822,9 +1854,8 @@ func _clone_press(w: Dictionary) -> void:
 		if _switch_cd > 0.0:
 			return
 		_switch_cd = 0.3
-		var left := global_position
 		_switch_to(_next_body())
-		_cross(left)
+		_cross()
 	elif tool_cd[weapon] <= 0.0:
 		world.say_to(self, "ONLY THE ORIGINAL CAN CLONE", Color(0.7, 0.6, 0.8))
 		_set_cd(0.5)
@@ -1844,24 +1875,28 @@ func _next_body() -> PurpleBody:
 	return best if best else lowest
 
 
-## Crossing: a full slash around the body he leaves and the one he takes
-func _cross(left: Vector2) -> void:
+## Crossing: a shockwave runs between all his bodies
+func _cross() -> void:
 	var every := float(tool(1).get("crossing", 0.0))
 	if every <= 0.0 or _cross_cd > 0.0:
 		return
 	_cross_cd = every
-	var w := tool(0)
-	for at in [left, global_position]:
-		world.melee(at, aim, float(w["range"]) + 8.0, 360.0, float(w["dmg"]), float(w["knock"]), 0.0)
-		world.fx_slash(at, 0.0, float(w["range"]) + 8.0, TAU, Color(0.85, 0.45, 1.0))
-	_sfx(str(w["sfx"]), -2.0)
+	var at: Array[Vector2] = [global_position]
+	for b in purple_bodies():
+		at.append((b as PurpleBody).global_position)
+	var hit: Array = []
+	world.strike = new_strike()
+	for i in at.size():
+		for k in range(i + 1, at.size()):
+			world.shock_line(at[i], at[k], WAVE_DMG, hit)
+	world.strike = null
+	_sfx("slam", -2.0, 0.3)
 
 
 ## take over another body: we trade places, health, numbers and invisibility
 func _switch_to(b: PurpleBody) -> void:
 	if b == null:
 		return
-	_past.clear()
 	var pos := global_position
 	var h := hp
 	var n := body_no
@@ -1904,9 +1939,7 @@ func _purple_survive() -> bool:
 		return false
 	var nb := _next_body()
 	world.spawn_gibs(global_position, 4)
-	if tool(1).has("decoy"):
-		decoy_blast(global_position)
-	_past.clear()
+	blow_fuse(global_position)
 	global_position = nb.global_position
 	hp = nb.hp
 	body_no = nb.body_no
@@ -1965,6 +1998,7 @@ func hurt(amount: float, from_dir: Vector2) -> void:
 			hurt_flash = 0.12
 			_sfx("clank", -2.0)
 			return
+	var lost := minf(hp, amount)
 	hp -= amount
 	iframes = 0.8
 	hurt_flash = 0.35
@@ -1972,6 +2006,10 @@ func hurt(amount: float, from_dir: Vector2) -> void:
 	_sfx("player_hit", 0.0)
 	_shake(5.0)
 	world.spawn_blood(global_position, from_dir, 6)
+	if body_no > 1:
+		wound_original(lost)
+		if dead:
+			return
 	if hp <= 0.0:
 		hp = 0.0
 		if char_id == "purple" and _purple_survive():
@@ -1997,24 +2035,45 @@ func heal_mult() -> float:
 	return world.heal_mult_at(global_position) * Game.deal_mult(peer_id, "heal")
 
 
-## from the inventory, or straight from its button
-func use_medkit() -> void:
+## the medkit his button uses: a plain one if he has any ("" = none at all)
+func medkit_at_hand() -> String:
+	if Game.medkits_of(peer_id) > 0:
+		return "medkit"
+	var special := Game.specials(peer_id, "medkit")
+	return "" if special.is_empty() else str(special[0])
+
+
+## from the inventory, or straight from its button. A special one is good even at full health
+func use_medkit(kind: String = medkit_at_hand()) -> void:
+	var mix := Game.mix_of(kind)
 	var why := ""
-	if Game.medkits_of(peer_id) <= 0:
+	if kind == "" or Game.item_count(peer_id, kind) <= 0:
 		why = "NO MEDKIT"
-	elif hp >= max_hp:
+	elif mix == "" and hp >= max_hp:
 		why = "FULL HEALTH"
-	elif heal_mult() <= 0.0:
+	elif mix == "" and heal_mult() <= 0.0:
 		why = "NOTHING HEALS YOU"
 	if why != "":
 		world.say_to(self, why, Color(1.0, 0.6, 0.5))
 		_sfx("denied", -6.0, 0.0)
 		return
-	Game.add_item(peer_id, "medkit", -1)
+	Game.add_item(peer_id, kind, -1)
 	var before := hp
 	heal(heal_amount())
+	var got: Array[String] = []
+	if hp > before:
+		got.append("+%d HP" % ceili(hp - before))
+	if "p" in mix:
+		armor = maxf(armor, PROTECTION)
+		got.append("+%d SHIELD" % int(PROTECTION))
+	if "c" in mix:
+		creatine_t = DOSE_TIME
+		got.append("+%d DAMAGE" % int(CREATINE))
+	if "e" in mix:
+		energy_t = DOSE_TIME
+		got.append("+20% SPEED")
 	world.sfx_from(self, "heal", 0.0, 0.0)
-	world.say_to(self, "+%d HP" % ceili(hp - before), Color(0.5, 1.0, 0.6))
+	world.say_to(self, "  ·  ".join(got), Color(0.5, 1.0, 0.6))
 
 
 ## a shield from the inventory: one at a time
@@ -2029,24 +2088,27 @@ func use_shield() -> void:
 
 
 ## ammo from the inventory, into a tool: the one picked there, or the one in hand
-func use_ammo(i: int = weapon) -> void:
+func use_ammo(i: int = weapon, kind: String = "ammo") -> void:
 	if i >= GADGET:
-		_load_gadget(i - GADGET)
+		_load_gadget(i - GADGET, kind)
 		return
 	if i < 0 or i >= Game.level:
 		return
-	var n := loads(i)
+	var n := loads(i, kind)
 	if n <= 0:
 		var why := "NOT ENOUGH AMMO"
 		if i == 0 or not tool(i).has("cost"):
 			why = "%s: NEEDS NO AMMO" % str(tool(i)["name"])
 		elif stock[i] >= stock_max(i):
 			why = "FULLY LOADED"
+		elif ":" in kind and not takes_mix(i):
+			why = "%s: PLAIN AMMO ONLY" % str(tool(i)["name"])
 		world.say_to(self, why, Color(1.0, 0.6, 0.5))
 		_sfx("denied", -6.0, 0.0)
 		return
-	Game.add_item(peer_id, "ammo", -n * int(tool(i)["cost"]))
+	Game.add_item(peer_id, kind, -n * int(tool(i)["cost"]))
 	stock[i] += n
+	fill_up(mixes[i], Game.mix_of(kind), n)
 	_sfx("reload", 0.0, 0.0)
 	world.say_to(self, "%s  +%d" % [str(tool(i)["name"]), n], DroppedItem.COLORS["ammo"])
 
@@ -2055,8 +2117,8 @@ func use_ammo(i: int = weapon) -> void:
 func take_item(kind: String, n: int = 1) -> void:
 	Game.add_item(peer_id, kind, n)
 	world.sfx_from(self, "heal", -8.0, 0.4)
-	world.say_to(self, "%s  x%d" % [kind.to_upper(), Game.item_count(peer_id, kind)],
-		Color(0.5, 1.0, 0.6) if kind == "medkit" else DroppedItem.COLORS[kind])
+	world.say_to(self, "%s  x%d" % [Game.kind_name(kind), Game.item_count(peer_id, kind)],
+		Color(0.5, 1.0, 0.6) if kind == "medkit" else DroppedItem.tint(kind))
 
 
 ## Undying Fool: instead of dying, back at this area's subway station with half my health
@@ -2194,11 +2256,11 @@ func board(at: Vector2) -> void:
 
 func net_state() -> Dictionary:
 	var hook_pos = null
-	if is_instance_valid(_hook) and (pulling or _hook.reeling()):
+	if is_instance_valid(_hook) and (pulling or _hook.reeling() or _hook.swapping()):
 		hook_pos = _hook.ground
 	return {"gd": gadgets, "ci": craft_i, "ce": chain_ends, "cp": chain_head, "cb": chain_bonus, "id": peer_id, "c": char_id, "x": position.x, "y": position.y, "a": aim, "mv": _last_move,
 		"w": weapon, "hp": hp, "dd": dead, "st": stim_t, "if": iframes,
-		"sw": _saw_t, "bd": building, "bp": build_progress, "bx": _build_pos, "am": ammo, "sk": stock,
+		"sw": _saw_t, "bd": building, "bp": build_progress, "bx": _build_pos, "am": ammo, "sk": stock, "mx": mixes, "en": energy_t, "co": cheer_t, "cr": creatine_t,
 		"rl": reloading, "rlt": reload_total, "cd": tool_cd, "cdt": tool_cd_total,
 		"hk": hook_pos, "hf": hurt_flash, "wf": wolf_count(),
 		"sh": shield, "ar": armor, "bt": boost_t, "rv": revive_progress, "iv": invisible, "ab": aboard, "bn": body_no, "ch": chan}
@@ -2232,6 +2294,10 @@ func apply_net_state(d: Dictionary) -> void:
 	var sk: Array = d["sk"]
 	for i in mini(sk.size(), stock.size()):
 		stock[i] = int(sk[i])
+	mixes = d["mx"]
+	energy_t = float(d["en"])
+	cheer_t = float(d["co"])
+	creatine_t = float(d["cr"])
 	reloading = float(d["rl"])
 	reload_total = float(d["rlt"])
 	var cd: Array = d["cd"]
