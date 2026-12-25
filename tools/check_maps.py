@@ -88,8 +88,10 @@ def main():
                 errs.append("the computer is behind the boss")
             if r.get("tag") == "boss" and (r["r"][2] < 21 or r["r"][3] < 16):
                 errs.append("the boss room is under 21 x 16")
-        if len(items.get("computer", [])) != 1:
-            errs.append("needs exactly one computer")
+        if len(items.get("computer", [])) != (area != "city"):  # runs end there: no computer, but the pod
+            errs.append("needs exactly one computer (none in the city)")
+        if sum(r.get("tag") == "pod" for r in m["rooms"].values()) != (area == "city"):
+            errs.append("only the city needs its pod")
         if len(items.get("half", [])) != (area in ("junkyard", "crypt")):
             errs.append("needs its half key")
         if len(items.get("relic", [])) != (area in AREA_RELIC):

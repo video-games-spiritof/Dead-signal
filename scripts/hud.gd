@@ -10,6 +10,7 @@ var _draw_node: HudDraw
 var _msg: Label
 var _msg_t := 0.0
 var _prompt: Label
+var _count: Label  ## the extraction's countdown
 var _shots: Array[Label] = []  ## under each weapon's picture: what it has left
 var _level: Label
 var _terms: Label
@@ -75,6 +76,9 @@ func _ready() -> void:
 	_msg = _label(Vector2(0, 58), 15, Color.WHITE)
 	_msg.size = Vector2(640, 20)
 	_msg.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_count = _label(Vector2(0, 30), 20, Color.WHITE)
+	_count.size = Vector2(640, 26)
+	_count.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_prompt = _label(Vector2(0, 300), 12, Color(0.6, 1.0, 1.0))
 	_prompt.size = Vector2(640, 20)
 	_prompt.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
@@ -212,6 +216,7 @@ func _process(delta: float) -> void:
 		prompt = "%s USE A MEDKIT  (%d)" % [Game.btn_for("heal"), Game.medkits_of(p.peer_id)]
 	if prompt == "" and p and p.is_local() and not p.dead and p.uses_left() == 0 and p.loads() > 0:
 		prompt = "%s LOAD AMMO  (%d)" % [Game.btn_for("reload"), Game.item_count(p.peer_id, "ammo")]
+	_tick_count()
 	_prompt.text = prompt
 	prompt = ""
 	_boss_name.visible = world.active_boss != null and not world.active_boss.dead
@@ -295,6 +300,20 @@ func _update_team() -> void:
 			Net.spectating_name(), Game.btn_for("prev_weapon"), Game.btn_for("next_weapon")]
 
 
+func _tick_count() -> void:
+	var x := world.extraction
+	_count.visible = x != null and world.state == "play" and x.state in [Extraction.COUNT, Extraction.READY]
+	if not _count.visible:
+		return
+	if x.state == Extraction.READY:
+		var n := x.crew()
+		_count.text = "POD READY" + ("  ·  ABOARD %d / %d" % [n.x, n.y] if n.y > 1 else "")
+	else:
+		var s := ceili(x.left)
+		_count.text = "%d:%02d" % [s / 60, s % 60] + ("" if x.held else "  RETURN TO THE CIRCLE")
+	_count.modulate = Extraction.GREEN if x.held or x.state == Extraction.READY else Extraction.RED
+
+
 func draw_widgets(c: Control) -> void:
 	var p := world.player
 	if p == null:
@@ -372,7 +391,7 @@ func show_end(won: bool, mask_piece: bool, pay: Dictionary) -> void:
 	_panel.visible = true
 	_panel_body.visible = true
 	_pause_menu.visible = false
-	_panel_title.text = "EVAC SIGNAL SENT" if won else "SIGNAL LOST"
+	_panel_title.text = "EXTRACTED" if won else "SIGNAL LOST"
 	_panel_title.add_theme_color_override("font_color", Color(0.4, 1.0, 0.85) if won else Color(1.0, 0.3, 0.25))
 	var t := int(Game.run_time)
 	var actions := "%s  New run        %s  Title" % [Game.btn("A", "ENTER"), Game.btn("B", "ESC")]

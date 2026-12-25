@@ -172,6 +172,14 @@ func _markers(c: CanvasItem, xf: Callable, s: float) -> void:
 		c.draw_colored_polygon(PackedVector2Array([m + Vector2(0, -r), m + Vector2(r, 0),
 			m + Vector2(0, r), m + Vector2(-r, 0)]), col)
 
+	# the extraction pod: always shown, its circle once called
+	var pod := world.extraction
+	if pod and Game.all_online():
+		var pm: Vector2 = xf.call(pod.global_position, true)
+		var glow := Extraction.GREEN if pod.state != Extraction.COUNT or pod.held else Extraction.RED
+		c.draw_circle(pm, 3.0 * s, glow.lightened(0.3) if blink else glow)
+		c.draw_arc(pm, 5.0 * s, 0.0, TAU, 20, glow, 1.2)
+
 	# relic: never pinned to the rim, and only once its spot has been explored (gold star, dim once taken)
 	if world.relic and explored_at(world.relic.global_position):
 		var rm: Variant = xf.call(world.relic.global_position, false)

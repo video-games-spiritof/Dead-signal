@@ -258,23 +258,27 @@ const AREAS: Dictionary = {
 	"crypt": {"name": "CRYPT", "scene": "res://scenes/crypt.tscn", "boss": "lich",
 		"floor": [18],
 		"lamps": [Color(1.0, 0.6, 0.3), Color(0.6, 0.4, 1.0)]},
+	"city": {"name": "EXTRACTION SITE", "scene": "res://scenes/city.tscn", "boss": "",
+		"floor": [12], "corridor": 12,
+		"lamps": [Color(1.0, 0.85, 0.6), Color(0.75, 0.85, 1.0)]},
 }
+## the areas with a computer (and a boss, a relic...): all but the city, where runs end
 const AREA_ORDER: Array[String] = ["dormitory", "laboratory", "prison", "cantina", "junkyard", "bridge",
 	"asylum", "crypt"]
 
 ## Subway network: from the Dormitory to the Cantina, where it forks in two:
-## Prison - Bridge - Junkyard, and Laboratory - Asylum - Crypt.
+## Prison - Bridge - Junkyard, and Laboratory - Asylum - Crypt. Both lines end at the Extraction Site.
 ## You can only ride to a station directly linked to the one you're at.
 const SUBWAY_LINES: Array[Dictionary] = [
 	{"name": "LINE A", "color": Color(0.95, 0.55, 0.15),
-		"stops": ["dormitory", "cantina", "prison", "bridge", "junkyard"]},
-	{"name": "LINE B", "color": Color(0.7, 0.4, 0.95), "stops": ["cantina", "laboratory", "asylum", "crypt"]},
+		"stops": ["dormitory", "cantina", "prison", "bridge", "junkyard", "city"]},
+	{"name": "LINE B", "color": Color(0.7, 0.4, 0.95), "stops": ["cantina", "laboratory", "asylum", "crypt", "city"]},
 ]
 ## where each station sits on the subway map (screen pixels, 640x360)
 const STATION_POS: Dictionary = {
 	"dormitory": Vector2(110, 190), "cantina": Vector2(220, 190),
 	"prison": Vector2(310, 110), "bridge": Vector2(420, 110), "junkyard": Vector2(530, 110),
-	"laboratory": Vector2(310, 270), "asylum": Vector2(420, 270), "crypt": Vector2(530, 270),
+	"laboratory": Vector2(310, 270), "asylum": Vector2(420, 270), "crypt": Vector2(530, 270), "city": Vector2(585, 190),
 }
 
 
@@ -307,14 +311,14 @@ func death_leaving_soon() -> bool:
 	return not death_suspended and death_t >= DEATH_HOP - DEATH_WARN and marked_area() != death_area
 
 
-## where a living player under Marked Soul's malus is ("" = nobody's marked)
+## where a living player under Marked Soul's malus is ("" = nobody's marked, or out of its reach in the city)
 func marked_area() -> String:
 	for peer in deals:
 		if deal_flag(peer, "marked"):
 			if not Net.online:
-				return current_area
+				return current_area if current_area != "city" else ""
 			var p: Dictionary = Net.players.get(peer, {})
-			if not p.is_empty() and not bool(p["dead"]):
+			if not p.is_empty() and not bool(p["dead"]) and str(p["area"]) != "city":
 				return str(p["area"])
 	return ""
 
@@ -328,7 +332,7 @@ func _rides(from: String, to: String) -> int:
 		if a == to:
 			return seen[a]
 		for b in subway_links(a):
-			if not seen.has(b):
+			if not seen.has(b) and b != "city":
 				seen[b] = int(seen[a]) + 1
 				queue.append(b)
 	return 99
@@ -343,6 +347,7 @@ func tick_death(delta: float) -> void:
 		return
 	death_t = 0.0
 	var links := subway_links(death_area)
+	links.erase("city")  # it never leaves the facility
 	var prey := marked_area()
 	if prey != "":  # it comes for the marked player, and stays with them
 		if prey != death_area:
@@ -777,6 +782,7 @@ var _slice := 0  ## when this frame's share of prepare_area() began
 var loading: Loading  ## the loading screen
 var areas: Dictionary = {}  ## area id -> World (kept alive; out of the tree while you're elsewhere)
 var terminals_online: Dictionary = {}  ## area id -> true
+var done_time := 0.0  ## when the last computer came online (0 = not yet): what the time bonus goes by
 var player_state: Dictionary = {}  ## carried between areas: hp, ammo, weapon
 var upgrades: Dictionary = {}  ## peer -> Array of picks (see SIDE_GRADES) (host-owned, synced)
 var rage: Dictionary = {}  ## host: peer -> damage multiplier while a stim with Rage lasts
@@ -1216,7 +1222,7 @@ const LOST_SHARE := 0.5
 func run_credits(won: bool) -> Dictionary:
 	var for_time := CREDITS_SLOW
 	for line in CREDITS_TIME:
-		if run_time < float(line[0]):
+		if (done_time if done_time > 0.0 else run_time) < float(line[0]):
 			for_time = int(line[1])
 			break
 	if not won:
@@ -1285,6 +1291,7 @@ func start_run(seed_value: int = 0, start_area: String = "dormitory", save: Dict
 	if seed_value != 0:
 		run_seed = seed_value
 	terminals_online = {}
+	done_time = 0.0
 	player_state = {}
 	if not save.is_empty():
 		_apply_save(save)
@@ -1364,7 +1371,7 @@ func save_run(area: String) -> void:
 			"ups": upgrades.get(peer, []), "picks": picks.get(peer, 0),
 			"chips": chips_of(peer), "spins": spins.get(peer, 0), "rerolls": rerolls.get(peer, 0), "mastery": mastery.get(peer, 0),
 			"deals": deals.get(peer, []), "medkits": medkits_of(peer), "shields": item_count(peer, "shield"), "boxes": item_count(peer, "ammo"), "redraws": redraws.get(peer, [])}
-	var data := {"seed": run_seed, "area": area, "xp": xp, "kills": kills, "time": run_time,
+	var data := {"seed": run_seed, "area": area, "xp": xp, "kills": kills, "time": run_time, "dt": done_time,
 		"online": terminals_online.keys(), "relics": relics.keys(), "vault": vault_open,
 		"mask": mask_this_run, "pw": purple_won, "hf": halves_found.keys(), "rb": rivals_beaten.keys(), "rs": res_stone_used, "slots": has_slots,
 		"keys": keys, "kt": keys_taken.keys(), "do": doors_open.keys(), "safes": safes_open.keys(), "drops": drops.values(), "loot": loot, "searched": searched,
@@ -1383,6 +1390,7 @@ func _apply_save(s: Dictionary) -> void:
 		level += 1
 	kills = int(s.get("kills", 0))
 	run_time = float(s.get("time", 0.0))
+	done_time = float(s.get("dt", 0.0))
 	for a in s.get("online", []):
 		terminals_online[str(a)] = true
 	for a in s.get("relics", []):
@@ -1460,6 +1468,10 @@ func quit_to_title() -> void:
 	Net.leave()
 	_drop_areas()
 	_swap_scene(load("res://scenes/title.tscn").instantiate())
+
+
+func all_online() -> bool:
+	return online_count() >= AREA_ORDER.size()
 
 
 func online_count() -> int:

@@ -3,13 +3,15 @@ extends Node2D
 ## A steel door across a corridor (ShipMaps "doors"). A normal one opens with any key the team
 ## carries (hold Interact, uses the key up); Green's and White's cells want their
 ## own key (two halves, Game.RIVALS), and stay open on every run once the whole team has beaten them; a "boss" one
-## opens by itself once the area's boss is dead. What's behind it only spawns once it opens
+## opens by itself once the area's boss is dead, and the "city" one is the wall at the Extraction Site: it sinks into
+## the ground in front of whoever is there once every computer is online. What's behind it only spawns once it opens
 ## (World.on_door_opened). Its state lives in Game.doors_open, so it's shared and saved.
 
 const RANGE := 40.0
 const HOLD_TIME := 1.0
 const COLORS := {"normal": Color(1.0, 0.8, 0.3), "green": Color(0.35, 0.95, 0.4), "white": Color(0.92, 0.92, 1.0),
-	"boss": Color(1.0, 0.3, 0.25)}
+	"boss": Color(1.0, 0.3, 0.25), "city": Color(1.0, 0.3, 0.25)}
+const WALL_WAIT := 3.0  ## s somebody has been there before the city's wall comes down
 
 var world: World
 var index := 0  ## in MapGen.doors
@@ -20,6 +22,7 @@ var _shape: CollisionShape2D
 var _ring: Ring
 var _open := false
 var _k := 1.0  ## 1 shut .. 0 open (animated)
+var _wait := 0.0
 
 
 func _ready() -> void:
@@ -63,25 +66,30 @@ func _process(delta: float) -> void:
 		world.on_door_opened(self)
 	var goal := 0.0 if _open else 1.0
 	if not is_equal_approx(_k, goal):
-		_k = move_toward(_k, goal, delta * 2.5)
+		_k = move_toward(_k, goal, delta * (2.5 if key != "city" else 0.3))
 	var v := world.player
 	if not _open and is_instance_valid(v) and not v.dead and world.state == "play" and _near(v):
 		world.hud.prompt = _prompt()
 	if not _open and not world.puppet:
-		_tick_unlock(delta)
+		if key == "city":
+			_tick_wall(delta)
+		else:
+			_tick_unlock(delta)
 	_ring.visible = not _open and progress > 0.0
 	_ring.hover(global_position, 26.0)
 	_ring.progress = progress
 
 
 func _near(p: Player) -> bool:
-	return p.global_position.distance_to(global_position) < RANGE
+	return p.global_position.distance_to(global_position) < (RANGE if key != "city" else 80.0)
 
 
 func _prompt() -> String:
 	match key:
 		"boss":
 			return "SEALED  ·  opens once the boss is dead"
+		"city":
+			return "" if Game.all_online() else "THE WALL COMES DOWN ONCE EVERY COMPUTER IS ONLINE  ·  %d / %d" % [Game.online_count(), Game.AREA_ORDER.size()]
 		"green", "white":
 			if _has_key():
 				return "HOLD %s: OPEN THE %s CELL" % [Game.btn_for("interact"), key.to_upper()]
@@ -91,6 +99,18 @@ func _prompt() -> String:
 	if _has_key():
 		return "HOLD %s: UNLOCK  ·  keys: %d" % [Game.btn_for("interact"), Game.keys]
 	return "LOCKED  ·  any key opens it"
+
+
+func _tick_wall(delta: float) -> void:
+	if not Game.all_online() or world.alive_players().is_empty():
+		return
+	_wait += delta
+	if _wait >= WALL_WAIT:
+		Game.doors_open[Game.door_id(world.area, index)] = true
+		Net.mark_global_dirty()
+		world.shake_area(7.0)
+		world.sfx("slam", 2.0, -0.2)
+		world.say("THE WALL COMES DOWN", Color(0.6, 1.0, 0.8))
 
 
 ## host: a living player holds Interact next to it, with a key to spend

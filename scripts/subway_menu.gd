@@ -13,7 +13,7 @@ const R := 8.0  ## station dot radius
 ## which side of the dot each name goes on (keeps names off the lines)
 const LABEL_SIDE: Dictionary = {
 	"dormitory": "down", "cantina": "upleft", "prison": "up", "bridge": "up", "junkyard": "up",
-	"laboratory": "down", "asylum": "down", "crypt": "down",
+	"laboratory": "down", "asylum": "down", "crypt": "down", "city": "down",
 }
 
 var current_area := ""

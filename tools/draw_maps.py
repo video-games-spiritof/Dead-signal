@@ -21,6 +21,8 @@ ROOMS = {
     "half": "Sealed room", "reception": "Reception", "cell_1": "Cell 1", "cell_2": "Cell 2", "cell_3": "Cell 3",
     "pharmacy": "Pharmacy", "day": "Day room", "nave": "Nave", "ossuary": "Ossuary", "catacomb": "Catacomb",
     "chapel": "Chapel", "reliquary": "Reliquary", "cemetery": "Cemetery",
+    "market": "Supermarket", "police": "Police station", "park": "Park", "diner": "Diner", "hospital": "Hospital",
+    "pod": "Landing pad: extraction pod",
 }
 BOSS = {"dormitory": "Meat-bag guardian", "laboratory": "The Banshee", "prison": "The Prisoner", "junkyard": "The Foreman",
         "bridge": "The Brood Queen", "asylum": "The Head Doctor", "crypt": "The Lich"}
@@ -34,8 +36,8 @@ MONSTERS = {"zombie": ("zombie", "zombies"), "dog": ("dog", "dogs"), "mutant": (
 # fill, outline
 LOOK = {"": ("#2a2f3a", "#5b6475"), "metro": ("#12414a", "#35c4d8"), "start": ("#1d3b2c", "#5fd08a"),
         "boss": ("#4a1b1f", "#e2555c"), "vault": ("#3a2150", "#b27be8"), "cell": ("#3b3420", "#d8b84a"),
-        "computer": ("#1c3560", "#5b9bff"), "cemetery": ("#26301f", "#8fa86a")}
-DOORS = {"normal": "#ffb02e", "boss": "#ff4d4d", "green": "#55e06a", "white": "#ffffff"}
+        "computer": ("#1c3560", "#5b9bff"), "cemetery": ("#26301f", "#8fa86a"), "park": ("#26301f", "#8fa86a"), "pod": ("#12402f", "#66ffb3")}
+DOORS = {"normal": "#ffb02e", "boss": "#ff4d4d", "green": "#55e06a", "white": "#ffffff", "city": "#c9c9c4"}
 ITEM_COLOR = {"computer": "#8fbcff", "key": "#ffb02e", "relic": "#ffd94a", "merchant": "#ff8a8a", "safe": "#7fe0b0", "half": "#ffd94a"}
 
 
@@ -69,7 +71,7 @@ def draw(area, m):
 
     o = ['<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 %d %d" width="%d" height="%d" '
          'font-family="Helvetica, Arial, sans-serif">' % (w, h, w, h), rect(0, 0, w, h, "#14161b", "none", 0),
-         text(M, 34, area.capitalize(), 24, "#f0f2f6", "bold", "start")]
+         text(M, 34, area.capitalize() if area != "city" else "Extraction site", 24, "#f0f2f6", "bold", "start")]
     for hall in m["halls"]:
         o.append(rect(*px(hall["r"]), "#20242c", "#434a58", 2, 1.5))
     for key, v in m["rooms"].items():
@@ -119,7 +121,8 @@ def draw(area, m):
         o.append(text(x + vw / 2, y + vh / 2 + 5, str(v.get("n", 1)) if "after" in v else "?", 13, "#14161b", "bold"))
     x, y = M, h - 26
     for color, name in [(DOORS["normal"], "locked door (any key)"), (DOORS["boss"], "opens when the boss dies"),
-                        (DOORS["green"], "Green's key"), (DOORS["white"], "White's key"), ("#e8703a", "vent: hounds, or nothing")]:
+                        (DOORS["green"], "Green's key"), (DOORS["white"], "White's key"), ("#e8703a", "vent: hounds, or nothing")] \
+            if area != "city" else [(DOORS["city"], "the wall: goes down once all 8 computers are online")]:
         o.append(rect(x, y - 11, 14, 14, color, "#14161b", 7 if "vent" in name else 1, 1))
         o.append(text(x + 21, y + 1, name, 13, "#c3c9d6", anchor="start"))
         x += 40 + len(name) * 6.6

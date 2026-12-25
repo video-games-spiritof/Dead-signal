@@ -222,6 +222,60 @@ static func add(b: Bake, floor_b: Bake, prop: Prop) -> void:
 			floor_b.wall = false
 		"corpse":
 			_corpse(b, floor_b, p, prop.variant)
+		"car":
+			_car(b, p, [Color(.32, .10, .09), Color(.16, .24, .34), Color(.40, .39, .36), Color(.12, .13, .14), Color(.42, .34, .12)][prop.variant], false)
+		"bus":
+			_bus(b, p)
+		"dumpster":
+			var c := Color(.12, .26, .18).darkened(r(0, .2))
+			b.box(Vector3(1.5, .85, .8), c, p + Vector3(0, .5, 0))
+			for x in [-.5, 0, .5]:
+				b.box(Vector3(.06, .8, .84), c.darkened(.25), p + Vector3(x, .5, 0))
+			var ajar := _rng.randf() < .5
+			b.box(Vector3(1.54, .06, .86), c.darkened(.4), p + Vector3(0, 1.14 if ajar else .96, -.12 if ajar else 0.0), Vector3(-26 if ajar else 0, 0, 0))
+			for x in [-.6, .6]:
+				b.cyl(.08, .08, .08, Color(.06, .06, .06), p + Vector3(x, .08, .3), Vector3(0, 0, 90), 6)
+			if ajar:
+				b.ball(.24, Color(.05, .05, .055), p + Vector3(r(-.3, .3), .98, .08), Vector3(1.2, .7, 1), 7)
+		"kiosk":
+			b.box(Vector3(1.25, 1.3, .7), Color(.17, .22, .20), p + Vector3(0, .65, 0))
+			b.box(Vector3(1.05, .6, .04), Color(.05, .05, .05), p + Vector3(0, .85, .35))
+			for i in 4:
+				b.box(Vector3(.2, .28, .03), [Color(.62, .60, .52), Color(.45, .16, .13), Color(.55, .52, .44), Color(.16, .28, .40)][i], p + Vector3(-.37 + i * .245, .82, .38), Vector3(-8, 0, r(-6, 6)))
+			b.box(Vector3(1.45, .1, .95), Color(.40, .13, .11), p + Vector3(0, 1.4, .08), Vector3(9, 0, 0))
+		"barrier":
+			b.box(Vector3(1.7, .16, .5), Color(.42, .41, .39), p + Vector3(0, .08, 0))
+			b.box(Vector3(1.66, .5, .26), Color(.46, .45, .42), p + Vector3(0, .4, 0))
+			for i in 3:
+				b.box(Vector3(.24, .18, .275), Color(.66, .18, .12), p + Vector3(-.55 + i * .55, .46, 0), Vector3(0, 0, 18))
+		"streetlamp":
+			var way := -1.0 if prop.turned else 1.0  # over the road
+			var c := Color(.16, .18, .19)
+			b.cyl(.09, .14, .3, c, p + Vector3(0, .15, 0), Vector3.ZERO, 7)
+			b.limb(p, p + Vector3(0, 2.9, 0), .06, .045, c, 6)
+			b.limb(p + Vector3(0, 2.86, 0), p + Vector3(0, 3.0, .75 * way), .04, .035, c, 5)
+			b.box(Vector3(.2, .08, .42), c.lightened(.1), p + Vector3(0, 2.99, .8 * way))
+			b.box(Vector3(.14, .03, .32), Color(1, .84, .55), p + Vector3(0, 2.94, .8 * way), Vector3.ZERO, true)
+		"floodlight":
+			b.box(Vector3(.5, .12, .5), IRON.darkened(.3), p + Vector3(0, .06, 0))
+			b.limb(p, p + Vector3(0, 2.7, 0), .07, .06, IRON.darkened(.2), 6)
+			b.box(Vector3(1.0, .34, .16), IRON.darkened(.4), p + Vector3(0, 2.8, 0))
+			for x in [-.3, 0, .3]:
+				b.box(Vector3(.24, .24, .04), Color(.85, .93, 1), p + Vector3(x, 2.8, .09), Vector3(12, 0, 0), true)
+		"bench":
+			for i in 3:
+				b.box(Vector3(1.3, .05, .12), WOOD.lightened(.05), p + Vector3(0, .42, -.12 + i * .15))
+			for i in 2:
+				b.box(Vector3(1.3, .12, .04), WOOD, p + Vector3(0, .62 + i * .17, -.24), Vector3(-10, 0, 0))
+			for x in [-.55, .55]:
+				b.box(Vector3(.07, .75, .42), IRON.darkened(.3), p + Vector3(x, .38, -.05))
+		"fountain":
+			var c := Color(.36, .36, .35)
+			b.cyl(1.35, 1.42, .45, c, p + Vector3(0, .22, 0), Vector3.ZERO, 12)
+			b.cyl(1.18, 1.18, .04, Color(.05, .09, .08), p + Vector3(0, .44, 0), Vector3.ZERO, 12)
+			b.cyl(.16, .26, 1.0, c.lightened(.05), p + Vector3(0, .8, 0), Vector3.ZERO, 8)
+			b.cyl(.6, .2, .22, c.lightened(.08), p + Vector3(0, 1.3, 0), Vector3.ZERO, 10)
+			b.cyl(.1, .14, .4, c, p + Vector3(0, 1.55, 0), Vector3.ZERO, 7)
 		"junk_car":
 			_car(b, p, Color(.45, .22, .11), true)
 		"car_stack":
@@ -413,6 +467,54 @@ static func _tank(b: Bake, p: Vector3, broken: bool) -> void:
 		b.cyl(.44, .46, .24, IRON.lightened(.08), p + Vector3(0, 1.67, 0), Vector3.ZERO, 9)
 	for x in [-.44, .44]:
 		b.box(Vector3(.07, 1.8, .07), IRON.darkened(.2), p + Vector3(x, .9, -.12))
+
+
+static func _bus(b: Bake, p: Vector3) -> void:
+	var c := Color(.46, .33, .12).lerp(Color(.30, .26, .22), r(.2, .6))
+	b.box(Vector3(5.7, .7, 1.5), c, p + Vector3(0, .72, 0))
+	b.box(Vector3(5.6, .7, 1.42), Color(.05, .06, .075), p + Vector3(0, 1.4, 0))
+	b.box(Vector3(5.7, .16, 1.5), c.lightened(.06), p + Vector3(0, 1.8, 0))
+	b.box(Vector3(5.74, .1, 1.54), c.darkened(.45), p + Vector3(0, .62, 0))
+	for i in 7:
+		b.box(Vector3(.12, .7, 1.5), c.darkened(.05), p + Vector3(-2.7 + i * .9, 1.4, 0))
+	for i in 3:  # rust, and a panel hanging off
+		b.box(Vector3(r(.4, .9), r(.2, .4), .02), Color(.30, .16, .09), p + Vector3(r(-2.3, 2.3), r(.6, .9), .76), Vector3(0, 0, r(-8, 8)))
+	b.box(Vector3(.8, 1.15, .05), c.darkened(.3), p + Vector3(2.0, .95, .78), Vector3(0, -14, 0))
+	for x in [-1.9, 1.7]:
+		for z in [-.66, .66]:
+			b.cyl(.3, .3, .16, Color(.06, .06, .06), p + Vector3(x, .3, z), Vector3(90, 0, 0), 9)
+
+
+## the extraction pod: "shut", "lit" (warming up) or "open" (its hatch is down)
+static func pod(state: String) -> ArrayMesh:
+	var b := Bake.new()
+	var hull := Color(.62, .64, .66)
+	var dark := Color(.17, .19, .22)
+	var glow := Color(.4, 1.0, .7) if state != "lit" else Color(1.0, .75, .3)
+	for i in 4:  # on its legs
+		var a := TAU * i / 4 + PI / 4
+		var d := Vector3(cos(a), 0, sin(a))
+		b.limb(d * .75 + Vector3(0, .9, 0), d * 1.35 + Vector3(0, .08, 0), .09, .07, dark, 6)
+		b.cyl(.22, .26, .1, dark.lightened(.1), d * 1.38 + Vector3(0, .05, 0), Vector3.ZERO, 8)
+		b.cyl(.2, .3, .34, dark.darkened(.3), d * .5 + Vector3(0, .42, 0), Vector3.ZERO, 8)
+	b.cyl(1.0, .82, .4, dark, Vector3(0, .78, 0), Vector3.ZERO, 12)
+	b.cyl(.98, 1.02, 1.35, hull, Vector3(0, 1.62, 0), Vector3.ZERO, 12)
+	b.cyl(1.05, 1.05, .1, glow, Vector3(0, 1.02, 0), Vector3.ZERO, 12, true)
+	b.cyl(.5, .98, .75, hull.lightened(.08), Vector3(0, 2.66, 0), Vector3.ZERO, 12)
+	b.cyl(.2, .5, .3, Color(.70, .24, .14), Vector3(0, 3.18, 0), Vector3.ZERO, 12)
+	b.limb(Vector3(0, 3.3, 0), Vector3(0, 3.8, 0), .03, .015, dark, 5)
+	b.ball(.07, glow, Vector3(0, 3.8, 0), Vector3.ONE, 6, true)
+	for x in [-1, 1]:  # fins, portholes
+		b.box(Vector3(.5, 1.1, .08), Color(.70, .24, .14), Vector3(x * 1.2, 1.5, -.1), Vector3(0, 0, x * -12))
+		b.cyl(.2, .2, .1, dark, Vector3(x * .66, 1.95, .74), Vector3(90, 0, 0) + Vector3(0, x * 40, 0), 9)
+	b.box(Vector3(.84, 1.2, .14), dark, Vector3(0, 1.62, .96))
+	if state == "open":
+		b.box(Vector3(.66, 1.02, .06), Color(.85, 1.0, .92), Vector3(0, 1.62, 1.02), Vector3.ZERO, true)
+		b.box(Vector3(.74, .08, 1.25), hull.darkened(.2), Vector3(0, .58, 1.52), Vector3(36, 0, 0))
+	else:
+		b.box(Vector3(.68, 1.04, .1), hull.darkened(.12), Vector3(0, 1.62, 1.01))
+		b.box(Vector3(.4, .1, .03), glow, Vector3(0, 1.85, 1.07), Vector3.ZERO, true)
+	return b.mesh()
 
 
 static func _car(b: Bake, p: Vector3, c: Color, blocks: bool) -> void:
@@ -732,6 +834,14 @@ static func door_leaf(size: Vector2, side: float, tall: float, kind: String, c: 
 	var w := (size.x if wide else size.y) / 2.0
 	var put := func(s: Vector3, col: Color, at: Vector3, glows: bool = false) -> void:
 		b.box(s if wide else Vector3(s.z, s.y, s.x), col, at if wide else Vector3(at.z, at.y, at.x), Vector3.ZERO, glows)
+	if kind == "wall":  # concrete, taller than anybody, with a gate's stripes and its red lights
+		for i in 4:
+			var at := side * w * (i + .5) / 4
+			put.call(Vector3(w / 4 - .04, tall, 1.5), Color(.33, .33, .32).darkened(.06 * (i % 2)), Vector3(at, tall / 2, 0))
+			put.call(Vector3(w / 4 * .55, .3, 1.54), Color(.80, .60, .12), Vector3(at, .5, 0))
+			put.call(Vector3(w / 4 - .2, .5, 1.54), Color(.25, .25, .25), Vector3(at, 1.6, 0))
+		put.call(Vector3(w, .1, 1.56), Color(1, .2, .14), Vector3(side * w / 2, 2.25, 0), true)
+		return b.mesh()
 	var steel := {"shutter": Color(.27, .28, .32), "vault": Color(.35, .36, .44)}.get(kind, Color(.30, .33, .38)) as Color
 	put.call(Vector3(w, tall, .42), steel, Vector3(side * w / 2, tall / 2, 0))
 	put.call(Vector3(w - .2, tall - .5, .47), steel.darkened(.2), Vector3(side * w / 2, tall / 2 + .1, 0))

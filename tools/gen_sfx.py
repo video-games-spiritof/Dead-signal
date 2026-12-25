@@ -314,5 +314,20 @@ def neigh():
 
 write("neigh", neigh(), 0.45)
 
+# siren: an old alert horn winding up and down, twice (the extraction is called)
+d = 4.6
+tt = t(d)
+f0 = 250 + 330 * np.clip(np.sin(np.pi * ((tt / 2.3) % 1.0)) * 1.5, 0, 1)
+ph = 2 * np.pi * np.cumsum(f0) / SR
+x = sum(np.sin(k * ph) / k for k in range(1, 9)) * (1 + 0.15 * np.sin(2 * np.pi * 9 * tt))
+write("siren", np.tanh(1.4 * x) * np.clip(tt / 0.1, 0, 1) * np.clip((d - tt) / 0.5, 0, 1), 0.5)
+# thruster: the pod's engines light, roar, and fade as it climbs away
+own = np.random.default_rng(5)
+d = 5.2
+tt = t(d)
+roar = lowpass(own.uniform(-1, 1, len(tt)), 0.12) * 3 + 0.35 * lowpass(own.uniform(-1, 1, len(tt)), 0.5)
+roar += 0.7 * np.sin(2 * np.pi * 44 * tt + 2 * np.sin(2 * np.pi * 7 * tt))
+write("thruster", np.tanh(1.5 * roar) * np.clip(tt / 0.7, 0.12, 1) * np.clip((d - tt) / 2.6, 0, 1), 0.9)
+
 
 print("sfx ok ->", OUT)

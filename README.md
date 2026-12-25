@@ -11,7 +11,7 @@ A top-down survival horror game in the dark, alone or with two friends.<br>
 
 ---
 
-Something got out of the laboratory. The staff is dead, and most of it is still walking. Eight areas, linked by a subway that somehow still runs. Eight computers to bring back online. One flashlight.
+Something got out of the laboratory. The staff is dead, and most of it is still walking. Eight areas, linked by a subway that somehow still runs. Eight computers to bring back online. One pod out of here, at the end of the line. One flashlight.
 
 What your light doesn't reach, you don't see. You only hear it.
 
@@ -26,6 +26,7 @@ What your light doesn't reach, you don't see. You only hear it.
 - **Sign a deal with the devil.** His merchants give real power. The price comes first.
 - **Never quite safe.** Hounds burst out of vents. Some vents only rattle. The Death itself rides the subway, and nothing kills it.
 - **Bring back the light.** Reboot an area's computer and its lights come on. Until then, all you have is your flashlight.
+- **Get out.** Once every computer is online, a wall comes down at the end of the subway. Behind it: a dead city, and an extraction pod that needs two minutes to get ready.
 - **Better together.** Up to three players online, with a code to share. Get your friends back up, or leave them there.
 
 ## Four survivors
@@ -55,6 +56,10 @@ Zombies, hell dogs, mimics, ghosts that walk through walls... and a boss in ever
 ![The Crypt, seen from above](docs/images/crypt.jpg)
 
 Metal dormitories, a clinical laboratory, a prison, a scrapyard, an alien nest on the bridge... Every area has its own monsters, its own boss, its locked doors and what's hidden behind them. Some doors are better left shut.
+
+![The extraction pod, in the city](docs/images/extraction.jpg)
+
+*Two minutes. Stay in the circle.*
 
 ## Play
 

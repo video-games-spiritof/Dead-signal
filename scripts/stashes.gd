@@ -6,15 +6,17 @@ extends Node
 
 const REACH := 15.0  ## px from the furniture
 const TITLES := {"locker": "LOCKER", "drawers": "DRAWERS", "desk": "DESK", "workbench": "WORKBENCH", "counter": "COUNTER",
-	"shelf": "SHELF", "sarcophagus": "SARCOPHAGUS", "rust_drum": "DRUM", "mausoleum": "MAUSOLEUM"}
+	"shelf": "SHELF", "sarcophagus": "SARCOPHAGUS", "rust_drum": "DRUM", "mausoleum": "MAUSOLEUM",
+	"car": "CAR", "dumpster": "DUMPSTER", "kiosk": "NEWSSTAND"}
 const SIZES := {"locker": Vector2(12, 8), "drawers": Vector2(16, 8), "desk": Vector2(26, 9)}  ## footprints, px
 const KINDS := {"dormitory": ["locker", "drawers"], "laboratory": ["drawers", "desk", "locker"], "prison": ["locker", "desk"],
 	"cantina": ["drawers", "locker"], "junkyard": ["locker", "drawers"], "bridge": ["desk", "locker", "drawers"],
-	"asylum": ["drawers", "desk", "locker"], "crypt": ["drawers"]}
+	"asylum": ["drawers", "desk", "locker"], "crypt": ["drawers"], "city": ["locker", "drawers", "desk"]}
+const CITY := {"ammo": 14, "medkit": 9}  ## in the city, where the run ends: far more of both (a third more for each teammate)
 const AMMO := Vector2i(2, 3)  ## finds of Game.AMMO_FOUND in an area (one more for each teammate)
 
 var world: World
-var list: Array[Dictionary] = []  ## {"id", "what", "room", "rect" (px)}
+var list: Array[Dictionary] = []  ## {"id", "what", "room" (or street: MapGen.zones), "rect" (px)}
 var by_id: Dictionary = {}
 var _dice := RandomNumberGenerator.new()
 
@@ -25,8 +27,9 @@ func note(what: String, rect: Rect2) -> void:
 	if not TITLES.has(what):
 		return
 	var c := Vector2i((rect.get_center() / World.TILE).floor())
-	for i in world.gen.rooms.size():
-		if world.gen.rooms[i].has_point(c):
+	var zones := world.gen.zones()
+	for i in zones.size():
+		if zones[i].has_point(c):
 			if i != world.merchant_room:
 				var s := {"id": c.y * MapGen.W + c.x, "what": what, "room": i, "rect": rect}
 				list.append(s)
@@ -44,7 +47,7 @@ func furnish() -> void:
 	for i in world.gen.rooms.size():
 		var info := world.gen.infos[i]
 		var tag := str(info.get("tag", ""))
-		if tag in ["metro", "boss", "vault", "cemetery"] or i == world.merchant_room:
+		if tag in ["metro", "boss", "vault", "cemetery", "pod", "park"] or i == world.merchant_room:
 			continue
 		var room := world.gen.rooms[i].get_area()
 		var want := 1 if tag == "cell" else 2 + int(room >= 110) + int(room >= 180)
@@ -114,8 +117,13 @@ func fill() -> void:
 	if Game.tape_area() == world.area and not Game.tape_found:
 		_hide_tape()
 	var anywhere := list.filter(func(s: Dictionary) -> bool: return world.gen.infos[s["room"]].get("tag", "") != "cell")
-	for k in _dice.randi_range(AMMO.x, AMMO.y) + Net.player_ids().size() - 1:
-		_hide("ammo", anywhere)
+	if world.area == "city":
+		for kind: String in CITY:
+			for k in roundi(CITY[kind] * (1.0 + (Net.player_ids().size() - 1) / 3.0)):
+				_hide(kind, anywhere)
+	else:
+		for k in _dice.randi_range(AMMO.x, AMMO.y) + Net.player_ids().size() - 1:
+			_hide("ammo", anywhere)
 	Net.mark_global_dirty()
 
 
@@ -162,7 +170,7 @@ func _rehouse(loot: Dictionary) -> void:
 
 
 func _cells(s: Dictionary, c: Vector2i) -> float:
-	var away := 0.0 if world.gen.rooms[s["room"]].has_point(c) else 1000.0
+	var away := 0.0 if world.gen.zones()[s["room"]].has_point(c) else 1000.0
 	return away + (s["rect"] as Rect2).get_center().distance_to(world.cell_center(c)) / World.TILE
 
 

@@ -21,6 +21,8 @@ const FLOORS := {
 	15: ["dirt", Color(.24, .20, .15)], 16: ["resin", Color(.13, .155, .27)], 17: ["cracked", Color(.40, .41, .35)],
 	18: ["slab", Color(.25, .20, .15)], 19: ["oilstain", Color(.22, .185, .14)], 20: ["oil", Color(.035, .035, .045)], 21: ["track", Color(.19, .155, .115)],
 	22: ["rails", Color(.115, .11, .11)], 23: ["dirt", Color(.115, .125, .085)],
+	24: ["road", Color(.105, .11, .12)], 25: ["paving", Color(.25, .25, .245)], 26: ["dash_h", Color(.105, .11, .12)],
+	27: ["dash_v", Color(.105, .11, .12)], 28: ["crossing", Color(.105, .11, .12)], 29: ["pad", Color(.24, .25, .265)],
 }
 ## area -> wall colour, trim colour, look
 const WALLS := {
@@ -28,7 +30,10 @@ const WALLS := {
 	"prison": [Color(.18, .20, .25), Color(.12, .13, .16), "blocks"], "cantina": [Color(.27, .21, .17), Color(.42, .28, .14), "panels"],
 	"junkyard": [Color(.32, .19, .11), Color(.20, .16, .13), "sheet"], "bridge": [Color(.13, .15, .25), Color(.32, .18, .46), "resin"],
 	"asylum": [Color(.34, .36, .30), Color(.20, .27, .22), "panels"], "crypt": [Color(.22, .18, .14), Color(.13, .11, .09), "blocks"],
+	"city": [Color(.33, .31, .28), Color(.20, .19, .18), "panels"],  # indoors
 }
+const FACADES: Array[Color] = [Color(.34, .20, .15), Color(.30, .29, .27), Color(.36, .31, .23), Color(.21, .24, .28), Color(.27, .19, .17), Color(.24, .27, .24)]
+const ROOF := Color(.085, .09, .105)
 
 var world: World
 var fx: Fx3D
@@ -193,7 +198,10 @@ func _build_row(y: int) -> void:
 		var t := world.tiles[y * MapGen.W + x]
 		if t == World.T_WALL:
 			_wall(x, y)
-		elif t >= 0:
+		elif t < 0:
+			if world.area == "city":
+				_roof(x, y)
+		else:
 			_floor(_bake(_chunks, x, y, true), x, y, t)
 			if _rng.randf() < .045:
 				var c: Color = (FLOORS[t][1] as Color).darkened(.4)
@@ -252,6 +260,24 @@ func _floor(b: Bake, x: int, y: int, t: int) -> void:
 	var low := -snappedf(_rng.randf() * .03, .01)
 	b.quad(x, y, x + 1, y + 1, -.06, c.darkened(.8))
 	match look:
+		"road", "dash_h", "dash_v", "crossing", "pad", "paving":
+			if look == "paving":
+				for i in 2:
+					b.quad(x + i * .5 + .012, y + .012, x + i * .5 + .488, y + .988, .03, c.darkened(_rng.randf() * .12))
+			elif look == "pad":
+				b.quad(x + (.012 if x % 4 == 0 else 0.0), y + (.012 if y % 4 == 0 else 0.0), x + 1, y + 1, 0, (FLOORS[t][1] as Color).lightened(.02 * ((x / 4 + y / 4) % 2)))
+			else:
+				b.quad(x, y, x + 1, y + 1, 0, (FLOORS[t][1] as Color).lightened(.02 * ((x / 5 + y / 5) % 2)))
+				var paint := Color(.52, .50, .42)
+				if look == "dash_h":
+					b.quad(x, y + .45, x + 1, y + .55, .006, paint)
+				elif look == "dash_v":
+					b.quad(x + .45, y, x + .55, y + 1, .006, paint)
+				elif look == "crossing" and (x + y) % 2 == 0:
+					b.quad(x + .15, y + .15, x + .85, y + .85, .006, paint.darkened(.25))
+				if _rng.randf() < .05:
+					b.box(Vector3(.7, .006, .03), c.darkened(.6), Vector3(x + .5, .004, y + .5), Vector3(0, _rng.randf() * 180, 0))
+			return
 		"dirt", "track", "oilstain":
 			b.quad(x, y, x + 1, y + 1, low * .5, c)
 			for i in 2:
@@ -334,7 +360,8 @@ func _wall_top(x: int, y: int) -> Vector2:
 
 
 func _slope(x: int, y: int) -> Vector2:
-	if world.tiles[y * MapGen.W + x] != World.T_WALL:
+	var t := world.tiles[y * MapGen.W + x]
+	if t != World.T_WALL and (t >= 0 or world.area != "city"):  # in the city, the blocks are roofed over
 		return Vector2.ZERO
 	var behind := 1
 	while behind < 5 and not world.gen.is_floor(x, y - behind):
@@ -355,6 +382,12 @@ func _wall(x: int, y: int) -> void:
 	var style: Array = WALLS[world.area]
 	var c: Color = (style[0] as Color).lightened(snappedf(_rng.randf_range(0, .06), .02))
 	var trim: Color = style[1]
+	var top := Color(.012, .014, .018)  # black on top
+	var facade := world.area == "city" and world.is_street(Vector2i(x, y + 1))
+	if world.area == "city":
+		top = ROOF
+		if facade or world.is_street(Vector2i(x + 1, y)) or world.is_street(Vector2i(x - 1, y)):
+			c = FACADES[hash(Vector2i(floori(x / 11.0), floori(y / 9.0))) % FACADES.size()].lightened(snappedf(_rng.randf_range(0, .04), .02))
 	var h := _wall_top(x, y)
 	b.wall = true
 	b.top = h.y
@@ -367,8 +400,10 @@ func _wall(x: int, y: int) -> void:
 		if (next.x < h.x or next.y < h.y) and (gen.is_floor(x + side, y) or gen.is_wall(x + side, y) and not corner):
 			var at: float = x + (side + 1) / 2
 			b.face([Vector3(at, 0, y), Vector3(at, 0, y + 1), Vector3(at, h.y, y + 1), Vector3(at, h.x, y)], Vector3.RIGHT * side, c)
-	b.face([Vector3(x, h.x, y), Vector3(x + 1, h.x, y), Vector3(x + 1, h.y, y + 1), Vector3(x, h.y, y + 1)], Vector3.UP, Color(.012, .014, .018))  # black on top
-	if gen.is_floor(x, y + 1):
+	b.face([Vector3(x, h.x, y), Vector3(x + 1, h.x, y), Vector3(x + 1, h.y, y + 1), Vector3(x, h.y, y + 1)], Vector3.UP, top)
+	if facade:
+		_facade(b, x, y + 1.0, c)
+	elif gen.is_floor(x, y + 1):
 		var f := y + 1.0
 		b.box(Vector3(1, .14, .06), trim, Vector3(x + .5, .07, f + .02))
 		match str(style[2]):
@@ -404,6 +439,62 @@ func _wall(x: int, y: int) -> void:
 					b.ball(.08, Color(.55, .9, .25), Vector3(x + .5, _rng.randf_range(.5, 1.6), f + .12), Vector3.ONE, 6, true)
 	b.wall = false
 	b.top = INF
+
+
+## the front of a building: shutters, shop signs and doors below, windows above
+func _facade(b: Bake, x: int, f: float, c: Color) -> void:
+	var at := x + .5
+	b.box(Vector3(1, .22, .08), c.darkened(.35), Vector3(at, .11, f + .03))
+	b.box(Vector3(1, .16, .16), c.lightened(.12), Vector3(at, WALL_H - .1, f + .05))
+	b.box(Vector3(1, .10, .08), c.lightened(.08), Vector3(at, 1.62, f + .03))
+	var glass := Color(.045, .06, .085)
+	if x % 2 == 0:  # upstairs
+		b.box(Vector3(.74, 1.0, .05), c.lightened(.16), Vector3(at, 2.32, f + .015))
+		match _rng.randi() % 12:
+			0:
+				b.box(Vector3(.6, .86, .03), Color(.95, .68, .32), Vector3(at, 2.32, f + .035), Vector3.ZERO, true)  # somebody left the light on
+			1, 2, 3:
+				b.box(Vector3(.6, .86, .03), glass, Vector3(at, 2.32, f + .035))
+				for i in 2:
+					b.box(Vector3(.78, .13, .04), Color(.36, .25, .14), Vector3(at, 2.15 + i * .36, f + .06), Vector3(0, 0, _rng.randf_range(-14, 14)))
+			_:
+				b.box(Vector3(.6, .86, .03), glass, Vector3(at, 2.32, f + .035))
+				b.box(Vector3(.6, .04, .04), c.lightened(.16), Vector3(at, 2.32, f + .045))
+	var shop := posmod(x, 11)
+	if shop == 5:  # a door
+		b.box(Vector3(.8, 1.36, .05), c.lightened(.1), Vector3(at, .70, f + .02))
+		b.box(Vector3(.62, 1.24, .04), Color(.13, .09, .07), Vector3(at, .64, f + .045))
+		b.box(Vector3(.05, .05, .06), Color(.7, .6, .3), Vector3(at + .2, .62, f + .07))
+	elif shop in [1, 2, 3, 7, 8, 9]:
+		if hash(Vector2i(floori(x / 11.0), int(shop > 5) + int(f) * 2)) % 3 > 0:  # an iron shutter
+			for i in 6:
+				b.box(Vector3(1, .13, .05), Color(.25, .27, .29).darkened(.12 * (i % 2)), Vector3(at, .30 + i * .18, f + .03))
+		else:  # a broken shop window
+			b.box(Vector3(1, 1.0, .03), glass, Vector3(at, .82, f + .015))
+			b.box(Vector3(.05, 1.0, .05), c.lightened(.2), Vector3(at - .48, .82, f + .03))
+			if _rng.randf() < .5:
+				b.prism(Vector3(.4, .5, .03), Color(.35, .5, .55), Vector3(at + .1, .55, f + .04), Vector3(0, 0, _rng.randf_range(-30, 30)))
+		var sign: Color = [Color(.45, .12, .10), Color(.12, .28, .36), Color(.40, .32, .10), Color(.14, .30, .18)][hash(Vector2i(floori(x / 11.0), int(f))) % 4]
+		b.box(Vector3(1, .26, .12), sign, Vector3(at, 1.44, f + .06))
+		if shop in [2, 8]:
+			b.box(Vector3(1.3, .08, .02), sign.lightened(.5), Vector3(at, 1.44, f + .13))
+
+
+## the top of a block of buildings, and what stands on it
+func _roof(x: int, y: int) -> void:
+	var h := _wall_top(x, y)
+	var b := _bake(_chunks, x, y, true)
+	b.face([Vector3(x, h.x, y), Vector3(x + 1, h.x, y), Vector3(x + 1, h.y, y + 1), Vector3(x, h.y, y + 1)], Vector3.UP, ROOF.lightened(.03 * ((x / 3 + y / 3) % 2)))
+	if h.x < WALL_H:
+		return
+	match hash(Vector2i(x, y)) % 41:
+		0:  # air conditioning
+			b.box(Vector3(.8, .5, .7), Color(.19, .20, .22), Vector3(x + .5, WALL_H + .25, y + .5))
+			b.cyl(.24, .24, .04, Color(.05, .05, .06), Vector3(x + .5, WALL_H + .52, y + .5), Vector3.ZERO, 8)
+		1:
+			b.cyl(.12, .12, .7, Color(.17, .16, .16), Vector3(x + .5, WALL_H + .35, y + .5), Vector3.ZERO, 6)
+		2:  # a skylight
+			b.box(Vector3(.9, .12, .7), Color(.10, .14, .18), Vector3(x + .5, WALL_H + .06, y + .5))
 
 
 # ------------------------------------------------------------------ what can be seen
@@ -530,6 +621,8 @@ func _adopt(n: Node) -> void:
 		_thing(n, "relic")
 	elif n is Safe:
 		_thing(n, "safe")
+	elif n is Extraction:
+		_thing(n, "pod")
 	elif n is SlotMachine:
 		_thing(n, "slot")
 	elif n is Dispenser:
@@ -544,7 +637,7 @@ func _adopt(n: Node) -> void:
 		add_child(m)
 		_things[n] = m
 	elif n is LockedDoor:
-		_door(n, (n as LockedDoor).size, "lock", LockedDoor.COLORS[(n as LockedDoor).key], Vector2.ZERO)
+		_door(n, (n as LockedDoor).size, "lock" if (n as LockedDoor).key != "city" else "wall", LockedDoor.COLORS[(n as LockedDoor).key], Vector2.ZERO)
 	elif n is BossDoor:
 		_door(n, (n as BossDoor).size, "shutter", Color.RED, Vector2.ZERO)
 	elif n is VaultDoor:
@@ -626,7 +719,7 @@ func _process(delta: float) -> void:
 
 ## a small light on each piece of furniture that can be searched, out once it's empty
 const LED_AT := {"locker": 1.55, "drawers": .98, "desk": .74, "workbench": .78, "counter": .80, "shelf": 1.70, "sarcophagus": .62,
-	"rust_drum": .70, "mausoleum": 1.55}
+	"rust_drum": .70, "mausoleum": 1.55, "car": .62, "dumpster": .85, "kiosk": 1.0}
 var _leds: MultiMeshInstance3D
 var _leds_shown := ""
 
@@ -760,6 +853,9 @@ func _tick_thing(n: Node2D, r: Node3D) -> void:
 	if id == "door":
 		_tick_door(n, r)
 		return
+	if id == "pod":
+		_tick_pod(n, r)
+		return
 	r.visible = n.visible and near(n.global_position, FAR)
 	if not r.visible:
 		return
@@ -803,6 +899,41 @@ func _tick_thing(n: Node2D, r: Node3D) -> void:
 			m.mesh = Props3D.station()
 
 
+## the pod on its pad, the circle around it and how far the countdown is; then its take-off
+func _tick_pod(x: Extraction, r: Node3D) -> void:
+	var m := r.get_child(0) as MeshInstance3D
+	var state := "shut" if x.state in [Extraction.IDLE, Extraction.AWAY] else ("open" if x.state == Extraction.READY else "lit")
+	if state != r.get_meta("state"):
+		r.set_meta("state", state)
+		m.mesh = Props3D.pod(state)
+	r.visible = near(x.global_position, FAR + 8.0)
+	if not r.visible:
+		return
+	var p := x.global_position
+	var c := Extraction.GREEN if x.state != Extraction.COUNT or x.held else Extraction.RED
+	if x.state != Extraction.AWAY:
+		var t := Time.get_ticks_msec() * .001
+		fx.arc(p, Extraction.RADIUS, 0, TAU, 4.0, Color(c, .35))
+		fx.arc(p, Extraction.RADIUS + 5.0, 0, TAU, 1.5, Color(c, .25))
+		if x.state == Extraction.COUNT:
+			fx.arc(p, Extraction.RADIUS, -PI / 2, -PI / 2 + TAU * (1.0 - x.left / Extraction.TIME), 4.0, c)
+			for i in 6:
+				fx.fence(p, Extraction.RADIUS, t * .25 + i * TAU / 6, t * .25 + (i + .7) * TAU / 6, .5, Color(c, .30))
+		if x.progress > 0.0 and x.state == Extraction.IDLE:
+			fx.dial(Fx3D.flat(p, 3.4), .45, x.progress, .1, c)
+		return
+	var k := x.flight  # the engines first, then up it goes
+	var up := pow(maxf(0.0, k - 1.0), 2.0) * 1.6
+	r.position = Fx3D.flat(p, up) + Vector3(randf_range(-.04, .04), 0, randf_range(-.04, .04)) * minf(1.0, k)
+	for i in 4:
+		var a := TAU * i / 4 + PI / 4
+		fx.lick(r.position + Vector3(cos(a) * .5, -.2 - minf(1.4, k), sin(a) * .5), minf(1.6, .3 + k) + randf() * .3, Color(1, .75, .35))
+	fx.burst(Fx3D.flat(p, .1), Vector2.from_angle(randf() * TAU), 3, Color(.45, .43, .40), 7.0, .12)
+	if up < 6.0:
+		fx.flash(r.position, Color(1, .7, .35), 8.0, .1)
+		fx._puff.append({"p": Fx3D.flat(p + Vector2.from_angle(randf() * TAU) * randf_range(8, 40), .2), "r": randf_range(.4, .9), "t": 0.0, "c": Color(.30, .29, .28)})
+
+
 func _tick_door(n: Node2D, r: Node3D) -> void:
 	var shut := 1.0
 	if n is VaultDoor:
@@ -813,6 +944,13 @@ func _tick_door(n: Node2D, r: Node3D) -> void:
 	else:
 		shut = n.get("_k")
 	var w: float = r.get_meta("w")
+	if n is LockedDoor and (n as LockedDoor).key == "city":  # it goes down
+		if shut > 0.0 and shut < 1.0:
+			fx.burst(r.position + Vector3(0, .1, randf_range(-w, w)), Vector2.ZERO, 1, Color(.4, .39, .37), 2.0, .12)
+		r.position.y = -(1.0 - shut) * (WALL_H + .1)
+		r.position.x = n.global_position.x * S + (randf_range(-.03, .03) if shut > 0.0 and shut < 1.0 else 0.0)
+		r.visible = shut > 0.0
+		return
 	for c in r.get_children():
 		if c.has_meta("side"):
 			var x := float(c.get_meta("side")) * w * (1.0 - shut) * .97

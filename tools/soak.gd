@@ -17,7 +17,7 @@ func _ready() -> void:
 	for ci in 4:
 		Game.character = chars[ci]; Game.start_run(7)
 		await get_tree().process_frame
-		for area in Game.AREA_ORDER:
+		for area in Game.AREA_ORDER + ["city"]:
 			if area != Game.current_area: Game.show_area(area)
 			var w := Game.get_area(area)
 			if w.players.is_empty(): w.player = w.add_player(1, chars[ci], {})

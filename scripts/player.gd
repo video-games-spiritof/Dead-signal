@@ -76,6 +76,7 @@ var _g_reticle: Ring
 var _g_cross: Crosshair  ## sniper: red crosshair while fire is held
 var _saw_t := 0.0  ## > 0 while the chainsaw is running
 ## Purple
+var aboard := false  ## in the extraction pod: nothing reaches him any more
 var invisible := false  ## vanish: monsters can't see him until he moves or gets hurt
 var body_no := 1  ## which of his bodies he's in (I = the original, II / III = clones)
 var chan := 0.0  ## 0..1: saber charge or vanish channel, drawn as a ring
@@ -496,6 +497,8 @@ func _process(_delta: float) -> void:
 
 
 func _physics_process(delta: float) -> void:
+	if aboard:
+		return
 	world.attacker = 0 if puppet else peer_id  # whatever this step hits, spawns or makes heard is mine
 	if _vision_state == "replay" and not puppet and not dead:
 		var before := global_position
@@ -1618,7 +1621,7 @@ func _purple_visuals() -> void:
 
 
 func hurt(amount: float, from_dir: Vector2) -> void:
-	if dead or iframes > 0.0 or world.state != "play":
+	if dead or aboard or iframes > 0.0 or world.state != "play":
 		return
 	if _in_stance() and not pierce_stance:
 		world.spawn_spark(global_position + Vector2(0, -28))  # the blade turns it aside
@@ -1852,6 +1855,15 @@ func flash_muzzle() -> void:
 
 
 ## host -> clients: everything needed to draw this player and fill its owner's HUD
+## host: into the extraction pod
+func board(at: Vector2) -> void:
+	aboard = true
+	position = at
+	velocity = Vector2.ZERO
+	collision_layer = 0
+	Sfx.set_loop("chainsaw", false)
+
+
 func net_state() -> Dictionary:
 	var hook_pos = null
 	if is_instance_valid(_hook) and (pulling or _hook.reeling()):
@@ -1861,7 +1873,7 @@ func net_state() -> Dictionary:
 		"sw": _saw_t, "bd": building, "bp": build_progress, "bx": _build_pos, "am": ammo, "sk": stock,
 		"rl": reloading, "rlt": reload_total, "cd": tool_cd, "cdt": tool_cd_total,
 		"hk": hook_pos, "hf": hurt_flash, "wf": wolf_count(),
-		"sh": shield, "ar": armor, "bt": boost_t, "rv": revive_progress, "iv": invisible, "bn": body_no, "ch": chan}
+		"sh": shield, "ar": armor, "bt": boost_t, "rv": revive_progress, "iv": invisible, "ab": aboard, "bn": body_no, "ch": chan}
 
 
 func apply_net_state(d: Dictionary) -> void:
@@ -1900,6 +1912,7 @@ func apply_net_state(d: Dictionary) -> void:
 	boost_t = float(d["bt"])
 	rope_to = d["hk"]
 	revive_progress = float(d.get("rv", 0.0))
+	aboard = bool(d.get("ab", false))
 	invisible = bool(d.get("iv", false))
 	body_no = int(d.get("bn", 1))
 	chan = float(d.get("ch", 0.0))

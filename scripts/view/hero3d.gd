@@ -131,6 +131,8 @@ func tick(delta: float) -> void:
 	if _see_t <= 0.0:
 		_see_t = .12
 		shown = mine or view.shows(at, .6)
+	if kind == "player" and (node as Player).aboard:
+		shown = false
 	visible = shown
 	if lamp:
 		lamp.shadow_enabled = mine

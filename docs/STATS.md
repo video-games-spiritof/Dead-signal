@@ -160,6 +160,19 @@ All of these creations can be destroyed. Monsters near them attack them instead 
 | White's turret | White (his cell) | 22 | 0 | 0 | 5-shot burst (1.5 each, 190 px range), 2.2 s cooldown |
 | White's mine | White (his cell) | 3 | 0 | 0 | Within 24 px: 0.55 s fuse, then 3 dmg in 34 px and ½ speed for 2 s |
 
+### The extraction
+
+In the city, while the pod gets ready (120 s in the circle) and until it leaves. No other monsters come there.
+
+| | Alone | For each teammate |
+|---|---|---|
+| Zombies | 10 in the first wave, +3 each wave (37 at most) | +50% |
+| Hell dogs | 2, +2 every 3 waves | +50% |
+| Mutated hounds | +1 every 3 waves | +50% |
+| Alive at once | about 46 | +14 |
+
+A wave every 11 s, the first one 4 s after the call. Their zombies run at 60–84, +3 per wave (104 at most): faster than you walk (82), slower than you sprint (123).
+
 ### The Death (roaming, not a boss)
 
 It can't be killed. HP 100 (enough damage only knocks it down for 5 s), speed 70 (players 82, sprinting 123). After a 3 s wind-up (a ring closes in) it hits one player still within 18 px and in its sight for 200 dmg, through shield and invincibility frames, then stands still for 4 s. It moves to a neighbouring station every 60 s, never straight back to the one it just left unless it's at the end of a line; for the 3 s before, it stops and black smoke gathers around it.

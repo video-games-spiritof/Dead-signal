@@ -1,12 +1,13 @@
 class_name ShipMaps
 extends RefCounted
-## The facility's 8 maps, the same every run. All in tiles; x, y, w, h. Check them after any change:
+## The facility's 8 maps and the city around it, the same every run. All in tiles; x, y, w, h. Check them after any change:
 ##     python3 tools/check_maps.py
 ## rooms: "r" the rectangle, plus any of
 ##   "tag"    metro (subway station) | start (where a run begins) | boss | vault (the rider's)
 ##            | cell (Green's or White's: the room's name; "has" = what he's fighting when it opens,
 ##            "heal" = only on later runs, once he's been beaten)
 ##            | cemetery (graves; the zombies in it all rush out when its door opens)
+##            | pod (the extraction pod's square) | park. The last two are outdoors, like the halls 5 tiles wide or more: streets
 ##   "item"   computer | key | relic | merchant | safe | half (of a cell key)
 ##   "has"    monsters: {kind: count}. 3 "dog" make a pack; "mutant" is the red hound
 ##   "heal"   medkits, in its furniture (Stashes), like the key and the half    "stone"  the resurrection stone stands here too
@@ -15,7 +16,8 @@ extends RefCounted
 ##            Boss rooms, the vault and merchants get theirs by themselves
 ## halls: corridors ("r", "has"). Each one touches exactly the two or more places it joins.
 ## doors: "r" the tiles it fills (in a corridor), "key": normal (any key opens any of them) | green |
-##        white | boss (opens by itself once this area's boss is dead). Monsters behind a shut door only
+##        white | boss (opens by itself once this area's boss is dead) | city (the wall: comes down once every
+##        computer is online). Monsters behind a shut door only
 ##        spawn once it opens.
 ## vents: a hound bursts out "delay" s after a player steps in "r"; "n" hounds; "after" = only once the
 ##        key of that room was taken; "fake" = it only rattles. Once per run each. Which of an area's vents
@@ -267,5 +269,40 @@ const MAPS: Dictionary = {
 			{"r": [62, 22, 2, 3], "delay": 1.0, "fake": true},
 			{"r": [75, 34, 3, 2], "delay": 1.0, "fake": true},
 		],
+	},
+	"city": {
+		"rooms": {
+			"metro": {"r": [4, 3, 18, 10], "tag": "metro"},
+			"market": {"r": [38, 17, 20, 11], "has": {"zombie": 6}},
+			"police": {"r": [78, 17, 14, 10], "has": {"zombie": 3}},
+			"park": {"r": [3, 22, 20, 18], "tag": "park", "has": {"zombie": 5, "dog": 3}},
+			"diner": {"r": [6, 50, 16, 11], "has": {"zombie": 4}},
+			"hospital": {"r": [38, 48, 20, 12], "has": {"zombie": 6}},
+			"pod": {"r": [76, 47, 30, 26], "tag": "pod"},
+		},
+		"halls": [
+			{"r": [22, 5, 5, 7]},
+			{"r": [27, 5, 83, 7], "has": {"zombie": 10, "dog": 3}},
+			{"r": [27, 12, 7, 60], "has": {"zombie": 7, "dog": 3}},
+			{"r": [66, 12, 7, 67], "has": {"zombie": 7}},
+			{"r": [103, 12, 7, 31], "has": {"zombie": 4}},
+			{"r": [34, 36, 32, 7], "has": {"zombie": 5}},
+			{"r": [73, 36, 30, 7], "has": {"zombie": 4}},
+			{"r": [34, 65, 32, 7], "has": {"zombie": 4, "dog": 3}},
+			{"r": [73, 75, 20, 5]},
+			{"r": [84, 73, 6, 2]},
+			{"r": [86, 43, 7, 4]},
+			{"r": [73, 56, 3, 7]},
+			{"r": [46, 12, 3, 5]},
+			{"r": [46, 28, 3, 8]},
+			{"r": [84, 12, 3, 5]},
+			{"r": [92, 21, 11, 3]},
+			{"r": [23, 28, 4, 5]},
+			{"r": [22, 54, 5, 3]},
+			{"r": [47, 43, 3, 5]},
+			{"r": [58, 53, 8, 3]},
+		],
+		"doors": [{"r": [23, 5, 2, 7], "key": "city"}],
+		"vents": [],
 	},
 }

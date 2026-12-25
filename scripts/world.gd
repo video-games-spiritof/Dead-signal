@@ -1,6 +1,6 @@
 class_name World
 extends Node2D
-## One area of the facility (Dormitory, Laboratory, Prison, Cantina, Junkyard, Bridge, Asylum or Crypt),
+## One area of the facility (Dormitory, Laboratory, Prison, Cantina, Junkyard, Bridge, Asylum or Crypt), or the city,
 ## set by `area`.
 ## Builds its map (ShipMaps), lighting, monsters, its boss, its computer and its subway
 ## station. Areas are kept alive by Game while nobody is there.
@@ -9,6 +9,7 @@ extends Node2D
 
 const TILE := 16
 const MAX_ENEMIES := 75
+const MAX_IN_CITY := 110
 const MAX_STAINS := 400
 
 # floor and wall tiles (View3D draws them)
@@ -20,6 +21,15 @@ const T_SLAB := 18
 const T_GRAVEYARD := 23
 const T_RAILS := 22
 const T_OIL := 20  ## Junkyard: oil slick (the Oil Pits)
+## the city, outdoors
+const T_ROAD := 24
+const T_PAVING := 25
+const T_LINE_H := 26  ## the dashes in the middle of a road, along x
+const T_LINE_V := 27
+const T_CROSSING := 28
+const T_PAD := 29  ## the landing pad
+const T_TILE := 13
+const T_CHECKER := 11
 const LAYER_LOW := 64  ## low props (chairs, candles...): in the way of feet, not of shots or sight
 
 @export var area := "dormitory"
@@ -51,6 +61,7 @@ var terminals: Array[Terminal] = []
 var relic: Relic = null  ## hidden team bonus (every area but the dormitory)
 var res_stone: ResStone = null  ## Crypt only: brings a dead teammate back, once
 var locked_doors: Array[LockedDoor] = []
+var extraction: Extraction = null  ## the pod, in the city
 var stashes: Stashes  ## the furniture that can be searched, and what lies in it
 var dispenser: Dispenser = null  ## Asylum
 var _drop_nodes: Dictionary = {}  ## Game.drops id -> DroppedItem
@@ -109,12 +120,15 @@ func _ready() -> void:
 	_build_tiles()
 	_build_astar()
 	_spawn_station()
+	if area == "city":
+		_pave()
 	_apply_stamps()
 	_spawn_doors()
 	_spawn_items()
 	_spawn_boss()
 	_spawn_vault()
 	_spawn_merchant()
+	_spawn_extraction()
 	_plan_vents()
 	for n: Node in [station, relic, safe, slots, dispenser, res_stone, merchant] + terminals:
 		_block_body(n)
@@ -179,6 +193,12 @@ func add_player(peer: int, char_id: String, state: Dictionary) -> Player:
 func _first_visit_hint() -> void:
 	var left := Game.AREA_ORDER.size() - Game.online_count()
 	await get_tree().create_timer(2.5).timeout
+	if area == "city":
+		if is_inside_tree() and state == "play" and Game.all_online():
+			Game.say("REACH THE EXTRACTION POD  ·  %s LOCATOR" % Game.btn_for("locator"), Color(0.6, 0.9, 1.0))
+		return
+	if Game.all_online():
+		return
 	if is_inside_tree() and state == "play":
 		Game.say("REBOOT THIS AREA'S COMPUTER  ·  %d LEFT  ·  %s LOCATOR" % [left, Game.btn_for("locator")],
 			Color(0.6, 0.9, 1.0))
@@ -244,7 +264,7 @@ func nearest_player(pos: Vector2) -> Player:
 	for p in players:
 		if not is_instance_valid(p) or p.dead:
 			continue
-		if p.invisible or is_smoked(p.global_position):
+		if p.invisible or p.aboard or is_smoked(p.global_position):
 			continue  # Purple unseen: monsters lose him
 		var d := p.global_position.distance_squared_to(pos)
 		if d < best_d:
@@ -838,7 +858,8 @@ func _tick_horde() -> void:
 		var q: Array = _horde.pop_back()
 		var e := _spawn_enemy_at_cell(q[0], q[1])
 		if e:
-			e.speed = rng.randf_range(HORDE_SPEED.x, HORDE_SPEED.y)
+			if e is Zombie:
+				e.speed = q[2] if q.size() > 2 else rng.randf_range(HORDE_SPEED.x, HORDE_SPEED.y)
 			e.aggro = true
 
 
@@ -889,7 +910,7 @@ func _free_rooms() -> Array[int]:
 	var out: Array[int] = []
 	for i in gen.rooms.size():
 		var small := gen.rooms[i].get_area() < 200
-		if (gen.infos[i].has("stamps") and small) or str(gen.infos[i].get("tag", "")) in ["metro", "boss", "vault", "cell", "cemetery"] \
+		if (gen.infos[i].has("stamps") and small) or str(gen.infos[i].get("tag", "")) in ["metro", "boss", "vault", "cell", "cemetery", "pod", "park"] \
 				or i == merchant_room:
 			continue
 		out.append(i)
@@ -897,6 +918,8 @@ func _free_rooms() -> Array[int]:
 
 
 func _dress_rooms() -> void:
+	if area == "city":
+		_city_dressing()
 	if area == "prison":
 		for i in gen.rooms.size():
 			_prison_dressing(i)
@@ -919,6 +942,8 @@ func _dress_rooms() -> void:
 				_asylum_dressing(i)
 			"crypt":
 				_crypt_dressing(i)
+			"city":
+				_shop_dressing(i)
 
 
 ## Dormitory: a row of beds along the north wall and one along the south wall, all evenly spaced, heads
@@ -1089,6 +1114,192 @@ func _cemetery_dressing(i: int) -> void:
 			add_child(l)
 	for k in 5:
 		_prop("bones", cell_center(random_cell_in_room(i, 1)))
+
+
+## ------------------------------------------------------------------ the city
+## outdoors: a street, the park or the landing pad's square
+func is_street(c: Vector2i) -> bool:
+	if area != "city" or not gen.is_floor(c.x, c.y):
+		return false
+	return tiles[c.y * MapGen.W + c.x] in [T_ROAD, T_PAVING, T_LINE_H, T_LINE_V, T_CROSSING, T_PAD, T_GRAVEYARD, T_HAZARD]
+
+
+func _streets() -> Array[Rect2i]:
+	return gen.halls.filter(func(h: Rect2i) -> bool: return mini(h.size.x, h.size.y) >= 5)
+
+
+## the floors: roads between two pavements, crossings, the park, the pad; tiles in the shops
+func _pave() -> void:
+	for h in _streets():
+		var along := h.size.x >= h.size.y
+		var wide := mini(h.size.x, h.size.y)
+		for y in range(h.position.y, h.end.y):
+			for x in range(h.position.x, h.end.x):
+				var across := y - h.position.y if along else x - h.position.x
+				var t := T_ROAD
+				if wide >= 7 and maxi(h.size.x, h.size.y) > 8:
+					if across == 0 or across == wide - 1:
+						t = T_PAVING
+					elif across == wide / 2 and (x if along else y) % 3 != 0:
+						t = T_LINE_H if along else T_LINE_V
+				set_tile(Vector2i(x, y), t)
+	for h in _streets():  # where two of them meet: no pavement across the way, and a crossing just before
+		for o in _streets():
+			if h == o or not h.grow(1).intersects(o):
+				continue
+			var joint := h.grow(1).intersection(o)
+			for y in range(joint.position.y, joint.end.y):
+				for x in range(joint.position.x, joint.end.x):
+					set_tile(Vector2i(x, y), T_CROSSING if mini(o.size.x, o.size.y) >= 7 and h.size.x * h.size.y > o.size.x * o.size.y else T_ROAD)
+	for i in gen.rooms.size():
+		var r := gen.rooms[i]
+		for y in range(r.position.y, r.end.y):
+			for x in range(r.position.x, r.end.x):
+				var c := Vector2i(x, y)
+				var to_edge := mini(mini(x - r.position.x, r.end.x - 1 - x), mini(y - r.position.y, r.end.y - 1 - y))
+				match gen.names[i]:
+					"pod":
+						set_tile(c, T_PAVING if to_edge < 2 else T_PAD)
+					"park":
+						var way := absi(y - r.get_center().y) <= 1 or absi(x - r.get_center().x) <= 1
+						set_tile(c, T_PAVING if way else T_GRAVEYARD)
+					"market", "hospital":
+						set_tile(c, T_TILE)
+					"diner":
+						set_tile(c, T_CHECKER)
+
+
+func _spawn_extraction() -> void:
+	var i := gen.room_with("tag", "pod")
+	if i < 0:
+		return
+	var c := gen.rooms[i].get_center()
+	extraction = Extraction.new()
+	extraction.world = self
+	extraction.room = i
+	extraction.position = cell_center(c)
+	entities.add_child(extraction)
+	_add_body(extraction, Vector2.ZERO, Vector2(28, 22), false)
+
+
+## something solid in a street, or in one of the squares: only if one can walk all the way around it
+func _street_prop(what: String, at: Vector2, size: Vector2, low: bool = false) -> Prop:
+	var cells := _covered(Rect2(at - size / 2.0, size))
+	for c in cells:
+		if _kept_clear(c) or (extraction and cell_center(c).distance_to(extraction.position) < Extraction.RADIUS + 24.0):
+			return null
+		for dy in range(-1, 2):
+			for dx in range(-1, 2):
+				if not is_open(c + Vector2i(dx, dy)):
+					return null
+	return _solid_prop(what, at, size, low)
+
+
+## Wrecks, buses across the road, dumpsters, barriers, street lamps (some still work); trees and a fountain in the park.
+func _city_dressing() -> void:
+	for d in locked_doors:  # nothing in front of the wall
+		var r: Rect2i = gen.doors[d.index]["rect"]
+		for y in range(r.position.y, r.end.y):
+			for x in range(r.position.x - 2, r.end.x + 5):
+				_keep_clear.append(Vector2i(x, y))
+		for y in [r.position.y + 1, r.end.y - 2]:  # lit, power or not: it's what bars the way
+			var warm := Lamp.make(Color(1.0, 0.62, 0.35), 5.0, 1.4)
+			warm.position = cell_center(Vector2i(r.position.x - 3, y))
+			add_child(warm)
+	for h in _streets():
+		var along := h.size.x >= h.size.y
+		var long := maxi(h.size.x, h.size.y)
+		if long < 20:
+			continue
+		var at := func(k: float, across: float) -> Vector2:  # tiles along the street, and from its middle
+			var mid := Vector2(h.position) + Vector2(h.size) / 2.0
+			return (Vector2(h.position.x + k, mid.y + across) if along else Vector2(mid.x + across, h.position.y + k)) * TILE
+		var k := 3.0 + rng.randf() * 3.0
+		var side := 1.0
+		while k < long - 2:  # lamps, on one pavement then the other
+			var lamp := _street_prop("streetlamp", at.call(k, 2.9 * side), Vector2(5, 5), true)
+			if lamp:
+				lamp.turned = side > 0.0
+				if rng.randf() < 0.6:
+					var l := Flicker.new() if rng.randf() < 0.3 else Lamp.new()
+					l.reach = 6.5
+					l.color = Color(1.0, 0.8, 0.5)
+					l.energy = 1.2
+					l.position = lamp.position + Vector2(0, -10 * side)
+					add_child(l)
+			k += 9.0 + rng.randf() * 4.0
+			side = -side
+		k = 6.0 + rng.randf() * 4.0
+		while k < long - 5:
+			var lane := 1.3 if rng.randf() < 0.5 else -1.3
+			match rng.randi() % 9:
+				0:
+					_street_prop("bus", at.call(k, lane * 0.7), Vector2(92, 26))
+				1, 2, 3, 4:
+					var car := _street_prop("car", at.call(k, lane), Vector2(38, 14))
+					if car:
+						car.variant = rng.randi() % 5
+				5, 6:
+					_street_prop("barrier", at.call(k, lane), Vector2(28, 7))
+					_street_prop("barrier", at.call(k + (0.0 if along else 2.6), -lane), Vector2(28, 7))
+				7:
+					_street_prop("dumpster", at.call(k, -2.0) if along else at.call(k, lane), Vector2(24, 12))
+				8:
+					_street_prop("kiosk", at.call(k, -2.0) if along else at.call(k, lane), Vector2(20, 12))
+			if rng.randf() < 0.35:
+				var body := _prop("corpse", at.call(k + 2.5, -lane))
+				spawn_blood_decal(body.position, false)
+			k += 6.0 + rng.randf() * 4.0
+	var park := gen.rooms[gen.room_with("tag", "park")]
+	_solid_prop("fountain", cell_center(park.get_center()), Vector2(40, 34))
+	for n in 14:
+		_street_prop("dead_tree", cell_center(random_cell_in_room(gen.room_with("tag", "park"), 1)), Vector2(9, 9))
+	for n in 5:
+		_street_prop("bench", cell_center(random_cell_in_room(gen.room_with("tag", "park"), 1)), Vector2(22, 7))
+	var sq := gen.rooms[extraction.room]
+	for x in [sq.position.x + 2, sq.end.x - 3]:
+		for y in [sq.position.y + 2, sq.end.y - 3]:
+			var c := cell_center(Vector2i(x, y))
+			_solid_prop("floodlight", c, Vector2(8, 8), true)
+			var l := Lamp.make(Color(0.8, 0.9, 1.0), 10.0, 1.3)
+			l.position = c.lerp(extraction.position, 0.25)
+			add_child(l)
+	for n in 5:
+		_street_prop("dumpster" if n < 2 else "barrier", cell_center(random_cell_in_room(extraction.room, 1)), Vector2(24, 12) if n < 2 else Vector2(28, 7))
+
+
+## The buildings one can walk into: what they were.
+func _shop_dressing(i: int) -> void:
+	var r := gen.rooms[i]
+	match gen.names[i]:
+		"market":  # rows of shelves, and tills
+			for y in [r.position.y + 3, r.position.y + 6]:
+				for x in range(r.position.x + 3, r.end.x - 4, 4):
+					var at := cell_center(Vector2i(x, y)) + Vector2(8, 0)
+					if _fits(Rect2(at - Vector2(18, 4), Vector2(36, 8)), false):
+						_solid_prop("shelf", at, Vector2(36, 8))
+			for k in 2:
+				_place_prop("counter", i, 2, Vector2(18, 10))
+		"police":
+			for k in 3:
+				_place_prop("desk", i, 2, Vector2(26, 9))
+		"diner":
+			for k in 6:
+				_place_prop("table", i, 2, Vector2(22, 8))
+			for k in 2:
+				_place_prop("counter", i, 1, Vector2(18, 10))
+		"hospital":
+			for k in 6:
+				_place_prop("hbed", i, 1, Vector2(24, 6))
+			for k in 3:
+				_place_prop("wheelchair", i, 1, Vector2(12, 12), true)
+
+
+## host: a monster nobody saw goes away without a trace
+func dismiss(e: Enemy) -> void:
+	enemies.erase(e)
+	enemy_by_id.erase(e.net_id)
+	e.queue_free()
 
 
 ## ------------------------------------------------------------------ boss regeneration
@@ -1736,7 +1947,7 @@ func _spawn_enemy_at_cell(c: Vector2i, kind: String) -> Enemy:
 
 
 func spawn_enemy(pos: Vector2, kind: String) -> Enemy:
-	if enemies.size() >= MAX_ENEMIES:
+	if enemies.size() >= (MAX_ENEMIES if area != "city" else MAX_IN_CITY):
 		return null
 	var e := make_enemy(kind)
 	e.world = self
@@ -2543,12 +2754,14 @@ func on_terminal_online() -> void:
 	Game.grant_chips()
 	Net.mark_global_dirty()
 	var n := Game.online_count()
-	if n >= Game.AREA_ORDER.size():
-		Game.clear_save()
-		_win()
+	if Game.all_online() and Game.done_time <= 0.0:
+		Game.done_time = Game.run_time
+	Game.save_run(area)
+	Game.say("PROGRESS SAVED", Color(0.6, 0.8, 1.0))
+	if Game.all_online():
+		sfx("online", 2.0, 0.0)
+		Net.global_say("ALL COMPUTERS ONLINE  ·  TAKE THE SUBWAY TO THE EXTRACTION SITE    +1 CHIP", Color(0.6, 1.0, 0.8))
 	else:
-		Game.save_run(area)
-		Game.say("PROGRESS SAVED", Color(0.6, 0.8, 1.0))
 		Net.global_say("%s COMPUTER ONLINE  %d / %d    +1 CHIP" % [str(data["name"]), n, Game.AREA_ORDER.size()],
 			Color(0.5, 1.0, 0.8))
 
@@ -2563,6 +2776,8 @@ func show_locator() -> void:
 	var target := station.global_position + Vector2(0, 10)
 	if terminals.size() > 0 and terminals[0].state != Terminal.ONLINE:
 		target = terminals[0].global_position + Vector2(0, 10)
+	elif extraction and Game.all_online():
+		target = extraction.global_position + Vector2(0, 24)
 	var path := find_path(player.global_position, target)
 	if path.is_empty():
 		return
@@ -2584,17 +2799,13 @@ func on_player_dead(p: Player) -> void:
 		end_screen(false)
 
 
-func _win() -> void:
-	Sfx.play("online", 2.0, 0.0)
-	Net.global_say("ALL COMPUTERS ONLINE — EVAC SIGNAL SENT", Color(0.6, 1.0, 0.8))
+## host: the pod takes off with everybody left alive. The run is won.
+func extracted(flight: float) -> void:
+	Game.clear_save()
 	for w in Game.areas.values():
-		var aw := w as World
-		if aw and aw.is_inside_tree():
-			aw.state = "won"
-			for e: Enemy in aw.enemies.duplicate():
-				if not e.dead:
-					e.take_damage(9999.0, Vector2.ZERO, 0.0)
-	await get_tree().create_timer(2.5).timeout
+		if (w as World).is_inside_tree():
+			(w as World).state = "won"
+	await get_tree().create_timer(flight).timeout
 	Net.end_game(true)
 
 
@@ -2767,8 +2978,11 @@ func _sync_drops() -> void:
 			_drop_nodes.erase(id)
 
 
-## its computer is back online: the lights are on (but where the pale rider put them out)
+## its computer is back online: the lights are on (but where the pale rider put them out). The city has power once
+## they all are.
 func lit() -> bool:
+	if area == "city":
+		return Game.all_online()
 	return Game.terminals_online.has(area) and not dark
 
 
@@ -2857,11 +3071,11 @@ func build_snapshot() -> Dictionary:
 		if mn.seek:
 			crawlers.append_array([int(mn.get_meta("net_id", 0)), mn.position.x, mn.position.y,
 				1.0 if mn.emerged else 0.0])
-	var t: Terminal = terminals[0]
+	var t := [terminals[0].state, terminals[0].progress] if not terminals.is_empty() else []
 	var boss := []
 	if is_instance_valid(active_boss) and not active_boss.dead:
 		boss = [active_boss.net_id, boss_name, active_boss.hp / active_boss.max_hp]
-	return {"p": ps, "e": es, "b": bs, "st": sts, "t": [t.state, t.progress], "boss": boss,
+	return {"p": ps, "e": es, "b": bs, "st": sts, "t": t, "x": extraction.net() if extraction else [], "boss": boss,
 		"hall": hall_room, "dl": boss_doors.map(func(d: BossDoor) -> bool: return d.locked), "tr": crawlers, "rl": relic.progress if relic else 0.0, "dk": dark}
 
 
@@ -2926,8 +3140,10 @@ func apply_snapshot(snap: Dictionary, view_peer: int) -> void:
 				(mover as PurpleBody).body_no = int(crawlers[i + 3]) / 2
 				(mover as PurpleBody).invisible = int(crawlers[i + 3]) % 2 == 1
 	# computer, boss, cantina hall
-	var t: Terminal = terminals[0]
-	t.net_set(int(snap["t"][0]), float(snap["t"][1]))
+	if not terminals.is_empty():
+		terminals[0].net_set(int(snap["t"][0]), float(snap["t"][1]))
+	if extraction:
+		extraction.net_set(snap["x"])
 	var boss: Array = snap["boss"]
 	if boss.is_empty():
 		active_boss = null

@@ -122,7 +122,7 @@ Upgrades come from the **slot machine** that shines in the middle of the **Canti
 | Chips | 1 | 2 | 3 | 4 |
 | With the **Loaded machine** ([shop](#the-shop)) | free | 1 | 2 | 3 |
 
-- **Three upgrades a run**, for 6 chips; four with the Loaded machine. The 8th computer starts the evacuation, so 7 chips can be spent.
+- **Three upgrades a run**, for 6 chips; four with the Loaded machine. The 8th computer's chip can still be spent, before the extraction.
 - **Rerolls:** the shop sells two, each usable once per run. A reroll replaces the 3 cards with another set.
 - **Chips are personal:** in co-op everyone gets their own, and pays their own prices. They're shown in the inventory and don't stay between runs.
 - **A tool takes two** at most: two versions add up (Eagle + Ricochet, Chainsaw+ + Grinder...). A few can't go together, and are never offered on top of each other: the Eagle with the Machine gun, and Rewind with Mastery or Echo, which need a recording.
@@ -364,7 +364,7 @@ Changes are saved right away to `user://balance.cfg` (same folder as above) and 
 - **Autosave:** every time a computer comes online the run is saved (solo and online keep separate saves), and again whenever someone uses the slot machine. After a crash, **CONTINUE SOLO** on the title screen, or **CONTINUE SAVED RUN** in the host's lobby, picks it up at that area's station: computers stay online and their bosses gone, relics taken, the vault open (its rider gone if beaten), the resurrection stone used or not, keys, opened doors and safes, and everyone keeps their character, health, ammo, XP, medkits, chips and upgrades (online, players are matched by name). Furniture already searched stays empty. Monsters and White's builds start fresh. The save is deleted when the run ends or a new one starts.
 - **Resurrection stone** (Crypt, in the Chapel): online, hold Interact next to it for 2 s to bring back a teammate who died for good (or, if nobody has, one who's down anywhere). They rise at its feet at half health. It cracks after one use.
 
-- **Goal:** bring the 8 area computers online (Dormitory, Laboratory, Prison, Cantina, Junkyard, Bridge, Asylum, Crypt), in any order. A computer is never behind a locked door, and never in its area's boss room: rush the computers for a fast run, or fight the bosses for more credits. Hold Interact for 2.5 s to reboot it. It turns cyan when it's online.
+- **Goal:** bring the 8 area computers online (Dormitory, Laboratory, Prison, Cantina, Junkyard, Bridge, Asylum, Crypt), in any order. A computer is never behind a locked door, and never in its area's boss room: rush the computers for a fast run, or fight the bosses for more credits. Hold Interact for 2.5 s to reboot it. It turns cyan when it's online. Then ride to the [extraction site](#the-extraction-site) and leave with the pod: that's a won run.
 - **Health:** depends on the character, shown as the 5-segment bar at the bottom left and by the RIG light on the suit (green → yellow → red). Medkits heal 40% of max health. Monsters never drop any.
 - **Ammo:** unlimited for the first tool of each character, scarce for the others (see [Ammo](#ammo)). Guns reload automatically when the magazine is empty (even one you switched away from mid-reload), and Reload (R / X) reloads early.
 - **Sprint:** hold Shift (L3 on a controller) to run 1.5× faster. No stamina: it's always there.
@@ -407,7 +407,7 @@ Noise matters: gunshots and explosions wake every monster within earshot. Melee 
 
 ## Areas and the subway
 
-The facility has 8 areas. Each one is its own scene with its own fixed map, look and monsters:
+The facility has 8 areas, and the subway ends in a city: the [extraction site](#the-extraction-site). Each one is its own scene with its own fixed map, look and monsters:
 
 | Area | Look | Monsters | Boss (in his own room, but the Ravener) |
 |---|---|---|---|
@@ -428,20 +428,33 @@ The facility has 8 areas. Each one is its own scene with its own fixed map, look
 
     ```
                           Prison —— Bridge —— Junkyard
-                         /
-    Dormitory —— Cantina
-                         \
+                         /                            \
+    Dormitory —— Cantina                                Extraction site
+                         \                            /
                           Laboratory —— Asylum —— Crypt
     ```
 
-    - **Line A:** Dormitory – Cantina – Prison – Bridge – Junkyard
-    - **Line B:** Cantina – Laboratory – Asylum – Crypt
+    - **Line A:** Dormitory – Cantina – Prison – Bridge – Junkyard – Extraction site
+    - **Line B:** Cantina – Laboratory – Asylum – Crypt – Extraction site
   - You can travel anytime. The network lives in `Game.SUBWAY_LINES`, and the map layout in `Game.STATION_POS`.
 - **Kept as you left it:** each area is built the first time you visit and then stays in memory. Dead monsters stay dead and your computer progress stays. White's builds (mines, turrets, mirrors, wolves) don't: they vanish when White leaves the area.
 - **Carried between areas:** your health, ammo, XP and level.
 - **Cantina hall:** a hall zombie only leaves the hall once it has seen you or been hit; gunshots alone only make it stir.
-- **Locator** (Y / Tab): shows the way to this area's computer, or to the subway once it's online. It never shows the relic.
-- **On the minimap:** the station is a cyan square and the computer is a diamond.
+- **Locator** (Y / Tab): shows the way to this area's computer, or to the subway once it's online. In the city it shows the way to the pod. It never shows the relic.
+- **On the minimap:** the station is a cyan square and the computer is a diamond. The extraction pod is a ringed dot, shown from the start once all computers are online.
+
+## The extraction site
+
+The last map (`city` in the code): a big abandoned city at the end of both subway lines, with no computer, no boss, no merchant and no Death. Only zombies and hell dogs, roaming the streets and the buildings one can walk into: a supermarket, a police station, a diner, a hospital, and a park.
+
+- **The wall:** a concrete wall bars the way out of the station. It sinks into the ground 3 s after a survivor gets there with all 8 computers online. You can ride there earlier, but not go any further than the platform.
+- **Loot:** 9 medkits and 14 ammo finds, against 1 to 4 medkits and 2 or 3 ammo finds in the other areas; a third more for each teammate. They're in the furniture, and out in the streets in wrecked cars, dumpsters and newsstands (`Stashes.CITY`).
+- **The pod** stands in the middle of the landing pad, south-east. Hold Interact next to it for 1.5 s to call the extraction. Those of the city's monsters who are far from everyone go away, to make room for what comes.
+- **Hold the circle for 2 minutes:** the countdown only runs while at least one living player stands in the circle (about 9 tiles around the pod). With nobody in it, it turns red and waits.
+- **Waves:** one every 11 s, from one side of the square at first, then from all of them. They run faster than you walk. Numbers in [STATS.md](docs/STATS.md#the-extraction). They don't stop once the pod is ready.
+- **Climb aboard:** at 0:00 the hatch opens. Press Interact next to the pod to get in: nothing can hurt you there. It takes off once every living player is aboard, wherever they are. Downed teammates can be brought back up first; those left down or dead share the win.
+- **The run is won** when the pod has flown away. The autosave is kept until then: made with the last computer, it lets you try the city again after a crash, not after a death.
+- The code: `scripts/extraction.gd` (states, countdown, waves), `World._pave` and `World._city_dressing` (streets and what lies in them), `View3D._facade` and `View3D._roof` (buildings).
 
 ## Locked doors and keys
 
@@ -491,7 +504,7 @@ Green (the Bruiser) and White (the Occultist) start locked away. Each has a cell
 
 A grim reaper roams the facility. It can't be killed, and its only job is to make you afraid of meeting it.
 
-- **Where it is:** it starts somewhere away from the Dormitory and the Cantina. Every 60 s it moves on to one of the stations next to its own on the subway map, wherever the players are. 3 s before it leaves, it stops where it is and black smoke gathers around it: it's about to vanish (and won't attack meanwhile). It keeps going along the line rather than turning straight back to the area it just left (except at the end of a line), so leaving an area it's in really leaves it behind for a while.
+- **Where it is:** it starts somewhere away from the Dormitory and the Cantina. Every 60 s it moves on to one of the stations next to its own on the subway map, wherever the players are. 3 s before it leaves, it stops where it is and black smoke gathers around it: it's about to vanish (and won't attack meanwhile). It keeps going along the line rather than turning straight back to the area it just left (except at the end of a line; it never goes to the extraction site), so leaving an area it's in really leaves it behind for a while.
 - **Arriving:** when it reaches your area (or you ride into its area), it appears in a room away from everyone (never the station). The Death never shows a message: you hear a sharp **gasp**, then slow, tense music fades in and keeps playing until it leaves.
 - **Hunting:** it drifts around the area, even far from you, until it sees someone. Then it runs at them at speed 70, a little slower than a survivor (82), so you can outrun it. If it reaches you, it raises its scythe for 3 s (a ring closes in) and swings: anyone still within 18 px, in its sight, takes 200 damage, through shield and invincibility: you drop at once. Then it stands over its victim for 4 s before hunting again, so a team standing together gets time to scatter instead of dropping one after another (down in multiplayer, where a teammate can still revive you; the end of the run in solo).
 - **Fighting back:** 100 damage knocks it down for 5 s (it slumps, scythe on the floor). Then it gets up at full strength and hunts again. It's never knocked back, pulled or teleported, and gives no XP.
@@ -523,7 +536,7 @@ The Dormitory holds a sealed **vault**, south of its west corridor: a big hall w
 
 Each run pays **credits**, in full if it's **won** and half if it's **lost**, kept between runs and shown at the end screen and in [the shop](#the-shop), where they're spent.
 
-| Run time | Credits |
+| Time until the last computer | Credits |
 |---|---|
 | Under 2 min | 800 |
 | Under 5 min | 250 |
@@ -535,7 +548,7 @@ Each run pays **credits**, in full if it's **won** and half if it's **lost**, ke
 - The vault's boss (a rider or Purple) is optional: not needed for the ×1.5, but he pays 20 too, and the ×1.5 applies to him.
 - **Safes** (Cantina, Bridge): +100 for each one cracked.
 - **Blood Money** (a [devil deal](#devil-deals)), once paid: +50% on the whole total, for the player who took it.
-- Rebooting a computer without killing the area's boss pays nothing for that boss, nor do bosses that die in the final evacuation.
+- Rebooting a computer without killing the area's boss pays nothing for that boss, unless you beat it before you leave.
 - **Music tape:** 10 per monster killed while it plays, always paid in full (Blood Money doesn't raise them).
 - **Lost run:** 50% of the credits for bosses and safes. The time bonus only counts for the share of the computers you brought online (4 of 8 = half of it), before the 50%: dying right away pays nothing. Blood Money needs a win.
 - In multiplayer, every player still connected at the end gets the full amount, on their own machine.
@@ -640,7 +653,7 @@ The Dormitory, the Prison and the Asylum also have **a Merchant's room** (11×8)
 
 ## The maps
 
-The 8 maps are fixed: same rooms, corridors, doors, keys and monsters every run. They live in `scripts/ship_maps.gd` (`ShipMaps.MAPS`), in tiles, with the format explained at the top of the file.
+The 9 maps are fixed: same rooms, corridors, doors, keys and monsters every run. They live in `scripts/ship_maps.gd` (`ShipMaps.MAPS`), in tiles, with the format explained at the top of the file.
 
 1. `scripts/mapgen.gd` turns an area's data into a 116×84-tile grid: rooms and corridors, then the hand-designed layouts, whose pillars become real walls. Round columns (the Barracks) also carry a "bullet cover" shape a little south of their base, so a shot that looks like it hits the column does.
 2. `scripts/world.gd` places the station, computer, boss, doors and relic, `scripts/stashes.gd` the furniture and what's in it, then every room you can reach gets its monsters. The rest is filled when its door opens.
@@ -706,6 +719,12 @@ The computer is reached through the ossuary (and its key), or through the boss. 
 
 ![Plan of the Crypt](docs/maps/crypt.svg)
 
+#### Extraction site
+
+Streets 7 tiles wide around blocks of buildings. The landing pad can be reached from the north, the west and the south, and the waves come from there.
+
+![Plan of the extraction site](docs/maps/city.svg)
+
 ## Project layout
 
 ```
@@ -714,7 +733,7 @@ export_presets.cfg     Windows / macOS (universal) / Linux export presets
 .github/workflows/     CI: builds all three platforms on every push
 scenes/                title, charselect, lobby, subway (the ride), and one scene per area:
                        dormitory.tscn laboratory.tscn prison.tscn cantina.tscn junkyard.tscn bridge.tscn
-                       asylum.tscn crypt.tscn (World + `area`)
+                       asylum.tscn crypt.tscn city.tscn (World + `area`)
 scripts/
   game.gd   (autoload) run state, areas + subway travel (scene swapping, kept areas),
                        characters + tool tables, XP, settings, input map, UI theme
@@ -725,9 +744,10 @@ scripts/
   player_input.gd      one player's inputs (read locally or received from the network)
   lobby.gd             host / join screen (invite code, copy / paste)
   invite.gd            invite codes: UPnP port opening + noray relay (punch-through, relay)
-  ship_maps.gd         the 8 maps: rooms, corridors, doors, keys, monsters, vents
+  ship_maps.gd         the 9 maps: rooms, corridors, doors, keys, monsters, vents
   mapgen.gd            turns a map into tiles (pure data), stamps the hand-designed rooms
   locked_door.gd safe.gd   locked doors, safes
+  extraction.gd        the extraction pod: circle, countdown, waves, take-off
   stashes.gd stash_menu.gd   the furniture that can be searched and what it holds, its menu
   dispenser.gd dispenser_menu.gd   the Asylum's drug dispenser and its menu
   dropped_item.gd      what players put on the ground
