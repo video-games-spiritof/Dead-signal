@@ -201,6 +201,22 @@ func quad(x0: float, z0: float, x1: float, z1: float, y: float, col: Color) -> v
 		Vector3(x0, y, z0), Vector3(x1, y, z1), Vector3(x0, y, z1)]), Transform3D.IDENTITY, col)
 
 
+## how many corners stand in it so far (for dust())
+func size() -> int:
+	return _v[0].size()
+
+
+## sand on what was added since `from`: thick on what faces up, thin on the sides, more of it near the ground
+func dust(from: int, sand: Color) -> void:
+	var v: PackedVector3Array = _v[0]
+	var n: PackedVector3Array = _n[0]
+	var c: PackedColorArray = _c[0]
+	_c[0] = null  # so that it's changed in place
+	for i in range(from, c.size()):
+		c[i] = c[i].lerp(sand, clampf(.62 * maxf(0.0, n[i].y) + .42 - v[i].y * .3, .12, .68))
+	_c[0] = c
+
+
 ## everything another Bake holds, moved
 func merge(o: Bake, xf: Transform3D) -> void:
 	for s in 3:

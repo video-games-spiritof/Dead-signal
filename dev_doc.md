@@ -445,7 +445,7 @@ The facility has 8 areas, and the subway ends in a city: the [extraction site](#
 
 ## The extraction site
 
-The last map (`city` in the code): a big abandoned city at the end of both subway lines, with no computer, no boss, no merchant and no Death. Only zombies and hell dogs, roaming the streets and the buildings one can walk into: a supermarket, a police station, a diner, a hospital, and a park.
+The last map (`city` in the code): a big abandoned city that the desert is taking back, at the end of both subway lines, with no computer, no boss, no merchant and no Death. Only zombies and hell dogs, roaming the streets and the buildings one can walk into: a supermarket, a police station, a diner, a hospital, and a park.
 
 - **The wall:** a concrete wall bars the way out of the station. It sinks into the ground 3 s after a survivor gets there with all 8 computers online. You can ride there earlier, but not go any further than the platform.
 - **Loot:** 9 medkits and 14 ammo finds, against 1 to 4 medkits and 2 or 3 ammo finds in the other areas; a third more for each teammate. They're in the furniture, and out in the streets in wrecked cars, dumpsters and newsstands (`Stashes.CITY`).
@@ -454,7 +454,7 @@ The last map (`city` in the code): a big abandoned city at the end of both subwa
 - **Waves:** one every 11 s, from one side of the square at first, then from all of them. They run faster than you walk. Numbers in [STATS.md](docs/STATS.md#the-extraction). They don't stop once the pod is ready.
 - **Climb aboard:** at 0:00 the hatch opens. Press Interact next to the pod to get in: nothing can hurt you there. It takes off once every living player is aboard, wherever they are. Downed teammates can be brought back up first; those left down or dead share the win.
 - **The run is won** when the pod has flown away. The autosave is kept until then: made with the last computer, it lets you try the city again after a crash, not after a death.
-- The code: `scripts/extraction.gd` (states, countdown, waves), `World._pave` and `World._city_dressing` (streets and what lies in them), `View3D._facade` and `View3D._roof` (buildings).
+- The code: `scripts/extraction.gd` (states, countdown, waves), `World._pave` and `World._city_dressing` (streets and what lies in them), `View3D._facade` and `View3D._roof` (buildings), `View3D._sand` (dust and drifts, piled up against the walls), `Bake.dust` (sand on the props), `View3D._tick_wind` (sand in the wind), `Props3D.pod`.
 
 ## Locked doors and keys
 
@@ -536,13 +536,15 @@ The Dormitory holds a sealed **vault**, south of its west corridor: a big hall w
 
 Each run pays **credits**, in full if it's **won** and half if it's **lost**, kept between runs and shown at the end screen and in [the shop](#the-shop), where they're spent.
 
-| Time until the last computer | Credits |
+| Time until the pod takes off | Credits |
 |---|---|
 | Under 2 min | 800 |
 | Under 5 min | 250 |
 | Under 10 min | 100 |
 | Under 15 min | 50 |
 | 15 min or more | 30 |
+
+The clock (`Game.run_time`) stops when the pod takes off, so the city and its 2 minutes count. The "under 2 min" line can't be reached any more.
 
 - **Bosses:** +20 per boss killed, Green and White included. Killing **every area boss** (all 8) multiplies the boss credits by 1.5.
 - The vault's boss (a rider or Purple) is optional: not needed for the ×1.5, but he pays 20 too, and the ×1.5 applies to him.

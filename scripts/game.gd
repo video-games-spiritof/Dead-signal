@@ -782,7 +782,6 @@ var _slice := 0  ## when this frame's share of prepare_area() began
 var loading: Loading  ## the loading screen
 var areas: Dictionary = {}  ## area id -> World (kept alive; out of the tree while you're elsewhere)
 var terminals_online: Dictionary = {}  ## area id -> true
-var done_time := 0.0  ## when the last computer came online (0 = not yet): what the time bonus goes by
 var player_state: Dictionary = {}  ## carried between areas: hp, ammo, weapon
 var upgrades: Dictionary = {}  ## peer -> Array of picks (see SIDE_GRADES) (host-owned, synced)
 var rage: Dictionary = {}  ## host: peer -> damage multiplier while a stim with Rage lasts
@@ -1222,7 +1221,7 @@ const LOST_SHARE := 0.5
 func run_credits(won: bool) -> Dictionary:
 	var for_time := CREDITS_SLOW
 	for line in CREDITS_TIME:
-		if (done_time if done_time > 0.0 else run_time) < float(line[0]):
+		if run_time < float(line[0]):
 			for_time = int(line[1])
 			break
 	if not won:
@@ -1291,7 +1290,6 @@ func start_run(seed_value: int = 0, start_area: String = "dormitory", save: Dict
 	if seed_value != 0:
 		run_seed = seed_value
 	terminals_online = {}
-	done_time = 0.0
 	player_state = {}
 	if not save.is_empty():
 		_apply_save(save)
@@ -1371,7 +1369,7 @@ func save_run(area: String) -> void:
 			"ups": upgrades.get(peer, []), "picks": picks.get(peer, 0),
 			"chips": chips_of(peer), "spins": spins.get(peer, 0), "rerolls": rerolls.get(peer, 0), "mastery": mastery.get(peer, 0),
 			"deals": deals.get(peer, []), "medkits": medkits_of(peer), "shields": item_count(peer, "shield"), "boxes": item_count(peer, "ammo"), "redraws": redraws.get(peer, [])}
-	var data := {"seed": run_seed, "area": area, "xp": xp, "kills": kills, "time": run_time, "dt": done_time,
+	var data := {"seed": run_seed, "area": area, "xp": xp, "kills": kills, "time": run_time,
 		"online": terminals_online.keys(), "relics": relics.keys(), "vault": vault_open,
 		"mask": mask_this_run, "pw": purple_won, "hf": halves_found.keys(), "rb": rivals_beaten.keys(), "rs": res_stone_used, "slots": has_slots,
 		"keys": keys, "kt": keys_taken.keys(), "do": doors_open.keys(), "safes": safes_open.keys(), "drops": drops.values(), "loot": loot, "searched": searched,
@@ -1390,7 +1388,6 @@ func _apply_save(s: Dictionary) -> void:
 		level += 1
 	kills = int(s.get("kills", 0))
 	run_time = float(s.get("time", 0.0))
-	done_time = float(s.get("dt", 0.0))
 	for a in s.get("online", []):
 		terminals_online[str(a)] = true
 	for a in s.get("relics", []):

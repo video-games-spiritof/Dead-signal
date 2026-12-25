@@ -21,8 +21,8 @@ const FLOORS := {
 	15: ["dirt", Color(.24, .20, .15)], 16: ["resin", Color(.13, .155, .27)], 17: ["cracked", Color(.40, .41, .35)],
 	18: ["slab", Color(.25, .20, .15)], 19: ["oilstain", Color(.22, .185, .14)], 20: ["oil", Color(.035, .035, .045)], 21: ["track", Color(.19, .155, .115)],
 	22: ["rails", Color(.115, .11, .11)], 23: ["dirt", Color(.115, .125, .085)],
-	24: ["road", Color(.105, .11, .12)], 25: ["paving", Color(.25, .25, .245)], 26: ["dash_h", Color(.105, .11, .12)],
-	27: ["dash_v", Color(.105, .11, .12)], 28: ["crossing", Color(.105, .11, .12)], 29: ["pad", Color(.24, .25, .265)],
+	24: ["road", Color(.155, .14, .12)], 25: ["paving", Color(.31, .27, .21)], 26: ["dash_h", Color(.155, .14, .12)],
+	27: ["dash_v", Color(.155, .14, .12)], 28: ["crossing", Color(.155, .14, .12)], 29: ["pad", Color(.27, .25, .215)],
 }
 ## area -> wall colour, trim colour, look
 const WALLS := {
@@ -30,10 +30,15 @@ const WALLS := {
 	"prison": [Color(.18, .20, .25), Color(.12, .13, .16), "blocks"], "cantina": [Color(.27, .21, .17), Color(.42, .28, .14), "panels"],
 	"junkyard": [Color(.32, .19, .11), Color(.20, .16, .13), "sheet"], "bridge": [Color(.13, .15, .25), Color(.32, .18, .46), "resin"],
 	"asylum": [Color(.34, .36, .30), Color(.20, .27, .22), "panels"], "crypt": [Color(.22, .18, .14), Color(.13, .11, .09), "blocks"],
-	"city": [Color(.33, .31, .28), Color(.20, .19, .18), "panels"],  # indoors
+	"city": [Color(.37, .32, .25), Color(.23, .19, .15), "panels"],  # indoors
 }
-const FACADES: Array[Color] = [Color(.34, .20, .15), Color(.30, .29, .27), Color(.36, .31, .23), Color(.21, .24, .28), Color(.27, .19, .17), Color(.24, .27, .24)]
-const ROOF := Color(.085, .09, .105)
+const FACADES: Array[Color] = [Color(.44, .33, .21), Color(.48, .40, .28), Color(.40, .27, .17), Color(.43, .38, .30), Color(.50, .37, .22), Color(.36, .29, .21)]
+const ROOF := Color(.17, .138, .10)
+## the desert is taking the city back
+const SAND := Color(.50, .41, .285)
+const DUST := Color(.30, .255, .195)  ## a thin layer of it
+const QUARTER: Array[Vector2i] = [Vector2i(0, 0), Vector2i(1, 0), Vector2i(1, 1), Vector2i(0, 1)]
+const GRAINS := 40  ## blown by the wind, at once
 
 var world: World
 var fx: Fx3D
@@ -46,6 +51,9 @@ var _things: Dictionary = {}  ## node -> Node3D (doors, computer, keys...)
 var _lamps: Array = []  ## [Lamp, OmniLight3D, height, what it belongs to]
 var _look := Vector2.INF
 var _env: Environment
+var _wind := FastNoiseLite.new()  ## the city: where the sand lies
+var _drifts: Dictionary = {}  ## _sand_at, kept while the area is built
+var _grains: Array = []  ## [where, time left, speed]
 var _sun: DirectionalLight3D
 var _lights := -1.0  ## the area's lights: 0 out .. 1 on (-1: not looked at yet)
 var _doors_key := ""
@@ -129,6 +137,9 @@ func _air() -> void:
 	sun.light_energy = .018
 	add_child(sun)
 	_sun = sun
+	if world.area == "city":  # through the dust
+		env.ambient_light_color = Color(.72, .67, .60)
+		sun.light_color = Color(.95, .85, .70)
 	var layer := CanvasLayer.new()  # vignette, grain, red pulse when hurt
 	layer.layer = 1
 	add_child(layer)
@@ -168,6 +179,9 @@ func build_step() -> bool:
 	var rows := MapGen.H
 	if _step == 0:
 		_rng.seed = hash(world.area)
+		_wind.seed = 4
+		_wind.frequency = .045
+		_wind.fractal_octaves = 3
 		_sight = Sight.new()
 		_sight.setup()
 		_refresh_solid()
@@ -190,6 +204,7 @@ func build_step() -> bool:
 		elif is_same(from, _shades):
 			n.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY
 		return false
+	_drifts.clear()
 	return true
 
 
@@ -203,6 +218,8 @@ func _build_row(y: int) -> void:
 				_roof(x, y)
 		else:
 			_floor(_bake(_chunks, x, y, true), x, y, t)
+			if world.area == "city":
+				_sand(_bake(_chunks, x, y, true), x, y)
 			if _rng.randf() < .045:
 				var c: Color = (FLOORS[t][1] as Color).darkened(.4)
 				_bake(_solids, x, y, false).box(Vector3(.12, .08, .16), c, Vector3(x + _rng.randf(), .03, y + _rng.randf()), Vector3(0, _rng.randf() * 90, 20))
@@ -225,8 +242,15 @@ func _build_things() -> void:
 			var ground := _bake(_chunks, p.x, p.y, true)
 			var h := _wall_top(floori(p.x), floori(p.y)).y
 			ground.top = h if h > 0.0 else INF
-			Props3D.add(_bake(_solids, p.x, p.y, false), ground, n)
+			var solid := _bake(_solids, p.x, p.y, false)
+			var from := solid.size()
+			Props3D.add(solid, ground, n)
 			ground.top = INF
+			if world.is_street(Vector2i(p.floor())) and n.what != "corpse":
+				solid.dust(from, SAND)
+				if n.size != Vector2.ZERO and n.what != "fountain":  # it piles up around everything
+					var s: Vector2 = n.size * S
+					solid.ball(1.0, SAND.darkened(.06), Vector3(p.x + .12, -.03, p.y + .06), Vector3(s.x * .56 + .22, .17, s.y * .56 + .26), 9)
 	var st := gen.rooms[gen.start_room]
 	for side in [-1, 1]:  # the track goes on into the tunnel
 		var x := st.position.x if side < 0 else st.end.x
@@ -263,7 +287,7 @@ func _floor(b: Bake, x: int, y: int, t: int) -> void:
 		"road", "dash_h", "dash_v", "crossing", "pad", "paving":
 			if look == "paving":
 				for i in 2:
-					b.quad(x + i * .5 + .012, y + .012, x + i * .5 + .488, y + .988, .03, c.darkened(_rng.randf() * .12))
+					b.quad(x + i * .5 + .012, y + .012, x + i * .5 + .488, y + .988, 0, c.darkened(_rng.randf() * .12))
 			elif look == "pad":
 				b.quad(x + (.012 if x % 4 == 0 else 0.0), y + (.012 if y % 4 == 0 else 0.0), x + 1, y + 1, 0, (FLOORS[t][1] as Color).lightened(.02 * ((x / 4 + y / 4) % 2)))
 			else:
@@ -441,10 +465,90 @@ func _wall(x: int, y: int) -> void:
 	b.top = INF
 
 
+## how deep the sand is at a corner of the half tiles (none below 0), and how high it piles up against the walls
+func _sand_at(i: int, j: int) -> Vector2:
+	var k := i + j * MapGen.W * 2
+	if _drifts.has(k):
+		return _drifts[k]
+	var out := false
+	var wall := false
+	for d in [Vector2(-.1, -.1), Vector2(.1, -.1), Vector2(-.1, .1), Vector2(.1, .1)]:
+		var c := Vector2i((Vector2(i, j) / 2.0 + d).floor())
+		if not world.gen.is_floor(c.x, c.y):
+			wall = true
+		elif world.is_street(c):
+			out = true
+	var n := _wind.get_noise_2d(i, j * 1.5)
+	var park := world.gen.rooms[world.gen.room_with("tag", "park")].grow(1).has_point(Vector2i(i / 2, j / 2))
+	var deep := n * 1.5 + (.02 if out else -.3) + (.45 if park else 0.0) + (.5 if wall and out else (.15 if wall else 0.0))
+	var at := Vector2(deep, clampf(.16 + n * .5, .04, .34) if wall and out else 0.0)
+	_drifts[k] = at
+	return at
+
+
+## the sand lying on a tile: a layer of dust, and real sand where it's deep enough
+func _sand(b: Bake, x: int, y: int) -> void:
+	if world.gen.rooms[world.gen.start_room].has_point(Vector2i(x, y)):
+		return
+	for layer in 2:
+		var need := .24 * layer
+		var col := (SAND if layer == 1 else DUST).lightened(.03 * ((x / 2 + y / 3) % 2))
+		var h := .009 + .003 * layer
+		var low := INF
+		var high := -INF
+		var pile := 0.0
+		for j in 3:
+			for i in 3:
+				var s := _sand_at(x * 2 + i, y * 2 + j)
+				low = minf(low, s.x - need)
+				high = maxf(high, s.x - need)
+				pile = maxf(pile, s.y)
+		if high <= 0.0:
+			return
+		if low > 0.0 and pile == 0.0:
+			b.quad(x, y, x + 1, y + 1, h, col)
+			continue
+		for q in 4:
+			var o := Vector2i(x * 2 + q % 2, y * 2 + q / 2)
+			var shape: Array[Vector3] = []
+			for c in 4:  # the part of this quarter that's covered
+				var a := o + QUARTER[c]
+				var d := o + QUARTER[(c + 1) % 4]
+				var sa := _sand_at(a.x, a.y)
+				var sd := _sand_at(d.x, d.y)
+				var va := Vector3(a.x / 2.0, h + sa.y * layer, a.y / 2.0)
+				if sa.x > need:
+					shape.append(va)
+				if (sa.x > need) != (sd.x > need):
+					shape.append(va.lerp(Vector3(d.x / 2.0, h + sd.y * layer, d.y / 2.0), (need - sa.x) / (sd.x - sa.x)))
+			var t := PackedVector3Array()
+			for c in range(1, shape.size() - 1):
+				t.append_array([shape[0], shape[c], shape[c + 1]])
+			if not t.is_empty():
+				b.add(t, Transform3D.IDENTITY, col)
+
+
+## sand flying low over the streets
+func _tick_wind(delta: float) -> void:
+	if _grains.size() < GRAINS and randf() < delta * 45.0:
+		var at := _look + Vector2(randf_range(-15, 11), randf_range(-9, 8))
+		if shows(at / S, .1):
+			_grains.append([Vector3(at.x, randf_range(.08, 1.3), at.y), randf_range(.5, 1.3), randf_range(6.0, 11.0)])
+	for i in range(_grains.size() - 1, -1, -1):
+		var g: Array = _grains[i]
+		g[0] += Vector3(g[2], sin(g[1] * 9.0) * .4, g[2] * .16) * delta
+		g[1] -= delta
+		if g[1] <= 0.0 or not world.is_street(Vector2i(floori(g[0].x), floori(g[0].z))):
+			_grains.remove_at(i)
+			continue
+		fx.line(g[0], g[0] + Vector3(.5, 0, .08), .022, Color(.75, .60, .38, minf(.38, g[1])))
+
+
 ## the front of a building: shutters, shop signs and doors below, windows above
 func _facade(b: Bake, x: int, f: float, c: Color) -> void:
 	var at := x + .5
 	b.box(Vector3(1, .22, .08), c.darkened(.35), Vector3(at, .11, f + .03))
+	b.box(Vector3(1, .3 + .16 * absf(sin(x * .7)), .012), c.lerp(SAND, .6), Vector3(at, .3, f + .012))  # sand blasted
 	b.box(Vector3(1, .16, .16), c.lightened(.12), Vector3(at, WALL_H - .1, f + .05))
 	b.box(Vector3(1, .10, .08), c.lightened(.08), Vector3(at, 1.62, f + .03))
 	var glass := Color(.045, .06, .085)
@@ -484,7 +588,7 @@ func _facade(b: Bake, x: int, f: float, c: Color) -> void:
 func _roof(x: int, y: int) -> void:
 	var h := _wall_top(x, y)
 	var b := _bake(_chunks, x, y, true)
-	b.face([Vector3(x, h.x, y), Vector3(x + 1, h.x, y), Vector3(x + 1, h.y, y + 1), Vector3(x, h.y, y + 1)], Vector3.UP, ROOF.lightened(.03 * ((x / 3 + y / 3) % 2)))
+	b.face([Vector3(x, h.x, y), Vector3(x + 1, h.x, y), Vector3(x + 1, h.y, y + 1), Vector3(x, h.y, y + 1)], Vector3.UP, ROOF.lerp(SAND, clampf(_wind.get_noise_2d(x * 2, y * 3) * .9, 0, .35)).lightened(.03 * ((x / 3 + y / 3) % 2)))
 	if h.x < WALL_H:
 		return
 	match hash(Vector2i(x, y)) % 41:
@@ -793,6 +897,8 @@ func _tick(delta: float) -> void:
 		if _bursts[i][1] <= 0.0:
 			_bursts.remove_at(i)
 	fx.tick(delta)
+	if world.area == "city":
+		_tick_wind(delta)
 	for n in _actors.keys():
 		var a := _actors[n] as Node3D
 		if not is_instance_valid(n) or (n as Node).is_queued_for_deletion():
@@ -920,18 +1026,18 @@ func _tick_pod(x: Extraction, r: Node3D) -> void:
 			for i in 6:
 				fx.fence(p, Extraction.RADIUS, t * .25 + i * TAU / 6, t * .25 + (i + .7) * TAU / 6, .5, Color(c, .30))
 		if x.progress > 0.0 and x.state == Extraction.IDLE:
-			fx.dial(Fx3D.flat(p, 3.4), .45, x.progress, .1, c)
+			fx.dial(Fx3D.flat(p, 4.6), .45, x.progress, .1, c)
 		return
 	var k := x.flight  # the engines first, then up it goes
 	var up := pow(maxf(0.0, k - 1.0), 2.0) * 1.6
 	r.position = Fx3D.flat(p, up) + Vector3(randf_range(-.04, .04), 0, randf_range(-.04, .04)) * minf(1.0, k)
 	for i in 4:
 		var a := TAU * i / 4 + PI / 4
-		fx.lick(r.position + Vector3(cos(a) * .5, -.2 - minf(1.4, k), sin(a) * .5), minf(1.6, .3 + k) + randf() * .3, Color(1, .75, .35))
-	fx.burst(Fx3D.flat(p, .1), Vector2.from_angle(randf() * TAU), 3, Color(.45, .43, .40), 7.0, .12)
+		fx.lick(r.position + Vector3(cos(a) * .34, .25 - minf(1.4, k), sin(a) * .34), minf(1.6, .3 + k) + randf() * .3, Color(1, .75, .35))
+	fx.burst(Fx3D.flat(p, .1), Vector2.from_angle(randf() * TAU), 3, SAND, 7.0, .12)
 	if up < 6.0:
 		fx.flash(r.position, Color(1, .7, .35), 8.0, .1)
-		fx._puff.append({"p": Fx3D.flat(p + Vector2.from_angle(randf() * TAU) * randf_range(8, 40), .2), "r": randf_range(.4, .9), "t": 0.0, "c": Color(.30, .29, .28)})
+		fx._puff.append({"p": Fx3D.flat(p + Vector2.from_angle(randf() * TAU) * randf_range(8, 40), .2), "r": randf_range(.4, .9), "t": 0.0, "c": DUST})
 
 
 func _tick_door(n: Node2D, r: Node3D) -> void:

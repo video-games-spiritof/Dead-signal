@@ -405,7 +405,7 @@ func _host_tick(delta: float) -> void:
 		_global_dirty = false
 		_global_t = 0.5
 		_refresh_player_health()
-		_h_global.rpc({"xp": Game.xp, "kills": Game.kills, "time": Game.run_time, "dt": Game.done_time,
+		_h_global.rpc({"xp": Game.xp, "kills": Game.kills, "time": Game.run_time,
 			"online": Game.terminals_online, "players": players, "ups": Game.upgrades, "picks": Game.picks, "chips": Game.chips, "spins": Game.spins, "rr": Game.rerolls,
 			"relics": Game.relics, "mask": Game.mask_this_run, "vault": Game.vault_open, "pw": Game.purple_won,
 			"rs": Game.res_stone_used, "bosses": Game.bosses_killed, "deals": Game.deals, "med": Game.medkits, "shl": Game.shields, "amb": Game.boxes, "loot": Game.loot, "srch": Game.searched, "drops": Game.drops, "slots": Game.has_slots, "rd": Game.redraws,
@@ -495,7 +495,6 @@ func _h_global(d: Dictionary) -> void:
 		Game.set_xp(int(d["xp"]))
 	Game.kills = int(d["kills"])
 	Game.run_time = float(d["time"])
-	Game.done_time = float(d["dt"])
 	var before := Game.terminals_online.size()
 	Game.terminals_online = d["online"]
 	if Game.terminals_online.size() > before:

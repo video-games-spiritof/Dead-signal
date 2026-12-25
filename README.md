@@ -26,7 +26,7 @@ What your light doesn't reach, you don't see. You only hear it.
 - **Sign a deal with the devil.** His merchants give real power. The price comes first.
 - **Never quite safe.** Hounds burst out of vents. Some vents only rattle. The Death itself rides the subway, and nothing kills it.
 - **Bring back the light.** Reboot an area's computer and its lights come on. Until then, all you have is your flashlight.
-- **Get out.** Once every computer is online, a wall comes down at the end of the subway. Behind it: a dead city, and an extraction pod that needs two minutes to get ready.
+- **Get out.** Once every computer is online, a wall comes down at the end of the subway. Behind it: a dead city half buried in sand, and an extraction pod that needs two minutes to get ready.
 - **Better together.** Up to three players online, with a code to share. Get your friends back up, or leave them there.
 
 ## Four survivors

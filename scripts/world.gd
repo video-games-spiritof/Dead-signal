@@ -1253,7 +1253,7 @@ func _city_dressing() -> void:
 	var park := gen.rooms[gen.room_with("tag", "park")]
 	_solid_prop("fountain", cell_center(park.get_center()), Vector2(40, 34))
 	for n in 14:
-		_street_prop("dead_tree", cell_center(random_cell_in_room(gen.room_with("tag", "park"), 1)), Vector2(9, 9))
+		_street_prop("palm" if n % 2 == 0 else "dead_tree", cell_center(random_cell_in_room(gen.room_with("tag", "park"), 1)), Vector2(9, 9))
 	for n in 5:
 		_street_prop("bench", cell_center(random_cell_in_room(gen.room_with("tag", "park"), 1)), Vector2(22, 7))
 	var sq := gen.rooms[extraction.room]
@@ -2754,8 +2754,6 @@ func on_terminal_online() -> void:
 	Game.grant_chips()
 	Net.mark_global_dirty()
 	var n := Game.online_count()
-	if Game.all_online() and Game.done_time <= 0.0:
-		Game.done_time = Game.run_time
 	Game.save_run(area)
 	Game.say("PROGRESS SAVED", Color(0.6, 0.8, 1.0))
 	if Game.all_online():
@@ -2799,7 +2797,7 @@ func on_player_dead(p: Player) -> void:
 		end_screen(false)
 
 
-## host: the pod takes off with everybody left alive. The run is won.
+## host: the pod takes off with everybody left alive. The run is won, and its clock stops there.
 func extracted(flight: float) -> void:
 	Game.clear_save()
 	for w in Game.areas.values():

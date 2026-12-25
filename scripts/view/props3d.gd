@@ -189,6 +189,8 @@ static func add(b: Bake, floor_b: Bake, prop: Prop) -> void:
 			b.box(Vector3(.7, .06, 1.1), WOOD.darkened(.25), p + Vector3(-.5, .22, .25), Vector3(0, r(-25, 25), 24))  # the lid
 		"dead_tree":
 			_dead_tree(b, p)
+		"palm":
+			_palm(b, p)
 		"lantern":
 			b.box(Vector3(.3, .16, .3), Color(.26, .26, .28), p + Vector3(0, .08, 0))
 			b.box(Vector3(.08, 1.3, .08), IRON.darkened(.4), p + Vector3(0, .75, 0))
@@ -270,9 +272,9 @@ static func add(b: Bake, floor_b: Bake, prop: Prop) -> void:
 			for x in [-.55, .55]:
 				b.box(Vector3(.07, .75, .42), IRON.darkened(.3), p + Vector3(x, .38, -.05))
 		"fountain":
-			var c := Color(.36, .36, .35)
+			var c := Color(.42, .37, .29)
 			b.cyl(1.35, 1.42, .45, c, p + Vector3(0, .22, 0), Vector3.ZERO, 12)
-			b.cyl(1.18, 1.18, .04, Color(.05, .09, .08), p + Vector3(0, .44, 0), Vector3.ZERO, 12)
+			b.cyl(.5, 1.2, .2, Color(.47, .36, .22), p + Vector3(0, .5, 0), Vector3.ZERO, 12)  # no water: sand
 			b.cyl(.16, .26, 1.0, c.lightened(.05), p + Vector3(0, .8, 0), Vector3.ZERO, 8)
 			b.cyl(.6, .2, .22, c.lightened(.08), p + Vector3(0, 1.3, 0), Vector3.ZERO, 10)
 			b.cyl(.1, .14, .4, c, p + Vector3(0, 1.55, 0), Vector3.ZERO, 7)
@@ -371,6 +373,27 @@ static func _tomb(b: Bake, p: Vector3, look: int) -> void:
 			b.box(Vector3(.66, .4, .16), c, p + Vector3(0, .3, 0), lean)
 			b.prism(Vector3(.66, .2, .16), c, p + Vector3(0, .58, 0), lean)
 			b.box(Vector3(.6, .12, .42), c.lightened(.04), p + Vector3(.3, .08, .5), Vector3(0, 28, 5))
+
+
+## dried up, like everything else
+static func _palm(b: Bake, p: Vector3) -> void:
+	var c := Color(.31, .23, .14)
+	var lean := Vector3(r(-.4, .4), 0, r(-.25, .25))
+	var from := p
+	for i in 6:
+		var to := p + lean * pow((i + 1) / 6.0, 2.0) + Vector3(0, (i + 1) * .48, 0)
+		b.limb(from, to, .17 - i * .012, .125 - i * .012, c.darkened(.12 * (i % 2)), 6)
+		from = to
+	for i in 9:
+		var a := TAU * i / 9 + r(-.2, .2)
+		var d := Vector3(cos(a), 0, sin(a))
+		var leaf := Color(.34, .33, .15).lerp(Color(.42, .31, .16), r(0, 1))
+		var mid := from + d * .62 + Vector3(0, r(.12, .34), 0)
+		var end := from + d * r(1.05, 1.35) + Vector3(0, r(-.75, -.2), 0)
+		var side := Vector3(-d.z, 0, d.x) * .15
+		b.face([from - side * .3, mid - side, mid + side, from + side * .3], Vector3.UP, leaf)
+		b.face([mid - side, end - side * .15, end + side * .15, mid + side], Vector3.UP, leaf.darkened(.12))
+		b.face([mid - side, end - side * .15, end + side * .15, mid + side], Vector3.DOWN, leaf.darkened(.3))
 
 
 static func _dead_tree(b: Bake, p: Vector3) -> void:
@@ -485,35 +508,88 @@ static func _bus(b: Bake, p: Vector3) -> void:
 			b.cyl(.3, .3, .16, Color(.06, .06, .06), p + Vector3(x, .3, z), Vector3(90, 0, 0), 9)
 
 
-## the extraction pod: "shut", "lit" (warming up) or "open" (its hatch is down)
+## The extraction pod: a one-man-wide drop pod on end, armour plates over a dark pressure hull, burnt from below.
+## "shut", "lit" (warming up) or "open" (its hatch is up)
 static func pod(state: String) -> ArrayMesh:
 	var b := Bake.new()
-	var hull := Color(.62, .64, .66)
-	var dark := Color(.17, .19, .22)
-	var glow := Color(.4, 1.0, .7) if state != "lit" else Color(1.0, .75, .3)
-	for i in 4:  # on its legs
-		var a := TAU * i / 4 + PI / 4
-		var d := Vector3(cos(a), 0, sin(a))
-		b.limb(d * .75 + Vector3(0, .9, 0), d * 1.35 + Vector3(0, .08, 0), .09, .07, dark, 6)
-		b.cyl(.22, .26, .1, dark.lightened(.1), d * 1.38 + Vector3(0, .05, 0), Vector3.ZERO, 8)
-		b.cyl(.2, .3, .34, dark.darkened(.3), d * .5 + Vector3(0, .42, 0), Vector3.ZERO, 8)
-	b.cyl(1.0, .82, .4, dark, Vector3(0, .78, 0), Vector3.ZERO, 12)
-	b.cyl(.98, 1.02, 1.35, hull, Vector3(0, 1.62, 0), Vector3.ZERO, 12)
-	b.cyl(1.05, 1.05, .1, glow, Vector3(0, 1.02, 0), Vector3.ZERO, 12, true)
-	b.cyl(.5, .98, .75, hull.lightened(.08), Vector3(0, 2.66, 0), Vector3.ZERO, 12)
-	b.cyl(.2, .5, .3, Color(.70, .24, .14), Vector3(0, 3.18, 0), Vector3.ZERO, 12)
-	b.limb(Vector3(0, 3.3, 0), Vector3(0, 3.8, 0), .03, .015, dark, 5)
-	b.ball(.07, glow, Vector3(0, 3.8, 0), Vector3.ONE, 6, true)
-	for x in [-1, 1]:  # fins, portholes
-		b.box(Vector3(.5, 1.1, .08), Color(.70, .24, .14), Vector3(x * 1.2, 1.5, -.1), Vector3(0, 0, x * -12))
-		b.cyl(.2, .2, .1, dark, Vector3(x * .66, 1.95, .74), Vector3(90, 0, 0) + Vector3(0, x * 40, 0), 9)
-	b.box(Vector3(.84, 1.2, .14), dark, Vector3(0, 1.62, .96))
-	if state == "open":
-		b.box(Vector3(.66, 1.02, .06), Color(.85, 1.0, .92), Vector3(0, 1.62, 1.02), Vector3.ZERO, true)
-		b.box(Vector3(.74, .08, 1.25), hull.darkened(.2), Vector3(0, .58, 1.52), Vector3(36, 0, 0))
+	var plate := Color(.285, .295, .285)
+	var light := plate.lightened(.13)
+	var hull := Color(.105, .11, .115)
+	var burnt := Color(.07, .062, .058)
+	var mark := Color(.52, .37, .10)
+	var turn := Vector3(0, 22.5, 0)  # eight sides, one of them to the front
+	# the heat shield and the engines
+	b.cyl(.80, .52, .42, burnt, Vector3(0, .62, 0), turn, 8)
+	b.cyl(.86, .80, .14, hull, Vector3(0, .90, 0), turn, 8)
+	for i in 4:
+		var d := Vector3(cos(TAU * i / 4 + PI / 4), 0, sin(TAU * i / 4 + PI / 4))
+		b.cyl(.12, .19, .26, burnt.lightened(.06), d * .34 + Vector3(0, .34, 0), Vector3.ZERO, 8)
+		# its legs: a strut, its piston, a flat foot
+		b.limb(d * .74 + Vector3(0, 1.15, 0), d * 1.06 + Vector3(0, .42, 0), .085, .07, hull.lightened(.08), 5)
+		b.limb(d * 1.06 + Vector3(0, .42, 0), d * 1.14 + Vector3(0, .08, 0), .045, .045, Color(.42, .43, .43), 5)
+		b.limb(d * .60 + Vector3(0, .72, 0), d * 1.07 + Vector3(0, .36, 0), .04, .04, hull, 4)
+		b.box(Vector3(.42, .07, .34), hull.lightened(.1), d * 1.15 + Vector3(0, .05, 0), Vector3(0, -rad_to_deg(TAU * i / 4 + PI / 4), 0))
+	# the pressure hull, then the armour over it: a gap between two plates
+	b.cyl(.76, .84, 2.3, hull, Vector3(0, 2.10, 0), turn, 8)
+	b.cyl(.44, .76, .62, hull, Vector3(0, 3.55, 0), turn, 8)
+	for i in 8:
+		var a := TAU * i / 8
+		var out := Vector3(sin(a), 0, cos(a))
+		var rot := Vector3(0, rad_to_deg(a), 0)
+		if i == 0:
+			continue  # the hatch
+		var thick := i % 2 == 1  # the corners are heavier
+		var w := .50 if thick else .54
+		var c := plate if thick else light.darkened(.06)
+		var tilt := Basis(Vector3.UP, a)
+		b.box(Vector3(w, .98, .12), c, out * .80 + Vector3(0, 1.52, 0), rot + Vector3(-2, 0, 0))
+		b.box(Vector3(w - .04, 1.06, .12), c.lightened(.05), out * .765 + Vector3(0, 2.62, 0), rot + Vector3(-2, 0, 0))
+		b.box(Vector3(w * .74, .60, .10), c.darkened(.08), out * .60 + Vector3(0, 3.52, 0), rot + Vector3(-28, 0, 0))
+		b.box(Vector3(w, .16, .05), burnt.lightened(.03), out * .872 + Vector3(0, 1.12, 0), rot)  # scorched
+		if thick:  # a spine up each corner, with its air brake folded on top
+			b.box(Vector3(.13, 2.35, .16), hull.lightened(.09), out * .86 + Vector3(0, 2.05, 0), rot + Vector3(-2, 0, 0))
+			b.box(Vector3(.34, .72, .06), plate.darkened(.22), out * .80 + Vector3(0, 3.46, 0), rot + Vector3(-17, 0, 0))
+			b.box(Vector3(.07, .30, .09), hull, out * .78 + Vector3(0, 3.14, 0), rot + Vector3(-17, 0, 0))
+		else:  # bolts, a vent
+			for k in 3:
+				b.box(Vector3(.30, .035, .03), hull, out * .868 + tilt * Vector3(0, 1.70 + k * .09, 0), rot)
+			b.box(Vector3(.10, .10, .03), mark, out * .835 + tilt * Vector3(-.15, 2.92, 0), rot)
+	# the nose: a docking collar, folded aerials
+	b.cyl(.40, .46, .16, plate.darkened(.15), Vector3(0, 3.92, 0), turn, 8)
+	b.cyl(.27, .31, .14, hull.lightened(.05), Vector3(0, 4.05, 0), turn, 8)
+	b.limb(Vector3(-.22, 3.95, -.18), Vector3(-.24, 4.75, -.2), .016, .008, hull.lightened(.1), 4)
+	b.limb(Vector3(.2, 3.95, -.2), Vector3(.21, 4.42, -.21), .014, .008, hull.lightened(.1), 4)
+	# the hatch, in its frame
+	for x in [-1, 1]:
+		b.box(Vector3(.12, 2.12, .30), plate.darkened(.12), Vector3(x * .37, 2.02, .80))
+		b.box(Vector3(.035, 1.5, .02), mark.darkened(.25), Vector3(x * .37, 2.0, .96))
+	b.box(Vector3(.86, .16, .34), plate.darkened(.12), Vector3(0, 3.12, .78))
+	b.box(Vector3(.86, .14, .36), plate.darkened(.2), Vector3(0, .98, .80))
+	b.box(Vector3(.58, .06, .46), hull.lightened(.14), Vector3(0, .80, 1.02), Vector3(8, 0, 0))  # a step
+	var lamp := Color(.95, .25, .12) if state == "shut" else (Color(1.0, .62, .18) if state == "lit" else Color(.45, .95, .65))
+	for x in [-.30, .30]:
+		b.box(Vector3(.10, .05, .03), lamp, Vector3(x, 3.12, .96), Vector3.ZERO, true)
+	if state == "open":  # one seat, its harness, and the light over it
+		b.box(Vector3(.62, 1.96, .05), Color(.05, .055, .06), Vector3(0, 2.04, .80))
+		b.box(Vector3(.40, .92, .08), Color(.17, .16, .15), Vector3(0, 2.12, .85), Vector3(-5, 0, 0))
+		b.box(Vector3(.26, .22, .08), Color(.20, .19, .18), Vector3(0, 2.68, .84))
+		b.box(Vector3(.44, .12, .26), Color(.19, .18, .17), Vector3(0, 1.62, .92))
+		for x in [-1, 1]:
+			b.box(Vector3(.05, .72, .03), mark, Vector3(x * .10, 2.16, .91), Vector3(0, 0, x * 7))
+			b.box(Vector3(.03, 1.7, .03), Color(.80, .90, .86), Vector3(x * .29, 2.05, .85), Vector3.ZERO, true)
+		b.box(Vector3(.64, .10, 1.02), plate, Vector3(0, 3.26, 1.24), Vector3(-14, 0, 0))  # the door, swung up
+		b.box(Vector3(.40, .02, .20), Color(.06, .08, .09), Vector3(0, 3.20, 1.42), Vector3(-14, 0, 0))
+		for x in [-.27, .27]:
+			b.limb(Vector3(x, 2.72, .92), Vector3(x, 3.28, 1.42), .022, .022, Color(.42, .43, .43), 4)
 	else:
-		b.box(Vector3(.68, 1.04, .1), hull.darkened(.12), Vector3(0, 1.62, 1.01))
-		b.box(Vector3(.4, .1, .03), glow, Vector3(0, 1.85, 1.07), Vector3.ZERO, true)
+		b.box(Vector3(.62, 1.02, .12), light, Vector3(0, 1.57, .85))
+		b.box(Vector3(.62, .92, .12), light.darkened(.05), Vector3(0, 2.57, .83), Vector3(-3, 0, 0))
+		b.box(Vector3(.50, .30, .04), hull, Vector3(0, 2.66, .895), Vector3(-3, 0, 0))  # a slit to look through
+		b.box(Vector3(.42, .17, .03), Color(.10, .15, .17) if state == "shut" else Color(.55, .40, .20), Vector3(0, 2.66, .915), Vector3(-3, 0, 0), state == "lit")
+		b.box(Vector3(.36, .05, .06), hull, Vector3(0, 2.08, .92))  # its handle
+		for x in [-.2, 0, .2]:
+			b.box(Vector3(.09, .22, .02), mark, Vector3(x, 1.24, .915), Vector3(0, 0, -32))
+		b.box(Vector3(.40, .025, .02), hull, Vector3(0, 1.80, .915))
 	return b.mesh()
 
 
