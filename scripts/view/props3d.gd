@@ -8,6 +8,8 @@ const WOOD := Color(.36, .23, .13)
 const BLOOD := Color(.36, .03, .03)
 const FINISH: Array[Color] = [Color(.22, .34, .42), Color(.36, .23, .13), Color(.38, .22, .13)]  ## Prop.variant of what can be searched: steel, wood, rust
 
+const ASLEEP := {"arm_l": Vector3(78, 0, 4), "arm_r": Vector3(78, 0, -4), "head": Vector3(14, 0, 0)}  ## Models.figure: in the cryo pods
+
 static var _rng := RandomNumberGenerator.new()
 
 
@@ -118,8 +120,7 @@ static func add(b: Bake, floor_b: Bake, prop: Prop) -> void:
 			b.cyl(.44, .5, .3, IRON, p + Vector3(0, .15, 0), Vector3.ZERO, 9)
 			b.cyl(.36, .36, 1.35, Color(.26, .42, .50), p + Vector3(0, .95, 0), Vector3.ZERO, 9)
 			b.box(Vector3(.36, 1.1, .1), Color(.40, .72, .85), p + Vector3(0, .98, .32), Vector3.ZERO, true)
-			b.limb(p + Vector3(0, .55, .36), p + Vector3(0, 1.2, .36), .1, .13, Color(.22, .32, .38), 6)
-			b.ball(.11, Color(.22, .32, .38), p + Vector3(0, 1.36, .36), Vector3(1, 1.1, .6), 7)
+			b.merge(Models.figure(["zombie_medic", "zombie", "patient"][_rng.randi() % 3], ASLEEP, Color(.55, .8, 1.0)), Transform3D(Basis.from_scale(Vector3(.72, .72, .4)), p + Vector3(0, .32, .36)))
 			b.cyl(.3, .44, .2, IRON.lightened(.15), p + Vector3(0, 1.72, 0), Vector3.ZERO, 9)
 		"optable":
 			var w := maxf(s.x, 1.5)
@@ -201,14 +202,7 @@ static func add(b: Bake, floor_b: Bake, prop: Prop) -> void:
 		"candles":
 			candles(b, p)
 		"bones":
-			for i in _rng.randi_range(3, 6):
-				var a := r(0, TAU)
-				var at := p + Vector3(r(-.35, .35), .06, r(-.2, .2))
-				b.limb(at, at + Vector3(cos(a), .1, sin(a)) * .3, .035, .03, Models.BONE.darkened(r(0, .2)), 5)
-			if _rng.randf() < .7:
-				b.ball(.15, Models.BONE.darkened(.05), p + Vector3(.1, .14, .05), Vector3(1, .95, 1.05), 7)
-				for x in [.05, .16]:
-					b.ball(.035, Color(.03, .03, .03), p + Vector3(x, .16, .19), Vector3(1, 1, .5), 5)
+			b.merge(Models.figure("skeleton", {}, Color.WHITE.darkened(r(0, .2)), "pile"), Transform3D(Basis(Vector3.UP, r(0, TAU)).scaled(Vector3.ONE * r(.75, 1.05)), p))
 		"glass":
 			for i in 7:
 				b.prism(Vector3(r(.08, .2), .02, r(.08, .2)), Color(.45, .70, .66), p + Vector3(r(-.4, .4), .02, r(-.3, .3)), Vector3(r(-8, 8), r(0, 180), 0))
@@ -227,7 +221,7 @@ static func add(b: Bake, floor_b: Bake, prop: Prop) -> void:
 			floor_b.box(Vector3(1, 2.3, .03), Color(.02, .02, .025), p + Vector3(0, 1.15, .515))
 			floor_b.wall = false
 		"corpse":
-			_corpse(b, p, r(0, TAU))
+			_corpse(b, floor_b, p, prop.variant)
 		"junk_car":
 			_car(b, p, Color(.45, .22, .11), true)
 		"car_stack":
@@ -414,9 +408,7 @@ static func _tank(b: Bake, p: Vector3, broken: bool) -> void:
 		b.cyl(.37, .37, .06, Color(.20, .55, .30), p + Vector3(0, .28, 0), Vector3.ZERO, 9)
 	else:
 		b.cyl(.39, .39, 1.3, Color(.12, .50, .27), p + Vector3(0, .9, 0), Vector3.ZERO, 10, true)
-		var c := Color(.05, .20, .12)
-		b.ball(.15, c, p + Vector3(.02, 1.15, .32), Vector3(1, 1.1, .7), 7)
-		b.limb(p + Vector3(0, 1.0, .33), p + Vector3(-.05, .6, .33), .09, .04, c, 6)
+		b.merge(Models.figure("baby", {"up": -60}, Color(.25, .75, .45)), Transform3D(Basis.from_euler(Vector3(0, r(-.6, .6), r(-.4, .4))).scaled(Vector3(.75, .75, .5)), p + Vector3(0, .68, .42)))
 		b.cyl(.41, .41, .05, IRON.lightened(.2), p + Vector3(0, .85, 0), Vector3.ZERO, 10)
 		b.cyl(.44, .46, .24, IRON.lightened(.08), p + Vector3(0, 1.67, 0), Vector3.ZERO, 9)
 	for x in [-.44, .44]:
@@ -440,15 +432,18 @@ static func _car(b: Bake, p: Vector3, c: Color, blocks: bool) -> void:
 			b.cyl(.2, .2, .1, Color(.06, .06, .06), p + Vector3(x, .42, z * 1.12), Vector3(90, 0, 0), 8)
 
 
-static func _corpse(b: Bake, p: Vector3, a: float) -> void:
-	var f := Vector3(cos(a), 0, sin(a))
-	var s := Vector3(-f.z, 0, f.x)
-	var o := p + Vector3(0, .12, 0)
-	b.limb(o - f * .35, o + f * .3, .19, .24, Color(.27, .30, .36))
-	b.ball(.2, Color(.66, .60, .52), o + f * .55, Vector3.ONE, 7)
-	b.limb(o - f * .35 + s * .1, o - f * .95 + s * .22, .11, .08, Color(.17, .18, .22))
-	b.limb(o - f * .35 - s * .1, o - f * .85 - s * .35, .11, .08, Color(.17, .18, .22))
-	b.limb(o + f * .2 + s * .2, o + f * .45 + s * .65, .08, .06, Color(.27, .30, .36))
+## who died there: Prop.variant
+const DEAD := [["zombie", "zombie_big", "zombie_medic"], ["zombie_medic"], ["patient", "patient", "zombie_medic"], ["skeleton", "zombie_big"]]
+
+
+static func _corpse(b: Bake, floor_b: Bake, p: Vector3, who: int) -> void:
+	var kinds: Array = DEAD[who]
+	var id: String = kinds[_rng.randi() % kinds.size()]
+	for i in 3 if id != "skeleton" else 0:  # what he lost
+		var k := .55 - i * .14
+		floor_b.cyl(k, k, .004, BLOOD.darkened(.25 + i * .12), p + Vector3(r(-.3, .3), .008 + i * .004, r(-.2, .2)), Vector3(0, r(0, 360), 0), 9)
+	var f := Models.figure(id, Models.LYING[_rng.randi() % Models.LYING.size()], Color(.8, .78, .78))
+	b.merge(f, Transform3D(Basis(Vector3.UP, r(0, TAU)), p + Vector3(0, -.02, 0)))
 
 
 # ------------------------------------------------------------------ things that change: one mesh for each state

@@ -1866,8 +1866,13 @@ func _spawn_props() -> void:
 		if i == merchant_room:  # he keeps his room tidy, and has his own light
 			continue
 		if i != gen.start_room and rng.randf() < 0.35:
-			var s := _prop("corpse", cell_center(random_cell_in_room(i)))
-			s.turned = rng.randf() < 0.5
+			var at := cell_center(random_cell_in_room(i, 1))
+			for k in 8:  # room to lie down, if there is any
+				if _fits(Rect2(at - Vector2(13, 13), Vector2(26, 26)), false):
+					break
+				at = cell_center(random_cell_in_room(i, 1))
+			var s := _prop("corpse", at)
+			s.variant = {"laboratory": 1, "asylum": 2, "crypt": 3}.get(area, 0)
 			for b in 3:
 				spawn_blood_decal(s.position + Vector2(rng.randf_range(-10, 10), rng.randf_range(-6, 6)), false)
 		if rng.randf() < 0.6:

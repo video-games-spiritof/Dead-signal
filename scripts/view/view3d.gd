@@ -9,7 +9,7 @@ const S := 1.0 / 16.0
 const PITCH := 47.0  ## degrees, how steeply the camera looks down
 const DIST := 15.5
 const CHUNK := 14
-const WALL_H := 3.4  ## well above a survivor's head (1.8)
+const WALL_H := 3.2  ## well above a survivor's head (1.8)
 const DOOR_H := 1.9  ## doors across a north-south way: the camera looks over them
 const FAR := 21.0  ## tiles: nothing further is drawn
 
@@ -50,6 +50,7 @@ var _bursts: Array = []  ## [where (tiles), seconds left]: hounds born there are
 var _overlay: ShaderMaterial
 var _rng := RandomNumberGenerator.new()
 var _chunks: Dictionary = {}
+var _tops := PackedVector2Array()  ## _wall_top of every cell
 var _solids: Dictionary = {}
 var _shades: Dictionary = {}
 var _cover: CanvasLayer
@@ -179,9 +180,9 @@ func build_step() -> bool:
 		var c: Vector2i = from.keys()[0]
 		var n := (from[c] as Bake).node(self)
 		from.erase(c)
-		if from == _chunks:
+		if is_same(from, _chunks):  # (not ==: two empty dictionaries are equal)
 			n.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-		elif from == _shades:
+		elif is_same(from, _shades):
 			n.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY
 		return false
 	return true
@@ -312,7 +313,28 @@ func _floor(b: Bake, x: int, y: int, t: int) -> void:
 ## floor behind it from the camera. Its top then follows the camera's slope, so the one in front of a room is only a
 ## low edge. What stands in the middle of a room comes up to the chest.
 func _wall_top(x: int, y: int) -> Vector2:
-	if x < 0 or x >= MapGen.W or y >= MapGen.H or world.tiles[y * MapGen.W + x] != World.T_WALL:
+	if x < 0 or y < 0 or x >= MapGen.W or y >= MapGen.H:
+		return Vector2.ZERO
+	if _tops.is_empty():
+		_tops.resize(MapGen.W * MapGen.H)
+		for v in MapGen.H:
+			for u in MapGen.W:
+				_tops[v * MapGen.W + u] = _slope(u, v)
+			var from := 0
+			for u in MapGen.W + 1:  # a room's back wall has one height all along: its lowest
+				if u < MapGen.W and world.gen.is_floor(u, v + 1) and _tops[v * MapGen.W + u].y > 0.0:
+					continue
+				var least := WALL_H
+				for k in range(from, u):
+					least = minf(least, _tops[v * MapGen.W + k].y)
+				for k in range(from, u):
+					_tops[v * MapGen.W + k] = _tops[v * MapGen.W + k].min(Vector2(least, least))
+				from = u + 1
+	return _tops[y * MapGen.W + x]
+
+
+func _slope(x: int, y: int) -> Vector2:
+	if world.tiles[y * MapGen.W + x] != World.T_WALL:
 		return Vector2.ZERO
 	var behind := 1
 	while behind < 5 and not world.gen.is_floor(x, y - behind):
@@ -336,12 +358,13 @@ func _wall(x: int, y: int) -> void:
 	var h := _wall_top(x, y)
 	b.wall = true
 	b.top = h.y
-	# the camera never sees the other faces: behind, or against the next wall
-	if _wall_top(x, y + 1).x < h.y:
+	var corner := not (gen.is_floor(x - 1, y) or gen.is_floor(x + 1, y) or gen.is_floor(x, y - 1) or gen.is_floor(x, y + 1))
+	# not the faces nobody sees: behind, against the next wall, or turned to the outside of the facility (a corner's too)
+	if _wall_top(x, y + 1).x < h.y and (gen.is_floor(x, y + 1) or gen.is_wall(x, y + 1) and not corner):
 		b.face([Vector3(x, 0, y + 1), Vector3(x + 1, 0, y + 1), Vector3(x + 1, h.y, y + 1), Vector3(x, h.y, y + 1)], Vector3.BACK, c)
 	for side in [-1, 1]:
 		var next := _wall_top(x + side, y)
-		if next.x < h.x or next.y < h.y:
+		if (next.x < h.x or next.y < h.y) and (gen.is_floor(x + side, y) or gen.is_wall(x + side, y) and not corner):
 			var at: float = x + (side + 1) / 2
 			b.face([Vector3(at, 0, y), Vector3(at, 0, y + 1), Vector3(at, h.y, y + 1), Vector3(at, h.x, y)], Vector3.RIGHT * side, c)
 	b.face([Vector3(x, h.x, y), Vector3(x + 1, h.x, y), Vector3(x + 1, h.y, y + 1), Vector3(x, h.y, y + 1)], Vector3.UP, Color(.012, .014, .018))  # black on top

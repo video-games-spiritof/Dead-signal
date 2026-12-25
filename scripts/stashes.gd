@@ -219,7 +219,6 @@ func _process(_delta: float) -> void:
 		return
 	world.hud.prompt = "%s SEARCH THE %s" % [Game.btn_for("interact"), title]
 	if Input.is_action_just_pressed("interact") and world.hud.open_stash(s["id"]):
-		Sfx.play("drag", -10.0, 0.4)
 		Net.request_loot(s["id"], "")
 
 
@@ -227,6 +226,8 @@ func _process(_delta: float) -> void:
 func take(p: Player, id: int, kind: String) -> void:
 	if p.dead or world.state != "play" or not reaches(p, id):
 		return
+	if kind == "":
+		world.sfx_from(p, "container_open", -2.0, 0.06)
 	if not searched(id):
 		Game.searched[world.area][id] = true
 		Net.mark_global_dirty()

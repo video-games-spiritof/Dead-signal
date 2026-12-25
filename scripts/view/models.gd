@@ -135,6 +135,61 @@ static func make(kind: String) -> Node3D:
 	return r
 
 
+# ------------------------------------------------------------------ figures that never move
+## How a body lies: the angles of its parts (degrees), and which side is up (-90: on its back, 90: face down)
+const LYING := [
+	{"up": -90, "arm_l": Vector3(75, 0, 35), "arm_r": Vector3(75, 0, -80), "leg_l": Vector3(0, 0, 14), "leg_r": Vector3(0, 0, -6), "shin_r": Vector3(8, 0, 0), "head": Vector3(0, 40, 0)},
+	{"up": 90, "arm_l": Vector3(-80, 0, -30), "arm_r": Vector3(78, 0, -30), "leg_l": Vector3(0, 0, 8), "leg_r": Vector3(-6, 0, -26), "shin_r": Vector3(0, 0, 40), "head": Vector3(0, 65, 0)},
+	{"up": -90, "arm_l": Vector3(-70, 0, 40), "arm_r": Vector3(75, 0, -20), "leg_l": Vector3(-30, 0, 28), "shin_l": Vector3(62, 0, 0), "leg_r": Vector3(0, 0, -4), "head": Vector3(0, -50, 0), "top": Vector3(0, 0, 8)},
+	{"up": 90, "arm_l": Vector3(-75, 0, 35), "arm_r": Vector3(-80, 0, 15), "leg_l": Vector3(0, 0, 22), "leg_r": Vector3(0, 0, -5), "head": Vector3(0, -70, 0), "top": Vector3(0, 0, -10)},
+]
+static var _figures: Dictionary = {}
+
+
+## A character of assets/models as a piece of decor, standing on the floor, to merge into another Bake. `only`:
+## that part alone. `tint`: its colours times this one
+static func figure(id: String, pose: Dictionary = {}, tint: Color = Color.WHITE, only: String = "") -> Bake:
+	var key := str(id, pose, tint, only)
+	if _figures.has(key):
+		return _figures[key]
+	var root := _load(id)
+	for part: String in pose:
+		if part != "up" and root.find_child(part, true, false):
+			(root.find_child(part, true, false) as Node3D).rotation_degrees = pose[part]
+	var b := Bake.new()
+	var lie := Transform3D(Basis(Vector3.RIGHT, deg_to_rad(pose.get("up", 0))), Vector3.ZERO)
+	for m: MeshInstance3D in root.find_children("*", "MeshInstance3D", true, false):
+		if (only == "") == (m.name == "pile") or (only != "" and m.name != only):
+			continue
+		var xf := Transform3D.IDENTITY
+		var n: Node = m
+		while n != root:
+			xf = (n as Node3D).transform * xf
+			n = n.get_parent()
+		xf = lie * xf
+		for i in m.mesh.get_surface_count():
+			var a := m.mesh.surface_get_arrays(i)
+			var v: PackedVector3Array = xf * (a[Mesh.ARRAY_VERTEX] as PackedVector3Array)
+			var c: PackedColorArray = a[Mesh.ARRAY_COLOR]
+			var eyes := (m.mesh as ArrayMesh).surface_get_name(i) == "glow"  # out, now
+			for k in v.size():
+				c[k] = BLACK if eyes else c[k] * tint
+			var uv := PackedVector2Array()
+			uv.resize(v.size())
+			b._v[0].append_array(v)
+			b._n[0].append_array(Transform3D(xf.basis, Vector3.ZERO) * (a[Mesh.ARRAY_NORMAL] as PackedVector3Array))
+			b._c[0].append_array(c)
+			b._u[0].append_array(uv)
+	root.free()
+	var box := AABB(b._v[0][0], Vector3.ZERO)
+	for v: Vector3 in b._v[0]:
+		box = box.expand(v)
+	var mid := box.get_center() if pose.has("up") else Vector3.ZERO  # lying: around its middle
+	b._v[0] = Transform3D(Basis.IDENTITY, -Vector3(mid.x, box.position.y, mid.z)) * (b._v[0] as PackedVector3Array)
+	_figures[key] = b
+	return b
+
+
 # ------------------------------------------------------------------ the players
 ## Their arms are loose pieces Hero3D lays from joint to joint. The model's meta says where the shoulders
 ## are ("sh_l", from "top") and how long each piece is ("len_upper_l"). "gun" is the pivot of what he holds
