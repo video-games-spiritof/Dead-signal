@@ -163,7 +163,7 @@ def hero(who):
         for s in 'lr': meta['sh_'+s]=((J['upper_'+s][0]-hip)[[0,2,1]]*[1,1,-1]*S).round(4).tolist()
         GAME['meta']=meta; assemble('hero_'+who,jo,S,ground='hero')
     go(lambda:marine.marine(who),who,sv,dim=.80)
-for w_ in('red','green','white','purple'): KIND['hero_'+w_]=lambda w_=w_:hero(w_)
+for w_ in('red','green','white','purple','gold'): KIND['hero_'+w_]=lambda w_=w_:hero(w_)
 if __name__=='__main__':
     import traceback
     for k in ARGS or KIND:

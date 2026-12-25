@@ -70,9 +70,9 @@ func _hero(who: String, icon: int, yaw: float) -> Hero3D:
 
 
 func _heroes() -> void:
-	for q in [["red", 1], ["green", 4], ["white", 14], ["purple", 15]]:
+	for q in [["red", 1], ["green", 4], ["white", 14], ["purple", 15], ["gold", 21]]:
 		_hero(q[0], q[1], .35)
-		(await _shot(Vector2i(288, 288), Vector3(.05, .87, 0), 2.05)).save_png(OUT + "hero_%s.png" % q[0])
+		(await _shot(Vector2i(288, 288), Vector3(.05, .87 if q[0] != "gold" else 1.06, 0), 2.05 if q[0] != "gold" else 2.5)).save_png(OUT + "hero_%s.png" % q[0])
 	_hero("red", 1, .45)
 	var img: Image = await _shot(Vector2i(256, 256), Vector3(.02, 1.32, 0), 1.35)
 	var bg := Image.create(256, 256, false, Image.FORMAT_RGBA8)
@@ -83,14 +83,14 @@ func _heroes() -> void:
 
 ## one column per tool, in the order of their "icon"
 func _tools() -> void:
-	var sheet := Image.create(160 * 21, 80, false, Image.FORMAT_RGBA8)
-	for i in 21:
+	var sheet := Image.create(160 * 27, 80, false, Image.FORMAT_RGBA8)
+	for i in 27:
 		var n := Node3D.new()
 		_stage.add_child(n)
 		var look := Vector3.ZERO
 		var wide := 1.0
 		match i:
-			0, 1, 2, 3, 4, 5, 6, 7, 15, 18, 20:
+			0, 1, 2, 3, 4, 5, 6, 7, 15, 18, 20, 21, 24:
 				var t := Models.tool(i)
 				Models.tool_mesh(n, t)
 				n.rotation = Vector3(0, PI / 2 - .25, .12)
@@ -124,6 +124,13 @@ func _tools() -> void:
 					h.ghost()
 				look = Vector3(.2 if i == 16 else 0.0, 1.42 if i != 19 else 1.55, 0)
 				wide = 2.3 if i != 19 else 1.1
+			22, 23, 25, 26:
+				var made := MeshInstance3D.new()
+				made.mesh = {22: Props3D.medpack(), 23: Props3D.ammo(), 25: Props3D.gold_drone(), 26: Props3D.stasis_module()}[i]
+				made.rotation.y = .5
+				n.add_child(made)
+				look = made.mesh.get_aabb().get_center()
+				wide = maxf(made.mesh.get_aabb().size.x * 1.7, made.mesh.get_aabb().size.y * 2.7)
 			_:
 				n.queue_free()
 				continue

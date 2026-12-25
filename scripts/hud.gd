@@ -10,7 +10,10 @@ var _draw_node: HudDraw
 var _msg: Label
 var _msg_t := 0.0
 var _prompt: Label
+var _closed_at := -1000
+var _speech: Control
 var _count: Label  ## the extraction's countdown
+var _gadgets: Dictionary = {}  ## kind -> [picture, what it has left]
 var _shots: Array[Label] = []  ## under each weapon's picture: what it has left
 var _level: Label
 var _terms: Label
@@ -188,6 +191,8 @@ func _process(delta: float) -> void:
 		_weapon.text = str(w["name"]) + ("  RELOADING" if p.reloading > 0.0 else "")
 		if str(w.get("what", "")) == "wolf":  # your pack: the wolf, plus its pups once upgraded
 			_weapon.text += "  %d/%d" % [p.wolf_count(), 1 + int(w.get("pups", 0))]
+		elif str(w["kind"]) == "craft":  # what he makes, and what it costs
+			_weapon.text = "%s   %d / %d CREDITS" % [w["name"] if w["what"] != "gadget" else str(Game.GADGETS[p.craft_kind()]["name"]).get_slice(" ", 0), w["credits"], p.funds()]
 		elif w.has("what"):
 			var n := world.structure_count(str(w["what"]))
 			_weapon.text += ("  %d/%d" % [n, int(w["max"])]) if int(w["max"]) > 0 else ("  x%d" % n)
@@ -204,6 +209,7 @@ func _process(delta: float) -> void:
 			var n := p.uses_left(i)
 			_shots[i].text = str(n)
 			_shots[i].modulate = Color(1.0, 0.35, 0.3) if n == 0 else Color(1, 1, 1, 1.0 if i == p.weapon else 0.6)
+	_update_gadgets(p)
 	var blind := Game.deal_flag(Net.my_id, "no_map")
 	_full_map.visible = _full_map.visible and not blind
 	_minimap.visible = not _full_map.visible and not blind
@@ -298,6 +304,39 @@ func _update_team() -> void:
 	if _spect.visible:
 		_spect.text = "YOU DIED   ·   SPECTATING %s   ·   %s / %s to switch" % [
 			Net.spectating_name(), Game.btn_for("prev_weapon"), Game.btn_for("next_weapon")]
+
+
+## Gold's gadgets, above the weapons: what's left in each, and the key of the stasis module
+func _update_gadgets(p: Player) -> void:
+	var x := 628.0
+	for kind: String in Game.GADGETS:
+		if not _gadgets.has(kind):
+			var at := AtlasTexture.new()
+			at.atlas = preload("res://assets/icons/tools.png")
+			at.region = Rect2(int(Game.GADGETS[kind]["icon"]) * 160, 0, 160, 80)
+			var tr := TextureRect.new()
+			tr.texture = at
+			tr.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
+			tr.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+			tr.size = Vector2(36, 18)
+			tr.mouse_filter = Control.MOUSE_FILTER_IGNORE
+			add_child(tr)
+			var l := _label(Vector2.ZERO, 10, Color.WHITE)
+			l.size = Vector2(60, 14)
+			l.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+			_gadgets[kind] = [tr, l]
+		var g: Dictionary = p.gadgets.get(kind, {}) if p else {}
+		var pic: TextureRect = _gadgets[kind][0]
+		var text: Label = _gadgets[kind][1]
+		pic.visible = not g.is_empty()
+		text.visible = pic.visible
+		if g.is_empty():
+			continue
+		text.text = ("%s  " % Game.btn_for("stasis") if kind == "stasis" else "") + str(int(g["n"]))
+		text.modulate = Color(1.0, 0.35, 0.3) if int(g["n"]) == 0 else Color.WHITE
+		text.position = Vector2(x - 60, 279)
+		pic.position = Vector2(x - (80 if kind == "stasis" else 58), 276)
+		x -= 90.0
 
 
 func _tick_count() -> void:
@@ -409,6 +448,8 @@ func show_end(won: bool, mask_piece: bool, pay: Dictionary) -> void:
 			("    Safes +%d" % pay["safe"] if pay["safe"] > 0 else "")
 			+ ("    Blood Money +%d" % pay["deal"] if pay["deal"] > 0 else "")
 			+ ("    Music tape +%d" % pay["tape"] if pay["tape"] > 0 else "")]
+	if pay["gold"] > 0:
+		money = "%s\nGold's due: %d fell where he stood +%d\n\n" % [money.trim_suffix("\n\n"), pay["gold"], pay["gold"]]
 	_panel_body.text = "Time %d:%02d    Kills %d    Level %d    Computers %d/%d\n\n%s%s%s" % [
 		t / 60, t % 60, Game.kills, Game.level, Game.online_count(), Game.AREA_ORDER.size(), money, mask, actions]
 
@@ -480,6 +521,11 @@ func open_subway_menu() -> void:
 
 
 ## a menu over the game (the pause and the end screens stop the player by themselves)
+## a menu was closed a moment ago: the button that did it isn't for the game
+func just_closed() -> bool:
+	return Time.get_ticks_msec() - _closed_at < 200
+
+
 func menu_open() -> bool:
 	return is_instance_valid(_subway) or is_instance_valid(_upgrade)
 
@@ -500,6 +546,40 @@ func open_dispenser() -> void:
 		_open_menu(DispenserMenu.new())
 
 
+func open_memorial() -> void:
+	if _panel_kind == "" and not menu_open():
+		_open_menu(MemorialMenu.new())
+
+
+## somebody talks to the player
+func speak(who: String, words: String, color: Color) -> void:
+	if is_instance_valid(_speech):
+		_speech.queue_free()
+	_speech = ColorRect.new()
+	(_speech as ColorRect).color = Color(0.02, 0.02, 0.03, 0.88)
+	_speech.position = Vector2(150, 226)
+	_speech.size = Vector2(340, 58)
+	_speech.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(_speech)
+	var edge := ColorRect.new()
+	edge.color = color
+	edge.size = Vector2(3, 58)
+	edge.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_speech.add_child(edge)
+	var name_tag := _label(Vector2(14, 5), 11, color)
+	name_tag.text = who
+	name_tag.reparent(_speech, false)
+	var said := _label(Vector2(14, 20), 12, Color.WHITE)
+	said.size = Vector2(316, 34)
+	said.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	said.text = words
+	said.reparent(_speech, false)
+	var t := _speech.create_tween()
+	t.tween_interval(8.0)
+	t.tween_property(_speech, "modulate:a", 0.0, 0.6)
+	t.tween_callback(_speech.queue_free)
+
+
 ## the merchant's deals
 func open_deal_menu() -> void:
 	if _panel_kind != "" or is_instance_valid(_subway) or is_instance_valid(_upgrade):
@@ -510,6 +590,7 @@ func open_deal_menu() -> void:
 
 
 func _open_menu(menu: Control) -> void:
+	menu.tree_exited.connect(func() -> void: _closed_at = Time.get_ticks_msec())
 	_subway = menu
 	var layer := CanvasLayer.new()  # above the world's own layers (lights, glow)
 	layer.layer = 100

@@ -12,9 +12,11 @@ func _ready() -> void:
 	seed(3)
 	Game.rivals = {"green": Game.BEATEN, "white": Game.BEATEN}  # a locked character would be played as Red
 	Game.purple_unlocked = true
-	var chars := ["red","green","white","purple"]
+	Game.gold_unlocked = true
+	Game.credits = 100000
+	var chars := ["red","green","white","purple","gold"]
 	var all: Array[float] = []
-	for ci in 4:
+	for ci in chars.size():
 		Game.character = chars[ci]; Game.start_run(7)
 		await get_tree().process_frame
 		for area in Game.AREA_ORDER + ["city"]:

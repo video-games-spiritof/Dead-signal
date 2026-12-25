@@ -38,6 +38,8 @@ var _look := ""
 var _tint := Color.WHITE
 var _aim := Vector2.DOWN
 var _tag: Label3D
+var _drone: MeshInstance3D
+var _cape: Cape  ## Gold's
 
 
 func setup(v: View3D, n: Node2D, what: String, char_id: String, size: float) -> void:
@@ -70,6 +72,9 @@ func _build(size: float) -> void:
 	_gun = _top.get_node("gun")
 	for side in ["l", "r"]:
 		_arms[side] = [_top.get_node("upper_" + side), _top.get_node("fore_" + side), body.get_meta("sh_" + side), body.get_meta("len_upper_" + side), body.get_meta("len_fore_" + side)]
+	if who == "gold":
+		_cape = Cape.new(body, _top.get_node("body"))
+		add_child(_cape)
 	_legs = [_hips.get_node("leg_l"), _hips.get_node("leg_r"), _hips.get_node("leg_l/shin_l"), _hips.get_node("leg_r/shin_r")]
 	_tall = _top.position.y
 	_rig_mat = StandardMaterial3D.new()
@@ -143,6 +148,11 @@ func tick(delta: float) -> void:
 			_player(delta, node as Player, mine)
 		"clone":
 			_clone(delta, node as PurpleBody)
+		"npc":
+			_hold(14)
+			_aim = (node as GoldNpc).facing
+			_health(1.0)
+			_animate(delta, false, 0.0, 0.0, false, true)
 		_:
 			_boss(delta, node as Enemy)
 
@@ -180,6 +190,16 @@ func _player(delta: float, p: Player, mine: bool) -> void:
 				view.fx.line(tip, Fx3D.flat(end, tip.y), .035, Color(.3, .8, 1, .3) if k == "hook" else Color(1, .15, .1, .3))
 		if p.rope_to != null:
 			view.fx.rope(p, p.rope_to)
+		var end := tip
+		for q: Array in p.chain_ends:
+			var to := Fx3D.flat(q[0], .8)
+			view.fx.links(end, to, Color(1, .62, .18) if q[1] else Color(1, .85, .45))
+			end = to
+		if p.chain_head != null:
+			view.fx.links(tip, Fx3D.flat(p.chain_head, .8), Color(1, .70, .25))
+	if p.chain_bonus > 0.0:  # Gold's chain is on him: how strong he's got
+		view.fx.arc(p.global_position, 12.0, -PI / 2, -PI / 2 + TAU * minf(1.0, p.chain_bonus / .2), 2.0, Color(1, .8, .3, .7))
+	_fly_drone(p)
 	if _tag:
 		if who == "purple" and p.is_local():
 			_tag.visible = not p.dead and view.world.structure_list("clone").any(func(n: Node) -> bool: return (n as PurpleBody).owner_peer == p.peer_id)
@@ -189,6 +209,21 @@ func _player(delta: float, p: Player, mine: bool) -> void:
 			_tag.visible = not p.is_local()
 			_tag.text = Net.name_of(p.peer_id)
 			_tag.modulate = Color(.7, .85, 1)
+
+
+## the drone Gold made for him
+func _fly_drone(p: Player) -> void:
+	var on: bool = not p.dead and int((p.gadgets.get("drone", {}) as Dictionary).get("n", 0)) > 0
+	if on and _drone == null:
+		_drone = MeshInstance3D.new()
+		_drone.mesh = Props3D.gold_drone()
+		_drone.top_level = true
+		add_child(_drone)
+	if _drone:
+		_drone.visible = on
+		if on:
+			_drone.global_position = Fx3D.flat(p.drone_at(), 1.75 + sin(_t * 3.0) * .06)
+			_drone.rotation = Vector3(0, atan2(p.aim.x, p.aim.y), sin(_t * 2.1) * .08)
 
 
 func _clone(delta: float, c: PurpleBody) -> void:
@@ -257,6 +292,7 @@ func _animate(delta: float, down: bool, busy: float, saw: float, stance: bool, s
 		body.rotation = Vector3(lerp_angle(body.rotation.x, -PI / 2, minf(1.0, delta * 8.0)), body.rotation.y, 0)
 		body.position.y = .42
 		_gun.visible = false
+		_wear(delta, true)
 		return
 	_gun.visible = true
 	body.position.y = 0.0
@@ -308,6 +344,13 @@ func _animate(delta: float, down: bool, busy: float, saw: float, stance: bool, s
 		_reach("r", _gun.position)
 		_reach("l", (hold * (_tool["l"] as Vector3)).lerp(Vector3(.34, .06, .34), smoothstep(.15, .85, busy)))
 	tip = _gun.global_transform * Vector3(0, .05, float(_tool["tip"]))
+	_wear(delta, false)
+
+
+func _wear(delta: float, down: bool) -> void:
+	if _cape and is_inside_tree():
+		_cape.down = down
+		_cape.tick(delta)
 
 
 ## bends an arm from the shoulder until its fist is at `to`, elbow down and out

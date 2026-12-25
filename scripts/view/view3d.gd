@@ -731,6 +731,11 @@ func _adopt(n: Node) -> void:
 		_thing(n, "slot")
 	elif n is Dispenser:
 		_thing(n, "dispenser")
+	elif n is Memorial:
+		_thing(n, "memorial")
+		_words(n as Memorial)
+	elif n is GoldNpc:
+		_hero(n, "npc", "gold", 1.0)
 	elif n is DroppedItem:
 		_thing(n, "drop")
 	elif n is ResStone:
@@ -751,6 +756,18 @@ func _adopt(n: Node) -> void:
 	for l in n.find_children("*", "", true, false):
 		if l is Lamp:
 			_lamp(l, 1.2, n)
+
+
+## what's carved in the stone
+func _words(n: Memorial) -> void:
+	var l := Label3D.new()
+	l.text = "IN MEMORY OF\nTHE FALLEN ONES"
+	l.font_size = 40
+	l.pixel_size = .0066
+	l.outline_size = 0
+	l.modulate = Color(.86, .66, .34)
+	l.position = Vector3(0, 2.26, .28)
+	(_things[n] as Node3D).add_child(l)
 
 
 func _hero(n: Node2D, what: String, who: String, size: float) -> void:
@@ -997,6 +1014,8 @@ func _tick_thing(n: Node2D, r: Node3D) -> void:
 			m.mesh = Props3D.slot_machine()
 		"dispenser":
 			m.mesh = Props3D.dispenser()
+		"memorial":
+			m.mesh = Props3D.memorial()
 		"drop":
 			m.mesh = Props3D.dropped((n as DroppedItem).kind)
 		"stone":

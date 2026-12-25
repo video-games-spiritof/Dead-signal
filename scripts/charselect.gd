@@ -20,9 +20,9 @@ func _ready() -> void:
 		Vector2(0, 334), Vector2(640, 16), 10, Color(0.5, 0.55, 0.6))
 	hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 
-	var order := Game.CHARACTER_ORDER.filter(func(c: String) -> bool: return c != "purple" or Game.is_unlocked(c))
+	var order := Game.CHARACTER_ORDER.filter(func(c: String) -> bool: return not c in ["purple", "gold"] or Game.is_unlocked(c))
 	var n := order.size()
-	var card_w := minf(CARD_SIZE.x, (600.0 - 15.0 * (n - 1)) / n)  # four cards once Purple is unlocked
+	var card_w := minf(CARD_SIZE.x, (600.0 - 15.0 * (n - 1)) / n)  # five cards once Purple and Gold are unlocked
 	var x0 := (640.0 - (card_w * n + 15.0 * (n - 1))) / 2.0
 	var art := minf(144.0, card_w - 16.0)
 	for i in n:

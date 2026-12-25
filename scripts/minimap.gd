@@ -204,6 +204,10 @@ func _markers(c: CanvasItem, xf: Callable, s: float) -> void:
 		if dm != null:
 			for arm: Vector2 in [Vector2(6, 2), Vector2(2, 6)]:
 				c.draw_rect(Rect2(dm - arm * s / 2.0, arm * s), Dispenser.GLOW)
+	if world.memorial and explored_at(world.memorial.global_position):  # a golden headstone
+		var gm: Variant = xf.call(world.memorial.global_position, false)
+		if gm != null:
+			c.draw_rect(Rect2(gm - Vector2(2, 3) * s, Vector2(4, 6) * s), Memorial.GLOW)
 	for id in world._drop_nodes:
 		var dn: Variant = xf.call(world._drop_nodes[id].global_position, false)
 		if dn != null:

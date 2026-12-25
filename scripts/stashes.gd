@@ -47,7 +47,7 @@ func furnish() -> void:
 	for i in world.gen.rooms.size():
 		var info := world.gen.infos[i]
 		var tag := str(info.get("tag", ""))
-		if tag in ["metro", "boss", "vault", "cemetery", "pod", "park"] or i == world.merchant_room:
+		if tag in ["metro", "boss", "vault", "cemetery", "pod", "park", "memorial"] or i == world.merchant_room:
 			continue
 		var room := world.gen.rooms[i].get_area()
 		var want := 1 if tag == "cell" else 2 + int(room >= 110) + int(room >= 180)

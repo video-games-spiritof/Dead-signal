@@ -113,6 +113,25 @@ A masked assassin, unlocked for good by beating Purple in the Dormitory vault (s
 
 - **Bodies:** you're **I** (the original), your clones are **II** and **III**. Only you see the numbers. Switching (only with the clone skill) moves you to the next number. If the body you control dies, control passes to the next body; if **I** dies, every clone dies with him. Monsters attack bodies that stand near them (unless they're invisible). Clones don't ride the subway.
 
+### Gold (unlockable)
+
+A fallen king who has stopped fighting, and keeps the others standing. He is unlocked at [the memorial](#the-memorial) of the extraction site. **20 HP, normal speed.** His look comes from the main character of Cloud Haven: cracked golden mask, broken halo (its gems show his health), one dull shoulder, torn red cape. The cape is real cloth (`scripts/view/cape.gd`).
+
+His last three tools don't run on ammo: he pays them with the **credits he has saved** between runs, standing still while he works. Moving or letting go cancels, and nothing is paid.
+
+| Level | Tool | Price | What it does |
+|---|---|---|---|
+| 1 | **Chain** | free | Flies straight (200 px) and links to the first monster or ally it meets. A **monster** takes 6 damage a second. An **ally** deals +1% damage per second, up to +20%, and loses it when the chain breaks. It holds until you throw it again, or until it's longer than 260 px or out of sight for 0.8 s. You can move and use your other tools meanwhile; held down, the button keeps the catch |
+| 2 | **Medkit** | 10 | Makes one, in 1.5 s. Drop it from the inventory for a friend |
+| 3 | **Ammo** | 10 | Makes 10, in 1.5 s |
+| 4 | **Forge** | 30 | Makes a gadget in 2.5 s, for the ally in front of him or else for himself. **Reload** (R / X) switches between the two |
+
+- **Gadgets** are one more weapon for whoever gets them. They show above the tools, load from the inventory like any weapon (it works for everyone), follow you between areas and are kept in the autosave. One player can carry both.
+  - **Drone:** hovers next to you and shoots monsters that have noticed someone, within 170 px. 2 damage every 0.35 s, 50 bullets. **10 ammo = 50 bullets.**
+  - **Stasis module:** press **G** (controller: **B**) to stun every monster in sight within 110 px for 3 s (bosses: 0.9 s). 3 charges. **10 ammo = 1 charge.**
+- **His due:** every monster that dies in the room or corridor he's in brings him 1 credit, whoever kills it, won or lost. Nothing says so before the end screen.
+- Tools and gadgets: `Game.GOLD_TOOLS`, `Game.GADGETS`. Code: the "Gold" sections of `scripts/player.gd`.
+
 ## Skill upgrades
 
 Upgrades come from the **slot machine** that shines in the middle of the **Cantina's hall**, with the whole zombie mass around it. Hold Interact for 1 s to take it: from then on, the whole team can use it from the [inventory](#inventory), anywhere, until the end of the run. Each computer brought online gives **every player one chip**; the machine takes chips and shows **3 upgrades drawn at random**, from the list below and the [side-grades](#side-grades) you own. You keep one.
@@ -150,6 +169,10 @@ Solo pauses the game while you choose; online it keeps running. If you quit befo
 | | Clone | A second clone: up to three bodies (I, II, III) |
 | | Vanish | Once invisible, blink a short way toward your aim (still unseen); health slowly comes back (0.5 HP/s) while unseen |
 | | Vision | **Mastery:** every monster killed during a Vision replay gives +1% katana attack speed for the rest of the run, with no limit (kept in the save) |
+| Gold | Chain | Twice the damage; a chained ally grows stronger twice as fast, up to +30% |
+| | Medkit | Two for the price of one |
+| | Ammo | 20 for the same price |
+| | Forge | What he makes holds twice as much: 100 bullets, 6 charges |
 
 - **Shield:** shown as a blue bar left of the health spine. It absorbs damage before health and stays until broken. A new shield refills it to 25% of max health; it never stacks above that.
 - **White's builds** take the upgrade when they're built: rebuild older mines, turrets and mirrors (or cast the wolf again) to get it.
@@ -157,7 +180,7 @@ Solo pauses the game while you choose; online it keeps running. If you quit befo
 
 ## Side-grades
 
-A side-grade is another version of a skill upgrade: a different way to play the tool. There are two per tool. All 32 are in the game.
+A side-grade is another version of a skill upgrade: a different way to play the tool. There are two per tool. All 40 are in the game.
 
 - **Buying:** each one costs **5,000 credits** in the [shop](#the-shop), or comes out of a chest, and is yours for good. The shop only offers those of the characters you've unlocked.
 - **Using it:** the side-grades you own join the draws of the slot machine, and add up with what the tool already has (see [Skill upgrades](#skill-upgrades)).
@@ -182,6 +205,10 @@ A side-grade is another version of a skill upgrade: a different way to play the 
 | | Clone | **Decoy:** monsters within 160 px go for the clones you're not in first, and a clone explodes when it's killed (12 damage) | **Crossing:** switching bodies slashes all around both of them, once every 2 s |
 | | Vanish | **Ambush:** you can walk unseen at half speed (no sprint). The slash that breaks it does ×3 | **Dread:** when you reappear, monsters within 110 px flee for 2 s, except bosses |
 | | Vision | **Echo:** a ghost replays the recording next to you at normal speed while you keep playing, its slashes at 50% damage. Nothing can hit it. Tap again to call it back | **Rewind:** no recording; a tap takes you back to where you were 5 s ago, with the health you had then. 15 s cooldown |
+| Gold | Chain | **Shackles:** a chained monster moves at half speed | **Forked chain:** it jumps on to 2 more monsters or allies, 95 px apart at most |
+| | Medkit | **Field surgeon:** making one also heals him and the allies within 80 px by 15% | **Plated kit:** making one also gives them a shield of 25% of max health |
+| | Ammo | **Supply line:** making some also reloads the gadgets of everyone within 80 px by half | **Hot loads:** making some also gives them +20% damage for 20 s |
+| | Forge | **Twin barrels:** drones fire two bullets for the price of one | **Cryo:** monsters caught by a stasis module take +30% damage while it holds them |
 
 - **×3 bonuses add up**, they don't multiply: a Parry on top of a Katana+ dash is ×5, with an Ambush as well ×7. A ring around Purple shows that the next slash is a strong one.
 
@@ -320,6 +347,7 @@ A round minimap sits in the top-left corner:
 | Move | Left stick | WASD |
 | Inventory | R3 (click the right stick) | I |
 | Use a medkit | LT | H |
+| Use a [stasis module](#gold-unlockable) | B | G |
 | Sprint (hold, ×1.5 speed) | L3 (click the left stick) | Shift |
 | Aim (or [auto-aim](#options-menu)) | Right stick (light aim assist) | Mouse |
 | Attack / use tool | RT | Left click |
@@ -445,7 +473,7 @@ The facility has 8 areas, and the subway ends in a city: the [extraction site](#
 
 ## The extraction site
 
-The last map (`city` in the code): a big abandoned city that the desert is taking back, at the end of both subway lines, with no computer, no boss, no merchant and no Death. Only zombies and hell dogs, roaming the streets and the buildings one can walk into: a supermarket, a police station, a diner, a hospital, and a park.
+The last map (`city` in the code): a big abandoned city that the desert is taking back, at the end of both subway lines, with no computer, no boss, no merchant and no Death. Only zombies and hell dogs, roaming the streets and the buildings one can walk into: a supermarket, a police station, a diner, a hospital, a park, and [a room for the dead](#the-memorial).
 
 - **The wall:** a concrete wall bars the way out of the station. It sinks into the ground 3 s after a survivor gets there with all 8 computers online. You can ride there earlier, but not go any further than the platform.
 - **Loot:** 9 medkits and 14 ammo finds, against 1 to 4 medkits and 2 or 3 ammo finds in the other areas; a third more for each teammate. They're in the furniture, and out in the streets in wrecked cars, dumpsters and newsstands (`Stashes.CITY`).
@@ -454,7 +482,17 @@ The last map (`city` in the code): a big abandoned city that the desert is takin
 - **Waves:** one every 11 s, from one side of the square at first, then from all of them. They run faster than you walk. Numbers in [STATS.md](docs/STATS.md#the-extraction). They don't stop once the pod is ready.
 - **Climb aboard:** at 0:00 the hatch opens. Press Interact next to the pod to get in: nothing can hurt you there. It takes off once every living player is aboard, wherever they are. Downed teammates can be brought back up first; those left down or dead share the win.
 - **The run is won** when the pod has flown away. The autosave is kept until then: made with the last computer, it lets you try the city again after a crash, not after a death.
-- The code: `scripts/extraction.gd` (states, countdown, waves), `World._pave` and `World._city_dressing` (streets and what lies in them), `View3D._facade` and `View3D._roof` (buildings), `View3D._sand` (dust and drifts, piled up against the walls), `Bake.dust` (sand on the props), `View3D._tick_wind` (sand in the wind), `Props3D.pod`.
+### The memorial
+
+A quiet room south-west of the city, open, with no monster in it: a black stone, *In memory of the fallen ones*. Interact with it to offer credits you've saved, 100, 1,000, 10,000 or everything at once. What you give is kept from run to run (`user://progress.cfg`) and never comes back.
+
+- Once **100,000 credits** have been given (`Game.PRICES`, "memorial" in the Stats menu's prices), **Gold** stands in front of it in your **next run**. Talk to him: *"I won't fight you. This is not who I am anymore. Let's escape this hell together."* He's then [playable](#gold-unlockable) from your next run on.
+- **Online**, everyone has their own total. If one player has paid, everybody sees Gold, but only those who have paid unlock him.
+- Code: `scripts/memorial.gd`, `scripts/memorial_menu.gd`, `scripts/gold_npc.gd`.
+
+### Its code
+
+- The pod: `scripts/extraction.gd` (states, countdown, waves), `World._pave` and `World._city_dressing` (streets and what lies in them), `View3D._facade` and `View3D._roof` (buildings), `View3D._sand` (dust and drifts, piled up against the walls), `Bake.dust` (sand on the props), `View3D._tick_wind` (sand in the wind), `Props3D.pod`.
 
 ## Locked doors and keys
 
@@ -538,13 +576,13 @@ Each run pays **credits**, in full if it's **won** and half if it's **lost**, ke
 
 | Time until the pod takes off | Credits |
 |---|---|
-| Under 2 min | 800 |
-| Under 5 min | 250 |
-| Under 10 min | 100 |
-| Under 15 min | 50 |
-| 15 min or more | 30 |
+| Under 5 min | 800 |
+| Under 8 min | 250 |
+| Under 13 min | 100 |
+| Under 18 min | 50 |
+| 18 min or more | 30 |
 
-The clock (`Game.run_time`) stops when the pod takes off, so the city and its 2 minutes count. The "under 2 min" line can't be reached any more.
+The clock (`Game.run_time`) stops when the pod takes off, so the city and its 2 minutes count.
 
 - **Bosses:** +20 per boss killed, Green and White included. Killing **every area boss** (all 8) multiplies the boss credits by 1.5.
 - The vault's boss (a rider or Purple) is optional: not needed for the ×1.5, but he pays 20 too, and the ×1.5 applies to him.
@@ -749,6 +787,7 @@ scripts/
   ship_maps.gd         the 9 maps: rooms, corridors, doors, keys, monsters, vents
   mapgen.gd            turns a map into tiles (pure data), stamps the hand-designed rooms
   locked_door.gd safe.gd   locked doors, safes
+  memorial.gd memorial_menu.gd gold_npc.gd   the city's memorial, what's offered to it, and Gold in front of it
   extraction.gd        the extraction pod: circle, countdown, waves, take-off
   stashes.gd stash_menu.gd   the furniture that can be searched and what it holds, its menu
   dispenser.gd dispenser_menu.gd   the Asylum's drug dispenser and its menu
@@ -780,6 +819,7 @@ scripts/
     actor.gd hero3d.gd monsters; survivors (two-handed grip, flashlight)
     models.gd          loads every character (assets/models), with its attack poses
     props3d.gd         furniture, computer, doors, relics...
+    cape.gd            Gold's cape: cloth
     fx3d.gd            shots, blood, fire, smoke, rings, beams
     title_scene.gd     the subway station behind the title screen
     sight.gd bake.gd   what the player sees; mesh builder and the shader

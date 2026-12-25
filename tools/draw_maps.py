@@ -22,7 +22,7 @@ ROOMS = {
     "pharmacy": "Pharmacy", "day": "Day room", "nave": "Nave", "ossuary": "Ossuary", "catacomb": "Catacomb",
     "chapel": "Chapel", "reliquary": "Reliquary", "cemetery": "Cemetery",
     "market": "Supermarket", "police": "Police station", "park": "Park", "diner": "Diner", "hospital": "Hospital",
-    "pod": "Landing pad: extraction pod",
+    "pod": "Landing pad: extraction pod", "memorial": "Memorial",
 }
 BOSS = {"dormitory": "Meat-bag guardian", "laboratory": "The Banshee", "prison": "The Prisoner", "junkyard": "The Foreman",
         "bridge": "The Brood Queen", "asylum": "The Head Doctor", "crypt": "The Lich"}
@@ -36,7 +36,8 @@ MONSTERS = {"zombie": ("zombie", "zombies"), "dog": ("dog", "dogs"), "mutant": (
 # fill, outline
 LOOK = {"": ("#2a2f3a", "#5b6475"), "metro": ("#12414a", "#35c4d8"), "start": ("#1d3b2c", "#5fd08a"),
         "boss": ("#4a1b1f", "#e2555c"), "vault": ("#3a2150", "#b27be8"), "cell": ("#3b3420", "#d8b84a"),
-        "computer": ("#1c3560", "#5b9bff"), "cemetery": ("#26301f", "#8fa86a"), "park": ("#26301f", "#8fa86a"), "pod": ("#12402f", "#66ffb3")}
+        "computer": ("#1c3560", "#5b9bff"), "cemetery": ("#26301f", "#8fa86a"), "park": ("#26301f", "#8fa86a"), "pod": ("#12402f", "#66ffb3"),
+        "memorial": ("#3b3420", "#ffc24a")}
 DOORS = {"normal": "#ffb02e", "boss": "#ff4d4d", "green": "#55e06a", "white": "#ffffff", "city": "#c9c9c4"}
 ITEM_COLOR = {"computer": "#8fbcff", "key": "#ffb02e", "relic": "#ffd94a", "merchant": "#ff8a8a", "safe": "#7fe0b0", "half": "#ffd94a"}
 

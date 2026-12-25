@@ -407,7 +407,7 @@ func _host_tick(delta: float) -> void:
 		_refresh_player_health()
 		_h_global.rpc({"xp": Game.xp, "kills": Game.kills, "time": Game.run_time,
 			"online": Game.terminals_online, "players": players, "ups": Game.upgrades, "picks": Game.picks, "chips": Game.chips, "spins": Game.spins, "rr": Game.rerolls,
-			"relics": Game.relics, "mask": Game.mask_this_run, "vault": Game.vault_open, "pw": Game.purple_won,
+			"relics": Game.relics, "mask": Game.mask_this_run, "vault": Game.vault_open, "pw": Game.purple_won, "gh": Game.gold_here, "gk": Game.gold_kills,
 			"rs": Game.res_stone_used, "bosses": Game.bosses_killed, "deals": Game.deals, "med": Game.medkits, "shl": Game.shields, "amb": Game.boxes, "loot": Game.loot, "srch": Game.searched, "drops": Game.drops, "slots": Game.has_slots, "rd": Game.redraws,
 			"keys": Game.keys, "kt": Game.keys_taken, "do": Game.doors_open, "safes": Game.safes_open,
 			"cells": Game.cells, "hf": Game.halves_found, "rb": Game.rivals_beaten,
@@ -519,6 +519,8 @@ func _h_global(d: Dictionary) -> void:
 	if bool(d.get("pw", false)) and not Game.purple_won:
 		Game.purple_won = true
 		Game.unlock_purple()  # everyone who was there gets Purple
+	Game.gold_here = d["gh"]
+	Game.gold_kills = d["gk"]
 	Game.medkits = d["med"]
 	Game.shields = d["shl"]
 	Game.boxes = d["amb"]
@@ -554,6 +556,19 @@ func request_upgrade(tool_i: int) -> void:
 func _c_upgrade(tool_i: int) -> void:
 	if is_host():
 		Game.choose_upgrade(multiplayer.get_remote_sender_id(), tool_i)
+
+
+## host: `peer` pays with the credits saved on their machine (Gold's work)
+func charge(peer: int, n: int) -> void:
+	if peer == my_id:
+		Game.spend_credits(n)
+	elif online:
+		_h_charge.rpc_id(peer, n)
+
+
+@rpc("authority", "reliable")
+func _h_charge(n: int) -> void:
+	Game.spend_credits(n)
 
 
 ## the local player uses a medkit from the inventory

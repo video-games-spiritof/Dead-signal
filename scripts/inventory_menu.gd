@@ -84,7 +84,7 @@ func _me() -> Player:
 
 func _state() -> String:
 	var me := Net.my_id
-	return str([Game.medkits_of(me), Game.item_count(me, "ammo"), Game.level, _me().stock, _me().ammo, Game.item_count(me, "shield"), _me().armor, _me().hp >= _me().max_hp, Game.chips_of(me), Game.spins.get(me, 0), Game.picks_left(me),
+	return str([Game.medkits_of(me), Game.item_count(me, "ammo"), Game.level, _me().stock, _me().ammo, _me().gadgets, _me().funds(), Game.item_count(me, "shield"), _me().armor, _me().hp >= _me().max_hp, Game.chips_of(me), Game.spins.get(me, 0), Game.picks_left(me),
 		Game.has_slots, Game.keys, Game.relics.size(), Game.cells, Game.mask_this_run, Game.deals.get(me, [])])
 
 
@@ -163,13 +163,16 @@ func _left() -> void:
 ## ammo, and a button for each weapon it can go in: what the weapon has left, what a load adds and takes
 func _ammo_card(p: Player) -> void:
 	var have := Game.item_count(Net.my_id, "ammo")
+	var high := 58 if p.char_id != "gold" else 34
 	var box := _box("ammo", "AMMO  x%d" % have, DroppedItem.COLORS["ammo"],
-		"Pick the weapon to load." if Game.level > 1 else "For your next weapons.", 58)
+		_ammo_hint(p), high)
 	if have > 0:
 		_drop_button(box, "ammo", Rect2(202, 3, 62, 18))
 	_loads.clear()
 	for i in range(1, Game.level):
 		var w := p.tool(i)
+		if not w.has("cost"):  # Gold works for credits
+			continue
 		var n := p.loads(i)
 		var left := p.uses_left(i)
 		var b := Button.new()
@@ -186,7 +189,45 @@ func _ammo_card(p: Player) -> void:
 			what = "Full" if p.stock[i] >= p.stock_max(i) else "Needs %d" % int(w["cost"])
 		_label(b, what, Rect2(4, 16, 62, 12), 9, GREEN if n > 0 else DIM)
 		_loads.append(b)
-	_y += 61
+	_y += high + 3
+	if p.gadgets.is_empty():
+		return
+	var row := Panel.new()  # Gold's gadgets load like any weapon
+	row.position = Vector2(40, _y)
+	row.size = Vector2(268, 34)
+	row.add_theme_stylebox_override("panel", get_theme_stylebox("normal", "Button"))
+	row.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_page.add_child(row)
+	var x := 6.0
+	for k in Game.GADGETS.size():
+		var kind: String = Game.GADGETS.keys()[k]
+		if not p.gadgets.has(kind):
+			continue
+		var g: Dictionary = p.gadgets[kind]
+		var spec: Dictionary = Game.GADGETS[kind]
+		var n := p.gadget_loads(kind)
+		var b := Button.new()
+		b.name = "load_%d" % (Player.GADGET + k)
+		row.add_child(b)
+		b.position = Vector2(x, 2)
+		b.size = Vector2(126, 30)
+		b.disabled = n <= 0
+		b.pressed.connect(Net.request_item.bind("use", "ammo", Player.GADGET + k))
+		_picture(b, preload("res://assets/icons/tools.png"), Rect2(int(spec["icon"]) * 160, 0, 160, 80), Rect2(3, 5, 40, 20))
+		_label(b, "%s  %d/%d" % [str(spec["name"]).get_slice(" ", 0), g["n"], g["most"]], Rect2(46, 1, 78, 14), 10, Color(1.0, 0.35, 0.3) if int(g["n"]) == 0 else Color.WHITE)
+		var what := "+%d for %d ammo" % [n, spec["ammo"]]
+		if n <= 0:
+			what = "Full" if int(g["n"]) >= int(g["most"]) else "Needs %d ammo" % spec["ammo"]
+		_label(b, what, Rect2(46, 15, 78, 12), 9, GREEN if n > 0 else DIM)
+		_loads.append(b)
+		x += 130
+	_y += 37
+
+
+func _ammo_hint(p: Player) -> String:
+	if p.char_id == "gold":
+		return "For friends and gadgets."
+	return "Pick the weapon to load." if Game.level > 1 else "For your next weapons."
 
 
 ## something to use; what can be put down has a second button for it

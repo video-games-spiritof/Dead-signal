@@ -23,6 +23,14 @@ def vacuum(): box(K,(0,-.10,.05),(.16,.38,.17),GR); loft(limbF_(K),[(0,.09,.09),
 def syringe(): tube(K,(0,.06,0),(0,-.24,0),.055,.055,(.15,.95,.35),8,1); [tube(K,(0,y,0),(0,y-.05,0),.068,.068,ST,8) for y in(.09,-.21)]; tube(K,(0,.09,0),(0,.20,0),.018,.018,ST,6); tube(K,(0,.20,0),(0,.22,0),.05,.05,ST,8); tube(K,(0,-.26,0),(0,-.46,0),.012,.001,ST*1.4,5)
 def grenade(): ball(K,(0,-.06,0),(.085,.085,.105),G(.30,.36,.20)); tube(K,(0,-.06,.09),(0,-.06,.14),.030,.026,ST,6); box(K,(0,-.10,.10),(.022,.09,.012),ST); tube(K,(0,-.06,-.02),(0,-.06,.02),.093,.093,DK,9)
 def net(): ball(K,(0,-.10,0),(.13,.12,.12),G(.75,.70,.50)); [chain(K,[(.135*math.cos(t)*math.cos(a),-.10+.125*math.sin(t),.125*math.cos(t)*math.sin(a)) for t in np.linspace(-1.4,1.4,6)],[.010]*6,G(.45,.38,.22),4) for a in np.arange(6)*1.047]
+def shackle():                                                # Gold's chain: a coil on a bronze reel, its barbed cuff ready to go
+    BR=G(.62,.42,.14); box(K,(0,-.06,.03),(.10,.30,.10),DK*1.2); tube(K,(-.085,-.10,.06),(.085,-.10,.06),.135,.135,BR*.7,10); [tube(K,(sx*.085,-.10,.06),(sx*.105,-.10,.06),.155,.150,BR,10) for sx in(-1,1)]
+    [tube(K,(x,-.10,.06),(x+.012,-.10,.06),.150,.150,ST*(1. if i%2 else .75),9) for i,x in enumerate(np.linspace(-.07,.06,6))]
+    for i in range(5): y=-.24-i*.058; box(K,(0,y,.12-.012*i),(.050,.052,.016) if i%2 else (.016,.052,.050),ST*1.1)
+    tube(K,(0,-.50,.065),(0,-.60,.06),.050,.075,BR,8); [chain(K,[(.055*math.cos(t),-.58,.06+.055*math.sin(t)),(.115*math.cos(t),-.66,.06+.115*math.sin(t)),(.060*math.cos(t),-.76,.06+.060*math.sin(t))],[.024,.022,.003],ST*1.2,5) for t in(.52,2.62,4.71)]; box(K,(0,-.10,.225),(.03,.10,.012),(1,.55,.10),.1,1); grip()
+def forge():                                                  # his hammer: a short haft, a head that never cools down
+    box(K,(0,-.10,0),(.045,.52,.050),WOOD*.8); [tube(K,(0,y,0),(0,y-.03,0),.036,.036,G(.62,.42,.14),7) for y in(.13,.03,-.20)]; box(K,(0,-.42,.0),(.15,.15,.36),DK*1.4,.15); box(K,(0,-.42,.185),(.165,.165,.05),G(.62,.42,.14)); box(K,(0,-.42,-.185),(.165,.165,.05),G(.62,.42,.14)); [box(K,(sx*.079,-.42,0),(.008,.085,.22),(1,.45,.08),.1,1) for sx in(-1,1)]
 def limbF_(K): return Fr((0,-.27,.05),rot(90,0,0))
-for t in(pistol,shotgun,machinegun,eagle,grapple,chainsaw,saber,shocker,vacuum,syringe,grenade,net):
+for t in(pistol,shotgun,machinegun,eagle,grapple,chainsaw,saber,shocker,vacuum,syringe,grenade,net,shackle,forge):
+    if ARGS and t.__name__ not in ARGS: continue
     go(t,'tool_'+t.__name__,lambda n:assemble(n,{'body':(None,(0,0,0))},1.,False),dim=.85); save('x')

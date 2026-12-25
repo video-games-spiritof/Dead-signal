@@ -46,6 +46,24 @@ var building := false  ## occultist channelling a build
 var build_progress := 0.0
 var knock := Vector2.ZERO
 
+## Gold
+const GADGET := 10  ## use_ammo(GADGET + n) loads the nth of Game.GADGETS
+const CHAIN_REACH := 260.0  ## a chain longer than that snaps
+const CHAIN_TICK := 0.25
+const AROUND := 80.0  ## px: "the allies around him"
+var gadgets: Dictionary = {}  ## what Gold made for him: kind -> {"n": what's left, "most", "twin" or "cryo"}
+var craft_i := 0  ## which gadget his forge is set on
+var chain_head = null  ## Vector2 while it flies
+var chain_ends: Array = []  ## for the view: [where, on a monster] for each link
+var chain_bonus := 0.0  ## on whoever is chained: damage bonus so far
+var _chain_dir := Vector2.ZERO
+var _chain_far := 0.0
+var _links: Array = []  ## the monsters and allies it holds, in order
+var _link_lost := 0.0
+var _chain_held := false
+var _chain_t := 0.0
+var _drone_cd := 0.0
+
 var _data: Dictionary
 var _tools: Array[Dictionary] = []  ## this player's tools with their upgrades applied
 var _tools_ver := -1
@@ -159,7 +177,8 @@ func export_state() -> Dictionary:
 	body_no = 1
 	invisible = false
 	_rage(1.0)  # the stim stays behind
-	return {"armor": armor, "hp": hp, "mhp": max_hp, "ammo": ammo.duplicate(), "stock": stock.duplicate(), "weapon": weapon}
+	_drop_chain()
+	return {"gadgets": gadgets.duplicate(true), "armor": armor, "hp": hp, "mhp": max_hp, "ammo": ammo.duplicate(), "stock": stock.duplicate(), "weapon": weapon}
 
 
 func import_state(s: Dictionary) -> void:
@@ -167,6 +186,7 @@ func import_state(s: Dictionary) -> void:
 	if hp > 0.0:  # max health changed on the way (a relic, a deal): same rule as _sync_relics
 		hp = minf(hp + maxf(0.0, max_hp - float(s.get("mhp", max_hp))), max_hp)
 	armor = float(s.get("armor", 0.0))
+	gadgets = (s.get("gadgets", {}) as Dictionary).duplicate(true)
 	var a: Array = s.get("ammo", [])
 	for i in mini(a.size(), ammo.size()):
 		ammo[i] = int(a[i])
@@ -202,6 +222,8 @@ func tool(i: int) -> Dictionary:
 
 ## uses left in a tool, magazine included (the first of each character never runs out)
 func uses_left(i: int = weapon) -> int:
+	if tool(i).has("credits"):
+		return funds() / int(tool(i)["credits"])
 	return 999 if i == 0 else stock[i] + (ammo[i] if tool(i).has("mag") else 0)
 
 
@@ -214,6 +236,8 @@ func loads(i: int = weapon) -> int:
 	if i == 0:
 		return 0
 	var w := tool(i)
+	if not w.has("cost"):
+		return 0
 	return maxi(0, mini(mini(int(w["load"]), stock_max(i) - stock[i]), Game.item_count(peer_id, "ammo") / int(w["cost"])))
 
 
@@ -231,7 +255,7 @@ func _dry(i: int = weapon) -> bool:
 		tool_cd[i] = 0.8
 		tool_cd_total[i] = 0.8
 		_sfx("empty", 0.0, 0.0)
-		world.say_to(self, "%s: OUT OF AMMO" % str(tool(i)["name"]), Color(1.0, 0.5, 0.4))
+		world.say_to(self, ("%s: NOT ENOUGH CREDITS" if tool(i).has("credits") else "%s: OUT OF AMMO") % str(tool(i)["name"]), Color(1.0, 0.5, 0.4))
 	return true
 
 
@@ -460,6 +484,8 @@ func _handle_presses() -> void:
 				_use_ability()
 			"heal":
 				use_medkit()
+			"stasis":
+				use_stasis()
 			"tool_1", "tool_2", "tool_3", "tool_4":  # straight to a tool (1-4), if it's unlocked
 				var i := int(a.right(1)) - 1
 				if i == 3 and char_id == "purple":
@@ -471,6 +497,12 @@ func _handle_presses() -> void:
 
 ## Reload button: a tool with nothing left is loaded from the inventory; else the gunner reloads early
 func _use_ability() -> void:
+	if str(current()["kind"]) == "craft":
+		if current()["what"] == "gadget":  # the other one
+			_cancel_build()
+			craft_i = wrapi(craft_i + 1, 0, Game.GADGETS.size())
+			_sfx("beep", -8.0, 0.2)
+		return
 	if weapon > 0 and stock[weapon] <= 0 and (uses_left() == 0 or loads() > 0):
 		use_ammo()
 	elif str(_data["ability"]) == "reload":
@@ -480,6 +512,10 @@ func _use_ability() -> void:
 # ------------------------------------------------------------------ frame
 ## revive progress ring over a downed body (every machine)
 func _process(_delta: float) -> void:
+	if char_id == "gold" and is_local() and not dead and not building and world.state == "play" and world.hud.prompt == "" and str(current().get("what", "")) == "gadget":
+		var ally := _ally_ahead()
+		world.hud.prompt = "FOR %s  ·  %s %s INSTEAD" % ["YOURSELF" if ally == null else Net.name_of(ally.peer_id).to_upper(),
+			Game.btn_for("reload"), str(Game.GADGETS.values()[1 - craft_i]["name"]).get_slice(" ", 0)]
 	if char_id == "purple":
 		_purple_visuals()
 	if dead and revive_progress > 0.0:
@@ -550,6 +586,8 @@ func _step(delta: float, real: float) -> void:
 		if regen > 0.0 and hp < max_hp:  # upgraded vanish: health comes back while unseen
 			hp = minf(max_hp, hp + regen * delta * heal_mult())
 	boost_t = maxf(0.0, boost_t - delta)
+	_tick_chain(delta)
+	_tick_drone(delta)
 	if reloading > 0.0:
 		reloading -= delta
 		if reloading <= 0.0:
@@ -644,6 +682,10 @@ func _step(delta: float, real: float) -> void:
 		if firing and not _clone_held:  # once per press; switching bodies ignores the summon cooldown
 			_clone_press(current())
 		_clone_held = firing
+	elif str(current()["kind"]) == "chain":  # held down, it keeps its catch; pressed again, it lets go of it
+		if firing and chain_head == null and (_links.is_empty() or not _chain_held):
+			_try_fire()
+		_chain_held = firing
 	elif firing:
 		_try_fire()
 
@@ -770,6 +812,18 @@ func _try_fire() -> void:
 		"summon":
 			_set_cd(interval)
 			world.summon_wolves(self, w)
+		"chain":
+			_set_cd(interval)
+			_throw_chain(w)
+		"craft":
+			var why := _cant_craft(w)
+			if why != "":
+				_set_cd(0.6)
+				world.say_to(self, why, Color(1.0, 0.6, 0.5))
+				_sfx("denied", -6.0, 0.0)
+				return
+			_start_build()
+			return
 		"net":
 			_set_cd(interval)
 			world.throw_net(self, w)
@@ -1057,13 +1111,16 @@ func _tick_build(delta: float, firing: bool, move: Vector2) -> void:
 	_build_ring.visible = true
 	_build_ring.progress = build_progress
 	if self == world.player:
-		world.hud.prompt = "CHANNELLING %s…" % str(w["name"])
+		world.hud.prompt = "CHANNELLING %s…" % str(w["name"]) if not w.has("credits") else "MAKING: %s…" % (str(w["name"]) if w["what"] != "gadget" else str(Game.GADGETS[craft_kind()]["name"]))
 	if build_progress >= 1.0:
 		var pos := _build_pos
 		_cancel_build()
 		_set_cd(float(w["interval"]))
-		_spend()
-		world.place_structure(w, pos, peer_id)
+		if w.has("credits"):
+			_craft(w)
+		else:
+			_spend()
+			world.place_structure(w, pos, peer_id)
 		_sfx(str(w["sfx"]), -2.0)
 
 
@@ -1073,6 +1130,273 @@ func _cancel_build() -> void:
 	if is_instance_valid(_build_ring):
 		_build_ring.queue_free()
 	_build_ring = null
+
+
+# ------------------------------------------------------------------ Gold: the chain
+func _throw_chain(w: Dictionary) -> void:
+	_drop_chain()
+	chain_head = muzzle_ground() if world.has_los(global_position, muzzle_ground()) else global_position
+	_chain_dir = aim
+	_chain_far = float(w["range"])
+	world.sfx_from(self, "zip", -4.0, -0.2)
+
+
+func _drop_chain() -> void:
+	chain_head = null
+	for n: Node2D in _links:
+		_let_go(n)
+	_links.clear()
+	chain_ends = []
+
+
+func _let_go(n: Variant) -> void:
+	if is_instance_valid(n) and n is Player:
+		(n as Player).chain_bonus = 0.0
+		Game.chained.erase((n as Player).peer_id)
+
+
+## host: it flies, then holds on
+func _tick_chain(delta: float) -> void:
+	if char_id != "gold":
+		return
+	if chain_head != null:
+		_fly_chain(delta)
+	if _links.is_empty():
+		return
+	var w := tool(0)
+	var from := global_position
+	for i in _links.size():  # it breaks where a link is gone, too far, or (the first one) out of sight
+		var n: Variant = _links[i]
+		var ok: bool = is_instance_valid(n) and not n.dead and (n as Node2D).is_inside_tree() \
+			and from.distance_to(n.global_position) < CHAIN_REACH
+		if ok and i == 0:
+			_link_lost = 0.0 if world.has_los(global_position, n.global_position) else _link_lost + delta
+			ok = _link_lost < 0.8
+		if not ok:
+			for k in range(i, _links.size()):
+				_let_go(_links[k])
+			_links.resize(i)
+			world.sfx_at("snap", from, -8.0, 0.1)
+			break
+		from = n.global_position
+	_chain_t -= delta
+	var hit := _chain_t <= 0.0
+	if hit:
+		_chain_t = CHAIN_TICK
+	chain_ends = []
+	for n: Node2D in _links.duplicate():
+		chain_ends.append([n.global_position, n is Enemy])
+		if n is Player:
+			var p := n as Player
+			p.chain_bonus = minf(float(w["most"]), p.chain_bonus + float(w["rate"]) * delta)
+			Game.chained[p.peer_id] = p.chain_bonus
+		elif hit:
+			if w.has("shackle"):
+				(n as Enemy).slow_for(CHAIN_TICK * 1.5)
+			(n as Enemy).take_damage(float(w["dmg"]) * CHAIN_TICK * _atk_mult(), Vector2.ZERO, 0.0)
+
+
+func _fly_chain(delta: float) -> void:
+	var from: Vector2 = chain_head
+	var step := minf(float(tool(0)["speed"]) * delta, _chain_far)
+	var to := world.ray_end(from, from + _chain_dir * step)
+	var e := world.enemy_on_segment(from, to)
+	var best: Node2D = e
+	for p in world.alive_players():
+		if p != self and not p.aboard and Hitbox.crosses(from, to, p.global_position, Hitbox.PLAYER + 4.0) \
+				and (best == null or from.distance_squared_to(p.global_position) < from.distance_squared_to(best.global_position)):
+			best = p
+	if best:
+		chain_head = null
+		_link_lost = 0.0
+		_chain_t = 0.0
+		_links = [best]
+		while _links.size() < int(tool(0)["links"]):  # forked: on to whoever is near the last one
+			var next := _next_link(_links[-1])
+			if next == null:
+				break
+			_links.append(next)
+		world.sfx_at("clank", best.global_position, 0.0, 0.1)
+		world.spawn_spark(best.global_position + Vector2(0, -8))
+		return
+	_chain_far -= step
+	chain_head = to if _chain_far > 0.0 and to.distance_to(from + _chain_dir * step) < 1.0 else null
+
+
+func _next_link(last: Node2D) -> Node2D:
+	var best: Node2D = null
+	var near := 95.0
+	for n: Node2D in world.enemies + world.alive_players():
+		if n == self or n in _links or n.dead or (n is Enemy and (n as Enemy).disguised) or (n is Player and (n as Player).aboard):
+			continue
+		var d := n.global_position.distance_to(last.global_position)
+		if d < near and world.has_los(last.global_position, n.global_position):
+			near = d
+			best = n
+	return best
+
+
+# ------------------------------------------------------------------ Gold: what he makes
+## the credits this player has saved
+func funds() -> int:
+	return Game.credits if is_local() else inp.credits
+
+
+func craft_kind() -> String:
+	return Game.GADGETS.keys()[craft_i]
+
+
+## who his next gadget is for: the ally in front of him, or himself (null)
+func _ally_ahead() -> Player:
+	var best: Player = null
+	var near := 56.0
+	for p in world.alive_players():
+		var to := p.global_position - global_position
+		if p != self and not p.aboard and to.length() < near and absf(aim.angle_to(to)) < 0.9:
+			near = to.length()
+			best = p
+	return best
+
+
+## what a gadget from this forge is like, brand new
+func _new_gadget(kind: String) -> Dictionary:
+	var w := tool(3)
+	var g := {"most": int(Game.GADGETS[kind]["most"]) * (2 if w.has("double") else 1)}
+	g["n"] = g["most"]
+	if w.has("twin") and kind == "drone":
+		g["twin"] = true
+	if w.has("cryo") and kind == "stasis":
+		g["cryo"] = true
+	return g
+
+
+func _cant_craft(w: Dictionary) -> String:
+	if funds() < int(w["credits"]):
+		return "NOT ENOUGH CREDITS"
+	if w["what"] != "gadget":
+		return "" if Game.room_for(peer_id, w["what"]) else "NO ROOM FOR MORE"
+	var ally := _ally_ahead()
+	var has: Dictionary = (ally if ally else self).gadgets.get(craft_kind(), {})
+	return "ALREADY FULL" if not has.is_empty() and int(has["n"]) >= int(_new_gadget(craft_kind())["most"]) else ""
+
+
+## host: it's done, and paid
+func _craft(w: Dictionary) -> void:
+	if _cant_craft(w) != "":
+		return
+	Net.charge(peer_id, int(w["credits"]))
+	inp.credits -= int(w["credits"])  # until his machine says so itself
+	if w["what"] == "gadget":
+		var ally := _ally_ahead()
+		(ally if ally else self).take_gadget(craft_kind(), _new_gadget(craft_kind()))
+		return
+	take_item(w["what"], int(w["n"]))
+	for p in world.alive_players():
+		if p.global_position.distance_to(global_position) > AROUND:
+			continue
+		if w.has("surgeon"):
+			p.heal_f(p.max_hp * float(w["surgeon"]))
+			world.spawn_spark(p.global_position + Vector2(0, -16))
+		if w.has("plate"):
+			p.add_shield(float(w["plate"]))
+		if w.has("hot"):
+			Game.hot[p.peer_id] = Game.run_time + float(w["hot"])
+			world.say_to(p, "HOT LOADS  ·  +20% DAMAGE", DroppedItem.COLORS["ammo"])
+		if w.has("supply"):
+			for kind: String in p.gadgets:
+				var g: Dictionary = p.gadgets[kind]
+				g["n"] = mini(int(g["most"]), int(g["n"]) + ceili(int(g["most"]) * float(w["supply"])))
+
+
+func take_gadget(kind: String, g: Dictionary) -> void:
+	gadgets[kind] = g
+	world.sfx_from(self, "levelup", -4.0, 0.2)
+	world.fx_ring(global_position, 22.0, 0.4, Color(1.0, 0.75, 0.3), true, self)
+	world.say_to(self, "%s%s" % [Game.GADGETS[kind]["name"], "  ·  PRESS %s" % Game.btn_for("stasis") if kind == "stasis" and is_local() else ""], Color(1.0, 0.8, 0.4))
+
+
+## what 10 ammo would add to it
+func gadget_loads(kind: String) -> int:
+	if not gadgets.has(kind) or Game.item_count(peer_id, "ammo") < int(Game.GADGETS[kind]["ammo"]):
+		return 0
+	return mini(int(Game.GADGETS[kind]["load"]), int(gadgets[kind]["most"]) - int(gadgets[kind]["n"]))
+
+
+func _load_gadget(k: int) -> void:
+	if k < 0 or k >= Game.GADGETS.size():
+		return
+	var kind: String = Game.GADGETS.keys()[k]
+	var n := gadget_loads(kind)
+	if n <= 0:
+		_sfx("denied", -6.0, 0.0)
+		return
+	Game.add_item(peer_id, "ammo", -int(Game.GADGETS[kind]["ammo"]))
+	gadgets[kind]["n"] = int(gadgets[kind]["n"]) + n
+	_sfx("reload", 0.0, 0.0)
+	world.say_to(self, "%s  +%d" % [Game.GADGETS[kind]["name"], n], DroppedItem.COLORS["ammo"])
+
+
+## its key: everything around him stops
+func use_stasis() -> void:
+	var g: Dictionary = gadgets.get("stasis", {})
+	if g.is_empty():
+		return
+	if int(g["n"]) <= 0:
+		world.say_to(self, "STASIS MODULE: EMPTY", Color(1.0, 0.5, 0.4))
+		_sfx("empty", 0.0, 0.0)
+		return
+	g["n"] = int(g["n"]) - 1
+	var spec: Dictionary = Game.GADGETS["stasis"]
+	var reach := float(spec["radius"])
+	for e: Enemy in world.enemies:
+		if not e.dead and not e.disguised and e.global_position.distance_to(global_position) < reach + e.hurt_radius \
+				and world.has_los(global_position, e.global_position):
+			e.stun_for(float(spec["time"]))
+			if g.has("cryo"):
+				e.exposed = maxf(e.exposed, float(spec["time"]))
+	world.fx_ring(global_position, reach, 0.45, Color(0.3, 0.65, 1.0))
+	world.fx_ring(global_position, reach * 0.6, 0.35, Color(0.6, 0.85, 1.0))
+	_sfx("portal", 0.0, 0.3)
+	_shake(2.0)
+
+
+## where his drone hovers
+func drone_at() -> Vector2:
+	var a := Time.get_ticks_msec() / 1000.0 * 1.3 + peer_id
+	return global_position + Vector2(cos(a), sin(a)) * 13.0
+
+
+## host: it only wastes bullets on what's coming for someone
+func _tick_drone(delta: float) -> void:
+	var g: Dictionary = gadgets.get("drone", {})
+	if g.is_empty() or int(g["n"]) <= 0:
+		return
+	_drone_cd -= delta
+	if _drone_cd > 0.0:
+		return
+	_drone_cd = 0.1
+	var spec: Dictionary = Game.GADGETS["drone"]
+	var best: Enemy = null
+	var near := float(spec["range"])
+	for e: Enemy in world.enemies:
+		if e.dead or e.disguised or not (e.aggro or e.is_boss) or e is Reaper:
+			continue
+		var d := e.global_position.distance_to(global_position)
+		if d < near and world.has_los(global_position, e.global_position):
+			near = d
+			best = e
+	if best == null:
+		return
+	_drone_cd = float(spec["every"])
+	g["n"] = int(g["n"]) - 1
+	var at := drone_at() if world.has_los(global_position, drone_at()) else global_position
+	var dir := at.direction_to(best.global_position)
+	for k in 2 if g.has("twin") else 1:
+		world.spawn_bullet(at + dir.orthogonal() * (k * 6.0 - 3.0 * int(g.has("twin"))), dir.rotated(randf_range(-0.03, 0.03)), 520.0, float(spec["dmg"]), 0.45, 0, 10.0, "bullet", 22.0)
+	world.sfx_at("pistol", at, -12.0, 0.5)
+	if int(g["n"]) <= 0:
+		world.say_to(self, "DRONE: OUT OF BULLETS", Color(1.0, 0.5, 0.4))
+		_sfx("empty", 0.0, 0.0)
 
 
 # ------------------------------------------------------------------ fx
@@ -1706,12 +2030,15 @@ func use_shield() -> void:
 
 ## ammo from the inventory, into a tool: the one picked there, or the one in hand
 func use_ammo(i: int = weapon) -> void:
+	if i >= GADGET:
+		_load_gadget(i - GADGET)
+		return
 	if i < 0 or i >= Game.level:
 		return
 	var n := loads(i)
 	if n <= 0:
 		var why := "NOT ENOUGH AMMO"
-		if i == 0:
+		if i == 0 or not tool(i).has("cost"):
 			why = "%s: NEEDS NO AMMO" % str(tool(i)["name"])
 		elif stock[i] >= stock_max(i):
 			why = "FULLY LOADED"
@@ -1786,6 +2113,7 @@ func _die() -> void:
 		return
 	_rage(1.0)
 	_purple_clear()
+	_drop_chain()
 	invisible = false
 	dead = true
 	_die_visual()
@@ -1868,7 +2196,7 @@ func net_state() -> Dictionary:
 	var hook_pos = null
 	if is_instance_valid(_hook) and (pulling or _hook.reeling()):
 		hook_pos = _hook.ground
-	return {"id": peer_id, "c": char_id, "x": position.x, "y": position.y, "a": aim, "mv": _last_move,
+	return {"gd": gadgets, "ci": craft_i, "ce": chain_ends, "cp": chain_head, "cb": chain_bonus, "id": peer_id, "c": char_id, "x": position.x, "y": position.y, "a": aim, "mv": _last_move,
 		"w": weapon, "hp": hp, "dd": dead, "st": stim_t, "if": iframes,
 		"sw": _saw_t, "bd": building, "bp": build_progress, "bx": _build_pos, "am": ammo, "sk": stock,
 		"rl": reloading, "rlt": reload_total, "cd": tool_cd, "cdt": tool_cd_total,
@@ -1886,6 +2214,11 @@ func apply_net_state(d: Dictionary) -> void:
 	_net_wolves = int(d.get("wf", 0))
 	if int(d["w"]) != weapon and int(d["w"]) < Game.level:
 		weapon = int(d["w"])
+	gadgets = d["gd"]
+	craft_i = int(d["ci"])
+	chain_ends = d["ce"]
+	chain_head = d["cp"]
+	chain_bonus = float(d["cb"])
 	hp = float(d["hp"])
 	stim_t = float(d["st"])
 	iframes = float(d["if"])

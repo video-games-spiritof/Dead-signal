@@ -3,7 +3,7 @@ extends RefCounted
 ## One player's controls for this frame. The local player reads the real devices;
 ## on the host, remote players get theirs from the network (Net._c_input / _c_press).
 
-const PRESS_ACTIONS: Array[String] = ["next_weapon", "prev_weapon", "reload", "heal", "tool_1", "tool_2", "tool_3", "tool_4"]
+const PRESS_ACTIONS: Array[String] = ["next_weapon", "prev_weapon", "reload", "heal", "stasis", "tool_1", "tool_2", "tool_3", "tool_4"]
 
 var move := Vector2.ZERO
 var stick := Vector2.ZERO  ## right stick (aim)
@@ -14,6 +14,7 @@ var fire := false
 var interact := false  ## held
 var sprint := false  ## held: run faster
 var vision := false  ## held: the tool 4 key (Purple's Vision button)
+var credits := 0  ## what he has saved: Gold pays his work with it
 var presses: Array[String] = []  ## one-shot buttons since last frame
 
 
@@ -24,6 +25,7 @@ func read_local(node: Player) -> void:
 	mouse_world = node.mouse_spot()
 	using_mouse = Game.using_mouse
 	auto_aim = Game.auto_aim
+	credits = Game.credits
 	fire = Input.is_action_pressed("fire")
 	interact = Input.is_action_pressed("interact")
 	sprint = Input.is_action_pressed("sprint")
@@ -34,7 +36,7 @@ func read_local(node: Player) -> void:
 		vision = false
 		return
 	for a in PRESS_ACTIONS:
-		if Input.is_action_just_pressed(a):
+		if Input.is_action_just_pressed(a) and (a != "stasis" or not node.world.hud.just_closed()):  # B closes menus too
 			presses.append(a)
 
 
@@ -46,7 +48,7 @@ func take_presses() -> Array[String]:
 
 func to_dict() -> Dictionary:
 	return {"m": move, "s": stick, "mw": mouse_world, "um": using_mouse, "aa": auto_aim,
-		"f": fire, "i": interact, "r": sprint, "v": vision}
+		"f": fire, "i": interact, "r": sprint, "v": vision, "cr": credits}
 
 
 func from_dict(d: Dictionary) -> void:
@@ -59,3 +61,4 @@ func from_dict(d: Dictionary) -> void:
 	interact = bool(d.get("i", false))
 	sprint = bool(d.get("r", false))
 	vision = bool(d.get("v", false))
+	credits = int(d.get("cr", 0))

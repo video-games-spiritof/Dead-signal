@@ -67,7 +67,7 @@ const POSES := {
 	"pale_rider": {4: {"arm_r": Vector3(-1.0, 0, -.3), "man": Vector3(-.1, -.5, 0)}, 5: {"horse": Vector3(-.5, 0, 0)}},
 }
 
-const HEROES := ["red", "green", "white", "purple"]
+const HEROES := ["red", "green", "white", "purple", "gold"]
 
 
 ## a model from assets/models, its materials set the first time
@@ -227,11 +227,26 @@ static func tool(icon: int) -> Dictionary:
 			return {"id": "machinegun", "l": Vector3(.03, .02, .34), "tip": .82}
 		15:
 			return {"id": "saber", "l": Vector3(.03, 0, -.12), "tip": 1.15}
+		21:
+			return {"id": "shackle", "l": Vector3(.05, -.03, .20), "tip": .76}
+		22:
+			return {"id": "medkit", "l": Vector3(.40, 0, .02), "tip": .3}
+		23:
+			return {"id": "ammo", "l": Vector3(.36, 0, .02), "tip": .3}
+		24, 25, 26:
+			return {"id": "forge", "l": Vector3(.03, 0, -.10), "tip": .5}
 	return {"id": "none", "l": Vector3(.42, .02, .0), "tip": .3}  # bare hands
 
 
 static func tool_mesh(root: Node3D, t: Dictionary) -> void:
-	if t["id"] != "none":
+	if t["id"] in ["medkit", "ammo"]:  # what he's making, between his hands
+		var m := MeshInstance3D.new()
+		m.name = "body"
+		m.mesh = Props3D.medpack() if t["id"] == "medkit" else Props3D.ammo()
+		m.scale = Vector3.ONE * .72
+		m.position = Vector3(.19, -.08, .06)
+		root.add_child(m)
+	elif t["id"] != "none":
 		root.add_child(_load("tool_" + str(t["id"])))
 
 

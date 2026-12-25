@@ -37,6 +37,8 @@ You start as Red. The others are in the facility, and they won't join you before
 |---|---|---|---|
 | **Red**, the Engineer. Pistol, shotgun, grenades, and a hook to get out of trouble. | **Green**, the Bruiser. A chainsaw, a stim, and no sense of distance. | **White**, the Occultist. Lets his wolf, turrets, mines and mirrors do the work. | **Purple**, the assassin. A katana, clones, and a grudge. Nobody knows where he is. |
 
+And there's a fifth. He has stopped fighting, and nobody has mourned enough yet to bring him back.
+
 ## What's waiting for you
 
 ![The Ravener, in the Cantina](docs/images/ravener.jpg)

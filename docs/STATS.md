@@ -115,6 +115,28 @@ All of these creations can be destroyed. Monsters near them attack them instead 
 | Vision | **Echo:** 50% dmg, normal speed |
 | Vision | **Rewind:** 5 s back, 15 s cooldown |
 
+### Gold (unlocked at the memorial, 100,000 credits)
+
+HP 20, speed 82. Tools 2 to 4 cost credits saved between runs, and he stands still while he works.
+
+| Lv | Tool | Base | Upgrade |
+|---|---|---|---|
+| 1 | Chain | 200 px throw, 0.7 s cooldown, holds up to 260 px. Monster: 6 dmg/s (a hit every 0.25 s, no knockback). Ally: +1% dmg per second, max +20% | **Chain+:** 12 dmg/s; +2% per second, max +30% |
+| 2 | Medkit | 10 credits, 1.5 s | **Medkit+:** 2 at once |
+| 3 | Ammo | 10 credits, 1.5 s: 10 ammo | **Ammo+:** 20 ammo |
+| 4 | Forge | 30 credits, 2.5 s: a drone (50 bullets, 2 dmg, one every 0.35 s, 170 px) or a stasis module (3 charges, 110 px, 3 s; bosses 0.9 s) | **Forge+:** 100 bullets, 6 charges |
+
+Reloading a gadget: 10 ammo for 50 bullets, or for 1 charge.
+
+| Tool | Side-grades |
+|---|---|
+| Chain | **Shackles:** ×0.5 speed on the chained monster. **Forked chain:** 2 more links, 95 px apart |
+| Medkit | **Field surgeon:** heals 15% of max HP within 80 px. **Plated kit:** shield of 25% of max HP within 80 px |
+| Ammo | **Supply line:** gadgets within 80 px get back half of what they hold. **Hot loads:** +20% dmg for 20 s within 80 px |
+| Forge | **Twin barrels:** 2 bullets for 1. **Cryo:** +30% dmg taken during the stasis |
+
+Passive: 1 credit for each monster that dies in the room or corridor he's in.
+
 ### Devil deals
 
 3 merchants per run (Dormitory, Prison, Asylum), one deal per player with each. The malus lasts 2 minutes, then the bonus until the end of the run. With the shop's Loyal customer, the first deal of a run has no malus; the Fourth card shows 4 deals instead of 3, the Second offer redraws them once per merchant. (T) = the malus hits the whole team. Multipliers apply on top of relics.

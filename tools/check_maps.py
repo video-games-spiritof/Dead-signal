@@ -90,6 +90,8 @@ def main():
                 errs.append("the boss room is under 21 x 16")
         if len(items.get("computer", [])) != (area != "city"):  # runs end there: no computer, but the pod
             errs.append("needs exactly one computer (none in the city)")
+        if sum(r.get("tag") == "memorial" for r in m["rooms"].values()) != (area == "city"):
+            errs.append("only the city needs its memorial")
         if sum(r.get("tag") == "pod" for r in m["rooms"].values()) != (area == "city"):
             errs.append("only the city needs its pod")
         if len(items.get("half", [])) != (area in ("junkyard", "crypt")):

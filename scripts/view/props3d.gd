@@ -725,6 +725,69 @@ static func slot_machine() -> ArrayMesh:
 
 
 ## the Asylum's drug dispenser: a glass front with its shelves of bottles, a lit cross, a tray
+## the city's memorial: black stone on two steps, columns of names, candles and what people left
+static func memorial() -> ArrayMesh:
+	var b := Bake.new()
+	var stone := Color(.115, .115, .13)
+	var step := Color(.34, .32, .29)
+	var gold := Color(.62, .44, .16)
+	b.box(Vector3(5.0, .16, 1.7), step, Vector3(0, .08, 0))
+	b.box(Vector3(4.4, .16, 1.3), step.lightened(.06), Vector3(0, .24, -.05))
+	b.box(Vector3(3.1, 2.5, .5), stone, Vector3(0, 1.55, 0))
+	b.prism(Vector3(3.1, .45, .5), stone, Vector3(0, 3.02, 0))
+	b.box(Vector3(2.8, .05, .03), gold, Vector3(0, 1.58, .26))
+	for x in [-1.28, 1.28]:
+		b.box(Vector3(.05, 2.1, .03), gold.darkened(.2), Vector3(x, 1.55, .26))
+	_rng.seed = 11
+	for side in [-1, 1]:  # two lower wings, and everybody's name on them
+		b.box(Vector3(1.0, 1.7, .4), stone.lightened(.03), Vector3(side * 2.05, 1.15, .06), Vector3(0, side * -14, 0))
+		for i in 8:
+			b.box(Vector3(r(.4, .74), .035, .02), stone.lightened(.28), Vector3(side * 2.05, 1.84 - i * .17, .30), Vector3(0, side * -14, 0))
+	for i in 7:
+		for x in [-.86, 0, .86]:
+			b.box(Vector3(r(.4, .74), .03, .02), stone.lightened(.28), Vector3(x, 1.44 - i * .13, .26))
+	for i in 9:  # candles
+		var at := Vector3(-2.1 + i * .52 + r(-.1, .1), .32, r(.45, .72))
+		var h := r(.10, .26)
+		b.cyl(.05, .055, h, Color(.80, .74, .60), at + Vector3(0, h / 2, 0), Vector3.ZERO, 6)
+		b.ball(.035, Color(1, .74, .32), at + Vector3(0, h + .05, 0), Vector3(.8, 1.7, .8), 5, true)
+	for i in 5:  # flowers, a helmet
+		var at := Vector3(-1.5 + i * .8, .36, r(.72, .84))
+		b.limb(at, at + Vector3(r(-.1, .1), .04, .34), .015, .01, Color(.20, .28, .14), 4)
+		b.ball(.07, [Color(.55, .10, .12), Color(.70, .62, .50)][i % 2], at + Vector3(0, .06, .36), Vector3(1, .7, 1), 6)
+	b.ball(.2, Color(.27, .29, .22), Vector3(1.75, .44, .66), Vector3(1, .75, 1.15), 8)
+	return b.mesh()
+
+
+## the tiny drone Gold makes: brass and amber
+static func gold_drone() -> ArrayMesh:
+	var b := Bake.new()
+	var brass := Color(.68, .48, .18)
+	var dark := Color(.15, .14, .16)
+	b.ball(.13, brass, Vector3.ZERO, Vector3(1, .8, 1.15), 8)
+	b.ball(.055, Color(1, .60, .15), Vector3(0, .01, .13), Vector3.ONE, 6, true)
+	b.cyl(.018, .018, .20, dark, Vector3(0, -.08, .14), Vector3(90, 0, 0), 6)
+	for x in [-1, 1]:
+		b.limb(Vector3(x * .1, .04, 0), Vector3(x * .25, .09, 0), .018, .014, dark, 4)
+		b.cyl(.13, .13, .012, Color(.50, .48, .44), Vector3(x * .25, .11, 0), Vector3.ZERO, 9)
+		b.cyl(.025, .025, .05, brass, Vector3(x * .25, .10, 0), Vector3.ZERO, 6)
+	return b.mesh()
+
+
+## his stasis module: a caged blue core
+static func stasis_module() -> ArrayMesh:
+	var b := Bake.new()
+	var brass := Color(.68, .48, .18)
+	b.cyl(.20, .24, .10, Color(.17, .16, .18), Vector3(0, .05, 0), Vector3.ZERO, 8)
+	b.ball(.16, Color(.30, .68, 1.0), Vector3(0, .28, 0), Vector3.ONE, 8, true)
+	for i in 4:
+		var d := Vector3(cos(TAU * i / 4 + .4), 0, sin(TAU * i / 4 + .4))
+		b.limb(d * .20 + Vector3(0, .08, 0), d * .23 + Vector3(0, .30, 0), .025, .022, brass, 5)
+		b.limb(d * .23 + Vector3(0, .30, 0), d * .08 + Vector3(0, .50, 0), .022, .02, brass, 5)
+	b.cyl(.07, .11, .07, brass, Vector3(0, .52, 0), Vector3.ZERO, 8)
+	return b.mesh()
+
+
 static func dispenser() -> ArrayMesh:
 	var b := Bake.new()
 	var shell := Color(.62, .68, .68)

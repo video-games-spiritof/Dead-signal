@@ -446,6 +446,7 @@ func die(dir: Vector2) -> void:
 	dead = true
 	Game.kills += 1
 	Game.tape_kill()
+	world.gold_kill(global_position)
 	var killer := world.player_by_peer(world.attacker)
 	if killer:
 		Game.on_player_kill(killer)

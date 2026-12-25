@@ -71,6 +71,28 @@ const PURPLE_TOOLS: Array[Dictionary] = [
 		"replay_speed": 2.0, "noise": 0.0},
 ]
 
+## Gold (unlocked at the memorial of the Extraction Site): a craftsman who keeps the others standing.
+## - Chain: flies straight and links to the first monster (damage every second) or ally (more and more damage
+##   dealt) it meets, until it's thrown again, too long or out of sight (Player._tick_chain).
+## - "craft" tools are paid with the credits saved between runs ("credits"), not with ammo: stand still and hold.
+##   The last one makes a gadget (GADGETS) for an ally in front of him, or for himself; Reload changes which.
+const GOLD_TOOLS: Array[Dictionary] = [
+	{"name": "CHAIN", "icon": 21, "kind": "chain", "dmg": 6.0, "interval": 0.7, "range": 200.0, "speed": 700.0, "links": 1,
+		"rate": 0.01, "most": 0.2, "sfx": "throw", "noise": 60.0},
+	{"name": "MEDKIT", "icon": 22, "kind": "craft", "what": "medkit", "credits": 10, "n": 1, "build_time": 1.5, "interval": 0.4,
+		"sfx": "place", "noise": 0.0},
+	{"name": "AMMO", "icon": 23, "kind": "craft", "what": "ammo", "credits": 10, "n": 10, "build_time": 1.5, "interval": 0.4,
+		"sfx": "place", "noise": 0.0},
+	{"name": "FORGE", "icon": 24, "kind": "craft", "what": "gadget", "credits": 30, "build_time": 2.5, "interval": 0.6,
+		"sfx": "place", "noise": 0.0},
+]
+## What Gold's forge makes: one more weapon for whoever gets it, loaded from the inventory like the others.
+## "most": what it holds; "ammo": what a load costs, and "load" what it adds
+const GADGETS: Dictionary = {
+	"drone": {"name": "DRONE", "icon": 25, "most": 50, "load": 50, "ammo": 10, "dmg": 2.0, "every": 0.35, "range": 170.0},
+	"stasis": {"name": "STASIS MODULE", "icon": 26, "most": 3, "load": 1, "ammo": 10, "time": 3.0, "radius": 110.0},
+}
+
 ## Skill upgrades, won at the slot machine; a tool takes two at most.
 ## "set" overrides the tool's stats (Player.tool()); flags are read by the code using the tool.
 const UPGRADES: Dictionary = {
@@ -115,6 +137,16 @@ const UPGRADES: Dictionary = {
 			"set": {"name": "VANISH+", "blink": 72.0, "regen": 0.5}},
 		{"desc": "Mastery: each monster killed during a Vision replay gives +1% katana attack speed for the rest of the run (no limit).",
 			"set": {"name": "VISION+", "mastery": true}},
+	],
+	"gold": [
+		{"desc": "Twice the damage, and a chained ally grows stronger twice as fast, up to +30% damage.",
+			"set": {"name": "CHAIN+", "dmg": 12.0, "rate": 0.02, "most": 0.3}},
+		{"desc": "Two medkits for the price of one.",
+			"set": {"name": "MEDKIT+", "n": 2}},
+		{"desc": "Twice the ammo for the same price.",
+			"set": {"name": "AMMO+", "n": 20}},
+		{"desc": "What he forges holds twice as much: 100 bullets, or 6 charges.",
+			"set": {"name": "FORGE+", "double": true}},
 	],
 }
 
@@ -196,6 +228,24 @@ const SIDE_GRADES: Dictionary = {
 		{"desc": "No recording: tap to go back to where you were 5 s ago, with the health you had then.",
 			"set": {"name": "REWIND", "rewind": 15.0}},
 	],
+	"gold": [
+		{"desc": "A chained monster moves at half speed.",
+			"set": {"name": "SHACKLES", "shackle": true}},
+		{"desc": "Making one also heals you and the allies around you by 15%.",
+			"set": {"name": "FIELD SURGEON", "surgeon": 0.15}},
+		{"desc": "Making some also reloads the drones and stasis modules around you by half.",
+			"set": {"name": "SUPPLY LINE", "supply": 0.5}},
+		{"desc": "Drones fire two bullets for the price of one.",
+			"set": {"name": "TWIN BARRELS", "twin": true}},
+		{"desc": "The chain jumps on to 2 more monsters or allies near the first one.",
+			"set": {"name": "FORKED CHAIN", "links": 3}},
+		{"desc": "Making one also gives you and the allies around you a shield of 25% of max health.",
+			"set": {"name": "PLATED KIT", "plate": 0.25}},
+		{"desc": "Making some also gives you and the allies around you +20% damage for 20 s.",
+			"set": {"name": "HOT LOADS", "hot": 20.0}},
+		{"desc": "Monsters caught by a stasis module take +30% damage while it holds them.",
+			"set": {"name": "CRYO", "cryo": true}},
+	],
 }
 ## picks that can't go together on one tool
 const CLASHES: Dictionary = {
@@ -214,8 +264,10 @@ const CHARACTERS: Dictionary = {
 		"ability": "", "texture": "res://assets/icons/hero_white.png"},
 	"purple": {"name": "PURPLE", "color": Color(0.7, 0.35, 1.0), "hp": 15, "speed": 94.3,
 		"ability": "", "texture": "res://assets/icons/hero_purple.png"},
+	"gold": {"name": "GOLD", "color": Color(1.0, 0.75, 0.3), "hp": 20, "speed": 82.0,
+		"ability": "", "texture": "res://assets/icons/hero_gold.png"},
 }
-const CHARACTER_ORDER: Array[String] = ["red", "green", "white", "purple"]
+const CHARACTER_ORDER: Array[String] = ["red", "green", "white", "purple", "gold"]
 
 
 ## the characters this machine can pick: Red, then whoever has been beaten
@@ -226,6 +278,8 @@ func playable_characters() -> Array[String]:
 func is_unlocked(c: String) -> bool:
 	if c == "purple":
 		return purple_unlocked
+	if c == "gold":
+		return gold_unlocked
 	return not RIVALS.has(c) or rivals[c] & BEATEN != 0
 
 ## Areas, reached by subway. Each is its own scene (a World with `area` set), built
@@ -430,9 +484,12 @@ func deal_flag(peer: int, flag: String) -> bool:
 	return false
 
 
+const HOT_LOADS := 1.2
+
+
 ## damage dealt to monsters by this player (0 = nobody in particular)
 func deal_damage(peer: int, to_boss: bool) -> float:
-	var m := float(rage.get(peer, 1.0))
+	var m := float(rage.get(peer, 1.0)) * (1.0 + float(chained.get(peer, 0.0))) * (HOT_LOADS if run_time < float(hot.get(peer, 0.0)) else 1.0)
 	if not deals.has(peer):
 		return m
 	return m * deal_mult(peer, "dmg") * (deal_mult(peer, "boss_dmg") if to_boss else 1.0)
@@ -546,7 +603,7 @@ func perks_of(peer: int) -> Array:
 
 ## what the others need to know of this machine's progress: key halves, unlocks, perks
 func shared_progress() -> Dictionary:
-	return rivals.merged({"perks": perks.duplicate()})
+	return rivals.merged({"perks": perks.duplicate(), "gold": not gold_unlocked and gold_given > 0 and memorial_left() == 0, "gold_in": gold_paid_in})
 
 
 func _deals_changed() -> void:
@@ -662,7 +719,8 @@ const RIVALS: Dictionary = {
 }
 ## prices in the shop (the Stats menu can override them: Balance.price)
 const PRICES: Dictionary = {"half": 2000, "side": 5000, "chest": 10000, "reroll": 5000, "discount": 15000,
-	"loyal": 10000, "reoffer": 5000, "card4": 8000, "deal": 3000, "tape": 3000, "kit": 20000, "drug_medkit": 50, "drug_shield": 100}
+	"loyal": 10000, "reoffer": 5000, "card4": 8000, "deal": 3000, "tape": 3000, "kit": 20000, "drug_medkit": 50, "drug_shield": 100,
+	"memorial": 100000}
 const KIT: Dictionary = {"medkit": 2, "ammo": 30}  ## the Soldier kit (its text in PERKS says it too)
 ## permanent things that change every run: what you start with, the slot machine, the devil deals, the tapes
 const PERKS: Dictionary = {
@@ -708,7 +766,7 @@ const FULL_KEY := HALF_SHOP | HALF_SHIP
 ## - its time: the first line whose limit (in seconds) it beat, else CREDITS_SLOW;
 ## - every boss killed pays CREDITS_BOSS (vault bosses are optional but pay too);
 ## - every area boss killed multiplies the boss credits by CREDITS_ALL_BOSSES.
-const CREDITS_TIME: Array = [[120.0, 800], [300.0, 250], [600.0, 100], [900.0, 50]]
+const CREDITS_TIME: Array = [[300.0, 800], [480.0, 250], [780.0, 100], [1080.0, 50]]
 const CREDITS_SLOW := 30
 const CREDITS_BOSS := 20
 const CREDITS_ALL_BOSSES := 1.5
@@ -725,7 +783,7 @@ const ACTIONS: Array = [
 	["fire", "Attack", 0.3], ["reload", "Reload", 0.5],
 	["prev_weapon", "Previous tool", 0.5], ["next_weapon", "Next tool", 0.5],
 	["interact", "Interact", 0.5], ["locator", "Locator", 0.5], ["map", "Full map", 0.5],
-	["inventory", "Inventory", 0.5], ["heal", "Use a medkit", 0.5],
+	["inventory", "Inventory", 0.5], ["heal", "Use a medkit", 0.5], ["stasis", "Stasis module", 0.5],
 	["sprint", "Sprint (hold)", 0.5], ["tool_1", "Tool 1", 0.5], ["tool_2", "Tool 2", 0.5],
 	["tool_3", "Tool 3", 0.5], ["tool_4", "Tool 4", 0.5], ["pause", "Pause", 0.5],
 ]
@@ -753,6 +811,7 @@ const DEFAULT_BINDINGS: Dictionary = {
 	"map": [{"t": "key", "c": KEY_M, "label": true}, {"t": "btn", "b": JOY_BUTTON_BACK}],
 	"inventory": [{"t": "key", "c": KEY_I}, {"t": "btn", "b": JOY_BUTTON_RIGHT_STICK}],
 	"heal": [{"t": "key", "c": KEY_H}, {"t": "axis", "a": JOY_AXIS_TRIGGER_LEFT, "v": 1.0}],
+	"stasis": [{"t": "key", "c": KEY_G}, {"t": "btn", "b": JOY_BUTTON_B}],
 	"sprint": [{"t": "key", "c": KEY_SHIFT}, {"t": "btn", "b": JOY_BUTTON_LEFT_STICK}],
 	"tool_1": [{"t": "key", "c": KEY_1}, {"t": "btn", "b": JOY_BUTTON_DPAD_UP}],
 	"tool_2": [{"t": "key", "c": KEY_2}, {"t": "btn", "b": JOY_BUTTON_DPAD_RIGHT}],
@@ -811,6 +870,13 @@ var rivals_beaten: Dictionary = {}  ## rival -> true: beaten this run (synced: e
 ## "open": everyone has already beaten him, his cell stays open; "keys": someone holds the whole key;
 ## "halves": someone still lacks the half lying in the facility
 var cells: Dictionary = {"open": {}, "keys": {}, "halves": {}}
+var gold_unlocked := false  ## Gold met at the memorial: playable (this machine's progress)
+var gold_given := 0  ## credits offered to the memorial so far (this machine's progress)
+var gold_paid_in := 0  ## the run (its seed) in which the last one was offered: Gold comes in the next one
+var gold_here := false  ## he stands at the memorial in this run: somebody has paid, and hasn't met him yet (synced)
+var gold_kills: Dictionary = {}  ## peer -> monsters that died in the room Gold was in: 1 credit each, shown at the end
+var hot: Dictionary = {}  ## peer -> run time until which his damage is up (Gold's Hot loads)
+var chained: Dictionary = {}  ## peer -> damage bonus from Gold's chain (0.2 = +20%)
 var purple_won := false  ## Purple was beaten this run (synced: every player unlocks him)
 var mask_this_run := false  ## the team took this run's rider's piece (kept only if the run is won)
 var sides: Dictionary = {}  ## character -> Array of tool indices whose side-grade is owned (this machine's progress)
@@ -876,6 +942,9 @@ func reset_run() -> void:
 	relics_version += 1
 	mask_this_run = false
 	purple_won = false
+	gold_kills = {}
+	hot = {}
+	chained = {}
 	halves_found = {}
 	rivals_beaten = {}
 	bosses_killed = {}
@@ -987,6 +1056,9 @@ func load_progress() -> void:
 	if cfg.load(PROGRESS_PATH) == OK:
 		mask_pieces = clampi(int(cfg.get_value("mask", "pieces", 0)), 0, MASK_PIECES)
 		purple_unlocked = bool(cfg.get_value("purple", "unlocked", false))
+		gold_unlocked = bool(cfg.get_value("gold", "unlocked", false))
+		gold_given = int(cfg.get_value("gold", "given", 0))
+		gold_paid_in = int(cfg.get_value("gold", "paid_in", 0))
 		credits = maxi(0, int(cfg.get_value("shop", "credits", 0)))
 		for id in rivals:
 			rivals[id] = int(cfg.get_value("rivals", id, 0))
@@ -1007,6 +1079,8 @@ func erase_progress() -> void:
 	tape = FIRST_TAPE
 	mask_pieces = 0
 	purple_unlocked = false
+	gold_unlocked = false
+	gold_given = 0
 	for id in rivals:
 		rivals[id] = 0
 	character = "red"
@@ -1021,6 +1095,8 @@ func _save_progress() -> void:
 	for c in sides:
 		cfg.set_value("sides", c, sides[c])
 	cfg.set_value("perks", "owned", perks)
+	for k: String in ["unlocked", "given", "paid_in"]:
+		cfg.set_value("gold", k, get("gold_" + k))
 	cfg.save(PROGRESS_PATH)
 
 
@@ -1175,6 +1251,36 @@ func unlock_purple() -> void:
 	cfg.save(PROGRESS_PATH)
 
 
+## ------------------------------------------------------------------ Gold and the memorial
+func memorial_left() -> int:
+	return maxi(0, Balance.price("memorial") - gold_given)
+
+
+## the player at this machine offers credits to the fallen. Once it's all there, Gold comes in the next run
+func offer(n: int) -> void:
+	n = mini(mini(n, credits), memorial_left())
+	if n <= 0:
+		return
+	credits -= n
+	gold_given += n
+	gold_paid_in = run_seed
+	_save_progress()
+
+
+## he has paid, and hasn't met Gold yet (nor is it the run in which he paid)
+func gold_waits() -> bool:
+	return not gold_unlocked and gold_given > 0 and memorial_left() == 0 and gold_paid_in != run_seed
+
+
+## the player at this machine talked to Gold. True if that unlocks him
+func meet_gold() -> bool:
+	if not gold_waits():
+		return false
+	gold_unlocked = true
+	_save_progress()
+	return true
+
+
 ## a won run keeps the mask piece taken during it
 func bank_mask_piece() -> void:
 	if not mask_this_run or mask_pieces >= MASK_PIECES:
@@ -1213,7 +1319,7 @@ func all_bosses_killed() -> bool:
 
 
 ## what this run is worth to the player at this machine: {"time", "bosses" (credits, bonus included), "all" (bonus
-## applied), "safe", "deal" (Blood Money), "tape" (its kills, always in full), "total"}. A lost run pays LOST_SHARE of it, its time bonus counted for the
+## applied), "safe", "deal" (Blood Money), "tape" and "gold" (their kills, always in full), "total"}. A lost run pays LOST_SHARE of it, its time bonus counted for the
 ## share of the computers that came online (or dying at once would pay best).
 const LOST_SHARE := 0.5
 
@@ -1232,9 +1338,10 @@ func run_credits(won: bool) -> Dictionary:
 		for_bosses = roundi(for_bosses * CREDITS_ALL_BOSSES)
 	var for_safe := CREDITS_SAFE * safes_open.size()
 	var sum := for_time + for_bosses + for_safe
+	var for_gold := int(gold_kills.get(Net.my_id, 0))
 	var for_deal := roundi(sum * (deal_mult(Net.my_id, "credits") - 1.0)) if won else 0
 	return {"time": for_time, "bosses": for_bosses, "all": all, "safe": for_safe, "deal": for_deal, "tape": tape_credits,
-		"total": (sum + for_deal if won else roundi(sum * LOST_SHARE)) + tape_credits}
+		"gold": for_gold, "total": (sum + for_deal if won else roundi(sum * LOST_SHARE)) + tape_credits + for_gold}
 
 
 ## end of the run: pay its credits, once. In multiplayer every player gets the full amount.
@@ -1299,6 +1406,8 @@ func start_run(seed_value: int = 0, start_area: String = "dormitory", save: Dict
 			character = "red"
 	if Net.is_host():
 		_setup_cells()
+		gold_here = gold_waits() if not Net.online else Net.players.values().any(func(p: Dictionary) -> bool:
+			return bool(p["prog"].get("gold", false)) and int(p["prog"].get("gold_in", 0)) != run_seed)
 	_drop_areas()
 	Net.on_run_started(start_area)
 	show_area(start_area)
@@ -1364,10 +1473,10 @@ func save_run(area: String) -> void:
 		var p: Player = w.player_by_peer(peer) if w else null
 		var st := {}
 		if p:
-			st = {"armor": p.armor, "hp": p.hp, "mhp": p.max_hp, "ammo": p.ammo.duplicate(), "stock": p.stock.duplicate(), "weapon": p.weapon}
+			st = {"gadgets": p.gadgets.duplicate(true), "armor": p.armor, "hp": p.hp, "mhp": p.max_hp, "ammo": p.ammo.duplicate(), "stock": p.stock.duplicate(), "weapon": p.weapon}
 		people[_save_key(peer)] = {"char": Net.char_of(peer), "state": st,
 			"ups": upgrades.get(peer, []), "picks": picks.get(peer, 0),
-			"chips": chips_of(peer), "spins": spins.get(peer, 0), "rerolls": rerolls.get(peer, 0), "mastery": mastery.get(peer, 0),
+			"chips": chips_of(peer), "spins": spins.get(peer, 0), "rerolls": rerolls.get(peer, 0), "mastery": mastery.get(peer, 0), "gold": gold_kills.get(peer, 0),
 			"deals": deals.get(peer, []), "medkits": medkits_of(peer), "shields": item_count(peer, "shield"), "boxes": item_count(peer, "ammo"), "redraws": redraws.get(peer, [])}
 	var data := {"seed": run_seed, "area": area, "xp": xp, "kills": kills, "time": run_time,
 		"online": terminals_online.keys(), "relics": relics.keys(), "vault": vault_open,
@@ -1434,6 +1543,7 @@ func _apply_save(s: Dictionary) -> void:
 		spins[peer] = int(who.get("spins", 0))
 		rerolls[peer] = int(who.get("rerolls", 0))
 		mastery[peer] = int(who.get("mastery", 0))
+		gold_kills[peer] = int(who.get("gold", 0))
 		medkits[peer] = int(who.get("medkits", 0))
 		shields[peer] = int(who.get("shields", 0))
 		boxes[peer] = int(who.get("boxes", 0))
@@ -1846,6 +1956,8 @@ func tools_for(char_id: String) -> Array[Dictionary]:
 			return WHITE_TOOLS
 		"purple":
 			return PURPLE_TOOLS
+		"gold":
+			return GOLD_TOOLS
 	return WEAPONS
 
 
@@ -2036,7 +2148,7 @@ func load_settings() -> void:
 		auto_aim = bool(cfg.get_value("game", "auto_aim", false))
 		tape = str(cfg.get_value("game", "tape", FIRST_TAPE))
 		for spec in ACTIONS:
-			var saved: Variant = cfg.get_value("bindings", spec[0], null)
+			var saved: Variant = cfg.get_value("bindings", spec[0], [])
 			if saved is Array and saved.size() == 2 and saved[0] is Dictionary and saved[1] is Dictionary:
 				bindings[spec[0]] = saved
 	# older saves bound the map to the *position* of M (the comma key on AZERTY): use the letter

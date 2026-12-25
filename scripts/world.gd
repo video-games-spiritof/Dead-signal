@@ -61,6 +61,8 @@ var terminals: Array[Terminal] = []
 var relic: Relic = null  ## hidden team bonus (every area but the dormitory)
 var res_stone: ResStone = null  ## Crypt only: brings a dead teammate back, once
 var locked_doors: Array[LockedDoor] = []
+var memorial: Memorial = null  ## the city
+var gold: GoldNpc = null  ## standing in front of it
 var extraction: Extraction = null  ## the pod, in the city
 var stashes: Stashes  ## the furniture that can be searched, and what lies in it
 var dispenser: Dispenser = null  ## Asylum
@@ -129,6 +131,7 @@ func _ready() -> void:
 	_spawn_vault()
 	_spawn_merchant()
 	_spawn_extraction()
+	_spawn_memorial()
 	_plan_vents()
 	for n: Node in [station, relic, safe, slots, dispenser, res_stone, merchant] + terminals:
 		_block_body(n)
@@ -910,7 +913,7 @@ func _free_rooms() -> Array[int]:
 	var out: Array[int] = []
 	for i in gen.rooms.size():
 		var small := gen.rooms[i].get_area() < 200
-		if (gen.infos[i].has("stamps") and small) or str(gen.infos[i].get("tag", "")) in ["metro", "boss", "vault", "cell", "cemetery", "pod", "park"] \
+		if (gen.infos[i].has("stamps") and small) or str(gen.infos[i].get("tag", "")) in ["metro", "boss", "vault", "cell", "cemetery", "pod", "park", "memorial"] \
 				or i == merchant_room:
 			continue
 		out.append(i)
@@ -1165,6 +1168,8 @@ func _pave() -> void:
 						set_tile(c, T_PAVING if way else T_GRAVEYARD)
 					"market", "hospital":
 						set_tile(c, T_TILE)
+					"memorial":
+						set_tile(c, T_SLAB)
 					"diner":
 						set_tile(c, T_CHECKER)
 
@@ -1180,6 +1185,36 @@ func _spawn_extraction() -> void:
 	extraction.position = cell_center(c)
 	entities.add_child(extraction)
 	_add_body(extraction, Vector2.ZERO, Vector2(28, 22), false)
+
+
+## the stone against the back of its room, two rows of candles leading to it; Gold, when he's there
+func _spawn_memorial() -> void:
+	var i := gen.room_with("tag", "memorial")
+	if i < 0:
+		return
+	var r := gen.rooms[i]
+	var x := (r.position.x + r.size.x / 2.0) * TILE
+	memorial = Memorial.new()
+	memorial.world = self
+	memorial.position = Vector2(x, (r.position.y + 2) * TILE)
+	entities.add_child(memorial)
+	_add_body(memorial, Vector2.ZERO, Vector2(76, 26), false)
+	for side in [-1, 1]:
+		for k in 3:
+			_solid_prop("candles", Vector2(x + side * 34, memorial.position.y + 44 + k * 30), Vector2(7, 7), true)
+		_solid_prop("bench", Vector2(x + side * 76, memorial.position.y + 78), Vector2(22, 7))
+		_solid_prop("bench", Vector2(x + side * 76, memorial.position.y + 118), Vector2(22, 7))
+
+
+## everyone builds him once the host says he's here
+func _tick_gold() -> void:
+	if gold or memorial == null or not Game.gold_here:
+		return
+	gold = GoldNpc.new()
+	gold.world = self
+	gold.position = memorial.position + Vector2(0, 40)
+	entities.add_child(gold)
+	_add_body(gold, Vector2.ZERO, Vector2(13, 13), false)
 
 
 ## something solid in a street, or in one of the squares: only if one can walk all the way around it
@@ -2735,6 +2770,17 @@ func _spark_local(pos: Vector2) -> void:
 
 
 # ------------------------------------------------------------------ flow
+## host: Gold gets a credit for whatever dies in the room (or corridor) he's in. He only hears of it at the end
+func gold_kill(at: Vector2) -> void:
+	var c := Vector2i((at / TILE).floor())
+	for p in alive_players():
+		if p.char_id != "gold":
+			continue
+		var me := Vector2i((p.global_position / TILE).floor())
+		if gen.zones().any(func(z: Rect2i) -> bool: return z.has_point(c) and z.has_point(me)):
+			Game.gold_kills[p.peer_id] = int(Game.gold_kills.get(p.peer_id, 0)) + 1
+
+
 func on_enemy_died(e: Enemy) -> void:
 	enemies.erase(e)
 	enemy_by_id.erase(e.net_id)
@@ -2986,6 +3032,7 @@ func lit() -> bool:
 
 func _process(delta: float) -> void:
 	_sync_drops()
+	_tick_gold()
 	_tick_horde()
 	if state == "play" and is_displayed() and Net.is_host():
 		Game.run_time += delta

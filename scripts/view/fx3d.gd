@@ -578,6 +578,18 @@ func _locator(l: LocatorPath) -> void:
 		arc(l.points[n - 1], 9.0 + sin(l._t * 6.0) * 2.0, 0, TAU, 1.6, Color(.35, .9, 1, fade))
 
 
+## Gold's chain: links that hang a little, one flat, the next on edge
+func links(a: Vector3, b: Vector3, c: Color) -> void:
+	var far := a.distance_to(b)
+	var n := clampi(ceili(far / .17), 1, 90)
+	var sag := minf(.35, far * .05)
+	for i in n:
+		var u := float(i) / n
+		var v := (i + .86) / n
+		line(a.lerp(b, u) - Vector3(0, sin(u * PI) * sag, 0), a.lerp(b, v) - Vector3(0, sin(v * PI) * sag, 0),
+			.095 if i % 2 == 0 else .042, c if i % 2 == 0 else c.darkened(.35))
+
+
 ## the grapple's rope, from the tool's tip
 func rope(p: Player, to: Vector2) -> void:
 	line(view.tip_of(p), flat(to, .7), .05, Color(.75, .70, .55))

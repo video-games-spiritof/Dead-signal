@@ -10,7 +10,7 @@
 | File | What's in it |
 |---|---|
 | `game.py` | the list of models, their joints and sizes; cuts each one into its moving parts |
-| `marine.py`, `heroes_pal.py` | the four heroes: armour, colours, build |
+| `marine.py`, `heroes_pal.py` | the five heroes: armour, colours, build |
 | `tools_game.py` | the heroes' tools |
 | `chars.py`, `folk.py` | zombies, Prisoner, Doctor, Banshee, Screamer, patient, baby, riders |
 | `beasts.py` | dogs, spiders, robots, skeletons, robed monsters |

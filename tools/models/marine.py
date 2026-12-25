@@ -76,8 +76,9 @@ def marine(who):
     if GAME: JT['head']=N((0,0,0)); JT['top']=T((0,0,0))
     hd=Fr(N((0,-.035,.125)),rot(math.degrees(lean)*.3+q.get('look',4),0,q['yaw']*.2)); helm(who,hd,q)
     CUR[0]='body' if GAME else None
-    box(T,(0,.33*W,.36),(.46*W,.20,.46),d,.18); box(T,(0,.42*W,.35),(.17,.09,.40),un,.2); CUR.__setitem__(0,'rig' if GAME else None); [box(T,(0,.475*W,.21+i*.068),(.12 if GAME else .095,.018,.048),(1,1,1) if GAME else (.08,1,.40),.15,1) for i in range(5)]; CUR.__setitem__(0,'body' if GAME else None)
-    for s in(1,-1):
+    if who=='gold': king(T,q,W)
+    else: box(T,(0,.33*W,.36),(.46*W,.20,.46),d,.18); box(T,(0,.42*W,.35),(.17,.09,.40),un,.2); CUR.__setitem__(0,'rig' if GAME else None); [box(T,(0,.475*W,.21+i*.068),(.12 if GAME else .095,.018,.048),(1,1,1) if GAME else (.08,1,.40),.15,1) for i in range(5)]; CUR.__setitem__(0,'body' if GAME else None)
+    for s in(1,-1) if who!='gold' else ():
         c=np.array([s*.215*W,.36*W,.50]); tube(T,c+[0,0,-.32],c+[0,0,.10],.085,.105,m*.8,9); tube(T,c+[0,0,.10],c+[s*.02,.03,.19],.105,.085,tr,9); tube(T,c+[s*.02,.03,.19],c+[s*.021,.032,.196],.062,.062,(.10,.012,.002),9,1); tube(T,c+[0,0,-.32],c+[0,0,-.36],.06,.05,ST,8)
     # ---- arms
     HF={}
@@ -86,10 +87,10 @@ def marine(who):
         CUR[0]='fore_'+S_ if GAME else None; ball(W0,e,(.098*W,)*3,ST*.6); f=limbF(e,w,norm(np.cross(w-e,[0,0,1]))*s*-1); L=np.linalg.norm(e-w); loft(f,[(.01,.118*W,.112*W),(L*.16,.142*W,.135*W),(L*.62,.150*W,.142*W),(L*.90,.112*W,.11*W)],[tr,m,m*.85],10); slab(f,[(-.05*W,L*.2),(.05*W,L*.2),(.06*W,L*.75),(-.06*W,L*.75)],-.11*W,-.175*W,d,.15); box(f,(0,-.178*W,L*.46),(.022,.012,.10),eye,.1,1)
         HF[s]=(w,norm(w-e)); FI={'l':0,'r':1}
         if GAME: JT['upper_'+S_]=(a,e); JT['fore_'+S_]=(e,w); hand(w,norm(w-e),norm(np.cross(norm(w-e),[0,0,1]))*(s),d*1.5+.01,d); CUR[0]='body'
-        o=norm(T.R@np.array([s,-.05,.80])); y=T.R@np.array([0,1,0]); x=norm(np.cross(y,o)); P=Fr(a+o*.005+[0,0,-.005],np.stack([x,np.cross(o,x),o],1)); dome(P,(.215*W,.235*W,.215*W),m,tr); 
+        o=norm(T.R@np.array([s,-.05,.80])); y=T.R@np.array([0,1,0]); x=norm(np.cross(y,o)); P=Fr(a+o*.005+[0,0,-.005],np.stack([x,np.cross(o,x),o],1)); dome(P,(.215*W,.235*W,.215*W),m if who!='gold' else (tr if s>0 else DULL),tr if who!='gold' else (tr*.6 if s>0 else DULL*.6)); 
         P2=Fr(a+norm(T.R@np.array([s,-.02,.05]))*.075*W+[0,0,-.075],np.stack([np.cross(y,norm(T.R@np.array([s,0,.25]))),y*1.,norm(T.R@np.array([s,0,.25]))],1)); loft(P2,[(-.02,.155*W,.185*W),(.06,.150*W,.18*W),(.10,.11*W,.14*W)],m*.7,10)
         for i,wd in enumerate((.050,.018)): y0=-.035+i*.075; V=[]; # painted stripes over the shoulder
-        stripes(P,(.215*W,.235*W,.215*W),q['badge'])
+        if who!='gold': stripes(P,(.215*W,.235*W,.215*W),q['badge'])
     n0=len(A)
     if not GAME: tools(who,q,HF,T)
     elif who=='purple': robe([(T((0,.40,.17)),.27,.05),(T((0,.44,-.12)),.32,.07),(T((0,.50,-.40)),.35,.08),(T((0,.56,-.70)),.38,.09)],q['main']*.45,12,4,.16,.13,seed=4)
@@ -99,7 +100,7 @@ def marine(who):
         ct=v[f].mean(1); k=c.mean(1,keepdims=True); c=k+(c-k)*.86; c=c*(.80+.10*(who=='white'))
         c=grime(ct,c,.62,4.2,seed=2); c=mix(c,np.array([.05,.035,.02]),(1-ss(.05,.55,ct[:,2]+.12*fbm(ct,2,6,5)))*.55)          # soot, mud
         chip=rg.random(len(f))<.010; c[chip]=c[chip]*.65+np.array([.10,.10,.105])*.35
-        if i>=n0 or ct[:,2].mean()<.25: c=mix(c,G(.27,.03,.03),ss(.22,.32,fbm(ct,3,6,dict(red=11,green=13,white=15,purple=17)[who])-(.12 if who in('red','white') else 0))*.8)
+        if i>=n0 or ct[:,2].mean()<.25: c=mix(c,G(.27,.03,.03),ss(.22,.32,fbm(ct,3,6,dict(red=11,green=13,white=15,purple=17,gold=19)[who])-(.12 if who in('red','white') else 0))*.8)
         A[i]=(v,f,c,g_,t_)
     save(who)
 def stripes(P,r,col):
@@ -110,6 +111,26 @@ def stripes(P,r,col):
         pts=np.array(pts); f=[]
         for i in range(6): a=i*2; f+=[[a,a+1,a+3],[a,a+3,a+2]]
         emit(pts,f,col,0,1)
+DULL=G(.40,.35,.41)
+def king(T,q,W):
+    """Gold's own: a fallen king. The scarf of his cape (the cape itself is cloth: scripts/view/cape.gd), a split sun on
+    the chest, a tabard of plates, and behind his head a halo whose rays are broken (their stumps show his health)"""
+    tr,cr,d=q['trim'],q['badge'],q['dark']
+    box(T,(0,.23*W,.38),(.40*W,.12,.40),d,.18); box(T,(0,.31*W,.64),(.12,.08,.26),tr*.6,.2)
+    N=11; chain(T,[(.225*math.cos(a),.02+.215*math.sin(a),.575+.05*math.sin(a)) for a in np.arange(N+1)*2*math.pi/N],[.075+.012*math.sin(i*2.6) for i in range(N)]+[.075],cr,7); ball(T,(0,-.225,.50),(.055,.035,.055),tr)
+    c=T((0,-.350*W,.36)); F=Fr(c,T.R); ball(F,(0,-.005,0),(.060,.030,.060),tr)                       # the sun, cracked in two
+    for i in range(7):
+        a=math.pi/2+(i-3)*.62; o=np.array([math.cos(a),0,math.sin(a)]); t=np.array([-math.sin(a),0,math.cos(a)]); hull([F(o*.075+t*.020),F(o*.075-t*.020),F(o*.075+[0,-.022,0]),F(o*(.155 if i!=4 else .10))],tr)
+    slab(F,[(-.010,-.07),(.004,-.07),(.022,.0),(.006,.07),(-.008,.07),(.006,.0)],-.0,-.040,BLACK)
+    CUR[0]='pelvis' if GAME else None
+    for i,(z0,z1,w) in enumerate(((.06,-.20,.125),(-.17,-.44,.115),(-.41,-.66,.100))): slab(T,[(-w,z1),(w,z1),(w*1.04,z0),(-w*1.04,z0)] if i<2 else [(-w,z1+.06),(0,z1-.05),(w,z1+.02),(w*1.04,z0),(-w*1.04,z0)],-.235-.012*i,-.285-.012*i,tr*(1-.14*i),.10); slab(T,[(-w*.5,z1+.05),(w*.5,z1+.05),(w*.5,z0-.05),(-w*.5,z0-.05)],-.27-.012*i,-.297-.012*i,cr,.05)
+    for s in(-1,1): slab(T,[(s*.17,-.34),(s*.33,-.30),(s*.30,.05),(s*.15,.05)],.13,.20,d,.0); slab(Fr(T((s*.29*W,.02,0)),T.R@rot(0,0,s*90)),[(-.13,-.28),(.13,-.30),(.11,.06),(-.11,.06)],-.03,-.08,q['main']*.8,.12)
+    CUR[0]='body' if GAME else None
+    H=Fr(T((0,.25*W,.99)),T.R); M=22; chain(H,[(.30*math.cos(a),0,.30*math.sin(a)) for a in np.arange(M+1)*2*math.pi/M],[.024]*(M+1),tr*.85,5); tube(H,(0,.0,-.30),(0,.05,-.42),.030,.045,tr*.6,6)
+    for i in range(7):
+        a=math.pi/2+(i-3)*.60; o=np.array([math.cos(a),0,math.sin(a)]); t=np.array([-math.sin(a),0,math.cos(a)]); L=(.10,.06,.13,.30,.05,.17,.08)[i]
+        hull([H(o*.29+t*.050+[0,y,0]) for y in(-.022,.022)]+[H(o*.29-t*.050+[0,y,0]) for y in(-.022,.022)]+([H(o*(.30+L))] if i==3 else [H(o*(.30+L*k)+t*x+[0,y,0]) for k,x in((1.,.030),(.6,-.026)) for y in(-.014,.014)]),tr if i==3 else DULL)
+        CUR[0]='rig' if GAME else None; ball(H,o*.285+[0,.0,0],(.034,.036,.034),(1,1,1) if GAME else (1,.7,.2),1); CUR[0]='body' if GAME else None
 def helm(who,F,q):
     m,d,tr,eye=q['main'],q['dark'],q['trim'],q['eye']; V=BLACK*.35
     loft(F,[(-.13,.092,.105,0,.0),(-.06,.128,.140,0,-.005),(.03,.138,.155,0,.0),(.10,.118,.138,0,.008),(.150,.066,.085,0,.015)],[d,m,m,m],12,2.5)
@@ -125,6 +146,13 @@ def helm(who,F,q):
     if who=='purple': # blade-shaped: keel, V visor, swept fins
         hull([F(k) for k in((0,-.215,-.055),(-.09,-.10,-.125),(.09,-.10,-.125),(-.125,-.06,.02),(.125,-.06,.02),(0,-.185,.035),(0,-.10,-.13))],m*.9); [slab(F,[(sx*.008,-.004),(sx*.120,.058),(sx*.120,.022),(sx*.008,-.034)],-.08,-.193,V,.0) for sx in(-1,1)]; [hull([F(k) for k in((sx*.012,-.208,.004),(sx*.012,-.208,-.030),(sx*.112,-.196,.064),(sx*.112,-.196,.034),(sx*.05,-.16,.01))],eye,1) for sx in(-1,1)]
         hull([F(k) for k in((0,-.19,.045),(-.018,-.10,.12),(.018,-.10,.12),(0,.06,.265),(0,.16,.24),(-.015,.10,.12),(.015,.10,.12))],tr); [hull([F(k) for k in((sx*.125,-.05,.05),(sx*.125,.04,.05),(sx*.125,-.01,-.02),(sx*.175,.16,.17),(sx*.15,.04,.07))],d*1.3) for sx in(-1,1)]
+    if who=='gold': # a king's mask, cracked down one side
+        slab(F,[(-.062,-.155),(.062,-.155),(.128,-.045),(.132,.075),(.080,.165),(-.080,.165),(-.132,.075),(-.128,-.045)],-.05,-.190,tr*1.08,.30)
+        hull([F(k) for k in((-.018,-.185,.10),(.018,-.185,.10),(0,-.222,.045),(-.026,-.185,-.045),(.026,-.185,-.045),(0,-.226,-.035))],tr*.80)
+        for sx in(-1,1): slab(F,[(sx*.026,.012),(sx*.100,.036),(sx*.100,.058),(sx*.026,.040)],-.15,-.187,V,.0); slab(F,[(sx*.036,.019),(sx*.090,.037),(sx*.090,.047),(sx*.036,.032)],-.15,-.192,eye,.0,1); slab(F,[(sx*.016,.050),(sx*.112,.072),(sx*.108,.092),(sx*.016,.070)],-.14,-.200,tr*.92,.1)
+        slab(F,[(-.040,-.100),(.040,-.100),(.034,-.090),(-.034,-.090)],-.15,-.190,V,.0)
+        [slab(F,[a,b,(b[0]+.012,b[1]+.002),(a[0]+.014,a[1])],-.12,-.196+.02*k,BLACK*.6,.0) for k,(a,b) in enumerate((((.070,.150),(.046,.098)),((.052,-.004),(.082,-.060)),((.082,-.060),(.058,-.110))))]
+        hull([F(k) for k in((-.125,-.03,.10),(.125,-.03,.10),(-.10,.12,.08),(.10,.12,.08),(0,-.08,.185),(0,.09,.175))],d*1.2); chain(F,[(-.135,-.03,.06),(-.09,-.105,.155),(0,-.135,.185),(.09,-.105,.155),(.135,-.03,.06)],[.018]*5,tr*.8,5)
 ST_=G(.55,.56,.60)
 def katana(K):                                                # a katana: long wrapped handle, round guard, one curved edge (down)
     WR=G(.13,.10,.18); BL=G(.78,.80,.88)
