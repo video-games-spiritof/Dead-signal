@@ -8,7 +8,7 @@ Damage is in player health points. Speeds are in px/s. Cooldowns are in seconds.
 
 ## Music tape
 
-One per run. For 240 s: 10 credits per kill (paid in full, won or lost), move, attack and reload speed ×1.2, for the whole team. Extra tracks: 3,000 credits each.
+One per run. For 240 s: 10 credits per kill (paid in full, won or lost), move, attack and reload speed ×1.2, for the whole team. Extra tracks: 600 credits each.
 
 ## 1. Characters
 
@@ -34,7 +34,7 @@ Everyone can sprint (hold Shift / L3): ×1.5 speed, no stamina. Keys 1–4 (D-pa
 | 3 | Grapple | 230 px range, 0.9 s cooldown, 2 dmg and 0.5 s stun on a monster, pull speed 430 | **Grapple+:** 3 s of ×2 speed and ×2 fire rate after a hit |
 | 4 | Grenade | 10 dmg, 56 px radius, 1 s fuse, 130 px tap throw (220 px aimed), reload 2.2 s | **Cluster:** 3 smaller blasts around the first |
 
-**Side-grades** (bought in the shop, 5,000 credits each; they add up with the upgrade):
+**Side-grades** (bought in the shop, 1,000 credits each; they add up with the upgrade):
 
 | Tool | Side-grade |
 |---|---|

@@ -182,7 +182,7 @@ Solo pauses the game while you choose; online it keeps running. If you quit befo
 
 A side-grade is another version of a skill upgrade: a different way to play the tool. There are two per tool. All 40 are in the game.
 
-- **Buying:** each one costs **5,000 credits** in the [shop](#the-shop), or comes out of a chest, and is yours for good. The shop only offers those of the characters you've unlocked.
+- **Buying:** each one costs **1,000 credits** in the [shop](#the-shop), or comes out of a chest, and is yours for good. The shop only offers those of the characters you've unlocked.
 - **Using it:** the side-grades you own join the draws of the slot machine, and add up with what the tool already has (see [Skill upgrades](#skill-upgrades)).
 - **Multiplayer:** everyone picks among the side-grades they own themselves.
 - They live in `Game.SIDE_GRADES`, the pairs that can't go together in `Game.CLASHES`.
@@ -522,8 +522,8 @@ Green (the Bruiser) and White (the Occultist) start locked away. Each has a cell
 
 | | Cell | First half | Second half |
 |---|---|---|---|
-| **Green** | Prison | Shop, 2,000 credits | Crypt, behind the Lich |
-| **White** | Laboratory | Shop, 2,000 credits | Junkyard, behind the Foreman |
+| **Green** | Prison | Shop, 400 credits | Crypt, behind the Lich |
+| **White** | Laboratory | Shop, 400 credits | Junkyard, behind the Foreman |
 
 - **Both halves are kept for good**, even if the run is lost. The one in the facility goes to everyone in the run. They show in the inventory; a complete key isn't used up if you lose the fight: you can try again next run.
 - **Opening a cell** (hold Interact for 1 s): he's in there killing the monsters locked up with him. When they're all dead, or as soon as you hurt him, he turns on you and hunts you through the whole area.
@@ -615,17 +615,17 @@ Open **SHOP** from the title screen. Everything bought there is yours for good, 
 
 | For sale | Price | What it does |
 |---|---|---|
-| **Side-grade** | 5,000 | The other version of a tool's upgrade, for a character you've unlocked (see [Side-grades](#side-grades)). 8 per character |
-| **First half of a cell key** | 2,000 | Green's or White's. With the half lying in the facility, it opens his cell (see [Green and White](#green-and-white)) |
-| **Soldier kit** | 20,000 | You start every run with **2 medkits and 30 ammo** in your inventory (online, for whoever owns it) |
-| **Second chance**, **Third chance** | 5,000 each | One reroll at the [slot machine](#skill-upgrades) each, every run |
-| **Loaded machine** | 15,000 | Every spin of the slot machine costs 1 chip less, every run |
-| **Loyal customer** | 10,000 | The first deal of every run has no malus (see [Devil deals](#devil-deals)) |
-| **Second offer** | 5,000 | Once per merchant, ask him for other deals |
-| **Fourth card** | 8,000 | Merchants show 4 deals instead of 3 |
-| **Contracts:** Glass Cannon, Blood Money | 3,000 each | A new deal that merchants can offer you |
-| **Music tapes:** Metal 1, Phonk 1 and 2, Synthwave 1 and 2 | 3,000 each | Another track for [the music tape](#the-music-tape), to pick in the options |
-| **Chest** | 10,000 | 3 different things from this shop, at random |
+| **Side-grade** | 1,000 | The other version of a tool's upgrade, for a character you've unlocked (see [Side-grades](#side-grades)). 8 per character |
+| **First half of a cell key** | 400 | Green's or White's. With the half lying in the facility, it opens his cell (see [Green and White](#green-and-white)) |
+| **Soldier kit** | 4,000 | You start every run with **2 medkits and 30 ammo** in your inventory (online, for whoever owns it) |
+| **Second chance**, **Third chance** | 1,000 each | One reroll at the [slot machine](#skill-upgrades) each, every run |
+| **Loaded machine** | 3,000 | Every spin of the slot machine costs 1 chip less, every run |
+| **Loyal customer** | 2,000 | The first deal of every run has no malus (see [Devil deals](#devil-deals)) |
+| **Second offer** | 1,000 | Once per merchant, ask him for other deals |
+| **Fourth card** | 1,600 | Merchants show 4 deals instead of 3 |
+| **Contracts:** Glass Cannon, Blood Money | 600 each | A new deal that merchants can offer you |
+| **Music tapes:** Metal 1, Phonk 1 and 2, Synthwave 1 and 2 | 600 each | Another track for [the music tape](#the-music-tape), to pick in the options |
+| **Chest** | 2,000 | 3 different things from this shop, at random |
 
 - **The chest** never gives something you already own, nor the Loaded machine and the Soldier kit, which are worth more than the chest. It needs at least 3 things left to give: with only Red unlocked, there are 22 in all (his 8 side-grades, the 2 key halves, the 2 rerolls, the 5 devil deal items and the 5 tapes).
 - **Trying other prices:** the [Stats menu](#stats-menu-balance-testing) has a **Shop** entry with all the prices. At 0, everything is free. What you buy that way stays bought: **Erase all progress** in the options takes it back, with everything else.

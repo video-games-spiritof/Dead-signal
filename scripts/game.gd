@@ -718,8 +718,8 @@ const RIVALS: Dictionary = {
 	"white": {"kind": "white_boss", "cell": "laboratory", "half": "junkyard", "color": Color(0.92, 0.92, 1.0)},
 }
 ## prices in the shop (the Stats menu can override them: Balance.price)
-const PRICES: Dictionary = {"half": 2000, "side": 5000, "chest": 10000, "reroll": 5000, "discount": 15000,
-	"loyal": 10000, "reoffer": 5000, "card4": 8000, "deal": 3000, "tape": 3000, "kit": 20000, "drug_medkit": 50, "drug_shield": 100,
+const PRICES: Dictionary = {"half": 400, "side": 1000, "chest": 2000, "reroll": 1000, "discount": 3000,
+	"loyal": 2000, "reoffer": 1000, "card4": 1600, "deal": 600, "tape": 600, "kit": 4000, "drug_medkit": 50, "drug_shield": 100,
 	"memorial": 100000}
 const KIT: Dictionary = {"medkit": 2, "ammo": 30}  ## the Soldier kit (its text in PERKS says it too)
 ## permanent things that change every run: what you start with, the slot machine, the devil deals, the tapes
