@@ -276,9 +276,10 @@ Press **I** (controller: **R3**, click the right stick) to open it; the same key
 
 ### Searching the furniture
 
-Nothing lies on the floor any more. **Lockers, drawers, desks, workbenches, shelves, kitchen counters, drums, sarcophagi and the mausoleum** can be searched: stand next to one and press Interact. What it holds opens like the inventory: take things one by one, or press Interact again to take everything, then once more to close. Solo pauses the game; online it keeps running, and the first to take something has it.
+Nothing lies on the floor any more. **Lockers, drawers, desks, workbenches, shelves, kitchen counters, drums, sarcophagi and the mausoleum** can be searched when a small light glows on them: stand next to one and press Interact. What it holds opens like the inventory: take things one by one, or press Interact again to take everything, then once more to close. Solo pauses the game; online it keeps running, and the first to take something has it.
 
-- **Most of them are empty:** 12 to 36 in each area, 4 to 8 with something in them.
+- **Three at most in the same room** (or stretch of corridor or street), drawn at random for each run (`Stashes.MOST`): the rest of the furniture is only scenery, with no light on it.
+- **Most of them are empty:** 10 to 22 in each area on average, 4 to 8 with something in them. In the city, about 28, most of them full.
 - **Fixed finds:** medkits, keys, the halves of the cell keys and the [music tape](#the-music-tape) are in the same rooms as before, in a piece of furniture drawn at random in that room.
 - **Ammo** can be in any of them, anywhere in the area (but Green's and White's cells).
 - **A small blue light** glows on what hasn't been searched, a gold one where you left something, none on what's empty. The minimap shows the same, as dots, once you've explored the spot.

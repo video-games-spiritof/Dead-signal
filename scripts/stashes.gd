@@ -4,6 +4,7 @@ extends Node
 ## relics and the machines. Every machine builds the same furniture; the host decides what's inside
 ## (Game.loot) and who takes it. Most of it is empty.
 
+const MOST := 3  ## in a room, or a stretch of corridor or street: the rest of the furniture is only scenery
 const REACH := 15.0  ## px from the furniture
 const TITLES := {"locker": "LOCKER", "drawers": "DRAWERS", "desk": "DESK", "workbench": "WORKBENCH", "counter": "COUNTER",
 	"shelf": "SHELF", "sarcophagus": "SARCOPHAGUS", "rust_drum": "DRUM", "mausoleum": "MAUSOLEUM",
@@ -50,11 +51,22 @@ func furnish() -> void:
 		if tag in ["metro", "boss", "vault", "cemetery", "pod", "park", "memorial"] or i == world.merchant_room:
 			continue
 		var room := world.gen.rooms[i].get_area()
-		var want := 1 if tag == "cell" else 2 + int(room >= 110) + int(room >= 180)
+		var want := 1 if tag == "cell" else 2 + int(room >= 110)
 		if _hides(info):
-			want = maxi(3, want) if tag != "cell" else 1
+			want = MOST if tag != "cell" else 1
 		for k in want - in_room(i).size():
 			_put_one(i, _hides(info))
+
+
+## no more than MOST in the same place, drawn at random: the others can't be searched. Every machine
+## makes the same draw
+func _thin_out() -> void:
+	for i in world.gen.zones().size():
+		var here := in_room(i)
+		while here.size() > MOST:
+			var s: Dictionary = here.pop_at(_dice.randi() % here.size())
+			list.erase(s)
+			by_id.erase(s["id"])
 
 
 ## does something always lie in that room?
@@ -94,6 +106,7 @@ func _stand(what: String, at: Vector2, size: Vector2) -> void:
 # ------------------------------------------------------------------ what's inside
 ## host: hides everything, the first time this area is built in the run
 func fill() -> void:
+	_thin_out()
 	if world.puppet:
 		return
 	if Game.loot.has(world.area):  # a resumed run
