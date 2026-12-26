@@ -72,8 +72,7 @@ var _step := 0  ## how far build_step() got
 static var _warmed := false
 static var _jobs: Array[Callable] = []  ## models still to prepare (warm_step)
 static var _jobs_n := 0
-static var _count_on := false  ## F3
-var _count: Label
+var _count: Label  ## frames a second (options, or F3)
 var _worst := 0.0
 var _worst_t := 0.0
 var _last := 0
@@ -158,7 +157,7 @@ func _air() -> void:
 	r.material = _overlay
 	layer.add_child(r)
 	_count = Label.new()
-	_count.position = Vector2(66, 8)
+	_count.position = Vector2(34, 344)
 	_count.add_theme_font_size_override("font_size", 9)
 	_count.modulate = Color(1, 1, 1, .6)
 	layer.add_child(_count)
@@ -864,7 +863,7 @@ func _tick_leds() -> void:
 		_leds.multimesh.set_instance_color(i, Color(1.0, .8, .3) if seen else Color(.35, .95, .85))
 
 
-## F3: frames a second, and the slowest one of the last 3 s
+## frames a second, and the slowest one of the last second
 func _measure() -> void:
 	var now := Time.get_ticks_usec()
 	var ms := (now - _last) / 1000.0
@@ -874,11 +873,12 @@ func _measure() -> void:
 	if Input.is_physical_key_pressed(KEY_F3):
 		if not _count.has_meta("held"):
 			_count.set_meta("held", true)
-			_count_on = not _count_on
+			Graphics.show_fps = not Graphics.show_fps
+			Game.save_settings()
 	elif _count.has_meta("held"):
 		_count.remove_meta("held")
-	_count.visible = _count_on
-	if _worst_t > 3000.0:
+	_count.visible = Graphics.show_fps
+	if _worst_t > 1000.0:
 		_count.text = "%d FPS  ·  slowest frame %d ms" % [Engine.get_frames_per_second(), roundi(_worst)]
 		_worst = 0.0
 		_worst_t = 0.0
@@ -939,6 +939,7 @@ func _tick(delta: float) -> void:
 		if not p.dead and p.hp <= p.max_hp * .3:
 			hurt = maxf(hurt, .25 + .15 * sin(Time.get_ticks_msec() / 160.0))
 	_overlay.set_shader_parameter("hurt", hurt)
+	_overlay.set_shader_parameter("grainy", Graphics.now("grain"))
 
 
 func _follow(k: float) -> void:
@@ -1086,6 +1087,8 @@ func _tick_door(n: Node2D, r: Node3D) -> void:
 
 
 func _tick_lamps() -> void:
+	var lit: Array = []  # [how far, its light]
+	var eye := _look / S
 	for q in _lamps:
 		var l: Variant = q[0]
 		var o := q[1] as OmniLight3D
@@ -1103,6 +1106,12 @@ func _tick_lamps() -> void:
 			o.position = Fx3D.flat(at, q[2])
 			o.light_energy = lamp.energy * .85 * (.12 if world.dark and not (who is Player) else 1.0)
 			o.light_color = lamp.color
+			lit.append([at.distance_squared_to(eye), o])
+	var most: int = Graphics.now("lamps")
+	if lit.size() > most:
+		lit.sort_custom(func(a: Array, b: Array) -> bool: return a[0] < b[0])
+		for i in range(most, lit.size()):
+			(lit[i][1] as Node3D).visible = false
 
 
 # ------------------------------------------------------------------ vents
@@ -1239,8 +1248,13 @@ static func warm_step() -> bool:
 
 static func _all_jobs() -> Array[Callable]:
 	var out: Array[Callable] = []
-	for kind in Models.KINDS:
-		out.append(func() -> void: Models.make(kind).free())
+	for kind: String in Models.KINDS.keys() + Models.ZOMBIES:
+		out.append(func() -> void:
+			var n := Models._load(kind) if kind in Models.ZOMBIES else Models.make(kind)
+			var parts := n.find_children("*", "MeshInstance3D", true, false)
+			if kind not in Actor.TALL and parts.size() > 2:
+				Welded.of(parts)
+			n.free())
 	for who in Models.HEROES:
 		out.append(func() -> void: Models.hero(who).free())
 	out.append(func() -> void:

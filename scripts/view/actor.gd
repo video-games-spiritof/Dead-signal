@@ -16,6 +16,7 @@ var aims := false
 var body: Node3D
 var parts: Dictionary = {}
 var meshes: Array = []
+var _skin: Welded  ## all of them in one (null: drawn one by one)
 var shown := true
 var leap := 0.0  ## coming out of a vent: 1 = in the wall, 0 = on the floor
 var vel := Vector2.ZERO  ## tiles a second, smoothed
@@ -54,6 +55,10 @@ func setup(v: View3D, n: Node2D, k: String) -> void:
 	for q in names:
 		if parts.has(q):
 			_posed.append([parts[q], (_poses.get("rest", {}) as Dictionary).get(q, Vector3.ZERO), Vector3.ZERO, q])
+	if model not in TALL and meshes.size() > 2:
+		_skin = Welded.new()
+		_skin.setup(body, meshes)
+		_weld(true)
 	_last = n.global_position
 	position = Fx3D.flat(_last)
 	_yaw = randf() * TAU if model != "mimic" else 0.0
@@ -98,6 +103,16 @@ func tick(delta: float) -> void:
 	_turn(delta, f)
 	_dress(p)
 	_animate(delta, f)
+	if _skin and _skin.visible:
+		_skin.follow()
+
+
+## drawn as one mesh, or part by part (a ghost: its parts hide each other the right way)
+func _weld(on: bool) -> void:
+	_skin.visible = on
+	for m: MeshInstance3D in meshes:
+		m.layers = 0 if on else 1
+		m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF if on else GeometryInstance3D.SHADOW_CASTING_SETTING_ON
 
 
 func _turn(delta: float, f: int) -> void:
@@ -129,7 +144,9 @@ func _dress(p: Pose) -> void:
 	if look != _look or not c.is_equal_approx(_tint):
 		_look = look
 		_tint = c
-		Bake.dress(meshes, look, c)
+		if _skin and _skin.visible != (look != "ghost"):
+			_weld(look != "ghost")
+		Bake.dress([_skin] if _skin and _skin.visible else meshes, look, c)
 
 
 func _animate(delta: float, f: int) -> void:

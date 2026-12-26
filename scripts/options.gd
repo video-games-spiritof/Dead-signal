@@ -1,7 +1,7 @@
 class_name OptionsMenu
 extends Control
 ## Options overlay (from the title screen or the pause menu).
-## Auto-aim, the track of the music tape, and rebinding every action for keyboard/mouse and for controller.
+## Auto-aim, the track of the music tape, the picture (Graphics), and rebinding every action for keyboard/mouse and for controller.
 ## Settings are saved to user://settings.cfg as soon as they change.
 
 signal closed
@@ -14,6 +14,10 @@ const LISTEN_TIMEOUT := 6.0
 var _rows: Dictionary = {}  # action -> [kb Button, pad Button]
 var _auto: Button
 var _tape: Button
+var _level: Button
+var _limit: Button
+var _full: Button
+var _fps: Button
 var _back: Button
 var _hint: Label
 var _erase: Button
@@ -45,12 +49,15 @@ func _ready() -> void:
 	title.add_theme_color_override("font_color", Color(0.6, 0.9, 1.0))
 	root.add_child(title)
 
-	_auto = Button.new()
-	_auto.pressed.connect(_on_auto)
-	root.add_child(_auto)
-	_tape = Button.new()
-	_tape.pressed.connect(_on_tape)
-	root.add_child(_tape)
+	var two := _grid_row(root)
+	_auto = _choice(two, _on_auto)
+	_tape = _choice(two, _on_tape)
+	two = _grid_row(root)
+	_level = _choice(two, _on_level)
+	_limit = _choice(two, _on_limit)
+	two = _grid_row(root)
+	_full = _choice(two, _on_fullscreen)
+	_fps = _choice(two, _on_fps)
 
 	var header := _grid_row(root)
 	for t in ["ACTION", "KEYBOARD / MOUSE", "CONTROLLER"]:
@@ -121,6 +128,43 @@ func _grid_row(parent: Control) -> HBoxContainer:
 	return row
 
 
+func _choice(row: HBoxContainer, pressed: Callable) -> Button:
+	var b := Button.new()
+	b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	b.size_flags_stretch_ratio = 1.0
+	b.custom_minimum_size.x = 237
+	b.clip_text = true
+	b.pressed.connect(pressed)
+	row.add_child(b)
+	return b
+
+
+func _on_level() -> void:
+	Graphics.level = (Graphics.level + 1) % Graphics.NAMES.size()
+	_picture()
+
+
+func _on_limit() -> void:
+	Graphics.limit = Graphics.LIMITS[(Graphics.LIMITS.find(Graphics.limit) + 1) % Graphics.LIMITS.size()]
+	_picture()
+
+
+func _on_fullscreen() -> void:
+	Graphics.fullscreen = not Graphics.fullscreen
+	_picture()
+
+
+func _on_fps() -> void:
+	Graphics.show_fps = not Graphics.show_fps
+	_picture()
+
+
+func _picture() -> void:
+	Graphics.apply(get_tree().root)
+	Game.save_settings()
+	_refresh()
+
+
 func _on_auto() -> void:
 	Game.auto_aim = not Game.auto_aim
 	Game.save_settings()
@@ -136,8 +180,12 @@ func _on_tape() -> void:
 
 
 func _refresh() -> void:
-	_tape.text = "Music tape:  %s" % Game.TAPES[Game.current_tape()] + ("    (more in the shop)" if Game.tapes_owned().size() == 1 else "")
+	_tape.text = "Music tape:  %s" % Game.TAPES[Game.current_tape()] + ("  (more in the shop)" if Game.tapes_owned().size() == 1 else "")
 	_auto.text = "Auto-aim:  %s" % ("ON, at the nearest monster" if Game.auto_aim else "OFF")
+	_level.text = "Graphics:  %s" % Graphics.NAMES[Graphics.level]
+	_limit.text = "Frame limit:  %s" % (str(Graphics.limit) if Graphics.limit > 0 else "none")
+	_full.text = "Fullscreen:  %s" % ("ON" if Graphics.fullscreen else "OFF")
+	_fps.text = "Show the FPS:  %s" % ("ON" if Graphics.show_fps else "OFF")
 	for action in _rows:
 		var b: Array = Game.bindings[action]
 		for slot in 2:

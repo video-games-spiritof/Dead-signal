@@ -141,7 +141,7 @@ func tick(delta: float) -> void:
 		shown = false
 	visible = shown
 	if lamp:
-		lamp.shadow_enabled = mine
+		lamp.shadow_enabled = mine and Graphics.now("shadow") > 0
 	if not shown:
 		return
 	match kind:
@@ -178,7 +178,7 @@ func _player(delta: float, p: Player, mine: bool) -> void:
 	var blink := p.iframes <= 0.0 or int(p.iframes * 20.0) % 2 == 0 or p.dead
 	_top.visible = blink
 	_hips.visible = blink
-	lamp.light_energy = 2.0 if p.dead else 9.0
+	lamp.light_energy = (2.0 if p.dead else 9.0) * (1.0 if lamp.shadow_enabled or not mine else 1.45)  # without shadows it's drawn dimmer
 	_high.light_energy = 0.0 if p.dead else 3.2
 	_aura.light_energy = (.55 if mine else .3) * (.5 if p.dead else 1.0)
 	_health(p.hp / maxf(1.0, p.max_hp))

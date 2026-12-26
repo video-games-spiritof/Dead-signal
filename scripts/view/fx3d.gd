@@ -118,7 +118,14 @@ func stain(p: Vector2, green: bool = false, size: float = 1.0) -> void:
 		_stains.multimesh.set_instance_transform(_stain_i, Transform3D(Basis(Vector3.UP, randf()) * Basis.from_scale(Vector3(r, 1, r * .8)),
 			Vector3(at.x, .014 + (_stain_i % 20) * .0006, at.y)))
 		_stains.multimesh.set_instance_color(_stain_i, c.darkened(randf() * .25))
-		_stain_i = (_stain_i + 1) % World.MAX_STAINS
+		_stain_i = (_stain_i + 1) % _stains_max()
+
+
+## how many stains stay on the floor; the ones over it go away when the setting is lowered
+func _stains_max() -> int:
+	var n := int(World.MAX_STAINS * float(Graphics.now("mess")))
+	_stains.multimesh.visible_instance_count = n
+	return n
 
 
 func blood(p: Vector2, dir: Vector2, n: int, green: bool) -> void:
@@ -154,13 +161,13 @@ func stain_scorch(p: Vector2) -> void:
 		return
 	_stains.multimesh.set_instance_transform(_stain_i, Transform3D(Basis(Vector3.UP, randf()) * Basis.from_scale(Vector3(.6, 1, .5)), Vector3(at.x, .012 + (_stain_i % 20) * .0006, at.y)))
 	_stains.multimesh.set_instance_color(_stain_i, Color(.03, .03, .03))
-	_stain_i = (_stain_i + 1) % World.MAX_STAINS
+	_stain_i = (_stain_i + 1) % _stains_max()
 
 
 ## chunks thrown from a point; embers glow
 func burst(at: Vector3, dir: Vector2, n: int, c: Color, speed: float = 4.0, size: float = .09, glows: bool = false) -> void:
 	var list := _ember if glows else _bit
-	for i in n:
+	for i in maxi(1, ceili(n * float(Graphics.now("mess")))):
 		if list.size() >= BITS:
 			list.pop_front()
 		var d := dir.rotated(randfn(0, .6)) if dir != Vector2.ZERO else Vector2.from_angle(randf() * TAU)
@@ -190,7 +197,7 @@ func scatter(body: Node3D, dir: Vector2, force: float) -> void:
 		copy.global_transform = n.global_transform
 		var d := (dir + Vector2.from_angle(randf() * TAU) * .7) * force * randf_range(.5, 1.0)
 		_parts.append({"n": copy, "v": Vector3(d.x, randf_range(2.0, 4.0), d.y), "w": Vector3(randfn(0, 5), randfn(0, 3), randfn(0, 5)), "t": 0.0})
-	while _parts.size() > 60:
+	while _parts.size() > int(60 * float(Graphics.now("mess"))):
 		(_parts.pop_front()["n"] as Node).queue_free()
 
 
@@ -298,6 +305,7 @@ func puff(at: Vector3, r: float, c: Color) -> void:
 
 # ------------------------------------------------------------------ every frame
 func tick(delta: float) -> void:
+	_stains_max()
 	_iv.clear()
 	_ic.clear()
 	_lick_n = 0

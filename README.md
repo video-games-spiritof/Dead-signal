@@ -86,6 +86,8 @@ Metal dormitories, a clinical laboratory, a prison, a scrapyard, an alien nest o
 
 Everything can be rebound in the options, and **auto-aim** can be turned on there.
 
+**Slow computer?** Set *Graphics* to LOW in the options. There are also a frame limit, fullscreen and an FPS counter.
+
 ---
 
 <sub>Made with Godot. How it works, every rule and every map: <a href="dev_doc.md">dev_doc.md</a>. Every number: <a href="docs/STATS.md">docs/STATS.md</a>.</sub>

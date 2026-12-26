@@ -388,6 +388,20 @@ Open Options from the title screen or the pause menu:
 
 - **Auto-aim** (ON / OFF, off at first): your weapons aim by themselves at the nearest monster in your line of sight, within 230 px, mouse or controller. You still pull the trigger. The Eagle and the grenades go for the same target. It keeps its target until another one is clearly closer, ignores the Reaper and disguised Mimics, and with nobody around you aim by hand. Online, everyone has their own setting.
 - **Music tape:** the track that plays when you find [the music tape](#the-music-tape), among those you own. Press to switch.
+- **Graphics** (LOW / MEDIUM / HIGH, medium at first): takes effect at once, even in the middle of a run. Text and menus are always sharp, and nobody sees further than the others: line of sight is the same on every setting.
+
+  | | Low | Medium | High |
+  |---|---|---|---|
+  | Size of the 3D picture | 60% | 80% | 100% |
+  | Smooth edges (anti-aliasing) | no | no | 2x |
+  | Flashlight shadows | no | yes, less precise | yes |
+  | Lamps lit at once (nearest first) | 3 | 6 | all |
+  | Film grain | no | yes | yes |
+  | Blood and debris | a quarter | half | all |
+
+- **Frame limit** (none / 60 / 30): *none* follows the screen. 30 keeps a laptop cooler and saves its battery.
+- **Fullscreen** (ON / OFF).
+- **Show the FPS** (ON / OFF): at the bottom left during a run. F3 does the same.
 - **Rebinding:** each action has one keyboard/mouse input and one controller input. Select one, then press the new key, mouse button, controller button, stick direction or trigger.
   - Esc cancels the capture, and Delete clears a keyboard binding.
   - If you assign an input that another action already uses, it's removed from that other action.
@@ -757,8 +771,10 @@ Each vent goes off once per run. They're the `vents` of each map in `ShipMaps.MA
 
 The game targets old integrated GPUs (Intel Macs):
 
-- **F3** shows the frames per second and the slowest frame of the last 3 seconds (about 17 ms at a steady 60 FPS).
+- **F3** (or the options) shows the frames per second and the slowest frame of the last second (about 17 ms at a steady 60 FPS).
 - **Few draw calls:** floors, walls and furniture are merged into 14×14-tile meshes; blood, chunks, sparks, flames and smoke are one draw call each; every ring, warning and beam is one mesh.
+- **Graphics levels:** what each one changes is `Graphics.LEVELS` (`scripts/graphics.gd`). Smooth edges cost the most: about half of the drawing time, measured without a graphics card.
+- **Welded monsters:** the parts of a monster are one mesh (`scripts/view/welded.gd`), whose pieces the graphics card moves. In a crowded room, that's about 60% fewer draw calls for the whole picture (301 to 106 in the Cantina). Bosses, and anything see-through, are still drawn part by part.
 - **Few materials:** the whole game uses one small shader in a few variants, with flat colours and no textures.
 - **Lighting:** only your own flashlight casts shadows. Lamps don't.
 - **Loading:** three moments, so that nothing is prepared in the middle of a fight:
@@ -934,6 +950,7 @@ scripts/
   view/                the picture, in low-poly:
     view3d.gd          draws the World on screen: ship, camera, doors, lamps, vents, loading
     actor.gd hero3d.gd monsters; survivors (two-handed grip, flashlight)
+    welded.gd          a monster's parts in one mesh
     models.gd          loads every character (assets/models), with its attack poses
     props3d.gd         furniture, computer, doors, relics...
     cape.gd            Gold's cape: cloth
@@ -946,7 +963,8 @@ scripts/
   rider.gd             base of the riders of the apocalypse (vault bosses)
   conquest.gd war.gd famine.gd pale_rider.gd   the four riders
   hud.gd               health, ammo, XP, terminals, boss bar, pause menu, end screens
-  options.gd           options menu: auto-aim, music tape, rebinding (keyboard + controller)
+  options.gd           options menu: auto-aim, music tape, graphics, rebinding (keyboard + controller)
+  graphics.gd          the picture's settings: low / medium / high, frame limit, fullscreen, FPS
   won_menu.gd          what a chest or a daily safe held
   shop_menu.gd         shop (title screen): spends the credits: side-grades, the Soldier kit, halves of the cell keys, slot machine and devil deal perks, the chest
   stats_menu.gd        stats menu: edit any character's / monster's stats (balance testing)

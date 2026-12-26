@@ -2325,6 +2325,7 @@ func load_settings() -> void:
 	if cfg.load(SETTINGS_PATH) == OK:
 		auto_aim = bool(cfg.get_value("game", "auto_aim", false))
 		tape = str(cfg.get_value("game", "tape", FIRST_TAPE))
+		Graphics.read(cfg)
 		for spec in ACTIONS:
 			var saved: Variant = cfg.get_value("bindings", spec[0], [])
 			if saved is Array and saved.size() == 2 and saved[0] is Dictionary and saved[1] is Dictionary:
@@ -2334,6 +2335,7 @@ func load_settings() -> void:
 	if bindings["map"].size() > 0 and bindings["map"][0] == old_map:
 		bindings["map"][0] = DEFAULT_BINDINGS["map"][0].duplicate()
 	apply_bindings()
+	Graphics.apply(get_tree().root)
 
 
 func save_settings() -> void:
@@ -2342,6 +2344,7 @@ func save_settings() -> void:
 		cfg.set_value("bindings", action, bindings[action])
 	cfg.set_value("game", "auto_aim", auto_aim)
 	cfg.set_value("game", "tape", tape)
+	Graphics.write(cfg)
 	write(cfg, SETTINGS_PATH)
 
 
