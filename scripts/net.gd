@@ -1,14 +1,15 @@
 extends Node
 ## Multiplayer (autoload "Net"): host + up to 2 friends over direct IP (ENet).
 ##
-## Model: the host is authoritative. It simulates every area that has a player in it
+## Model: the host is authoritative. It simulates the area the team is in
 ## (see Game.refresh_hosting) and runs every player from their inputs. Clients build the
 ## same maps from the shared seed, send their inputs, and display "puppets" driven by:
 ##   - snapshots (up to 20 Hz, unreliable): players, monsters, wolves, computer, boss. Each friend is only sent
 ##     what changed since his last ones (Sent)
 ##   - events (reliable, per area): spawns / deaths / pickups / effects / sounds / messages
 ##   - a full dump when they start viewing an area (dead monsters stay dead, etc.)
-## Players can roam freely: each has an `area` and a `view` (what they look at). A player who
+## The team is always in the same area: the metro only leaves once everyone still alive is in it (request_ride);
+## those already inside look at the others meanwhile. A player who
 ## drops is *down*: teammates have BLEED_TIME s to hold Interact next to them for REVIVE_TIME s
 ## (World._tick_revives), which brings them back at half health. Otherwise they die for good and
 ## spectate a living friend for the rest of the run (riding the subway no longer brings them back).
@@ -23,7 +24,8 @@ const SNAP_RATE := 0.05
 
 var online := false
 var my_id := 1
-## peer -> {"name", "char", "prog" (Game.shared_progress: key halves, unlocks, perks), "area", "view", "dead", "down", "gone", "spectate", "hp", "mhp"}
+## peer -> {"name", "char", "prog" (Game.shared_progress: key halves, unlocks, perks), "area", "view", "dead", "down", "gone", "spectate", "ride", "hp", "mhp"}
+## ride: he's in the metro, waiting for the others to go there ("" = he isn't)
 ## dead: not standing (down or gone); down: seconds left to be revived (0 = not down);
 ## gone: died for good this run
 var players: Dictionary = {}
@@ -136,7 +138,7 @@ func update_me(player_name: String, char_id: String) -> void:
 
 func _new_player(player_name: String, char_id: String, prog: Dictionary) -> Dictionary:
 	return {"name": player_name, "char": char_id, "prog": prog, "area": "dormitory", "view": "dormitory",
-		"dead": false, "down": 0.0, "gone": false, "spectate": 0, "hp": 0.0, "mhp": 0.0}
+		"dead": false, "down": 0.0, "gone": false, "spectate": 0, "ride": "", "hp": 0.0, "mhp": 0.0}
 
 
 func _on_connected() -> void:
@@ -269,6 +271,8 @@ func on_run_started(start_area: String = "dormitory") -> void:
 		players[id]["down"] = 0.0
 		players[id]["gone"] = false
 		players[id]["spectate"] = 0
+		players[id]["ride"] = ""
+	_loading = {}
 
 
 ## host: does any player still stand in (or look at) this area?
@@ -283,62 +287,143 @@ func area_needed(area: String) -> bool:
 
 
 # ------------------------------------------------------------------ travel
-## client: ask the host to ride the subway
-func send_travel(dest: String) -> void:
-	_c_travel.rpc_id(1, dest)
+## The local player picks a station (Game.request_travel), gets into the metro that waits, or gets off ("").
+## Alone, it leaves at once
+func request_ride(dest: String) -> void:
+	if is_host():
+		_ride(my_id, dest)
+	else:
+		_c_ride.rpc_id(1, dest)
 
 
 @rpc("any_peer", "reliable")
-func _c_travel(dest: String) -> void:
+func _c_ride(dest: String) -> void:
 	if is_host():
-		host_travel(multiplayer.get_remote_sender_id(), dest)
+		_ride(multiplayer.get_remote_sender_id(), dest)
 
 
-## host: move `peer` (and the dead friends spectating them) to `dest`
-func host_travel(peer: int, dest: String) -> void:
-	var src_area := str(players.get(peer, {}).get("area", Game.current_area))
-	if not (dest in Game.subway_links(src_area)):
+## where the metro that waits is going ("" = none waits)
+func train() -> String:
+	for id in players:
+		if str(players[id]["ride"]) != "":
+			return players[id]["ride"]
+	return ""
+
+
+func waiting(peer: int) -> bool:
+	return str(players.get(peer, {}).get("ride", "")) != ""
+
+
+## [in the metro, everyone it waits for: those who are down count, not those who died for good]
+func riders() -> Vector2i:
+	var n := Vector2i.ZERO
+	for id in players:
+		if not bool(players[id]["gone"]):
+			n += Vector2i(int(waiting(id)), 1)
+	return n
+
+
+## host
+func _ride(peer: int, dest: String) -> void:
+	if not online:
+		if dest in Game.subway_links(Game.current_area):
+			_depart(dest)
+		return
+	if not players.has(peer) or bool(players[peer]["dead"]):
+		return
+	var w := Game.areas.get(str(players[peer]["area"])) as World
+	var p: Player = w.player_by_peer(peer) if w else null
+	if p == null or w.state != "play":
+		return
+	if dest == "":
+		if waiting(peer):
+			players[peer]["ride"] = ""
+			players[peer]["spectate"] = 0
+			p.step_off(w.station.arrival_point())
+			if peer == my_id:
+				w.view_player(peer)
+			mark_global_dirty()
+		return
+	if p.aboard or p.global_position.distance_to(w.station.global_position) > Station.RANGE * 2.0:
+		return
+	if train() != "":
+		dest = train()  # it's already going somewhere
+	elif not dest in Game.subway_links(w.area):
 		return  # not a direct ride from there
-	var src := Game.areas.get(src_area) as World
-	var state := {}
-	if src:
-		var p := src.player_by_peer(peer)
-		if p:
-			state = p.export_state()
-		src.remove_player(peer)
-	if online:
-		players[peer]["area"] = dest
-		players[peer]["view"] = dest
-	if peer == my_id:
-		Game.player_state = state
-		Game.ride(src_area, dest)  # host_arrived() is called after the ride
-	else:
-		var w := Game.host_area(dest)
-		w.add_player(peer, char_of(peer), state)
-		_h_goto.rpc_id(peer, dest, true, peer)
-		_follow_leader(peer)
-		Game.refresh_hosting()
-		mark_global_dirty()
+	players[peer]["ride"] = dest
+	p.board(w.station.arrival_point())
+	mark_global_dirty()
+	var n := riders()
+	if n.x < n.y:
+		global_say("%s IS IN THE METRO TO %s  ·  %d / %d" % [name_of(peer), str(Game.AREAS[dest]["name"]).to_upper(), n.x, n.y], Color(0.5, 0.85, 1.0))
+
+
+## host: whoever waits in the metro looks at someone still out there; it leaves once nobody is
+func _tick_train() -> void:
+	var dest := train()
+	if dest == "":
+		return
+	var out := _outside()
+	if out.is_empty():
+		_depart(dest)
+		return
+	for id in players:
+		if waiting(id):
+			if not int(players[id]["spectate"]) in out:
+				players[id]["spectate"] = out[0]
+				mark_global_dirty()
+			if id == my_id:
+				(Game.areas[Game.current_area] as World).view_player(int(players[id]["spectate"]))
+
+
+## who the metro waits for: those on their feet first
+func _outside() -> Array:
+	var up := []
+	var down := []
+	for id in players:
+		if not bool(players[id]["gone"]) and not waiting(id):
+			(down if bool(players[id]["dead"]) else up).append(id)
+	return up + down
+
+
+## host: the whole team goes to `dest`, those who died for good too (they watch)
+func _depart(dest: String) -> void:
+	var from := Game.current_area
+	var src := Game.areas[from] as World
+	var states := {}
+	for id in player_ids():
+		var p := src.player_by_peer(id)
+		if p and not (online and bool(players[id]["gone"])):
+			states[id] = p.export_state()
+		src.remove_player(id)
+		if online:
+			players[id].merge({"area": dest, "view": dest, "ride": ""}, true)
+			if not bool(players[id]["gone"]):
+				players[id]["spectate"] = 0
+	Game.player_state = states.get(my_id, {})
+	Game.ride(from, dest)  # host_arrived() is called after the ride
+	for id in player_ids():
+		if id == my_id:
+			continue
+		if states.has(id):  # nothing reaches him until his own ride is over (_c_ready)
+			var p := Game.host_area(dest).add_player(id, char_of(id), states[id])
+			p.board(p.position)
+			_loading[id] = true
+		_h_goto.rpc_id(id, dest, true, id if states.has(id) else int(players[id]["spectate"]))
+	mark_global_dirty()
 
 
 ## host: our own subway ride ended
 func host_arrived(dest: String) -> void:
 	Game.show_area(dest)
 	var w := Game.areas[dest] as World
-	w.add_player(my_id, char_of(my_id), Game.player_state)
-	w.view_player(my_id)
-	_follow_leader(my_id)
+	if online and bool(players[my_id]["gone"]):
+		w.view_player(int(players[my_id]["spectate"]))
+	else:
+		w.add_player(my_id, char_of(my_id), Game.player_state)
+		w.view_player(my_id)
 	Game.refresh_hosting()
 	mark_global_dirty()
-
-
-## the friends who died for good and watch `leader` follow them to their new area (as spectators)
-func _follow_leader(leader: int) -> void:
-	if not online:
-		return
-	for id in players:
-		if id != leader and bool(players[id]["gone"]) and int(players[id]["spectate"]) == leader:
-			_set_spectate(id, leader)
 
 
 ## client: switch the displayed area (after a ride, or to spectate someone)
@@ -353,6 +438,7 @@ func _h_goto(area: String, with_ride: bool, view_peer: int) -> void:
 		client_ready(area)
 
 
+var _loading: Dictionary = {}  ## host: friends whose ride isn't over yet
 var _view_peer := 0  ## client: whose puppet the camera follows
 
 
@@ -373,6 +459,9 @@ func _c_ready(area: String) -> void:
 	_h_dump.rpc_id(id, area, w.build_dump())
 	_sent[id] = Sent.new()
 	(_sent[id] as Sent).area = area
+	var p := w.player_by_peer(id)
+	if p and _loading.erase(id):
+		p.step_off(p.position)
 
 
 @rpc("authority", "reliable")
@@ -396,6 +485,7 @@ func _physics_process(delta: float) -> void:
 
 func _host_tick(delta: float) -> void:
 	_tick_down(delta)
+	_tick_train()
 	# events: reliable, every frame, to everyone looking at that area
 	for area in Game.areas:
 		var w := Game.areas[area] as World
@@ -431,7 +521,7 @@ func _send_snapshots() -> void:
 			continue
 		if not cache.has(area):
 			cache[area] = w.build_snapshot()
-		var view: int = id if not bool(players[id]["dead"]) else int(players[id]["spectate"])
+		var view: int = id if not bool(players[id]["dead"]) and not waiting(id) else int(players[id]["spectate"])
 		_h_snap.rpc_id(id, area, w.snapshot_for(cache[area], sent, view), view)
 
 
@@ -486,7 +576,7 @@ func _client_tick() -> void:
 	if w == null or not w.is_inside_tree() or not w.is_node_ready():
 		return
 	var me := w.player_by_peer(my_id)
-	if me == null or me.dead:
+	if me == null or me.dead or me.aboard:
 		return
 	me.inp.read_local(me)  # the local puppet keeps its input too (grenade reticle)
 	var controls := me.inp.pack()
@@ -502,15 +592,15 @@ func _client_tick() -> void:
 @rpc("any_peer", "unreliable_ordered")
 func _c_input(d: PackedByteArray) -> void:
 	var p := _remote_player(multiplayer.get_remote_sender_id())
-	if p:
+	if p and not p.aboard:
 		p.inp.unpack(d)
 
 
 @rpc("any_peer", "reliable")
 func _c_press(list: Array) -> void:
 	var id := multiplayer.get_remote_sender_id()
-	if players.has(id) and bool(players[id]["dead"]):
-		for a in list:  # gone: LB / RB switch who you spectate (down: nothing to do but wait)
+	if players.has(id) and (bool(players[id]["dead"]) or waiting(id)):
+		for a in list:  # gone, or in the metro: LB / RB switch who you spectate (down: nothing to do but wait)
 			if a == "next_weapon" or a == "prev_weapon":
 				cycle_spectate(id, 1 if a == "next_weapon" else -1)
 		return
@@ -920,10 +1010,10 @@ func _retarget_spectator(peer: int) -> void:
 	_set_spectate(peer, target)
 
 
-## host: a player who died for good cycles through the living players
+## host: a player who died for good, or who waits in the metro, cycles through the others
 func cycle_spectate(peer: int, dir: int) -> void:
-	var alive := _alive_ids()
-	if alive.is_empty() or not bool(players[peer]["gone"]):
+	var alive := _outside() if waiting(peer) else _alive_ids()
+	if alive.is_empty() or not (bool(players[peer]["gone"]) or waiting(peer)):
 		return
 	var i := alive.find(int(players[peer]["spectate"]))
 	_set_spectate(peer, alive[wrapi(i + dir, 0, alive.size())])

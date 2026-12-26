@@ -863,7 +863,6 @@ var deals: Dictionary = {}  ## peer -> Array of {"id", "area", "on" (bonus time)
 var medkits: Dictionary = {}  ## peer -> medkits carried (host-owned, synced)
 var shields: Dictionary = {}  ## peer -> dispenser shields carried (host-owned, synced)
 var boxes: Dictionary = {}  ## peer -> units of ammo carried (host-owned, synced)
-var _left_area := ""  ## where the last ride started
 var special: Dictionary = {}  ## peer -> {kind: how many} of Gold's special medkits and ammo (see MIXES)
 ## what lies in the furniture (Stashes): area -> {its id: [kinds]}, and what has been looked into: area -> {id: true}
 var loot: Dictionary = {}  ## (both host-owned, synced; an area is filled when it's first built)
@@ -1640,15 +1639,11 @@ func online_count() -> int:
 ## The local player wants to ride the subway to `dest`.
 func request_travel(dest: String) -> void:
 	get_tree().paused = false
-	if Net.is_host():
-		Net.host_travel(Net.my_id, dest)
-	else:
-		Net.send_travel(dest)
+	Net.request_ride(dest)
 
 
 ## Show the subway ride, which calls finish_ride() when it's over.
 func ride(from_id: String, dest: String) -> void:
-	_left_area = from_id
 	var r: Node = load("res://scenes/subway.tscn").instantiate()
 	r.set("from_area", from_id)
 	r.set("to_area", dest)
@@ -1656,12 +1651,12 @@ func ride(from_id: String, dest: String) -> void:
 	refresh_hosting()
 
 
-## During the ride: the pictures of the areas left behind are freed (up to 28 MB each), but for the last one.
+## During the ride: the pictures of the areas left behind are freed (up to 28 MB each), so that only one is loaded.
 ## They're built again on the way back, like the first time.
 func _drop_views(to: String) -> void:
 	for id: String in areas:
 		var w := areas[id] as World
-		if id != to and id != _left_area and is_instance_valid(w) and w.view and w.view.get_parent() == null:
+		if id != to and is_instance_valid(w) and w.view and w.view.get_parent() == null:
 			w.view.free()
 			w.view = null
 

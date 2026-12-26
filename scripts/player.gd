@@ -102,7 +102,7 @@ var _g_reticle: Ring
 var _g_cross: Crosshair  ## sniper: red crosshair while fire is held
 var _saw_t := 0.0  ## > 0 while the chainsaw is running
 ## Purple
-var aboard := false  ## in the extraction pod: nothing reaches him any more
+var aboard := false  ## in the extraction pod or the metro: nothing reaches him any more
 var invisible := false  ## vanish: monsters can't see him until he moves or gets hurt
 var body_no := 1  ## which of his bodies he's in (I = the original, II / III = clones)
 var chan := 0.0  ## 0..1: saber charge or vanish channel, drawn as a ring
@@ -1780,7 +1780,7 @@ func blow_fuse(at: Vector2) -> void:
 
 ## a clone lost that much health: body I, the original, loses half of it
 func wound_original(amount: float) -> void:
-	if amount <= 0.0 or dead:
+	if amount <= 0.0 or dead or aboard:
 		return
 	if body_no > 1:
 		for b in purple_bodies():
@@ -2250,13 +2250,24 @@ func flash_muzzle() -> void:
 
 
 ## host -> clients: everything needed to draw this player and fill its owner's HUD
-## host: into the extraction pod
+## host: into the extraction pod, or the metro
 func board(at: Vector2) -> void:
 	aboard = true
 	position = at
 	velocity = Vector2.ZERO
+	inp.interact = false
+	inp.fire = false
+	_drop_chain()
 	collision_layer = 0
 	Sfx.set_loop("chainsaw", false)
+
+
+## host: out of the metro
+func step_off(at: Vector2) -> void:
+	aboard = false
+	position = at
+	collision_layer = 2
+	iframes = maxf(iframes, 1.0)
 
 
 ## what the friends see of him. Rounded (to fractions a 32-bit float holds exactly), so that it changes less often:

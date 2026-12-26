@@ -66,7 +66,13 @@ The **Code or IP** field also accepts a plain address: the host's local IP on th
   - **Controls:** 13 bytes, and fewer packets while they don't change.
   - Everything is compressed, so **both players need the same build**.
   - **Nobody is sent an area before he's in it:** during a ride the host sends him nothing; he gets the whole area once it's built (`World.build_dump`).
-- **Free roaming:** each player can ride the subway alone, so the team can be in different areas at once. The top of the HUD lists friends with their health and area; teammates show as light-blue dots on the minimap.
+- **One team, one area:** nobody rides the subway alone. Whoever picks a station gets into the metro and waits there, out of reach, watching the others (LB/RB or Q/E to switch). The others get in at the console, and it leaves once **everyone still alive** is inside.
+  - Someone who's **down** counts: bring them back up, or wait for the end of their countdown. Those who died for good don't, and follow the team as spectators.
+  - Interact again to **get off**, to help someone or to pick another station once the metro is empty.
+  - While it waits, the locator leads to it, and the team list shows who's inside.
+  - A friend whose computer is still loading the next area can't be hurt until it's done.
+  - So only one area is ever loaded and simulated. Code: `Net.request_ride`, `Net._tick_train`, `Net._depart`.
+- The top of the HUD lists friends with their health; teammates show as light-blue dots on the minimap.
 - **Shared progress:** XP, level, kills, computers, relics, keys and opened doors are shared by the team.
 - **Down, revive, death:**
   - A player who loses all their health is **down**: they lie on the floor and monsters ignore them. Everyone is told, and the team list shows a countdown.
@@ -476,7 +482,7 @@ The facility has 8 areas, and the subway ends in a city: the [extraction site](#
 
     - **Line A:** Dormitory – Cantina – Prison – Bridge – Junkyard – Extraction site
     - **Line B:** Cantina – Laboratory – Asylum – Crypt – Extraction site
-  - You can travel anytime. The network lives in `Game.SUBWAY_LINES`, and the map layout in `Game.STATION_POS`.
+  - You can travel anytime (online, [the whole team goes](#how-it-plays)). The network lives in `Game.SUBWAY_LINES`, and the map layout in `Game.STATION_POS`.
 - **Kept as you left it:** each area is built the first time you visit and then stays in memory. Dead monsters stay dead and your computer progress stays. White's builds (mines, turrets, mirrors, wolves) don't: they vanish when White leaves the area.
 - **Carried between areas:** your health, ammo, XP and level.
 - **Cantina hall:** a hall zombie only leaves the hall once it has seen you or been hit; gunshots alone only make it stir.
@@ -674,7 +680,7 @@ The game targets old integrated GPUs (Intel Macs):
   - in the menus, every model is built in the background, one per frame (`scripts/loading.gd`, `View3D.warm_step`);
   - behind the loading screen, every material is shown once (`View3D._warm_up`), and what's left of the models is built;
   - during a ride, the next area is built a slice per frame (`Game.prepare_area`, `View3D.build_step`).
-- **Clearing:** also during a ride, the pictures of the areas left behind are freed (7 to 28 MB each), but for the last one (`Game._drop_views`). They're built again on the way back. The areas themselves stay as you left them.
+- **Clearing:** also during a ride, the pictures of the areas left behind are freed (7 to 28 MB each; `Game._drop_views`). They're built again on the way back. The areas themselves stay as you left them.
 - **Line of sight:** its map only covers what's around the player, and is only redrawn when he moves or a door opens (`scripts/view/sight.gd`).
 - **Walls:** only the faces the camera can see are built.
 - **No glow effect:** it cost about a fifth of each picture and barely showed.

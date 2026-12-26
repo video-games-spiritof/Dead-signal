@@ -45,7 +45,7 @@ func _process(delta: float) -> void:
 
 ## monsters attack it like a build (structure_target skips it while invisible)
 func take_damage(amount: float, _attacker: Node = null) -> void:
-	if dead or puppet or invisible:
+	if dead or puppet or invisible or (is_instance_valid(owner_player) and owner_player.aboard):
 		return
 	amount *= Game.deal_mult(owner_peer, "taken")
 	var lost := minf(hp, amount)

@@ -2768,7 +2768,9 @@ func show_locator() -> void:
 		Game.say("BLIND FAITH: NO LOCATOR", Color(1.0, 0.5, 0.4))
 		return
 	var target := station.global_position + Vector2(0, 10)
-	if terminals.size() > 0 and terminals[0].state != Terminal.ONLINE:
+	if Net.train() != "":
+		pass  # the others wait in the metro
+	elif terminals.size() > 0 and terminals[0].state != Terminal.ONLINE:
 		target = terminals[0].global_position + Vector2(0, 10)
 	elif extraction and Game.all_online():
 		target = extraction.global_position + Vector2(0, 24)
@@ -3021,7 +3023,7 @@ func _local_buttons() -> void:
 		hud.toggle_map()
 	if Net.online and state == "play":
 		var me := player_by_peer(Net.my_id)
-		if me == null or me.dead:
+		if me == null or me.dead or Net.waiting(Net.my_id):
 			if Input.is_action_just_pressed("next_weapon"):
 				Net.request_spectate(1)
 			elif Input.is_action_just_pressed("prev_weapon"):
