@@ -127,12 +127,12 @@ func update_me(player_name: String, char_id: String) -> void:
 	if not online:
 		return
 	if is_host():
-		players[1]["name"] = player_name
+		players[1]["name"] = _own_name(player_name, 1)
 		players[1]["char"] = char_id
 		players[1]["prog"] = Game.shared_progress()
 		_h_lobby.rpc(players)
 		lobby_changed.emit()
-	else:
+	elif not _joining:
 		_c_hello.rpc_id(1, player_name, char_id, Game.shared_progress())
 
 
@@ -158,6 +158,11 @@ func _on_peer_connected(_id: int) -> void:
 	pass  # the client introduces itself with _c_hello
 
 
+## the window closes: the friends are told, and the router's port is given back
+func _exit_tree() -> void:
+	leave()
+
+
 func _on_peer_disconnected(id: int) -> void:
 	if not is_host() or not players.has(id):
 		return
@@ -165,6 +170,7 @@ func _on_peer_disconnected(id: int) -> void:
 	players.erase(id)
 	_sent.erase(id)
 	_told.erase(id)
+	_loading.erase(id)
 	for dict: Dictionary in [Game.chips, Game.spins, Game.rerolls, Game.redraws]:
 		dict.erase(id)
 	Game.medkits.erase(id)
@@ -195,6 +201,10 @@ func _c_hello(player_name: String, char_id: String, prog: Dictionary) -> void:
 	if not is_host():
 		return
 	var id := multiplayer.get_remote_sender_id()
+	if not players.has(id) and not Game.areas.is_empty():  # the run has begun without him: the metro would wait for him for ever
+		_h_too_late.rpc_id(id)
+		return
+	player_name = _own_name(player_name, id)
 	if players.has(id):
 		players[id]["name"] = player_name
 		players[id]["char"] = char_id
@@ -203,6 +213,25 @@ func _c_hello(player_name: String, char_id: String, prog: Dictionary) -> void:
 		players[id] = _new_player(player_name, char_id, prog)
 	_h_lobby.rpc(players)
 	lobby_changed.emit()
+
+
+@rpc("authority", "reliable")
+func _h_too_late() -> void:
+	if Game.areas.is_empty():
+		join_failed.call_deferred("Too late: their run has already started.")
+	else:
+		_on_server_lost.call_deferred()  # he had just arrived when it began
+
+
+## host: two players can't have the same name, a saved run knows them by it
+func _own_name(wanted: String, id: int) -> String:
+	wanted = wanted.left(16)
+	var free := wanted
+	var n := 2
+	while players.keys().any(func(other: int) -> bool: return other != id and players[other]["name"] == free):
+		free = "%s %d" % [wanted, n]
+		n += 1
+	return free
 
 
 @rpc("authority", "reliable")
@@ -451,7 +480,7 @@ func client_ready(area: String) -> void:
 
 @rpc("any_peer", "reliable")
 func _c_ready(area: String) -> void:
-	if not is_host():
+	if not is_host() or not Game.AREAS.has(area):
 		return
 	var w := Game.host_area(area)
 	Game.refresh_hosting()
@@ -484,7 +513,11 @@ func _physics_process(delta: float) -> void:
 
 
 func _host_tick(delta: float) -> void:
-	_tick_down(delta)
+	var here := Game.areas.get(Game.current_area) as World
+	if here and here.is_inside_tree() and here.state == "play":
+		_tick_down(delta)
+		if _alive_ids().is_empty():  # the last one died, or left
+			_lose()
 	_tick_train()
 	# events: reliable, every frame, to everyone looking at that area
 	for area in Game.areas:
@@ -894,12 +927,17 @@ func on_player_died(peer: int) -> void:
 	players[peer]["spectate"] = peer  # a downed player keeps watching their own body
 	mark_global_dirty()
 	if _alive_ids().is_empty():
-		for id in players:  # everyone still waiting to be revived dies here
-			if not bool(players[id]["gone"]):
-				award(id, "deaths")
-		end_game(false)
+		_lose()
 		return
 	global_say("%s IS DOWN — %d S TO REVIVE THEM" % [name_of(peer), int(BLEED_TIME)], Color(1.0, 0.45, 0.3))
+
+
+## host: nobody is left standing. Everyone still waiting to be revived dies here
+func _lose() -> void:
+	for id in players:
+		if not bool(players[id]["gone"]):
+			award(id, "deaths")
+	end_game(false)
 
 
 ## host: a teammate finished reviving `peer`
@@ -1059,6 +1097,7 @@ func living() -> int:
 
 func end_game(won: bool) -> void:
 	if online:
+		_send_global()  # the last kills and seconds count in everyone's credits
 		_h_end.rpc(won)
 	_h_end(won)
 

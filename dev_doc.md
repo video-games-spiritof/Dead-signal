@@ -59,6 +59,8 @@ The **Code or IP** field also accepts a plain address: the host's local IP on th
 
 ### How it plays
 
+- **Before the start only:** nobody can join a run that has begun (they're told so).
+- **Names are unique:** a second "Player" becomes "Player 2", because a saved run gives everyone their things back by name.
 - **Host-authoritative:** the host runs the game; friends send their inputs and receive the world. Expect a little delay on clients with a slow connection.
 - **What travels:** about 1 to 5 KB a second from the host to each friend, 10 with a horde on you, and 1 at most the other way (it was 40 to 58, and 14). There's no server but the relay, which only passes packets on, so this is also all it has to carry.
   - **Snapshots** (up to 20 a second, `scripts/sent.gd`): the host remembers what each friend already knows and only sends what changed. A change is sent 3 times and everything again every 2 s, because these packets can get lost. Monsters take 10 bytes each; those more than 480 px from a friend's eyes are sent 8 times less often.
@@ -78,7 +80,7 @@ The **Code or IP** field also accepts a plain address: the host's local IP on th
   - A player who loses all their health is **down**: they lie on the floor and monsters ignore them. Everyone is told, and the team list shows a countdown.
   - A teammate has **30 s** to stand next to the body and **hold Interact (F / A) for 2 s**. A green ring shows the progress; letting go drains it, and getting hit while reviving starts it over. The player gets back up at **half health**.
   - If nobody makes it in time, the player **dies for good**: they spectate a living friend (LB/RB or Q/E to switch) for the rest of the run. Riding the subway no longer brings anyone back; only the Crypt's **resurrection stone** can (see below).
-  - The run is lost when nobody is left standing.
+  - The run is lost when nobody is left standing, even if the last one standing just left the game.
   - In solo, losing all your health still ends the run.
 - **Pause** doesn't stop the game online. At the end screen, only the host can start a new run.
 - Monsters don't scale with the number of players, except bosses: a boss (riders and Purple included) has +100% health per extra player in the lobby (×2 with two players, ×3 with three).
@@ -99,6 +101,7 @@ You start with only **Red**. **Green** and **White** are locked in cells in the 
 
 - **Grapple:** fires a hook (230 px range). When it hits a wall, object or monster, you're reeled in fast. A hooked monster takes a little damage and is stunned.
 - **Bruiser utilities:** after using the stim or aspiration, you switch back to your last attack tool automatically.
+- **Two Occultists** in a team each have their own wolf, mirrors and limits.
 - **Every Occultist creation is destructible:** a monster that comes near one attacks it instead of you, and creations destroyed this way flash red on the minimap.
 - **Cyber wolf:** appears right away and runs at the nearest monster (bites for 2 every second). It has half your health and twice your speed, and stays near you when there's nothing to hunt. Casting it again replaces it (6 s cooldown).
 - **Channelling (Occultist):** for the mine and the turret, hold RT and stand still for 3 s. Moving, releasing RT or getting hit cancels the build.

@@ -940,14 +940,14 @@ func _try_fire() -> void:
 			_start_build()
 			return
 		"place":
-			if not world.can_place(w):
+			if not world.can_place(w, self):
 				_set_cd(0.6)
 				return
 			_set_cd(interval)
 			_spend()
 			world.place_structure(w, _place_pos(), peer_id)
 		"build":
-			if not world.can_place(w):
+			if not world.can_place(w, self):
 				_set_cd(0.6)
 				return
 			_start_build()
@@ -1266,7 +1266,7 @@ func _throw_chain(w: Dictionary) -> void:
 
 func _drop_chain() -> void:
 	chain_head = null
-	for n: Node2D in _links:
+	for n in _links:  # untyped: one may have died and been freed since
 		_let_go(n)
 	_links.clear()
 	chain_ends = []
@@ -1856,6 +1856,15 @@ func _set_invisible(on: bool) -> void:
 	_sfx("zip", -6.0, 0.4 if on else -0.2)
 	if not on and not puppet and char_id == "purple" and tool(2).has("dread"):
 		world.frighten(global_position, DREAD_RADIUS, float(tool(2)["dread"]))
+
+
+## the original's health, whichever body he's in: what a saved run keeps
+func own_hp() -> float:
+	if body_no > 1:
+		for b: PurpleBody in purple_bodies():
+			if b.body_no == 1:
+				return b.hp
+	return hp
 
 
 ## host: Purple's bodies left standing (clones), not counting the one he's in

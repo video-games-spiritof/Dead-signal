@@ -29,6 +29,7 @@ var code := ""
 var _gen := 0  ## bumped by stop(): pending coroutines see it changed and give up
 var _hosting := false
 var _upnp: UPNP
+var _threads: Array[Thread] = []  ## still talking to the router
 var _public_ip := ""
 var _relay_tried := false
 var _upnp_tried := false
@@ -47,6 +48,15 @@ func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
 
 
+## the game closes while the router is still being asked: wait (2 s or so), and give the port back
+func _exit_tree() -> void:
+	for t in _threads:
+		var u := t.wait_to_finish() as UPNP
+		if u:
+			u.delete_port_mapping(Net.PORT, "UDP")
+	_threads.clear()
+
+
 # ---------------------------------------------------------------- host
 
 ## Called right after the ENet server is up on Net.PORT.
@@ -55,12 +65,13 @@ func start_host() -> void:
 	_hosting = true
 	status.emit("Preparing your invite code…")
 	var t := Thread.new()
+	_threads.append(t)
 	t.start(_upnp_open.bind(t, _gen, Net.PORT))
 	_relay_host(_gen)
 
 
 ## thread: ask the router to forward the game port
-func _upnp_open(t: Thread, gen: int, port: int) -> void:
+func _upnp_open(t: Thread, gen: int, port: int) -> UPNP:
 	var u := UPNP.new()
 	var ip := ""
 	if u.discover(2000, 2, "InternetGatewayDevice") == UPNP.UPNP_RESULT_SUCCESS:
@@ -69,10 +80,12 @@ func _upnp_open(t: Thread, gen: int, port: int) -> void:
 				and u.add_port_mapping(port, port, "Dead Signal", "UDP", 0) == UPNP.UPNP_RESULT_SUCCESS:
 			ip = u.query_external_address()
 	_upnp_done.call_deferred(t, u, ip, gen)
+	return u if ip != "" else null
 
 
 func _upnp_done(t: Thread, u: UPNP, ip: String, gen: int) -> void:
 	t.wait_to_finish()
+	_threads.erase(t)
 	var mapped := ip != ""
 	if mapped and (gen != _gen or not _is_public(ip)):
 		u.delete_port_mapping(Net.PORT, "UDP")  # stale, or behind CGNAT: useless
@@ -283,7 +296,11 @@ func _ask(command: String, data: String, gen: int) -> String:
 # ---------------------------------------------------------------- relay link
 
 func _relay_connect(gen: int) -> bool:
-	_relay_ip = IP.resolve_hostname(RELAY_HOST, IP.TYPE_IPV4)
+	var ask := IP.resolve_hostname_queue_item(RELAY_HOST, IP.TYPE_IPV4)  # without freezing the game meanwhile
+	while IP.get_resolve_item_status(ask) == IP.RESOLVER_STATUS_WAITING:
+		await get_tree().process_frame
+	_relay_ip = IP.get_resolve_item_address(ask) if IP.get_resolve_item_status(ask) == IP.RESOLVER_STATUS_DONE else ""
+	IP.erase_resolve_item(ask)
 	if _relay_ip == "" or gen != _gen:
 		return false
 	_tcp = StreamPeerTCP.new()

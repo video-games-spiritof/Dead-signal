@@ -170,6 +170,7 @@ func on_shown() -> void:
 
 ## It isn't any more: the simulation may go on (host), without the picture.
 func on_hidden() -> void:
+	hud.shut()
 	if view and view.get_parent() == self:
 		remove_child(view)
 
@@ -216,6 +217,7 @@ func remove_player(peer: int) -> void:
 		return
 	if not puppet:
 		_remove_builds_of(p)
+		p._drop_chain()  # or whoever it was on would keep its bonus
 	players.erase(p)
 	if p == player:
 		player = null
@@ -224,7 +226,7 @@ func remove_player(peer: int) -> void:
 
 ## White's mines, turrets, mirrors and wolves don't stay behind when White leaves the area
 func _remove_builds_of(p: Player) -> void:
-	for what in ["mine", "turret", "mirror"]:
+	for what in ["mine", "turret", "mirror", "clone"]:
 		for n in structure_list(what):
 			if int(n.get_meta("owner", 0)) == p.peer_id:
 				n.queue_free()
@@ -1378,7 +1380,7 @@ func heal_mult_at(pos: Vector2) -> float:
 
 
 ## ------------------------------------------------------------------ Purple
-var _smokes: Array = []  ## [position, msec it clears] of Purple's smoke clouds (host)
+var _smokes: Array = []  ## [position, when (Game.run_time) it clears] of Purple's smoke clouds (host)
 const SMOKE_RADIUS := 40.0
 
 
@@ -1394,15 +1396,14 @@ func spawn_clone_body(p: Player, pos: Vector2, hp_now: float, no: int, invis: bo
 ## upgraded saber: a smoke cloud that hides whoever stands in it from the monsters
 func spawn_smoke(pos: Vector2, life: float) -> void:
 	spawn_hazard(pos, SMOKE_RADIUS, life, 0.0, 0.0, "smoke")
-	_smokes.append([pos, Time.get_ticks_msec() + int(life * 1000.0)])
+	_smokes.append([pos, Game.run_time + life])
 
 
 func is_smoked(pos: Vector2) -> bool:
 	if _smokes.is_empty():
 		return false
-	var now := Time.get_ticks_msec()
 	for i in range(_smokes.size() - 1, -1, -1):
-		if int(_smokes[i][1]) < now:
+		if float(_smokes[i][1]) < Game.run_time:
 			_smokes.remove_at(i)
 		elif (_smokes[i][0] as Vector2).distance_to(pos) < SMOKE_RADIUS:
 			return true
@@ -2429,24 +2430,32 @@ func structure_list(what: String) -> Array:
 	return list
 
 
-func structure_count(what: String) -> int:
-	return structure_list(what).size()
+func structure_count(what: String, peer: int) -> int:
+	return owned(what, peer).size()
+
+
+## the builds and wolves of one player: online, two can play the Occultist
+func owned(what: String, peer: int) -> Array:
+	return structure_list(what).filter(func(n: Node) -> bool:
+		if n is Wolf:
+			return is_instance_valid((n as Wolf).owner_player) and (n as Wolf).owner_player.peer_id == peer
+		return int(n.get_meta("owner", 0)) == peer)
 
 
 ## false (with a message) when a limited structure is at its cap and doesn't replace the oldest
-func can_place(w: Dictionary) -> bool:
+func can_place(w: Dictionary, by: Player) -> bool:
 	var cap := int(w.get("max", 0))
-	if cap <= 0 or w.get("replace", false) or structure_count(str(w["what"])) < cap:
+	if cap <= 0 or w.get("replace", false) or structure_count(str(w["what"]), by.peer_id) < cap:
 		return true
-	say("MAX %d %sS" % [cap, str(w["name"])], Color(1.0, 0.6, 0.5))
-	sfx("denied", -4.0, 0.0)
+	say_to(by, "MAX %d %sS" % [cap, str(w["name"])], Color(1.0, 0.6, 0.5))
+	sfx_from(by, "denied", -4.0, 0.0)
 	return false
 
 
 ## Occultist (`owner_peer`): build a mine / turret / mirror at pos.
 func place_structure(w: Dictionary, pos: Vector2, owner_peer: int = 0) -> void:
 	var what := str(w["what"])
-	var list := structure_list(what)
+	var list := owned(what, owner_peer)
 	var cap := int(w.get("max", 0))
 	while cap > 0 and list.size() >= cap:  # the oldest one goes
 		var old: Node = list.pop_front()
@@ -2532,9 +2541,9 @@ static func minion_kind(n: Node) -> int:
 
 ## White's cyber wolf (only one at a time: casting again replaces the pack)
 func summon_wolves(p: Player, w: Dictionary) -> void:
-	for old in structure_list("wolf"):
+	for old in owned("wolf", p.peer_id):
 		(old as Node).queue_free()
-	var list: Array = []
+	var list := structure_list("wolf")
 	var lead := _make_wolf(p, ray_end(p.global_position, p.global_position + p.aim * 10.0), float(w["hp_frac"]), float(w["dmg"]), false, null, w)
 	list.append(lead)
 	var base: Dictionary = Game.WHITE_TOOLS[0]
@@ -2548,11 +2557,11 @@ func summon_wolves(p: Player, w: Dictionary) -> void:
 ## Unexpected help: a small wolf comes out of a mirror, unless the last one is still around
 func send_help(m: Mirror) -> void:
 	var p := player_by_peer(int(m.get_meta("owner", 0)))
-	if p == null or p.dead or not structure_list("helper").is_empty():
+	if p == null or p.dead or not owned("helper", p.peer_id).is_empty():
 		return
 	var base: Dictionary = Game.WHITE_TOOLS[0]
 	var at := ray_end(m.global_position, m.global_position + Vector2(0, 10))
-	_structures["helper"] = [_make_wolf(p, at, float(base["hp_frac"]), float(base["dmg"]), true, null, base)]
+	_structures["helper"] = structure_list("helper") + [_make_wolf(p, at, float(base["hp_frac"]), float(base["dmg"]), true, null, base)]
 	sfx_at("summon", at, -2.0, 0.3)
 	fx_ring(at, 14.0, 0.4, Color(0.4, 0.9, 1.0), true)
 
@@ -2622,7 +2631,7 @@ func structure_target(pos: Vector2, radius: float) -> Node2D:
 
 ## where a mirror leads: the next one (with two, the other)
 func other_mirror(m: Mirror) -> Mirror:
-	var all := structure_list("mirror")
+	var all := owned("mirror", int(m.get_meta("owner", 0)))
 	return all[(all.find(m) + 1) % all.size()] as Mirror if all.size() > 1 else null
 
 

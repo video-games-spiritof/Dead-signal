@@ -102,7 +102,7 @@ func _save() -> void:
 	cfg.set_value("awards", "got", got)
 	cfg.set_value("awards", "counts", counts)
 	cfg.set_value("awards", "tapes", tapes)
-	cfg.save(PATH)
+	Game.write(cfg, PATH)
 
 
 ## "Erase all progress"

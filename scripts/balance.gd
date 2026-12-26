@@ -79,7 +79,7 @@ func save() -> void:
 	for id in overrides:
 		for key in overrides[id]:
 			cfg.set_value(id, key, overrides[id][key])
-	cfg.save(PATH)
+	Game.write(cfg, PATH)
 
 
 func is_character(id: String) -> bool:

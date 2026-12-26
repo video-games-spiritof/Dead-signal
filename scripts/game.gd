@@ -1119,7 +1119,7 @@ func _save_progress() -> void:
 	cfg.set_value("gift", "streak", gift_streak)
 	for k: String in ["unlocked", "given", "paid_in"]:
 		cfg.set_value("gold", k, get("gold_" + k))
-	cfg.save(PROGRESS_PATH)
+	write(cfg, PROGRESS_PATH)
 	Awards.check_progress()
 
 
@@ -1313,7 +1313,7 @@ func unlock_purple() -> void:
 	var cfg := ConfigFile.new()
 	cfg.load(PROGRESS_PATH)
 	cfg.set_value("purple", "unlocked", true)
-	cfg.save(PROGRESS_PATH)
+	write(cfg, PROGRESS_PATH)
 	Awards.check_progress()
 
 
@@ -1356,7 +1356,7 @@ func bank_mask_piece() -> void:
 	var cfg := ConfigFile.new()
 	cfg.load(PROGRESS_PATH)
 	cfg.set_value("mask", "pieces", mask_pieces)
-	cfg.save(PROGRESS_PATH)
+	write(cfg, PROGRESS_PATH)
 
 
 ## host: a boss died in `area` (killed by the players, not by the evacuation)
@@ -1420,7 +1420,7 @@ func pay_credits(won: bool) -> Dictionary:
 	var cfg := ConfigFile.new()
 	cfg.load(PROGRESS_PATH)
 	cfg.set_value("shop", "credits", credits)
-	cfg.save(PROGRESS_PATH)
+	write(cfg, PROGRESS_PATH)
 	return pay
 
 
@@ -1499,6 +1499,13 @@ func start_run(seed_value: int = 0, start_area: String = "dormitory", save: Dict
 		Net.client_ready(start_area)
 
 
+## Every file goes through here: written next to the old one, then put in its place. If the computer dies in the
+## middle, the old one is still whole.
+func write(cfg: ConfigFile, path: String) -> void:
+	if cfg.save(path + ".tmp") == OK:
+		DirAccess.rename_absolute(ProjectSettings.globalize_path(path + ".tmp"), ProjectSettings.globalize_path(path))
+
+
 # ------------------------------------------------------------------ autosave
 ## The host saves the run each time a computer comes online (one file for solo, one for online),
 ## so a crash costs at most one area. Resuming rebuilds every area from the run's seed: computers
@@ -1512,7 +1519,7 @@ func save_path(online: bool = Net.online) -> String:
 
 
 func has_save(online: bool) -> bool:
-	return FileAccess.file_exists(save_path(online))
+	return not load_save(online).is_empty()  # one that can't be read isn't offered
 
 
 func clear_save() -> void:
@@ -1522,9 +1529,10 @@ func clear_save() -> void:
 
 func load_save(online: bool) -> Dictionary:
 	var cfg := ConfigFile.new()
-	if cfg.load(save_path(online)) != OK:
+	if not FileAccess.file_exists(save_path(online)) or cfg.load(save_path(online)) != OK:
 		return {}
-	return cfg.get_value("run", "data", {})
+	var data: Variant = cfg.get_value("run", "data", {})
+	return data if data is Dictionary and AREAS.has(str(data.get("area", ""))) and data.has("seed") else {}
 
 
 ## the key a player's saved data is filed under: their name online, "solo" offline
@@ -1541,7 +1549,7 @@ func save_run(area: String) -> void:
 		var p: Player = w.player_by_peer(peer) if w else null
 		var st := {}
 		if p:
-			st = {"gadgets": p.gadgets.duplicate(true), "armor": p.armor, "hp": p.hp, "mhp": p.max_hp, "ammo": p.ammo.duplicate(), "stock": p.stock.duplicate(), "mixes": p.mixes.duplicate(true), "weapon": p.weapon}
+			st = {"gadgets": p.gadgets.duplicate(true), "armor": p.armor, "hp": p.own_hp(), "mhp": p.max_hp, "ammo": p.ammo.duplicate(), "stock": p.stock.duplicate(), "mixes": p.mixes.duplicate(true), "weapon": p.weapon}
 		people[_save_key(peer)] = {"char": Net.char_of(peer), "state": st,
 			"ups": upgrades.get(peer, []), "picks": picks.get(peer, 0),
 			"chips": chips_of(peer), "spins": spins.get(peer, 0), "rerolls": rerolls.get(peer, 0), "mastery": mastery.get(peer, {}), "special": special.get(peer, {}), "gold": gold_kills.get(peer, 0), "marks": marks.get(peer, {}),
@@ -1554,7 +1562,7 @@ func save_run(area: String) -> void:
 		"bosses": bosses_killed.keys(), "death": [death_area, death_prev, death_t], "people": people}
 	var cfg := ConfigFile.new()
 	cfg.set_value("run", "data", data)
-	cfg.save(save_path())
+	write(cfg, save_path())
 	save_area = area
 
 
@@ -2334,7 +2342,7 @@ func save_settings() -> void:
 		cfg.set_value("bindings", action, bindings[action])
 	cfg.set_value("game", "auto_aim", auto_aim)
 	cfg.set_value("game", "tape", tape)
-	cfg.save(SETTINGS_PATH)
+	write(cfg, SETTINGS_PATH)
 
 
 # ------------------------------------------------------------------ fixed input (menus)

@@ -39,7 +39,7 @@ func _process(delta: float) -> void:
 func _physics_process(delta: float) -> void:
 	if puppet:
 		return
-	if help > 0.0 and world.structure_list("mirror").back() == self:
+	if help > 0.0 and world.owned("mirror", int(get_meta("owner", 0))).back() == self:
 		_help_t += delta
 		if _help_t >= help:
 			_help_t = 0.0

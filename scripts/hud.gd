@@ -194,7 +194,7 @@ func _process(delta: float) -> void:
 		elif str(w["kind"]) == "craft":  # what he makes, and what it costs
 			_weapon.text = "%s   %d / %d CREDITS" % [w["name"] if w["what"] != "gadget" else str(Game.GADGETS[p.craft_kind()]["name"]).get_slice(" ", 0), w["credits"], p.funds()]
 		elif w.has("what"):
-			var n := world.structure_count(str(w["what"]))
+			var n := world.structure_count(str(w["what"]), p.peer_id)
 			_weapon.text += ("  %d/%d" % [n, int(w["max"])]) if int(w["max"]) > 0 else ("  x%d" % n)
 		if p.stim_t > 0.0:
 			_weapon.text += "  STIM %ds" % ceili(p.stim_t)
@@ -536,7 +536,7 @@ func just_closed() -> bool:
 
 
 func menu_open() -> bool:
-	return is_instance_valid(_subway) or is_instance_valid(_upgrade)
+	return _panel_kind != "" or is_instance_valid(_subway) or is_instance_valid(_upgrade)
 
 
 ## what lies in a piece of furniture
@@ -587,6 +587,17 @@ func speak(who: String, words: String, color: Color) -> void:
 	t.tween_interval(8.0)
 	t.tween_property(_speech, "modulate:a", 0.0, 0.6)
 	t.tween_callback(_speech.queue_free)
+
+
+## this area isn't on screen any more: whatever was open must not be there on the way back
+func shut() -> void:
+	for m: Variant in [_upgrade, _options]:
+		if is_instance_valid(m):
+			(m as Node).queue_free()
+	_full_map.visible = false
+	if _panel_kind == "pause":
+		_panel.visible = false
+		_panel_kind = ""
 
 
 ## the merchant's deals

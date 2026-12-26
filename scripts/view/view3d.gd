@@ -1256,6 +1256,12 @@ static func _all_jobs() -> Array[Callable]:
 	return out
 
 
+## built during a ride that was cut short: the sight map never made it into the view
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_PREDELETE and is_instance_valid(_sight) and _sight.get_parent() == null:
+		_sight.free()
+
+
 func _exit_tree() -> void:
 	if _cover != null:  # left while loading
 		_cover.queue_free()

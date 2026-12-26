@@ -48,7 +48,7 @@ func _ready() -> void:
 	pose = Pose.new()
 	if pup:
 		pose.scale = Vector2(0.75, 0.75)
-		add_child(pose)
+	add_child(pose)
 	var eye := Lamp.new()  # faint cyan glow so it reads in the dark
 	eye.reach = 1.0
 	eye.color = Color(0.4, 0.9, 1.0)
