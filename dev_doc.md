@@ -392,6 +392,7 @@ Open Options from the title screen or the pause menu:
 
   | | Low | Medium | High |
   |---|---|---|---|
+  | Frames a second, at most | 30 | 60 | no limit (follows the screen) |
   | Size of the 3D picture | 60% | 80% | 100% |
   | Smooth edges (anti-aliasing) | no | no | 2x |
   | Flashlight shadows | no | yes, less precise | yes |
@@ -399,7 +400,6 @@ Open Options from the title screen or the pause menu:
   | Film grain | no | yes | yes |
   | Blood and debris | a quarter | half | all |
 
-- **Frame limit** (none / 60 / 30): *none* follows the screen. 30 keeps a laptop cooler and saves its battery.
 - **Fullscreen** (ON / OFF).
 - **Show the FPS** (ON / OFF): at the bottom left during a run. F3 does the same.
 - **Rebinding:** each action has one keyboard/mouse input and one controller input. Select one, then press the new key, mouse button, controller button, stick direction or trigger.
@@ -964,7 +964,7 @@ scripts/
   conquest.gd war.gd famine.gd pale_rider.gd   the four riders
   hud.gd               health, ammo, XP, terminals, boss bar, pause menu, end screens
   options.gd           options menu: auto-aim, music tape, graphics, rebinding (keyboard + controller)
-  graphics.gd          the picture's settings: low / medium / high, frame limit, fullscreen, FPS
+  graphics.gd          the picture's settings: low / medium / high, fullscreen, FPS
   won_menu.gd          what a chest or a daily safe held
   shop_menu.gd         shop (title screen): spends the credits: side-grades, the Soldier kit, halves of the cell keys, slot machine and devil deal perks, the chest
   stats_menu.gd        stats menu: edit any character's / monster's stats (balance testing)

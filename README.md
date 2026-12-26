@@ -86,7 +86,7 @@ Metal dormitories, a clinical laboratory, a prison, a scrapyard, an alien nest o
 
 Everything can be rebound in the options, and **auto-aim** can be turned on there.
 
-**Slow computer?** Set *Graphics* to LOW in the options. There are also a frame limit, fullscreen and an FPS counter.
+**Slow computer?** Set *Graphics* to LOW in the options (30 FPS, which also keeps a laptop cooler). There are also fullscreen and an FPS counter.
 
 ---
 

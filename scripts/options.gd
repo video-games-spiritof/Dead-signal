@@ -15,7 +15,6 @@ var _rows: Dictionary = {}  # action -> [kb Button, pad Button]
 var _auto: Button
 var _tape: Button
 var _level: Button
-var _limit: Button
 var _full: Button
 var _fps: Button
 var _back: Button
@@ -54,7 +53,6 @@ func _ready() -> void:
 	_tape = _choice(two, _on_tape)
 	two = _grid_row(root)
 	_level = _choice(two, _on_level)
-	_limit = _choice(two, _on_limit)
 	two = _grid_row(root)
 	_full = _choice(two, _on_fullscreen)
 	_fps = _choice(two, _on_fps)
@@ -144,11 +142,6 @@ func _on_level() -> void:
 	_picture()
 
 
-func _on_limit() -> void:
-	Graphics.limit = Graphics.LIMITS[(Graphics.LIMITS.find(Graphics.limit) + 1) % Graphics.LIMITS.size()]
-	_picture()
-
-
 func _on_fullscreen() -> void:
 	Graphics.fullscreen = not Graphics.fullscreen
 	_picture()
@@ -182,8 +175,8 @@ func _on_tape() -> void:
 func _refresh() -> void:
 	_tape.text = "Music tape:  %s" % Game.TAPES[Game.current_tape()] + ("  (more in the shop)" if Game.tapes_owned().size() == 1 else "")
 	_auto.text = "Auto-aim:  %s" % ("ON, at the nearest monster" if Game.auto_aim else "OFF")
-	_level.text = "Graphics:  %s" % Graphics.NAMES[Graphics.level]
-	_limit.text = "Frame limit:  %s" % (str(Graphics.limit) if Graphics.limit > 0 else "none")
+	var most: int = Graphics.now("fps")
+	_level.text = "Graphics:  %s  (%s)" % [Graphics.NAMES[Graphics.level], "%d FPS" % most if most > 0 else "no FPS limit"]
 	_full.text = "Fullscreen:  %s" % ("ON" if Graphics.fullscreen else "OFF")
 	_fps.text = "Show the FPS:  %s" % ("ON" if Graphics.show_fps else "OFF")
 	for action in _rows:
