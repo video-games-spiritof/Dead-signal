@@ -60,6 +60,12 @@ The **Code or IP** field also accepts a plain address: the host's local IP on th
 ### How it plays
 
 - **Host-authoritative:** the host runs the game; friends send their inputs and receive the world. Expect a little delay on clients with a slow connection.
+- **What travels:** about 1 to 5 KB a second from the host to each friend, 10 with a horde on you, and 1 at most the other way (it was 40 to 58, and 14). There's no server but the relay, which only passes packets on, so this is also all it has to carry.
+  - **Snapshots** (up to 20 a second, `scripts/sent.gd`): the host remembers what each friend already knows and only sends what changed. A change is sent 3 times and everything again every 2 s, because these packets can get lost. Monsters take 10 bytes each; those more than 480 px from a friend's eyes are sent 8 times less often.
+  - **Shared state** (chips, loot, keys, upgrades...): only the parts that changed (`Net._send_global`).
+  - **Controls:** 13 bytes, and fewer packets while they don't change.
+  - Everything is compressed, so **both players need the same build**.
+  - **Nobody is sent an area before he's in it:** during a ride the host sends him nothing; he gets the whole area once it's built (`World.build_dump`).
 - **Free roaming:** each player can ride the subway alone, so the team can be in different areas at once. The top of the HUD lists friends with their health and area; teammates show as light-blue dots on the minimap.
 - **Shared progress:** XP, level, kills, computers, relics, keys and opened doors are shared by the team.
 - **Down, revive, death:**
@@ -633,7 +639,7 @@ Open **SHOP** from the title screen. Everything bought there is yours for good, 
 | **Music tapes:** Metal 1, Phonk 1 and 2, Synthwave 1 and 2 | 600 each | Another track for [the music tape](#the-music-tape), to pick in the options |
 | **Chest** | 2,000 | 3 different things from this shop, at random |
 
-- **The chest** never gives something you already own, nor the Loaded machine and the Soldier kit, which are worth more than the chest. It needs at least 3 things left to give: with only Red unlocked, there are 22 in all (his 8 side-grades, the 2 key halves, the 2 rerolls, the 5 devil deal items and the 5 tapes).
+- **The chest** can give anything in the shop, the Soldier kit and the Loaded machine included, but never something you already own. It needs at least 3 things left to give: with only Red unlocked, there are 24 in all (his 8 side-grades, the 2 key halves, the Soldier kit, the 3 slot machine perks, the 5 devil deal items and the 5 tapes).
 - **Trying other prices:** the [Stats menu](#stats-menu-balance-testing) has a **Shop** entry with all the prices. At 0, everything is free. What you buy that way stays bought: **Erase all progress** in the options takes it back, with everything else.
 - **Planned:** character skins, and items that open hidden rooms.
 - What's for sale is in `Game.shop_items()`, the prices in `Game.PRICES`, the screen in `scripts/shop_menu.gd`.
@@ -668,6 +674,7 @@ The game targets old integrated GPUs (Intel Macs):
   - in the menus, every model is built in the background, one per frame (`scripts/loading.gd`, `View3D.warm_step`);
   - behind the loading screen, every material is shown once (`View3D._warm_up`), and what's left of the models is built;
   - during a ride, the next area is built a slice per frame (`Game.prepare_area`, `View3D.build_step`).
+- **Clearing:** also during a ride, the pictures of the areas left behind are freed (7 to 28 MB each), but for the last one (`Game._drop_views`). They're built again on the way back. The areas themselves stay as you left them.
 - **Line of sight:** its map only covers what's around the player, and is only redrawn when he moves or a door opens (`scripts/view/sight.gd`).
 - **Walls:** only the faces the camera can see are built.
 - **No glow effect:** it cost about a fifth of each picture and barely showed.
@@ -795,6 +802,7 @@ scripts/
                        characters + tool tables, XP, settings, input map, UI theme
   sfx.gd    (autoload) sound pool, distance attenuation, ambient loop
   balance.gd (autoload) stats menu overrides (user://balance.cfg), applied to players and monsters
+  sent.gd              what each friend was already sent, so that snapshots only hold what changed
   net.gd    (autoload) multiplayer: lobby, ENet host/join, inputs, snapshots, events,
                        down / revive / death, spectating
   player_input.gd      one player's inputs (read locally or received from the network)

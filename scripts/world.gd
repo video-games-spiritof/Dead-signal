@@ -54,6 +54,8 @@ var entities: Node2D
 var glow: Node2D  ## shots and effects
 var hud: Hud
 var player: Player
+var _told_of: Dictionary = {}  ## host: the monsters of the last snapshot
+var _net_rest: Dictionary = {}  ## client: the last known state of the rest of the area (build_snapshot's "rest")
 var strike: Strike  ## what that attack does on top (special ammo, creatine), or null
 var attacker := 0  ## peer whose attack is being resolved (0 = nobody's): damage deals, kills, noise
 var station: Station
@@ -3027,19 +3029,25 @@ func _local_buttons() -> void:
 
 
 # ------------------------------------------------------------------ network mirroring
-## host -> clients, 20 times a second: everything that moves
+## host: everything that moves. Net sends each friend the part that's new to him (snapshot_for)
 func build_snapshot() -> Dictionary:
-	var ps := []
+	var ps := {}
 	for p in players:
 		if is_instance_valid(p):
-			ps.append(p.net_state())
-	var es := PackedFloat32Array()
+			ps[p.peer_id] = p.net_state().values()
+	var codes := {}
+	var where := {}
 	for e: Enemy in enemies:
-		if e.dead:
-			continue
-		var tint := e.sprite.modulate
-		es.append_array([e.net_id, e.position.x, e.position.y, e.sprite.frame,
-			tint.r, tint.g, tint.b])
+		if not e.dead:
+			codes[e.net_id] = Sent.code(e)
+			where[e.net_id] = e.position
+	var gone := PackedInt32Array()
+	for id: int in _told_of:
+		if not codes.has(id):
+			gone.append(id)
+	if not gone.is_empty():
+		emit(["gone", gone])
+	_told_of = codes
 	var bs := PackedFloat32Array()
 	for id in bat_by_id.keys():
 		var b := _live(bat_by_id, id) as Node2D
@@ -3068,46 +3076,62 @@ func build_snapshot() -> Dictionary:
 	var boss := []
 	if is_instance_valid(active_boss) and not active_boss.dead:
 		boss = [active_boss.net_id, boss_name, active_boss.hp / active_boss.max_hp]
-	return {"p": ps, "e": es, "b": bs, "st": sts, "t": t, "x": extraction.net() if extraction else [], "boss": boss,
-		"hall": hall_room, "dl": boss_doors.map(func(d: BossDoor) -> bool: return d.locked), "tr": crawlers, "rl": relic.progress if relic else 0.0, "dk": dark}
+	return {"players": ps, "codes": codes, "where": where, "rest": [PackedInt32Array(ps.keys()), bs, sts, t,
+		extraction.net() if extraction else [], boss, hall_room, boss_doors.map(func(d: BossDoor) -> bool: return d.locked),
+		crawlers, relic.progress if relic else 0.0, dark]}
+
+
+## host -> one friend: [[player, which, values...], monsters, which, values], only what's new to him
+func snapshot_for(all: Dictionary, sent: Sent, view_peer: int) -> Array:
+	sent.tick += 1
+	var ps := []
+	var known: Dictionary = all["players"]
+	sent.keep(known.keys())
+	for peer: int in known:
+		var news := sent.changes(peer, known[peer])
+		if not news.is_empty():
+			ps.append([peer, char_of_player(peer)] + news)
+	var eyes := player_by_peer(view_peer)
+	var rest := sent.changes(0, all["rest"])
+	return [ps, sent.monsters(all["codes"], all["where"], eyes.global_position if eyes else Vector2.ZERO)] + rest
+
+
+func char_of_player(peer: int) -> int:
+	return Game.CHARACTERS.keys().find(player_by_peer(peer).char_id)
 
 
 ## client: apply a snapshot (`view_peer` = whose eyes this client looks through)
-func apply_snapshot(snap: Dictionary, view_peer: int) -> void:
+func apply_snapshot(snap: Array, view_peer: int) -> void:
+	if snap.size() > 2:
+		for i in (snap[2] as PackedByteArray).size():
+			_net_rest[snap[2][i]] = snap[3][i]
+	if _net_rest.size() < 11:
+		return  # one got lost: it all comes again
 	# players
-	var seen := {}
-	for d in snap["p"]:
-		var peer := int(d["id"])
-		seen[peer] = true
+	var here: PackedInt32Array = _net_rest[0]
+	for row in snap[0]:
+		var peer := int(row[0])
+		if not here.has(peer):
+			continue
 		var p := player_by_peer(peer)
 		if p == null:
-			p = add_player(peer, str(d["c"]), {})
-		p.apply_net_state(d)
+			p = add_player(peer, str(Game.CHARACTERS.keys()[int(row[1])]), {})
+		p.merge_net_state(row[2], row[3])
 	for p in players.duplicate():
-		if not seen.has(p.peer_id):
+		if not here.has(p.peer_id):
 			remove_player(p.peer_id)
 	var vp := player_by_peer(view_peer)
 	if vp and vp != player:
 		view_player(view_peer)
-	# monsters (anything missing from the snapshot has died)
-	var es: PackedFloat32Array = snap["e"]
-	var alive := {}
-	for i in range(0, es.size(), 7):
-		var id := int(es[i])
-		alive[id] = true
-		var e := _live(enemy_by_id, id) as Enemy
+	# monsters: those that changed (the dead: the "gone" event)
+	var es: PackedByteArray = snap[1]
+	for i in range(0, es.size(), Sent.ROW):
+		var e := _live(enemy_by_id, es.decode_u16(i)) as Enemy
 		if e:
-			e.apply_net(Vector2(es[i + 1], es[i + 2]), int(es[i + 3]),
-				Color(es[i + 4], es[i + 5], es[i + 6]))
-	for id in enemy_by_id.keys():
-		if not alive.has(id):
-			var e := _live(enemy_by_id, id) as Enemy
-			enemy_by_id.erase(id)
-			enemies.erase(e)
-			if is_instance_valid(e):
-				e.queue_free()
+			e.apply_net(Vector2(es.decode_u16(i + 2), es.decode_u16(i + 4)) / 16.0, es[i + 6],
+				Color(es[i + 7] / 80.0, es[i + 8] / 80.0, es[i + 9] / 80.0))
 	# bats
-	var bs: PackedFloat32Array = snap["b"]
+	var bs: PackedFloat32Array = _net_rest[1]
 	var bats_alive := {}
 	for i in range(0, bs.size(), 4):
 		var id := int(bs[i])
@@ -3119,10 +3143,10 @@ func apply_snapshot(snap: Dictionary, view_peer: int) -> void:
 	_prune(bat_by_id, bats_alive)
 	# builds that are gone
 	var sts := {}
-	for id in snap["st"]:
+	for id in _net_rest[2]:
 		sts[int(id)] = true
 	_prune(struct_by_id, sts)
-	var crawlers: PackedFloat32Array = snap.get("tr", PackedFloat32Array())
+	var crawlers: PackedFloat32Array = _net_rest[8]
 	for i in range(0, crawlers.size(), 4):
 		var mover := _live(struct_by_id, int(crawlers[i])) as Node2D
 		if mover:
@@ -3134,10 +3158,10 @@ func apply_snapshot(snap: Dictionary, view_peer: int) -> void:
 				(mover as PurpleBody).invisible = int(crawlers[i + 3]) % 2 == 1
 	# computer, boss, cantina hall
 	if not terminals.is_empty():
-		terminals[0].net_set(int(snap["t"][0]), float(snap["t"][1]))
+		terminals[0].net_set(int(_net_rest[3][0]), float(_net_rest[3][1]))
 	if extraction:
-		extraction.net_set(snap["x"])
-	var boss: Array = snap["boss"]
+		extraction.net_set(_net_rest[4])
+	var boss: Array = _net_rest[5]
 	if boss.is_empty():
 		active_boss = null
 	else:
@@ -3146,13 +3170,13 @@ func apply_snapshot(snap: Dictionary, view_peer: int) -> void:
 			active_boss = be
 			boss_name = str(boss[1])
 			be.hp = float(boss[2]) * be.max_hp
-	hall_room = int(snap["hall"])
-	var dl: Array = snap.get("dl", [])
+	hall_room = int(_net_rest[6])
+	var dl: Array = _net_rest[7]
 	for i in mini(dl.size(), boss_doors.size()):
 		boss_doors[i].set_locked(bool(dl[i]))
 	if relic:
-		relic.progress = float(snap.get("rl", 0.0))
-	set_dark(bool(snap.get("dk", false)))
+		relic.progress = float(_net_rest[9])
+	set_dark(bool(_net_rest[10]))
 
 
 ## The object stored under `id`, or null once it has been freed. Always read the id maps
@@ -3192,6 +3216,7 @@ func build_dump() -> Dictionary:
 
 ## client: make this copy match the host's area exactly
 func apply_dump(dump: Dictionary) -> void:
+	_net_rest = {}
 	var keep := {}
 	for row in dump["e"]:
 		var id := int(row[0])
@@ -3242,6 +3267,13 @@ func _bat_local(id: int, pos: Vector2, kind: int) -> Node2D:
 ## client: one thing that happened on the host (see emit())
 func apply_event(ev: Array) -> void:
 	match str(ev[0]):
+		"gone":
+			for id: int in ev[1]:
+				var e := _live(enemy_by_id, id) as Enemy
+				enemy_by_id.erase(id)
+				enemies.erase(e)
+				if e:
+					e.queue_free()
 		"sfx":
 			if ev[2] == null:
 				Sfx.play(str(ev[1]), float(ev[3]), float(ev[4]))

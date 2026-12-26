@@ -46,6 +46,7 @@ func take_presses() -> Array[String]:
 	return p
 
 
+## as a dictionary, for what Purple's Vision records
 func to_dict() -> Dictionary:
 	return {"m": move, "s": stick, "mw": mouse_world, "um": using_mouse, "aa": auto_aim,
 		"f": fire, "i": interact, "r": sprint, "v": vision, "cr": credits}
@@ -62,3 +63,33 @@ func from_dict(d: Dictionary) -> void:
 	sprint = bool(d.get("r", false))
 	vision = bool(d.get("v", false))
 	credits = int(d.get("cr", 0))
+
+
+## 13 bytes for the network
+func pack() -> PackedByteArray:
+	var b := PackedByteArray()
+	b.resize(13)
+	b.encode_s8(0, roundi(clampf(move.x, -1.0, 1.0) * 127.0))
+	b.encode_s8(1, roundi(clampf(move.y, -1.0, 1.0) * 127.0))
+	b.encode_s8(2, roundi(clampf(stick.x, -1.0, 1.0) * 127.0))
+	b.encode_s8(3, roundi(clampf(stick.y, -1.0, 1.0) * 127.0))
+	b.encode_s16(4, clampi(roundi(mouse_world.x * 8.0), -32768, 32767))
+	b.encode_s16(6, clampi(roundi(mouse_world.y * 8.0), -32768, 32767))
+	b[8] = int(using_mouse) | int(auto_aim) << 1 | int(fire) << 2 | int(interact) << 3 | int(sprint) << 4 | int(vision) << 5
+	b.encode_u32(9, clampi(credits, 0, 0xFFFFFFFF))
+	return b
+
+
+func unpack(b: PackedByteArray) -> void:
+	if b.size() != 13:
+		return
+	move = Vector2(b.decode_s8(0), b.decode_s8(1)) / 127.0
+	stick = Vector2(b.decode_s8(2), b.decode_s8(3)) / 127.0
+	mouse_world = Vector2(b.decode_s16(4), b.decode_s16(6)) / 8.0
+	using_mouse = b[8] & 1 != 0
+	auto_aim = b[8] & 2 != 0
+	fire = b[8] & 4 != 0
+	interact = b[8] & 8 != 0
+	sprint = b[8] & 16 != 0
+	vision = b[8] & 32 != 0
+	credits = b.decode_u32(9)

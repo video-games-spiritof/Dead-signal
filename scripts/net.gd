@@ -4,7 +4,8 @@ extends Node
 ## Model: the host is authoritative. It simulates every area that has a player in it
 ## (see Game.refresh_hosting) and runs every player from their inputs. Clients build the
 ## same maps from the shared seed, send their inputs, and display "puppets" driven by:
-##   - snapshots (20 Hz, unreliable): players, monsters, bats, computer, boss
+##   - snapshots (up to 20 Hz, unreliable): players, monsters, wolves, computer, boss. Each friend is only sent
+##     what changed since his last ones (Sent)
 ##   - events (reliable, per area): spawns / deaths / pickups / effects / sounds / messages
 ##   - a full dump when they start viewing an area (dead monsters stay dead, etc.)
 ## Players can roam freely: each has an `area` and a `view` (what they look at). A player who
@@ -30,6 +31,11 @@ var my_name := "Player"
 var _snap_t := 0.0
 var _global_dirty := false
 var _global_t := 0.0
+var _sent: Dictionary = {}  ## host: friend -> Sent, once he has the area's dump
+var _told: Dictionary = {}  ## host: friend -> {part of the shared state: hash of what he was last told}
+var _global: Dictionary = {}  ## client: the shared state, put together from the parts received
+var _input_last := PackedByteArray()
+var _input_same := 0  ## ticks since the controls changed
 var _client_area_ready := ""  ## client: area whose dump has been applied
 var invite: Invite  ## invite codes: UPnP + relay server
 var _joining := false  ## client: trying addresses, failures are handled by `invite`
@@ -57,6 +63,7 @@ func host_game(player_name: String) -> Error:
 	var err := peer.create_server(PORT, MAX_CLIENTS)
 	if err != OK:
 		return err
+	_squeeze(peer)
 	multiplayer.multiplayer_peer = peer
 	online = true
 	my_id = 1
@@ -77,9 +84,15 @@ func join_game(address: String, player_name: String) -> Error:
 ## invite: try this client connection (replaces any previous attempt)
 func use_peer(peer: ENetMultiplayerPeer) -> void:
 	drop_peer()
+	_squeeze(peer)
 	multiplayer.multiplayer_peer = peer
 	online = true
 	_joining = true
+
+
+## packets are compressed (both sides have to agree)
+func _squeeze(peer: ENetMultiplayerPeer) -> void:
+	peer.host.compress(ENetConnection.COMPRESS_RANGE_CODER)
 
 
 func drop_peer() -> void:
@@ -148,6 +161,8 @@ func _on_peer_disconnected(id: int) -> void:
 		return
 	var area := str(players[id]["area"])
 	players.erase(id)
+	_sent.erase(id)
+	_told.erase(id)
 	for dict: Dictionary in [Game.chips, Game.spins, Game.rerolls, Game.redraws]:
 		dict.erase(id)
 	Game.medkits.erase(id)
@@ -244,6 +259,9 @@ func name_of(peer: int) -> String:
 
 func on_run_started(start_area: String = "dormitory") -> void:
 	_client_area_ready = ""
+	_sent = {}
+	_told = {}
+	_global = {}
 	for id in players:
 		players[id]["area"] = start_area
 		players[id]["view"] = start_area
@@ -351,7 +369,10 @@ func _c_ready(area: String) -> void:
 		return
 	var w := Game.host_area(area)
 	Game.refresh_hosting()
-	_h_dump.rpc_id(multiplayer.get_remote_sender_id(), area, w.build_dump())
+	var id := multiplayer.get_remote_sender_id()
+	_h_dump.rpc_id(id, area, w.build_dump())
+	_sent[id] = Sent.new()
+	(_sent[id] as Sent).area = area
 
 
 @rpc("authority", "reliable")
@@ -389,31 +410,62 @@ func _host_tick(delta: float) -> void:
 	_snap_t -= delta
 	if _snap_t <= 0.0:
 		_snap_t = SNAP_RATE
-		var cache := {}
-		for id in players:
-			if id == my_id:
-				continue
-			var area := str(players[id]["view"])
-			var w := Game.areas.get(area) as World
-			if w == null or not w.is_inside_tree():
-				continue
-			if not cache.has(area):
-				cache[area] = w.build_snapshot()
-			var view: int = id if not bool(players[id]["dead"]) else int(players[id]["spectate"])
-			_h_snap.rpc_id(id, area, cache[area], view)
+		_send_snapshots()
 	# shared state (XP, computers, team health): on change, and twice a second anyway
 	_global_t -= delta
 	if _global_dirty or _global_t <= 0.0:
 		_global_dirty = false
 		_global_t = 0.5
 		_refresh_player_health()
-		_h_global.rpc({"xp": Game.xp, "kills": Game.kills, "time": Game.run_time,
-			"online": Game.terminals_online, "players": players, "ups": Game.upgrades, "picks": Game.picks, "chips": Game.chips, "spins": Game.spins, "rr": Game.rerolls,
-			"relics": Game.relics, "mask": Game.mask_this_run, "vault": Game.vault_open, "pw": Game.purple_won, "gh": Game.gold_here, "gk": Game.gold_kills,
-			"rs": Game.res_stone_used, "bosses": Game.bosses_killed, "deals": Game.deals, "med": Game.medkits, "shl": Game.shields, "amb": Game.boxes, "spc": Game.special, "mst": Game.mastery, "loot": Game.loot, "srch": Game.searched, "drops": Game.drops, "slots": Game.has_slots, "rd": Game.redraws,
-			"keys": Game.keys, "kt": Game.keys_taken, "do": Game.doors_open, "safes": Game.safes_open,
-			"cells": Game.cells, "hf": Game.halves_found, "rb": Game.rivals_beaten,
-			"tape": [Game.tape_found, Game.tape_left, Game.tape_credits]})
+		_send_global()
+
+
+## host: what moves, to each friend who has the area he looks at
+func _send_snapshots() -> void:
+	var cache := {}
+	for id in players:
+		var sent := _sent.get(id) as Sent
+		var area := str(players[id]["view"])
+		var w := Game.areas.get(area) as World
+		if id == my_id or sent == null or sent.area != area or w == null or not w.is_inside_tree():
+			continue
+		if not cache.has(area):
+			cache[area] = w.build_snapshot()
+		var view: int = id if not bool(players[id]["dead"]) else int(players[id]["spectate"])
+		_h_snap.rpc_id(id, area, w.snapshot_for(cache[area], sent, view), view)
+
+
+## host: the shared state. Each friend only gets the parts that changed since he was last told
+func _send_global() -> void:
+	var rows := {}
+	var health := {}
+	for id in players:
+		rows[id] = (players[id] as Dictionary).duplicate()
+		health[id] = []
+		for k: String in ["hp", "mhp", "down"]:
+			health[id].append(snappedf(float(players[id][k]), 0.25))
+			rows[id].erase(k)
+	var all := {"xp": Game.xp, "kills": Game.kills, "time": roundf(Game.run_time),
+		"online": Game.terminals_online, "players": rows, "hp": health, "ups": Game.upgrades, "picks": Game.picks, "chips": Game.chips, "spins": Game.spins, "rr": Game.rerolls,
+		"relics": Game.relics, "mask": Game.mask_this_run, "vault": Game.vault_open, "pw": Game.purple_won, "gh": Game.gold_here, "gk": Game.gold_kills,
+		"rs": Game.res_stone_used, "bosses": Game.bosses_killed, "deals": Game.deals, "med": Game.medkits, "shl": Game.shields, "amb": Game.boxes, "spc": Game.special, "mst": Game.mastery, "loot": Game.loot, "srch": Game.searched, "drops": Game.drops, "slots": Game.has_slots, "rd": Game.redraws,
+		"keys": Game.keys, "kt": Game.keys_taken, "do": Game.doors_open, "safes": Game.safes_open,
+		"cells": Game.cells, "hf": Game.halves_found, "rb": Game.rivals_beaten,
+		"tape": [Game.tape_found, roundf(Game.tape_left), Game.tape_credits]}
+	var marks := {}
+	for k: String in all:
+		marks[k] = hash(all[k])
+	for id in players:
+		if id == my_id:
+			continue
+		var told: Dictionary = _told.get_or_add(id, {})
+		var news := {}
+		for k: String in all:
+			if told.get(k) != marks[k]:
+				told[k] = marks[k]
+				news[k] = all[k]
+		if not news.is_empty():
+			_h_global.rpc_id(id, news)
 
 
 func _refresh_player_health() -> void:
@@ -437,17 +489,21 @@ func _client_tick() -> void:
 	if me == null or me.dead:
 		return
 	me.inp.read_local(me)  # the local puppet keeps its input too (grenade reticle)
-	_c_input.rpc_id(1, me.inp.to_dict())
+	var controls := me.inp.pack()
+	_input_same = _input_same + 1 if controls == _input_last else 0
+	_input_last = controls
+	if _input_same < 4 or _input_same % 10 == 0:  # nothing new: a reminder is enough
+		_c_input.rpc_id(1, controls)
 	var presses := me.inp.take_presses()
 	if not presses.is_empty():
 		_c_press.rpc_id(1, presses)
 
 
 @rpc("any_peer", "unreliable_ordered")
-func _c_input(d: Dictionary) -> void:
+func _c_input(d: PackedByteArray) -> void:
 	var p := _remote_player(multiplayer.get_remote_sender_id())
 	if p:
-		p.inp.from_dict(d)
+		p.inp.unpack(d)
 
 
 @rpc("any_peer", "reliable")
@@ -472,7 +528,7 @@ func _remote_player(id: int) -> Player:
 
 
 @rpc("authority", "unreliable_ordered")
-func _h_snap(area: String, snap: Dictionary, view_peer: int) -> void:
+func _h_snap(area: String, snap: Array, view_peer: int) -> void:
 	if area != Game.current_area or _client_area_ready != area:
 		return
 	var w := Game.areas.get(area) as World
@@ -492,7 +548,11 @@ func _h_events(area: String, evs: Array) -> void:
 
 
 @rpc("authority", "reliable")
-func _h_global(d: Dictionary) -> void:
+func _h_global(news: Dictionary) -> void:
+	_global.merge(news, true)
+	var d := _global
+	if not d.has("tape"):
+		return  # the first one holds everything
 	if int(d["xp"]) != Game.xp:
 		Game.set_xp(int(d["xp"]))
 	Game.kills = int(d["kills"])
@@ -501,13 +561,17 @@ func _h_global(d: Dictionary) -> void:
 	Game.terminals_online = d["online"]
 	if Game.terminals_online.size() > before:
 		Sfx.play("online", 0.0, 0.0)
-	players = d["players"]
+	players = (d["players"] as Dictionary).duplicate(true)
+	for id in players:
+		var row: Array = d["hp"].get(id, [0.0, 0.0, 0.0])
+		players[id].merge({"hp": row[0], "mhp": row[1], "down": row[2]})
 	Game.upgrades = d["ups"]
 	Game.picks = d["picks"]
 	Game.chips = d["chips"]
 	Game.spins = d["spins"]
 	Game.rerolls = d["rr"]
-	Game.upgrades_version += 1
+	if news.has("ups") or news.has("picks"):
+		Game.upgrades_version += 1
 	Game.mask_this_run = bool(d.get("mask", false))
 	Game.vault_open = bool(d.get("vault", false))
 	Game.res_stone_used = bool(d.get("rs", false))

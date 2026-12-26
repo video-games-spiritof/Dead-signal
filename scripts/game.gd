@@ -863,6 +863,7 @@ var deals: Dictionary = {}  ## peer -> Array of {"id", "area", "on" (bonus time)
 var medkits: Dictionary = {}  ## peer -> medkits carried (host-owned, synced)
 var shields: Dictionary = {}  ## peer -> dispenser shields carried (host-owned, synced)
 var boxes: Dictionary = {}  ## peer -> units of ammo carried (host-owned, synced)
+var _left_area := ""  ## where the last ride started
 var special: Dictionary = {}  ## peer -> {kind: how many} of Gold's special medkits and ammo (see MIXES)
 ## what lies in the furniture (Stashes): area -> {its id: [kinds]}, and what has been looked into: area -> {id: true}
 var loot: Dictionary = {}  ## (both host-owned, synced; an area is filled when it's first built)
@@ -1196,7 +1197,7 @@ func open_gift() -> Array[String]:
 		return got
 	gift_streak = gift_number()
 	gift_day = today()
-	var pool := shop_items().filter(func(item: String) -> bool: return not item_owned(item))
+	var pool := chest_pool()
 	pool.shuffle()
 	for i in GIFT_ITEMS if gift_streak == GIFT_WEEK else 1:
 		if i < pool.size():
@@ -1209,9 +1210,9 @@ func open_gift() -> Array[String]:
 	return got
 
 
-## what a chest can still give: anything that isn't worth more than the chest
+## what a chest or a safe can still give
 func chest_pool() -> Array[String]:
-	return shop_items().filter(func(i: String) -> bool: return not item_owned(i) and not i in ["discount", "kit"])
+	return shop_items().filter(func(i: String) -> bool: return not item_owned(i))
 
 
 ## the chest: CHEST_ITEMS different things you don't have, at random. Empty if it can't be bought.
@@ -1647,6 +1648,7 @@ func request_travel(dest: String) -> void:
 
 ## Show the subway ride, which calls finish_ride() when it's over.
 func ride(from_id: String, dest: String) -> void:
+	_left_area = from_id
 	var r: Node = load("res://scenes/subway.tscn").instantiate()
 	r.set("from_area", from_id)
 	r.set("to_area", dest)
@@ -1654,10 +1656,21 @@ func ride(from_id: String, dest: String) -> void:
 	refresh_hosting()
 
 
+## During the ride: the pictures of the areas left behind are freed (up to 28 MB each), but for the last one.
+## They're built again on the way back, like the first time.
+func _drop_views(to: String) -> void:
+	for id: String in areas:
+		var w := areas[id] as World
+		if id != to and id != _left_area and is_instance_valid(w) and w.view and w.view.get_parent() == null:
+			w.view.free()
+			w.view = null
+
+
 ## During the ride: builds the area it leads to (the first time), a bit at each frame.
 func prepare_area(id: String) -> void:
 	var w := host_area(id)
 	refresh_hosting()  # nobody's there yet
+	_drop_views(id)
 	if w.view == null:
 		w.view = View3D.new()
 		w.view.world = w

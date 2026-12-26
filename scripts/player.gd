@@ -467,6 +467,8 @@ func uses_ammo() -> bool:
 
 ## White's wolves alive (leader and pups); on a client, from the host's snapshot
 var _net_wolves := 0
+var _net: Dictionary = {}  ## client: the last known state, and its keys in the order they are sent
+var _net_keys: Array = []
 
 
 func wolf_count() -> int:
@@ -2257,20 +2259,37 @@ func board(at: Vector2) -> void:
 	Sfx.set_loop("chainsaw", false)
 
 
+## what the friends see of him. Rounded (to fractions a 32-bit float holds exactly), so that it changes less often:
+## only what changes is sent
 func net_state() -> Dictionary:
 	var hook_pos = null
 	if is_instance_valid(_hook) and (pulling or _hook.reeling() or _hook.swapping()):
 		hook_pos = _hook.ground
-	return {"gd": gadgets, "ci": craft_i, "ce": chain_ends, "cp": chain_head, "cb": chain_bonus, "id": peer_id, "c": char_id, "x": position.x, "y": position.y, "a": aim, "mv": _last_move,
-		"w": weapon, "hp": hp, "dd": dead, "st": stim_t, "if": iframes,
-		"sw": _saw_t, "bd": building, "bp": build_progress, "bx": _build_pos, "am": ammo, "sk": stock, "mx": mixes, "en": energy_t, "co": cheer_t, "cr": creatine_t,
-		"rl": reloading, "rlt": reload_total, "cd": tool_cd, "cdt": tool_cd_total,
-		"hk": hook_pos, "hf": hurt_flash, "wf": wolf_count(),
-		"sh": shield, "ar": armor, "bt": boost_t, "rv": revive_progress, "iv": invisible, "ab": aboard, "bn": body_no, "ch": chan}
+	return {"gd": gadgets, "ci": craft_i, "ce": chain_ends, "cp": chain_head, "cb": chain_bonus, "id": peer_id, "c": char_id, "at": position.snappedf(0.0625), "a": aim.snappedf(0.0078125), "mv": _last_move.snappedf(0.0625),
+		"w": weapon, "hp": ceilf(hp * 16.0) / 16.0, "dd": dead, "st": _round(stim_t), "if": _round(iframes),
+		"sw": snappedf(_saw_t, 0.03125), "bd": building, "bp": snappedf(build_progress, 0.03125), "bx": _build_pos, "am": ammo, "sk": stock, "mx": mixes, "en": _round(energy_t), "co": _round(cheer_t), "cr": _round(creatine_t),
+		"rl": _round(reloading), "rlt": reload_total, "cd": tool_cd.map(_round), "cdt": tool_cd_total,
+		"hk": hook_pos, "hf": _round(hurt_flash), "wf": wolf_count(),
+		"sh": snappedf(shield, 0.0625), "ar": snappedf(armor, 0.0625), "bt": _round(boost_t), "rv": snappedf(revive_progress, 0.03125), "iv": invisible, "ab": aboard, "bn": body_no, "ch": snappedf(chan, 0.03125)}
+
+
+## a time left: rounded up, so that it only reads 0 once it's over
+static func _round(t: float) -> float:
+	return ceilf(t * 8.0) / 8.0
+
+
+## client: some of it changed. `which`: positions in net_state()
+func merge_net_state(which: PackedByteArray, values: Array) -> void:
+	if _net_keys.is_empty():
+		_net_keys = net_state().keys()
+	for i in which.size():
+		_net[_net_keys[which[i]]] = values[i]
+	if _net.size() == _net_keys.size():  # nothing is missing any more
+		apply_net_state(_net)
 
 
 func apply_net_state(d: Dictionary) -> void:
-	_net_pos = Vector2(float(d["x"]), float(d["y"]))
+	_net_pos = d["at"]
 	if not _has_net or position.distance_to(_net_pos) > 64.0:
 		position = _net_pos  # first snapshot, or a teleport (mirror, subway)
 	_has_net = true
