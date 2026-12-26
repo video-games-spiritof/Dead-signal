@@ -4,7 +4,7 @@ extends Node
 ## earned it (Net.award). The ids are the ones to declare on Steam.
 
 const PATH := "user://awards.cfg"
-const PICTURES := preload("res://assets/icons/awards.png")
+const PICTURES := "res://assets/icons/awards.png"  ## not preloaded: a fresh copy of the project imports it after this
 const CELL := 96  ## a picture in the sheet...
 const COLUMNS := 9  ## ...in the order of LIST
 const QUICK := 4.0  ## a boss fight over in less than that, from the first wound
@@ -197,7 +197,7 @@ func run_won() -> void:
 static func picture(id: String) -> AtlasTexture:
 	var i := LIST.keys().find(id)
 	var at := AtlasTexture.new()
-	at.atlas = PICTURES
+	at.atlas = load(PICTURES)
 	at.region = Rect2(i % COLUMNS * CELL, i / COLUMNS * CELL, CELL, CELL)
 	return at
 
