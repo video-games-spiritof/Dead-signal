@@ -37,6 +37,7 @@ func _ready() -> void:
 	_stage = Node3D.new()
 	_port.add_child(_stage)
 	await _heroes()
+	await _icon()
 	await _tools()
 	await _rest()
 	await _items()
@@ -75,12 +76,29 @@ func _heroes() -> void:
 	for q in [["red", 1], ["green", 4], ["white", 14], ["purple", 15], ["gold", 21]]:
 		_hero(q[0], q[1], .35)
 		(await _shot(Vector2i(288, 288), Vector3(.05, .87 if q[0] != "gold" else 1.06, 0), 2.05 if q[0] != "gold" else 2.5)).save_png(OUT + "hero_%s.png" % q[0])
-	_hero("red", 1, .45)
-	var img: Image = await _shot(Vector2i(256, 256), Vector3(.02, 1.32, 0), 1.35)
-	var bg := Image.create(256, 256, false, Image.FORMAT_RGBA8)
-	bg.fill(Color(.045, .05, .07))
-	bg.blend_rect(img, Rect2i(0, 0, 256, 256), Vector2i.ZERO)
-	bg.save_png("res://icon.png")
+
+
+## the game's own icon: the metro of the title screen
+func _icon() -> void:
+	var view := SubViewport.new()
+	view.size = Vector2i(1024, 1024)
+	view.own_world_3d = true
+	view.msaa_3d = Viewport.MSAA_8X
+	view.render_target_update_mode = SubViewport.UPDATE_ALWAYS
+	add_child(view)
+	var scene := TitleScene.new()
+	view.add_child(scene)
+	scene.set_process(false)  # the camera stays put, no lamp fails
+	scene._cam.fov = 45
+	scene._cam.position = Vector3(-.35, 1.95, 4.0)
+	scene._cam.look_at(scene.global_position + Vector3(-1.95, 1.55, -1.5))
+	for n in scene.get_children():
+		if n is WorldEnvironment:  # brighter than on the title screen, to be read at any size
+			n.environment.tonemap_exposure = 2.6
+	for i in 4:
+		await RenderingServer.frame_post_draw
+	view.get_texture().get_image().save_png("res://icon.png")
+	view.queue_free()
 
 
 ## one column per tool, in the order of their "icon"
