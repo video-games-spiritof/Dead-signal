@@ -638,9 +638,9 @@ Take it and its track plays, for **4 minutes**. Until it ends:
 - **every monster killed pays 10 credits**, kept in full at the end of the run, won or lost;
 - **+20% move, attack and reload speed**.
 
-- **The track** is the one picked in the [options](#options-menu). *Metal 2* is there from the start; *Metal 1*, *Phonk 1* and *2*, *Synthwave 1* and *2* are in [the shop](#the-shop).
+- **The track** is the one picked in the [options](#options-menu). *Blood Rain* is there from the start; *Metal 1*, *Phonk 1* and *2*, *Synthwave 1* and *2* are in [the shop](#the-shop).
 - **Multiplayer:** whoever finds it, the whole team gets the bonuses and the credits, and each player hears their own track.
-- The time left and the credits earned show under the computers, top right. It goes on during subway rides and waits while the game is paused. The track is loud on purpose (`Sfx.TAPE_DB`): the hum of the area stops, and a limiter on the output keeps shots and music from crackling together. The Death's own music stays silent meanwhile (you still hear the gasp).
+- The time left and the credits earned show under the computers, top right. It goes on during subway rides. When a menu or the pause stops the game (solo), the music plays on but the time left waits; if the track ends first, it starts again. The track is loud on purpose (`Sfx.TAPE_DB`): the hum of the area stops, and a limiter on the output keeps shots and music from crackling together. The Death's own music stays silent meanwhile (you still hear the gasp).
 - It's kept in the autosave, time left and credits included.
 - Code: `Stashes._hide_tape`, `Game.TAPES` / `TAPE_*`, `Sfx.play_tape`. The tracks are `assets/music/<id>.ogg`, all exactly 4 minutes: free tracks supplied by hand, cleared of their vocals, slowed down a touch and extended. **Their authors and licences still have to be written down here.**
 

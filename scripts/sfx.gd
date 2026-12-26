@@ -89,33 +89,29 @@ func set_tension(on: bool) -> void:
 				set_loop("tension", false))
 
 
-## The music tape (Game._tick_tape, every frame): `at` is where it should be. It covers the Death's music.
-const TAPE_DB := 4.0  ## it leads: the hum of the place stops, and a limiter keeps the whole mix from crackling
+## The music tape (Game._tick_tape, every frame): `at` is where it starts. Nothing stops it before its bonuses end,
+## menus and pause included. It covers the Death's music.
+const TAPE_DB := 0.8  ## it leads: the hum of the place stops, and a limiter keeps the whole mix from crackling
 var _tape: AudioStreamPlayer
 var _tape_id := ""
 var _tape_on := false
-var _tape_check := 0
 
 
-func play_tape(id: String, at: float, paused: bool) -> void:
+func play_tape(id: String, at: float) -> void:
+	if _tape_on and id == _tape_id:
+		return
 	if _tape == null:
 		_tape = AudioStreamPlayer.new()
 		_tape.volume_db = TAPE_DB
 		add_child(_tape)
-	if not _tape_on or id != _tape_id:
-		_tape_on = true
-		if id != _tape_id:
-			_tape_id = id
-			_tape.stream = load("res://assets/music/%s.ogg" % id)
-		_tape.stream_paused = false
-		_tape.play(at)
-		_mute_tension(true)
-		_tape_check = 0
-	_tape.stream_paused = paused
-	_ambient.volume_db = -6.0 if paused else -60.0
-	_tape_check += 1
-	if not paused and _tape_check % 120 == 0 and _tape.playing and absf(_tape.get_playback_position() - at) > 1.0:
-		_tape.seek(at)  # after a long hitch, or the host's word
+	_tape_on = true
+	if id != _tape_id:
+		_tape_id = id
+		_tape.stream = load("res://assets/music/%s.ogg" % id)
+		(_tape.stream as AudioStreamOggVorbis).loop = true  # time spent in menus: the bonuses can outlast it
+	_tape.play(at)
+	_ambient.volume_db = -60.0
+	_mute_tension(true)
 
 
 func stop_tape() -> void:

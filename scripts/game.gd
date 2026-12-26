@@ -740,7 +740,7 @@ const PERKS: Dictionary = {
 	"tape:synthwave_2": {"name": "TAPE: SYNTHWAVE 2", "for": "tape", "desc": "Pick it in the options: it plays when you find the music tape."},
 }
 ## the music tape: id (assets/music/<id>.ogg) -> name. The first is everyone's, the others are PERKS ("tape:<id>")
-const TAPES: Dictionary = {"metal_2": "METAL 2", "metal_1": "METAL 1", "phonk_1": "PHONK 1", "phonk_2": "PHONK 2",
+const TAPES: Dictionary = {"metal_2": "BLOOD RAIN", "metal_1": "METAL 1", "phonk_1": "PHONK 1", "phonk_2": "PHONK 2",
 	"synthwave_1": "SYNTHWAVE 1", "synthwave_2": "SYNTHWAVE 2"}
 const FIRST_TAPE := "metal_2"
 const TAPE_COLOR := Color(1.0, 0.35, 0.8)
@@ -1045,10 +1045,9 @@ func _tick_tape(delta: float) -> void:
 	if w and w.is_inside_tree() and w.state != "play":  # the run is over
 		Sfx.stop_tape()
 		return
-	var paused := get_tree().paused
-	if not paused:
+	if not get_tree().paused:  # the bonuses wait, the music doesn't
 		tape_left = maxf(0.0, tape_left - delta)
-	Sfx.play_tape(current_tape(), TAPE_TIME - tape_left, paused)
+	Sfx.play_tape(current_tape(), TAPE_TIME - tape_left)
 	Awards.play_tape(current_tape())
 
 
