@@ -638,11 +638,11 @@ Take it and its track plays, for **4 minutes**. Until it ends:
 - **every monster killed pays 10 credits**, kept in full at the end of the run, won or lost;
 - **+20% move, attack and reload speed**.
 
-- **The track** is the one picked in the [options](#options-menu). *Blood Rain* is there from the start; *Metal 1*, *Phonk 1* and *2*, *Synthwave 1* and *2* are in [the shop](#the-shop).
+- **The track** is the one picked in the [options](#options-menu). *Blood Rain* is there from the start; *Bone Saw*, *Black Plague*, *Night Shift*, *Last Train Out* and *Afterglow* are in [the shop](#the-shop).
 - **Multiplayer:** whoever finds it, the whole team gets the bonuses and the credits, and each player hears their own track.
 - The time left and the credits earned show under the computers, top right. It goes on during subway rides. When a menu or the pause stops the game (solo), the music plays on but the time left waits; if the track ends first, it starts again. The track is loud on purpose (`Sfx.TAPE_DB`): the hum of the area stops, and a limiter on the output keeps shots and music from crackling together. The Death's own music stays silent meanwhile (you still hear the gasp).
 - It's kept in the autosave, time left and credits included.
-- Code: `Stashes._hide_tape`, `Game.TAPES` / `TAPE_*`, `Sfx.play_tape`. The tracks are `assets/music/<id>.ogg`, all exactly 4 minutes: free tracks supplied by hand, cleared of their vocals, slowed down a touch and extended. **Their authors and licences still have to be written down here.**
+- Code: `Stashes._hide_tape`, `Game.TAPES` / `TAPE_*`, `Sfx.play_tape`. The tracks are `assets/music/<id>.ogg` (`metal_2` Blood Rain, `metal_1` Bone Saw, `phonk_1` Black Plague, `phonk_2` Night Shift, `synthwave_1` Last Train Out, `synthwave_2` Afterglow), all exactly 4 minutes: free tracks supplied by hand, cleared of their vocals, slowed down a touch and extended. **Their authors and licences still have to be written down here.**
 
 ## The shop
 
@@ -659,7 +659,7 @@ Open **SHOP** from the title screen. Everything bought there is yours for good, 
 | **Second offer** | 1,000 | Once per merchant, ask him for other deals |
 | **Fourth card** | 1,600 | Merchants show 4 deals instead of 3 |
 | **Contracts:** Glass Cannon, Blood Money | 600 each | A new deal that merchants can offer you |
-| **Music tapes:** Metal 1, Phonk 1 and 2, Synthwave 1 and 2 | 600 each | Another track for [the music tape](#the-music-tape), to pick in the options |
+| **Music tapes:** Bone Saw, Black Plague, Night Shift, Last Train Out, Afterglow | 600 each | Another track for [the music tape](#the-music-tape), to pick in the options |
 | **Chest** | 2,000 | 3 different things from this shop, at random |
 
 - **The chest** can give anything in the shop, the Soldier kit and the Loaded machine included, but never something you already own. It needs at least 3 things left to give: with only Red unlocked, there are 24 in all (his 8 side-grades, the 2 key halves, the Soldier kit, the 3 slot machine perks, the 5 devil deal items and the 5 tapes).

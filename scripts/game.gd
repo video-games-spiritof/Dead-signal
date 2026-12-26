@@ -733,15 +733,15 @@ const PERKS: Dictionary = {
 	"card4": {"name": "FOURTH CARD", "for": "deal", "desc": "Merchants show 4 deals instead of 3."},
 	"deal:cannon": {"name": "CONTRACT: GLASS CANNON", "for": "deal", "desc": "New deal: -50% max health, then +30% damage."},
 	"deal:blood": {"name": "CONTRACT: BLOOD MONEY", "for": "deal", "desc": "New deal: you take +25% damage, then +50% credits if you win the run."},
-	"tape:metal_1": {"name": "TAPE: METAL 1", "for": "tape", "desc": "Pick it in the options: it plays when you find the music tape."},
-	"tape:phonk_1": {"name": "TAPE: PHONK 1", "for": "tape", "desc": "Pick it in the options: it plays when you find the music tape."},
-	"tape:phonk_2": {"name": "TAPE: PHONK 2", "for": "tape", "desc": "Pick it in the options: it plays when you find the music tape."},
-	"tape:synthwave_1": {"name": "TAPE: SYNTHWAVE 1", "for": "tape", "desc": "Pick it in the options: it plays when you find the music tape."},
-	"tape:synthwave_2": {"name": "TAPE: SYNTHWAVE 2", "for": "tape", "desc": "Pick it in the options: it plays when you find the music tape."},
+	"tape:metal_1": {"name": "TAPE: BONE SAW", "for": "tape", "desc": "Pick it in the options: it plays when you find the music tape."},
+	"tape:phonk_1": {"name": "TAPE: BLACK PLAGUE", "for": "tape", "desc": "Pick it in the options: it plays when you find the music tape."},
+	"tape:phonk_2": {"name": "TAPE: NIGHT SHIFT", "for": "tape", "desc": "Pick it in the options: it plays when you find the music tape."},
+	"tape:synthwave_1": {"name": "TAPE: LAST TRAIN OUT", "for": "tape", "desc": "Pick it in the options: it plays when you find the music tape."},
+	"tape:synthwave_2": {"name": "TAPE: AFTERGLOW", "for": "tape", "desc": "Pick it in the options: it plays when you find the music tape."},
 }
 ## the music tape: id (assets/music/<id>.ogg) -> name. The first is everyone's, the others are PERKS ("tape:<id>")
-const TAPES: Dictionary = {"metal_2": "BLOOD RAIN", "metal_1": "METAL 1", "phonk_1": "PHONK 1", "phonk_2": "PHONK 2",
-	"synthwave_1": "SYNTHWAVE 1", "synthwave_2": "SYNTHWAVE 2"}
+const TAPES: Dictionary = {"metal_2": "BLOOD RAIN", "metal_1": "BONE SAW", "phonk_1": "BLACK PLAGUE", "phonk_2": "NIGHT SHIFT",
+	"synthwave_1": "LAST TRAIN OUT", "synthwave_2": "AFTERGLOW"}
 const FIRST_TAPE := "metal_2"
 const TAPE_COLOR := Color(1.0, 0.35, 0.8)
 const TAPE_TIME := 240.0  ## as long as each track
