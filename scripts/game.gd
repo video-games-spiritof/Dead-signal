@@ -618,6 +618,8 @@ func choose_deal(peer: int, area: String, id: String) -> void:
 	list.append({"id": id, "area": area, "on": free, "until": run_time + MALUS_TIME,
 		"n": int(DEALS[id].get("n", 0)) if free else 0})
 	deals[peer] = list
+	if list.size() >= 3:
+		Net.award(peer, "deals")
 	_deals_changed()
 	var who := Net.name_of(peer) + " TOOK A DEAL" if Net.online else "DEAL"
 	Net.global_say("%s: %s" % [who, DEALS[id]["name"]], Color(1.0, 0.45, 0.35))
@@ -883,6 +885,7 @@ var gold_unlocked := false  ## Gold met at the memorial: playable (this machine'
 var gold_given := 0  ## credits offered to the memorial so far (this machine's progress)
 var gold_paid_in := 0  ## the run (its seed) in which the last one was offered: Gold comes in the next one
 var gold_here := false  ## he stands at the memorial in this run: somebody has paid, and hasn't met him yet (synced)
+var marks: Dictionary = {}  ## host: peer -> what they did this run that some achievements forbid ("hurt", "tools")
 var gold_kills: Dictionary = {}  ## peer -> monsters that died in the room Gold was in: 1 credit each, shown at the end
 var chained: Dictionary = {}  ## peer -> damage bonus from Gold's chain (0.2 = +20%)
 var purple_won := false  ## Purple was beaten this run (synced: every player unlocks him)
@@ -951,6 +954,7 @@ func reset_run() -> void:
 	mask_this_run = false
 	purple_won = false
 	gold_kills = {}
+	marks = {}
 	special = {}
 	chained = {}
 	halves_found = {}
@@ -1041,6 +1045,7 @@ func _tick_tape(delta: float) -> void:
 	if not paused:
 		tape_left = maxf(0.0, tape_left - delta)
 	Sfx.play_tape(current_tape(), TAPE_TIME - tape_left, paused)
+	Awards.play_tape(current_tape())
 
 
 ## floppy disks the team holds (vault keys)
@@ -1096,6 +1101,7 @@ func erase_progress() -> void:
 	for id in rivals:
 		rivals[id] = 0
 	character = "red"
+	Awards.erase()
 
 
 func _save_progress() -> void:
@@ -1112,6 +1118,7 @@ func _save_progress() -> void:
 	for k: String in ["unlocked", "given", "paid_in"]:
 		cfg.set_value("gold", k, get("gold_" + k))
 	cfg.save(PROGRESS_PATH)
+	Awards.check_progress()
 
 
 ## ------------------------------------------------------------------ shop
@@ -1196,6 +1203,8 @@ func open_gift() -> Array[String]:
 		return got
 	gift_streak = gift_number()
 	gift_day = today()
+	if gift_streak == GIFT_WEEK:
+		Awards.unlock("weekly")
 	var pool := chest_pool()
 	pool.shuffle()
 	for i in GIFT_ITEMS if gift_streak == GIFT_WEEK else 1:
@@ -1207,6 +1216,11 @@ func open_gift() -> Array[String]:
 			got.append("%d CREDITS" % GIFT_CREDITS)
 	_save_progress()
 	return got
+
+
+## things from the shop you have, bought or won
+func things_owned() -> int:
+	return shop_items().filter(item_owned).size()
 
 
 ## what a chest or a safe can still give
@@ -1298,6 +1312,7 @@ func unlock_purple() -> void:
 	cfg.load(PROGRESS_PATH)
 	cfg.set_value("purple", "unlocked", true)
 	cfg.save(PROGRESS_PATH)
+	Awards.check_progress()
 
 
 ## ------------------------------------------------------------------ Gold and the memorial
@@ -1525,7 +1540,7 @@ func save_run(area: String) -> void:
 			st = {"gadgets": p.gadgets.duplicate(true), "armor": p.armor, "hp": p.hp, "mhp": p.max_hp, "ammo": p.ammo.duplicate(), "stock": p.stock.duplicate(), "mixes": p.mixes.duplicate(true), "weapon": p.weapon}
 		people[_save_key(peer)] = {"char": Net.char_of(peer), "state": st,
 			"ups": upgrades.get(peer, []), "picks": picks.get(peer, 0),
-			"chips": chips_of(peer), "spins": spins.get(peer, 0), "rerolls": rerolls.get(peer, 0), "mastery": mastery.get(peer, {}), "special": special.get(peer, {}), "gold": gold_kills.get(peer, 0),
+			"chips": chips_of(peer), "spins": spins.get(peer, 0), "rerolls": rerolls.get(peer, 0), "mastery": mastery.get(peer, {}), "special": special.get(peer, {}), "gold": gold_kills.get(peer, 0), "marks": marks.get(peer, {}),
 			"deals": deals.get(peer, []), "medkits": medkits_of(peer), "shields": item_count(peer, "shield"), "boxes": item_count(peer, "ammo"), "redraws": redraws.get(peer, [])}
 	var data := {"seed": run_seed, "area": area, "xp": xp, "kills": kills, "time": run_time,
 		"online": terminals_online.keys(), "relics": relics.keys(), "vault": vault_open,
@@ -1595,6 +1610,7 @@ func _apply_save(s: Dictionary) -> void:
 		mastery[peer] = (known as Dictionary).duplicate() if known is Dictionary else {"speed": int(known)}
 		special[peer] = (who.get("special", {}) as Dictionary).duplicate()
 		gold_kills[peer] = int(who.get("gold", 0))
+		marks[peer] = (who.get("marks", {}) as Dictionary).duplicate()
 		medkits[peer] = int(who.get("medkits", 0))
 		shields[peer] = int(who.get("shields", 0))
 		boxes[peer] = int(who.get("boxes", 0))
@@ -2084,6 +2100,8 @@ func choose_upgrade(peer: int, pick: int) -> void:
 	var list: Array = upgrades.get(peer, [])
 	list.append(pick)
 	upgrades[peer] = list
+	if list.size() >= 4 and Net.is_host():
+		Net.award(peer, "jackpot")
 	picks[peer] = picks_left(peer) - 1
 	upgrades_version += 1
 	Net.mark_global_dirty()

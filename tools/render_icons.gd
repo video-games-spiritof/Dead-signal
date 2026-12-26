@@ -40,6 +40,7 @@ func _ready() -> void:
 	await _tools()
 	await _rest()
 	await _items()
+	await _awards()
 	get_tree().quit()
 
 
@@ -61,8 +62,9 @@ func _shot(size: Vector2i, look: Vector3, wide: float, pitch: float = 12.0) -> I
 	return img
 
 
-func _hero(who: String, icon: int, yaw: float) -> Hero3D:
+func _hero(who: String, icon: int, yaw: float, cheer: float = 0.0) -> Hero3D:
 	var h := Hero3D.new()
+	h._cheer = cheer
 	h.pose_for_picture(who, icon, yaw)
 	_stage.add_child(h)
 	h.settle()
@@ -184,6 +186,162 @@ func _items() -> void:
 		img.resize(64, 64, Image.INTERPOLATE_LANCZOS)
 		sheet.blit_rect(img, Rect2i(0, 0, 64, 64), Vector2i(i * 64, 0))
 	sheet.save_png(OUT + "items.png")
+
+
+## the achievements (Awards.LIST), each on its own tile
+func _awards() -> void:
+	var cell := Awards.CELL
+	var sheet := Image.create(cell * Awards.COLUMNS, cell * ceili(float(Awards.LIST.size()) / Awards.COLUMNS), false, Image.FORMAT_RGBA8)
+	for i in Awards.LIST.size():
+		var id: String = Awards.LIST.keys()[i]
+		var n := Node3D.new()
+		_stage.add_child(n)
+		var back := Color(.13, .17, .23)
+		var pitch := 14.0
+		var closer := 1.0
+		n.rotation.y = .4
+		if id.begins_with("boss_") and id != "boss_fast":
+			if id in ["boss_green_boss", "boss_white_boss", "boss_purple_boss"]:
+				_figure(n, id.get_slice("_", 1), 0.0)
+			else:
+				n.add_child(Models.make(id.trim_prefix("boss_")))
+			back = Color(.30, .10, .09)
+			closer = .7
+		elif id.begins_with("char_"):
+			_figure(n, id.trim_prefix("char_"), 0.0)
+			back = {"green": Color(.12, .27, .14), "white": Color(.33, .35, .40), "purple": Color(.25, .13, .36), "gold": Color(.38, .28, .08)}[id.trim_prefix("char_")]
+			closer = .7
+		else:
+			match id:
+				"death_1", "death_20":
+					var b := Bake.new()
+					for k in 3 if id == "death_20" else 1:
+						Props3D._tomb(b, Vector3([0, -.95, .95][k], 0, [0, -.5, -.5][k]), k)
+					b.node(n)
+					n.rotation.y = .15
+				"win_1":
+					_mesh(n, Props3D.pod("lit"))
+				"win_20":
+					_mesh(n, Props3D.pod("open"))
+				"shop_10", "shop_all":
+					var b := Bake.new()
+					Models.crate(b)
+					for k in 3 if id == "shop_all" else 1:
+						b.node(n).position = Vector3([0, -.8, .75][k], 0, [0, -.45, -.5][k])
+					pitch = 24.0
+				"safe_1":
+					_mesh(n, Props3D.safe(true))
+				"safe_20":
+					for k in 3:
+						_mesh(n, Props3D.safe(k > 0)).position = Vector3([0, -1.0, 1.0][k], 0, [.4, -.4, -.4][k])
+				"weekly":
+					_mesh(n, Props3D.safe(false))
+					back = Color(.38, .28, .08)
+				"tape_1":
+					_mesh(n, Props3D.tape())
+					back = Color(.33, .10, .27)
+					pitch = 50.0
+				"tape_all":
+					for k in 3:
+						var t := _mesh(n, Props3D.tape())
+						t.position.y = k * t.mesh.get_aabb().size.y
+						t.rotation.y = [0.0, .5, -.4][k]
+					back = Color(.33, .10, .27)
+					pitch = 35.0
+				"no_hit":
+					_mesh(n, Props3D.shield())
+				"one_hp":
+					_mesh(n, Props3D.medpack())
+					pitch = 30.0
+				"boss_fast", "basics":
+					Models.tool_mesh(n, Models.tool(15 if id == "boss_fast" else 0))
+					n.rotation = Vector3(0, PI / 2 - .25, .5)
+				"dead_fast":
+					var b := Bake.new()
+					Props3D._corpse(b, b, Vector3.ZERO, 0)
+					b.node(n)
+					pitch = 50.0
+				"sweep":
+					for k in 3:
+						var m := Models.make(["doctor", "boss", "lich"][k])
+						m.position = Vector3([0, -1.3, 1.3][k], 0, [.5, -.4, -.4][k])
+						n.add_child(m)
+					back = Color(.30, .10, .09)
+					n.rotation.y = 0.0
+				"express":
+					var car := Prop.new()
+					car.what = "train"
+					var b := Bake.new()
+					Props3D.add(b, b, car)
+					car.free()
+					b.node(n)
+				"pacifist":
+					n.add_child(Models.make("pup"))
+					back = Color(.12, .27, .20)
+				"together":
+					for k in 3:
+						_figure(n, ["red", "green", "white"][k], [0, -.75, .8][k], [.3, -.3, -.3][k])
+					n.rotation.y = 0.0
+				"revive_10":
+					_mesh(n, Props3D.res_stone(false))
+					back = Color(.12, .27, .20)
+				"deals":
+					n.add_child(Models.merchant())
+					back = Color(.30, .10, .09)
+				"reaper":
+					n.add_child(Models.make("death"))
+					closer = .7
+				"memorial":
+					_mesh(n, Props3D.memorial())
+					back = Color(.38, .28, .08)
+				"jackpot":
+					_mesh(n, Props3D.slot_machine())
+				"morale":
+					_figure(n, "red", 0.0, 0.0, 1.0)
+					closer = .7
+				"all":
+					for k in 5:
+						_figure(n, ["gold", "red", "purple", "green", "white"][k], [0, -.8, .8, -1.5, 1.5][k], [.6, .2, .2, -.4, -.4][k])
+					back = Color(.45, .33, .08)
+					n.rotation.y = 0.0
+		await get_tree().process_frame
+		var box := _bounds(n)
+		var tall := box.size.y * cos(deg_to_rad(pitch)) + box.size.z * sin(deg_to_rad(pitch))
+		var look := box.get_center()
+		if box.size.x > tall * .9:
+			closer = 1.0
+		else:
+			look.y += box.size.y * (1.0 - closer) * .42  # someone tall: closer, on the head and the chest
+		var img: Image = await _shot(Vector2i(256, 256), look, maxf(box.size.x, tall) * 1.1 * closer, pitch)
+		var tile := Image.create(256, 256, false, Image.FORMAT_RGBA8)
+		for y in 256:  # lighter at the top
+			tile.fill_rect(Rect2i(0, y, 256, 1), back.lerp(back.darkened(.6), y / 255.0))
+		tile.blend_rect(img, Rect2i(0, 0, 256, 256), Vector2i.ZERO)
+		tile.resize(cell, cell, Image.INTERPOLATE_LANCZOS)
+		sheet.blit_rect(tile, Rect2i(0, 0, cell, cell), Vector2i(i % Awards.COLUMNS, i / Awards.COLUMNS) * cell)
+	sheet.save_png(OUT + "awards.png")
+
+
+func _mesh(to: Node3D, mesh: Mesh) -> MeshInstance3D:
+	var m := MeshInstance3D.new()
+	m.mesh = mesh
+	to.add_child(m)
+	return m
+
+
+func _figure(to: Node3D, who: String, x: float, z: float = 0.0, cheer: float = 0.0) -> void:
+	var h := _hero(who, {"red": 1, "green": 4, "white": 14, "purple": 15, "gold": 21}[who], 0.0, cheer)
+	h.reparent(to, false)
+	h.position = Vector3(x, 0, z)
+
+
+func _bounds(n: Node3D) -> AABB:
+	var all := AABB()
+	for m: MeshInstance3D in n.find_children("*", "MeshInstance3D", true, false):
+		if m.mesh and m.is_visible_in_tree():
+			var box := m.global_transform * m.get_aabb()
+			all = box if all.size == Vector3.ZERO else all.merge(box)
+	return all
 
 
 func _key(c: Color, half: String) -> void:

@@ -131,6 +131,7 @@ const DREAD_RADIUS := 110.0
 const FUSE_BLAST := 40.0
 const WOUND_SHARE := 0.5  ## of what a clone loses, the original loses that much
 const CHEER_NOISE := 160.0  ## px
+const MORALE_RANGE := 120.0  ## a boss this close hears you: an achievement
 const WAVE_DMG := 8.0  ## Parry's and Crossing's shockwaves
 var _riposte := false  ## Parry: a hit was sent back, the next slash that lands sends a shockwave
 var _parry_cd := 0.0
@@ -143,6 +144,8 @@ var _saw_phase := 0.0
 var saw_angle := 0.0  ## chainsaw: where the blade is in its sweep, around the aim
 const CHEER_TIME := 1.1
 var cheer_t := 0.0  ## > 0: his fist is up in the air
+var _fighting := 0  ## host: the boss that has already taken some of my health...
+var _fight_from := 0.0  ## ...and since when (Game.run_time)
 var muzzle_t := 0.0  ## > 0: the muzzle flash shows
 var rope_to = null  ## clients: where the grapple's head is (or null)
 var _last_move := Vector2.ZERO
@@ -308,6 +311,7 @@ func new_strike(mix: String = "", parts: float = 1.0) -> Strike:
 ## one use of a tool without a magazine
 func _spend(i: int = weapon) -> void:
 	if i > 0:
+		mark("tools")
 		stock[i] = maxi(0, stock[i] - 1)
 
 
@@ -393,6 +397,22 @@ func _soak(amount: float) -> float:
 	return amount - a - b
 
 
+## host: health was taken, by whatever it was (Awards)
+func lost_health() -> void:
+	mark("hurt")
+	var boss := world.active_boss
+	if boss and is_instance_valid(boss) and _fighting != boss.get_instance_id():  # its first blow
+		_fighting = boss.get_instance_id()
+		_fight_from = Game.run_time
+
+
+## something some achievements forbid
+func mark(what: String) -> void:
+	var mine: Dictionary = Game.marks.get(peer_id, {})
+	mine[what] = true
+	Game.marks[peer_id] = mine
+
+
 ## life drained by a skeleton mage: no knockback and no invincibility frames (a steady leak);
 ## a shield soaks it first. Returns the health actually taken.
 func drain(amount: float) -> float:
@@ -405,6 +425,7 @@ func drain(amount: float) -> float:
 	if taken <= 0.0:
 		return 0.0
 	hp -= taken
+	lost_health()
 	hurt_flash = maxf(hurt_flash, 0.12)
 	_calm_t = 0.0
 	if body_no > 1:
@@ -561,6 +582,9 @@ func _handle_presses() -> void:
 					cheer_t = CHEER_TIME
 					_sfx("cheer", 0.0, 0.04)
 					world.make_noise(global_position, CHEER_NOISE)
+					if world.enemies.any(func(e: Enemy) -> bool:
+							return e.is_boss and not e.dead and e.global_position.distance_to(global_position) < MORALE_RANGE):
+						Net.award(peer_id, "morale")
 			"tool_1", "tool_2", "tool_3", "tool_4":  # straight to a tool (1-4), if it's unlocked
 				var i := int(a.right(1)) - 1
 				if i == 3 and char_id == "purple":
@@ -816,6 +840,8 @@ func _assist(dir: Vector2) -> Vector2:
 func _try_fire() -> void:
 	if tool_cd[weapon] > 0.0 or reloading > 0.0 or _dry():
 		return
+	if weapon > 0:
+		mark("tools")
 	var w := current()
 	var kind := str(w["kind"])
 	var interval := float(w["interval"])
@@ -1621,6 +1647,7 @@ func _vision_input(real: float) -> void:
 
 
 func _vision_start_recording() -> void:
+	mark("tools")
 	_vision_frames.clear()
 	_vision_rel.clear()
 	_vision_origin = global_position
@@ -1788,6 +1815,7 @@ func wound_original(amount: float) -> void:
 				(b as PurpleBody).lose(amount * WOUND_SHARE)
 		return
 	hp -= amount * WOUND_SHARE
+	lost_health()
 	hurt_flash = 0.35
 	_calm_t = 0.0
 	_sfx("player_hit", -4.0)
@@ -2005,6 +2033,7 @@ func hurt(amount: float, from_dir: Vector2) -> void:
 			return
 	var lost := minf(hp, amount)
 	hp -= amount
+	lost_health()
 	iframes = 0.8
 	hurt_flash = 0.35
 	knock += from_dir * 140.0
@@ -2184,6 +2213,9 @@ func _die() -> void:
 	invisible = false
 	dead = true
 	_die_visual()
+	var boss := world.active_boss
+	if boss and is_instance_valid(boss) and _fighting == boss.get_instance_id() and Game.run_time - _fight_from < Awards.QUICK:
+		Net.award(peer_id, "dead_fast")
 	if not Net.online:
 		world.spawn_gibs(global_position, 6)  # online you're only down: the gibs come if nobody revives you
 	world.on_player_dead(self)

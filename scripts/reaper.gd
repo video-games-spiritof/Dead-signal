@@ -102,6 +102,7 @@ func take_damage(amount: float, _dir: Vector2, _knockback: float) -> void:
 	if hp <= 0.0:
 		_state = "stunned"
 		_t = STUN_TIME
+		Net.award_all("reaper")
 		desired = Vector2.ZERO
 		world.sfx_at("rattle", global_position, 2.0, -0.4)
 

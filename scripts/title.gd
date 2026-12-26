@@ -11,6 +11,7 @@ var _options_btn: Button
 var _shop_btn: Button
 var _stats: StatsMenu
 var _stats_btn: Button
+var _awards_btn: Button
 var _t := 0.0
 var _scene: TitleScene
 var _gift: Button  ## the safe of the day
@@ -45,8 +46,15 @@ func _ready() -> void:
 	_button("HOST GAME", _on_lobby.bind("host"))
 	_button("JOIN GAME", _on_lobby.bind("join"))
 	_shop_btn = _button("SHOP", _on_shop)
+	_awards_btn = _button("ACHIEVEMENTS  %d / %d" % [Awards.got.size(), Awards.LIST.size()], _on_awards)
 	_stats_btn = _button("STATS", _on_stats)
 	_options_btn = _button("OPTIONS", _on_options)
+	var pair := HBoxContainer.new()  # side by side, or QUIT would be off the screen
+	pair.add_theme_constant_override("separation", 3)
+	_menu.add_child(pair)
+	for b: Button in [_stats_btn, _options_btn]:
+		b.reparent(pair)
+		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_button("QUIT", func() -> void: get_tree().quit())
 	start.grab_focus()
 	_show_gift()
@@ -65,15 +73,22 @@ func _show_gift() -> void:
 	_gift.size = Vector2(130, 0)
 	_gift.pressed.connect(_open_gift)
 	add_child(_gift)
-	for b: Button in _menu.get_children():
+	for b in _buttons():
 		b.focus_neighbor_right = b.get_path_to(_gift)
 	_gift.focus_neighbor_left = _gift.get_path_to(_shop_btn)
+
+
+func _buttons() -> Array[Button]:
+	var list: Array[Button] = []
+	list.assign(_menu.find_children("*", "Button", true, false))
+	list.erase(_stats_btn)  # OPTIONS is on its right
+	return list
 
 
 func _open_gift() -> void:
 	_gift.queue_free()
 	_gift = null
-	for b: Button in _menu.get_children():
+	for b in _buttons():
 		b.focus_neighbor_right = NodePath()
 	_shop_btn.grab_focus()
 	var big := Game.gift_number() == Game.GIFT_WEEK
@@ -167,6 +182,13 @@ func _on_shop() -> void:
 	var shop := ShopMenu.new()
 	add_child(shop)
 	shop.closed.connect(_shop_btn.grab_focus)
+
+
+func _on_awards() -> void:
+	Sfx.play("beep", -4.0, 0.0)
+	var list := AwardsMenu.new()
+	add_child(list)
+	list.closed.connect(_awards_btn.grab_focus)
 
 
 ## balance testing: every character's and monster's stats, kept across restarts (Balance)

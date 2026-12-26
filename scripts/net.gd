@@ -894,6 +894,9 @@ func on_player_died(peer: int) -> void:
 	players[peer]["spectate"] = peer  # a downed player keeps watching their own body
 	mark_global_dirty()
 	if _alive_ids().is_empty():
+		for id in players:  # everyone still waiting to be revived dies here
+			if not bool(players[id]["gone"]):
+				award(id, "deaths")
 		end_game(false)
 		return
 	global_say("%s IS DOWN — %d S TO REVIVE THEM" % [name_of(peer), int(BLEED_TIME)], Color(1.0, 0.45, 0.3))
@@ -966,6 +969,7 @@ func resurrect(peer: int, area: String, at: Vector2) -> void:
 func _bleed_out(peer: int) -> void:
 	players[peer]["down"] = 0.0
 	players[peer]["gone"] = true
+	award(peer, "deaths")
 	var w := Game.areas.get(str(players[peer]["area"])) as World
 	var body := w.player_by_peer(peer) if w else null
 	if body:
@@ -1064,6 +1068,27 @@ func _h_end(won: bool) -> void:
 	var w := Game.areas.get(Game.current_area) as World
 	if w:
 		w.end_screen(won)
+
+
+## host: this player earned an achievement, or one more of what some of them count (Awards)
+func award(peer: int, what: String) -> void:
+	if not online or peer == my_id:
+		_h_award(what)
+	elif is_host() and players.has(peer):
+		_h_award.rpc_id(peer, what)
+
+
+func award_all(what: String) -> void:
+	for peer in player_ids():
+		award(peer, what)
+
+
+@rpc("authority", "reliable")
+func _h_award(what: String) -> void:
+	if Awards.LIST.has(what):
+		Awards.unlock(what)
+	else:
+		Awards.count(what)
 
 
 ## host: new run for the same group

@@ -3,7 +3,7 @@
 Everything there is to know about the game and its code: building it, how each system works, the maps, the project layout. For what the game is and how to play, see the [README](README.md); for every number, [docs/STATS.md](docs/STATS.md).
 
 - **Run and build:** [Run it](#run-it) · [Multiplayer](#multiplayer-up-to-3-players) · [Performance](#performance) · [Project layout](#project-layout) · [Tweaking](#tweaking) · [Art and sounds](#regenerating-the-art-and-sounds)
-- **Players:** [Characters](#characters) · [Skill upgrades](#skill-upgrades) · [Side-grades](#side-grades) · [Relics](#hidden-relics) · [Devil deals](#devil-deals) · [Inventory](#inventory) · [Searching](#searching-the-furniture) · [Ammo](#ammo) · [Controls](#controls-defaults-all-rebindable) · [Rules](#rules) · [Credits](#credits) · [Music tape](#the-music-tape) · [Shop](#the-shop) · [Daily gift](#the-daily-gift)
+- **Players:** [Characters](#characters) · [Skill upgrades](#skill-upgrades) · [Side-grades](#side-grades) · [Relics](#hidden-relics) · [Devil deals](#devil-deals) · [Inventory](#inventory) · [Searching](#searching-the-furniture) · [Ammo](#ammo) · [Controls](#controls-defaults-all-rebindable) · [Rules](#rules) · [Credits](#credits) · [Music tape](#the-music-tape) · [Shop](#the-shop) · [Daily gift](#the-daily-gift) · [Achievements](#achievements)
 - **The facility:** [Monsters](#monsters) · [Areas and the subway](#areas-and-the-subway) · [Doors and keys](#locked-doors-and-keys) · [Green and White](#green-and-white) · [The Death](#the-death) · [The vault](#the-vault-and-the-riders) · [Vents](#vent-bursts) · [Rooms](#hand-designed-rooms) · [Maps](#the-maps)
 
 ## Run it
@@ -389,7 +389,7 @@ Open Options from the title screen or the pause menu:
   - Esc cancels the capture, and Delete clears a keyboard binding.
   - If you assign an input that another action already uses, it's removed from that other action.
 - **Reset to defaults** (bindings only).
-- **Erase all progress** (title screen only; press twice): unlocked characters, credits, everything from the shop, mask pieces and saved runs. Bindings and the Stats menu's values stay. Handy for tests.
+- **Erase all progress** (title screen only; press twice): unlocked characters, credits, everything from the shop, mask pieces, achievements and saved runs. Bindings and the Stats menu's values stay. Handy for tests.
 
 Settings are saved to `user://settings.cfg`. On macOS that's `~/Library/Application Support/Godot/app_userdata/Dead Signal/`.
 
@@ -660,6 +660,69 @@ Once a day, a **tiny safe** waits on the platform of the title screen. Open it a
 - Kept in `user://progress.cfg`; **Erase all progress** resets it, with everything else.
 - Code: `Game.open_gift` and `Game.GIFT_*`, `scripts/title.gd`, `TitleScene.show_safe`. What comes out shows in `scripts/won_menu.gd`, like the chest's.
 
+## Achievements
+
+**46** of them, listed under **ACHIEVEMENTS** on the title screen with their picture and, for those that count something, how far you are. When one is unlocked, a card slides in from the bottom right corner: title, picture, what it was for. Several at once wait for their turn. They're the game's own for now, to be linked to Steam later with the same ids. (Steam allows 100 achievements to a new game.)
+
+| Achievement | How | Id |
+|---|---|---|
+| Heartburn | Kill the Meat-bag Guardian | `boss_boss` |
+| Bad Dog | Kill the Ravener | `boss_ravener` |
+| Early Release | Kill the Prisoner | `boss_prisoner_boss` |
+| Quiet, Please | Kill the Banshee | `boss_banshee_boss` |
+| Regicide | Kill the Brood Queen | `boss_queen` |
+| Laid Off | Kill the Foreman | `boss_foreman` |
+| Second Opinion | Kill the Head Doctor | `boss_doctor` |
+| Rest in Pieces | Kill the Lich | `boss_lich` |
+| Out of Fuel | Beat the Bruiser in his cell | `boss_green_boss` |
+| Broken Mirror | Beat the Occultist in his cell | `boss_white_boss` |
+| Conquered | Kill Conquest, the first rider | `boss_conquest` |
+| Peace Treaty | Kill War, the second rider | `boss_war` |
+| Full Stomach | Kill Famine, the third rider | `boss_famine` |
+| Death of Death | Kill Death, the last rider | `boss_pale_rider` |
+| Unmasked | Beat Purple in the vault | `boss_purple_boss` |
+| Heavy Machinery | Unlock the Bruiser | `char_green` |
+| Good Company | Unlock the Occultist | `char_white` |
+| Behind the Mask | Unlock the Assassin | `char_purple` |
+| Long Live the King | Unlock Gold | `char_gold` |
+| First Blood | Die for the first time | `death_1` |
+| Old Habits | Die 20 times | `death_20` |
+| Signal Received | Escape for the first time | `win_1` |
+| Frequent Flyer | Escape 20 times | `win_20` |
+| Window Shopping | Own 10 things from the shop | `shop_10` |
+| Sold Out | Unlock everyone and own everything in the shop | `shop_all` |
+| Safe Cracker | Crack a safe in the facility | `safe_1` |
+| Inside Job | Crack 20 safes in the facility | `safe_20` |
+| Press Play | Play a music tape | `tape_1` |
+| Mixtape | Play every music tape | `tape_all` |
+| Untouchable | Escape without ever losing health | `no_hit` |
+| Hanging by a Thread | Escape with 1 health left | `one_hp` |
+| Blink and Miss It | Kill a boss less than 4 seconds after its first wound | `boss_fast` |
+| That Was Quick | Die less than 4 seconds after a boss fight's first blow | `dead_fast` |
+| Full Sweep | Kill all 8 area bosses in one run | `sweep` |
+| Express Line | Escape in under 5 minutes | `express` |
+| Pacifist-ish | Escape without killing any area boss | `pacifist` |
+| Bare Essentials | Escape using only your first tool | `basics` |
+| No One Left Behind | Escape online with the whole team alive | `together` |
+| Second Wind | Revive 10 teammates | `revive_10` |
+| Deal With Him | Take 3 devil deals in one run | `deals` |
+| Not Today | Knock the Death down | `reaper` |
+| Fallen Ones | Fill the memorial with 100,000 credits | `memorial` |
+| Regular | Open the weekly safe | `weekly` |
+| Jackpot | Take 4 upgrades in one run | `jackpot` |
+| Morale | Cheer next to a boss | `morale` |
+| Signal Lost | Unlock every other achievement | `all` |
+
+- **Online**, what the team does counts for everyone: bosses, wins, safes, the Death, Express Line, Pacifist-ish, Full Sweep. What you do yourself is yours: deaths, revives, deals, upgrades, cheering. Untouchable, Hanging by a Thread and Bare Essentials are judged for each player who's alive at the end.
+- **Dying** counts once it's for good: being down and revived doesn't.
+- **Under 4 seconds** (`Awards.QUICK`): from the first health the boss loses to his death; or, the other way round, from the first health he takes from you to yours.
+- **Safes:** the ones cracked in the Cantina and on the Bridge, not the title screen's. The weekly one has its own.
+- **Untouchable:** a shield or armor may take the blow. A clone's or the life drained from you counts as health lost.
+- **Bare Essentials:** nothing but your first tool, for the whole run. What was hurt or used is kept in the saved run (`Game.marks`).
+- What your saved progress already proves (characters, shop, memorial) is given as soon as the game starts.
+- Kept in `user://awards.cfg`; **Erase all progress** resets them too.
+- Code: `scripts/awards.gd` (the list, `Awards.LIST`, and the card), `scripts/awards_menu.gd`, `Net.award` (the host sees what happens and tells whoever earned it). A new one is a line in `LIST`, a call to `Net.award(peer, id)` where it's earned, and a picture in `tools/render_icons.gd` (`_awards`).
+
 ## Vent bursts
 
 Vents can be seen on the walls. Step into certain corridors and the nearest one's cover starts to rattle, then flies off across the floor, and a mutated hound (sometimes 2 or 3) leaps out of the hole. Most rattle for 2 s first, and the hound waits up to 5 s for you to be near enough to see it; some only go off once you've taken a key, on your way out.
@@ -808,6 +871,8 @@ scripts/
                        characters + tool tables, XP, settings, input map, UI theme
   sfx.gd    (autoload) sound pool, distance attenuation, ambient loop
   balance.gd (autoload) stats menu overrides (user://balance.cfg), applied to players and monsters
+  awards.gd  (autoload) achievements (user://awards.cfg) and the card that announces them
+  awards_menu.gd       the list of achievements (title screen)
   sent.gd              what each friend was already sent, so that snapshots only hold what changed
   net.gd    (autoload) multiplayer: lobby, ENet host/join, inputs, snapshots, events,
                        down / revive / death, spectating

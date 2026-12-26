@@ -51,6 +51,7 @@ var home_room := -1  ## room index: the leash breaks once the player has walked 
 var leashed := false
 
 var dead := false
+var wounded_at := -1.0  ## Game.run_time when it was hurt for the first time
 var aggro := false
 var desired := Vector2.ZERO
 var knock := Vector2.ZERO
@@ -539,6 +540,8 @@ func take_damage(amount: float, dir: Vector2, knockback: float) -> void:
 		if hit_by:
 			amount += hit_by.bonus
 	hp -= amount
+	if wounded_at < 0.0:
+		wounded_at = Game.run_time
 	on_hurt()
 	if home_room >= 0:
 		leashed = false  # cantina: attacked, it comes after you

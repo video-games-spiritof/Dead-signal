@@ -1742,6 +1742,7 @@ func _tick_revives(delta: float) -> void:
 			sfx_at("beep", body.global_position, -8.0, 0.1)
 		if body.revive_progress >= 1.0:
 			Net.revive(body.peer_id)
+			Net.award(helper.peer_id, "revives")
 
 
 ## what this machine's player is told: down and waiting, or next to a teammate to revive
@@ -2738,6 +2739,7 @@ func on_enemy_died(e: Enemy) -> void:
 		active_boss = null
 	if e.is_boss and e.kind != "death" and not puppet and state == "play":
 		Game.on_boss_killed(area, e.kind)
+		Awards.boss_killed(e)
 
 
 func on_boss_awake(b: Enemy, display_name: String) -> void:
@@ -2790,6 +2792,7 @@ func on_player_dead(p: Player) -> void:
 		Net.on_player_died(p.peer_id)
 		return
 	state = "dead"
+	Net.award(p.peer_id, "deaths")
 	await get_tree().create_timer(1.6).timeout
 	if is_inside_tree():
 		end_screen(false)
@@ -2798,6 +2801,7 @@ func on_player_dead(p: Player) -> void:
 ## host: the pod takes off with everybody left alive. The run is won, and its clock stops there.
 func extracted(flight: float) -> void:
 	Game.clear_save()
+	Awards.run_won()
 	for w in Game.areas.values():
 		if (w as World).is_inside_tree():
 			(w as World).state = "won"

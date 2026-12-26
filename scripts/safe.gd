@@ -69,6 +69,7 @@ func _tick_crack(delta: float) -> void:
 	if progress >= 1.0:
 		progress = 0.0
 		Game.safes_open[world.area] = true
+		Net.award_all("safes")
 		Net.mark_global_dirty()
 		world.sfx_at("online", global_position, 0.0, 0.0)
 		Net.global_say("SAFE CRACKED  ·  +%d CREDITS AT THE END OF THE RUN" % Game.CREDITS_SAFE, GLOW)

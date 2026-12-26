@@ -59,6 +59,8 @@ func lose(amount: float) -> void:
 	if dead:
 		return
 	hp -= amount
+	if is_instance_valid(owner_player):
+		owner_player.lost_health()
 	_flash = 0.1
 	world.spawn_blood(global_position, Vector2.ZERO, 3)
 	world.sfx_at("player_hit", global_position, -4.0, 0.1)
