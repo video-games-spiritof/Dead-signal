@@ -1029,6 +1029,8 @@ func tape_boost() -> float:
 func tape_kill() -> void:
 	if tape_left > 0.0:
 		tape_credits += TAPE_CREDITS
+		if tape_credits >= 50 * TAPE_CREDITS:
+			Net.award_all("pump_it")
 
 
 ## Every machine counts down and plays its own tape; the host's count is the one that matters (Net._h_global).

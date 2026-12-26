@@ -71,7 +71,9 @@ const LIST: Dictionary = {
 	"stone": {"name": "Back From the Dead", "desc": "Bring a teammate back with the resurrection stone"},
 	"trio": {"name": "Three's a Crowd", "desc": "Escape online in a team of three"},
 	"kills_1000": {"name": "Pest Control", "desc": "Kill 1,000 monsters, all runs together", "of": "kills", "n": 1000},
-	"all": {"name": "Signal Lost", "desc": "Unlock every other achievement"},
+	"pump_it": {"name": "Pump It", "desc": "Kill 50 monsters during a single music tape"},
+	"optimist": {"name": "A Bit Too Optimistic", "desc": "Die while cheering"},
+	"all": {"name": "Signal Recovered", "desc": "Unlock every other achievement"},
 }
 
 var got: Dictionary = {}  ## id -> true

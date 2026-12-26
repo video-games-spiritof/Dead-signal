@@ -24,7 +24,7 @@ What your light doesn't reach, you don't see. You only hear it.
 - **Upgrade by luck.** Find the slot machine, feed it chips, and build a different survivor each time out of dozens of upgrades and side-grades.
 - **Press play.** Somewhere in the facility lies a music tape. Find it, and for four minutes you're faster and every kill pays. Buy more tracks in the shop.
 - **Come back every day.** A tiny safe waits on the title screen, with something from the shop in it. On the 7th day in a row, a bigger one holds three.
-- **Leave your mark.** 58 achievements, from your first death to a run without a scratch.
+- **Leave your mark.** 60 achievements, from your first death to a run without a scratch.
 - **Sign a deal with the devil.** His merchants give real power. The price comes first.
 - **Never quite safe.** Hounds burst out of vents. Some vents only rattle. The Death itself rides the subway, and nothing kills it.
 - **Bring back the light.** Reboot an area's computer and its lights come on. Until then, all you have is your flashlight.

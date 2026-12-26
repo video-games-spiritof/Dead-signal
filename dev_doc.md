@@ -662,7 +662,7 @@ Once a day, a **tiny safe** waits on the platform of the title screen. Open it a
 
 ## Achievements
 
-**58** of them, listed under **ACHIEVEMENTS** on the title screen with their picture and, for those that count something, how far you are. When one is unlocked, a card slides in from the bottom right corner: title, picture, what it was for. Several at once wait for their turn. They're the game's own for now, to be linked to Steam later with the same ids. (Steam allows 100 achievements to a new game.)
+**60** of them, listed under **ACHIEVEMENTS** on the title screen with their picture and, for those that count something, how far you are. When one is unlocked, a card slides in from the bottom right corner: title, picture, what it was for. Several at once wait for their turn. They're the game's own for now, to be linked to Steam later with the same ids. (Steam allows 100 achievements to a new game.)
 
 | Achievement | How | Id |
 |---|---|---|
@@ -723,13 +723,17 @@ Once a day, a **tiny safe** waits on the platform of the title screen. Open it a
 | Back From the Dead | Bring a teammate back with the resurrection stone | `stone` |
 | Three's a Crowd | Escape online in a team of three | `trio` |
 | Pest Control | Kill 1,000 monsters, all runs together | `kills_1000` |
-| Signal Lost | Unlock every other achievement | `all` |
+| Pump It | Kill 50 monsters during a single music tape | `pump_it` |
+| A Bit Too Optimistic | Die while cheering | `optimist` |
+| Signal Recovered | Unlock every other achievement | `all` |
 
 - **Online**, what the team does counts for everyone: bosses, wins, safes, the Death, Express Line, Pacifist-ish, Full Sweep. What you do yourself is yours: deaths, revives, deals, upgrades, cheering. Untouchable, Hanging by a Thread and Bare Essentials are judged for each player who's alive at the end.
 - **Dying** counts once it's for good: being down and revived doesn't.
 - **Under 4 seconds** (`Awards.QUICK`): from the first health the boss loses to his death; or, the other way round, from the first health he takes from you to yours.
 - **Safes:** the ones cracked in the Cantina and on the Bridge, not the title screen's. The weekly one has its own.
 - **Pest Control:** a run's kills, the whole team's, are added when it ends, won or lost.
+- **Pump It:** the whole team's kills count, and everyone gets it.
+- **A Bit Too Optimistic:** online, being knocked down while cheering is enough.
 - **Hold the Line:** somebody of the team is in the circle from the call to 0:00.
 - **Grave Mistake:** all 24, whoever kills them.
 - **Untouchable:** a shield or armor may take the blow. A clone's or the life drained from you counts as health lost.

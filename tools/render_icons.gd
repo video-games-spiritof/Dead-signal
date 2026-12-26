@@ -259,6 +259,17 @@ func _awards() -> void:
 						_figure(n, ["gold", "red", "purple"][k], [0, -.95, .95][k], [-.3, .3, .3][k], 1.0)
 					back = Color(.08, .32, .32)
 					n.rotation.y = 0.0
+				"pump_it":
+					_mesh(n, Props3D.tape()).transform = Transform3D(Basis(Vector3.RIGHT, .9).scaled(Vector3.ONE * 2.2), Vector3(.55, .3, .9))
+					_figure(n, "red", -.35, 0.0, 1.0)
+					back = Color(.33, .10, .27)
+					n.rotation.y = 0.0
+				"optimist":
+					var reaper := Models.make("death")
+					reaper.position = Vector3(.75, 0, -.8)
+					n.add_child(reaper)
+					_figure(n, "red", -.35, .3, 1.0)
+					n.rotation.y = 0.0
 				"kills_1000":
 					n.add_child(Models.make("zombie"))
 					closer = .5

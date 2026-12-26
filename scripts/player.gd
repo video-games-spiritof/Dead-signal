@@ -2216,6 +2216,8 @@ func _die() -> void:
 	var boss := world.active_boss
 	if boss and is_instance_valid(boss) and _fighting == boss.get_instance_id() and Game.run_time - _fight_from < Awards.QUICK:
 		Net.award(peer_id, "dead_fast")
+	if cheer_t > 0.0:
+		Net.award(peer_id, "optimist")
 	if not Net.online:
 		world.spawn_gibs(global_position, 6)  # online you're only down: the gibs come if nobody revives you
 	world.on_player_dead(self)
