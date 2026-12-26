@@ -226,7 +226,7 @@ func _markers(c: CanvasItem, xf: Callable, s: float) -> void:
 			if lm != null:
 				var bar := Vector2(6, 2.5) if ld.size.x >= ld.size.y else Vector2(2.5, 6)
 				c.draw_rect(Rect2(lm - bar * s / 2.0, bar * s), LockedDoor.COLORS[ld.key])
-	# furniture, once explored: a dot while it hasn't been searched, gold if something was left in it
+	# lockers, once explored: a dot while it hasn't been searched, gold if something was left in it
 	for st in world.stashes.list:
 		var spot := (st["rect"] as Rect2).get_center()
 		var seen := world.stashes.searched(st["id"])

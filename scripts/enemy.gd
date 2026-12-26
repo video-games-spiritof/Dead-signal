@@ -248,7 +248,7 @@ func _update_seen(delta: float) -> void:
 		return
 	var to_v := v.global_position - global_position
 	var dv := to_v.length()
-	seen = (dv < (300.0 if world.lit() else 70.0) or (dv < 230.0 and absf(v.aim.angle_to(-to_v)) < deg_to_rad(30.0))) \
+	seen = (dv < (300.0 if world.lit() else 70.0) or (dv < 230.0 and absf(v.look.angle_to(-to_v)) < deg_to_rad(30.0))) \
 		and world.has_los(global_position, v.global_position)
 
 

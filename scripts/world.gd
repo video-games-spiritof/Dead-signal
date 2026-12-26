@@ -67,7 +67,7 @@ var locked_doors: Array[LockedDoor] = []
 var memorial: Memorial = null  ## the city
 var gold: GoldNpc = null  ## standing in front of it
 var extraction: Extraction = null  ## the pod, in the city
-var stashes: Stashes  ## the furniture that can be searched, and what lies in it
+var stashes: Stashes  ## the lockers, and what lies in them
 var dispenser: Dispenser = null  ## Asylum
 var _drop_nodes: Dictionary = {}  ## Game.drops id -> DroppedItem
 var slots: SlotMachine = null  ## Cantina
@@ -511,7 +511,7 @@ func _wall_spot(room: int, near_x: int = -1) -> Vector2i:
 	return c
 
 
-## what stands in the rooms: the computer, the relic (or floppy disk), the safe. The rest is in the furniture (Stashes)
+## what stands in the rooms: the computer, the relic (or floppy disk), the safe. The rest is in the lockers (Stashes)
 func _spawn_items() -> void:
 	for i in gen.rooms.size():
 		if gen.infos[i].get("stone", false):
@@ -957,7 +957,7 @@ func _dress_rooms() -> void:
 
 
 ## Dormitory: a row of beds along the north wall and one along the south wall, all evenly spaced, heads
-## to the wall, some with a locker beside them. An aisle runs between the rows.
+## to the wall, some with drawers beside them. An aisle runs between the rows.
 func _dormitory_dressing(i: int) -> void:
 	var r := gen.rooms[i]
 	var n := (r.size.x + 1) / 3
@@ -966,14 +966,14 @@ func _dormitory_dressing(i: int) -> void:
 		var x := first + 3 * k
 		for south in [false, true]:
 			var row := r.end.y - 2 if south else r.position.y  # the upper of its two cells
-			var locker := rng.randf() < 0.5
+			var drawers := rng.randf() < 0.5
 			if not _bed_fits(x, row, south):
 				continue
 			var at := Vector2(x + 0.5, row + 1) * TILE + Vector2(0, 2 if south else -2)
 			_solid_prop("bunk", at, Vector2(14, 24), true).turned = south
 			var by := Vector2i(x + 1, row)
-			if locker and not south and by.x < r.end.x - 1 and is_open(by) and not _kept_clear(by) and not _by_corridor(by, 1):
-				_solid_prop("locker", cell_center(by) + Vector2(0, -2), Vector2(12, 8))
+			if drawers and not south and by.x < r.end.x - 1 and is_open(by) and not _kept_clear(by) and not _by_corridor(by, 1):
+				_solid_prop("drawers", cell_center(by) + Vector2(0, -2), Vector2(16, 8)).variant = 1
 
 
 func _bed_fits(x: int, row: int, south: bool) -> bool:
@@ -1704,7 +1704,6 @@ func _prop_group(what: String, origin: Vector2i, group: Array) -> void:
 	body.add_child(shape)
 	entities.add_child(body)
 	_block(Rect2(body.position - rect.size / 2.0, rect.size))
-	stashes.note(what, Rect2(body.position - rect.size / 2.0, rect.size))
 	if hi.y == lo.y:  # horizontal: sprites side by side along the run
 		var count := maxi(1, roundi(size.x / float((Prop.SIZE[what] as Vector2i).x)))
 		for i in count:
@@ -1829,7 +1828,6 @@ func _solid_prop(what: String, pos: Vector2, size: Vector2, low: bool = false) -
 	var s := _prop(what, pos)
 	s.size = size
 	_add_body(s, Vector2.ZERO, size, low)
-	stashes.note(what, Rect2(pos - size / 2.0, size))
 	return s
 
 
@@ -1897,11 +1895,11 @@ func _block_body(n: Node) -> void:
 
 ## can a prop stand there? Every cell around it must stay free, so nothing can ever be walled in;
 ## `at_wall`: except behind it, against the north wall
-func _fits(rect: Rect2, at_wall: bool) -> bool:
+func _fits(rect: Rect2, at_wall: bool, in_street: bool = false) -> bool:
 	var cells := _covered(rect)
 	var top := cells[0].y
 	for c in cells:
-		if _kept_clear(c) or _by_corridor(c, 2):
+		if _kept_clear(c) or (not in_street and _by_corridor(c, 2)):
 			return false
 		for dy in range(-1, 2):
 			for dx in range(-1, 2):

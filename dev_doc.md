@@ -3,7 +3,7 @@
 Everything there is to know about the game and its code: building it, how each system works, the maps, the project layout. For what the game is and how to play, see the [README](README.md); for every number, [docs/STATS.md](docs/STATS.md).
 
 - **Run and build:** [Run it](#run-it) · [Multiplayer](#multiplayer-up-to-3-players) · [Performance](#performance) · [Project layout](#project-layout) · [Tweaking](#tweaking) · [Art and sounds](#regenerating-the-art-and-sounds)
-- **Players:** [Characters](#characters) · [Skill upgrades](#skill-upgrades) · [Side-grades](#side-grades) · [Relics](#hidden-relics) · [Devil deals](#devil-deals) · [Inventory](#inventory) · [Searching](#searching-the-furniture) · [Ammo](#ammo) · [Controls](#controls-defaults-all-rebindable) · [Rules](#rules) · [Credits](#credits) · [Music tape](#the-music-tape) · [Shop](#the-shop) · [Daily gift](#the-daily-gift) · [Achievements](#achievements)
+- **Players:** [Characters](#characters) · [Skill upgrades](#skill-upgrades) · [Side-grades](#side-grades) · [Relics](#hidden-relics) · [Devil deals](#devil-deals) · [Inventory](#inventory) · [Lockers](#lockers) · [Ammo](#ammo) · [Controls](#controls-defaults-all-rebindable) · [Rules](#rules) · [Credits](#credits) · [Music tape](#the-music-tape) · [Shop](#the-shop) · [Daily gift](#the-daily-gift) · [Achievements](#achievements)
 - **The facility:** [Monsters](#monsters) · [Areas and the subway](#areas-and-the-subway) · [Doors and keys](#locked-doors-and-keys) · [Green and White](#green-and-white) · [The Death](#the-death) · [The vault](#the-vault-and-the-riders) · [Vents](#vent-bursts) · [Rooms](#hand-designed-rooms) · [Maps](#the-maps)
 
 ## Run it
@@ -112,7 +112,7 @@ You start with only **Red**. **Green** and **White** are locked in cells in the 
 - **Boss room doors:** every entrance of a boss room has a shutter. Once a player has stood inside for 3 s (and nobody is in a doorway), they all slam shut: nothing gets in or out, shots included, so only what followed you in the first 3 s (and what the boss calls) fights you there. A teammate who waits in front of a shut door for 1 s gets it opened; it closes again once they're through. They all open as soon as the boss is dead or nobody living is inside (online: if everyone inside is down, so the others can come and help).
 - **Bosses pace themselves:** after any attack or summon, a boss waits 4 s before starting the next one (it still moves). Riders and Purple too.
 - A boss can't be whittled down from outside its room: while no living player is inside, it heals 20% of its health per second. The Ravener has no room, and doesn't heal.
-- Medkits restore 40% of the survivor's max health. They're hidden in the [furniture](#searching-the-furniture) of fixed rooms: monsters never drop any.
+- Medkits restore 40% of the survivor's max health. They're hidden in the [lockers](#lockers) of fixed rooms: monsters never drop any.
 - Every tool but the first of each character runs on [ammo](#ammo).
 
 ### Purple (unlockable)
@@ -292,19 +292,19 @@ Press **I** (controller: **R3**, click the right stick) to open it; the same key
 - **Devil deals:** your malus and bonuses.
 - Medkits, ammo and chips are your own; the machine, keys, disks and relics are the team's. All of it is kept in the autosave. The code is `scripts/inventory_menu.gd`.
 
-### Searching the furniture
+### Lockers
 
-Nothing lies on the floor any more. **Lockers, drawers, desks, workbenches, shelves, kitchen counters, drums, sarcophagi and the mausoleum** can be searched when a small light glows on them: stand next to one and press Interact. What it holds opens like the inventory: take things one by one, or press Interact again to take everything, then once more to close. Solo pauses the game; online it keeps running, and the first to take something has it.
+Everything there is to find is in **lockers**: tall, bright blue, the same in every area, the city included. **Only lockers can be searched, and every locker can.** Drawers, desks, shelves, sarcophagi, wrecked cars and the rest are scenery. Stand next to one and press Interact. What it holds opens like the inventory: take things one by one, or press Interact again to take everything, then once more to close. Solo pauses the game; online it keeps running, and the first to take something has it.
 
-- **Nine at most in each area, 15 in the city** (`Stashes.MOST_IN_ALL`, `MOST_IN_CITY`), wherever a key or a medkit always lies included.
-- **Three at most in the same room** (or stretch of corridor or street), drawn at random for each run (`Stashes.MOST`): the rest of the furniture is only scenery, with no light on it.
+- **Nine in each area, 15 in the city**, 6 of them out in the streets, against the buildings (`Stashes.MOST_IN_ALL`, `MOST_IN_CITY`, `IN_STREETS`). **Three at most in the same room** or street (`Stashes.MOST`).
+- **Where they stand** is drawn again for each run, always against a wall that faces the camera when there's room.
 - **Some are empty:** 4 to 7 of the 9 hold something. In the city, they all do.
-- **Fixed finds:** medkits, keys, the halves of the cell keys and the [music tape](#the-music-tape) are in the same rooms as before, in a piece of furniture drawn at random in that room.
+- **Fixed finds:** medkits, keys and the halves of the cell keys are always in the same rooms, which always have a locker. The [music tape](#the-music-tape) has one of its own to be in.
 - **Ammo** can be in any of them, anywhere in the area (but Green's and White's cells).
 - **A small blue light** glows on what hasn't been searched, a gold one where you left something, none on what's empty. The minimap shows the same, as dots, once you've explored the spot.
 - Everything is drawn from the run's seed, and what has been searched or taken stays so for the whole run, resumed or not.
 - Relics, floppy disks, safes, the slot machine and what players put down are still out in the open.
-- The code is `scripts/stashes.gd` (furniture, what's inside: `KINDS`, `AMMO`) and `scripts/stash_menu.gd`. The host keeps the contents (`Game.loot`, `Game.searched`).
+- The code is `scripts/stashes.gd` (`furnish` puts the lockers down, then the drawers and desks around them; `fill` hides things) and `scripts/stash_menu.gd`. The host keeps the contents (`Game.loot`, `Game.searched`).
 
 ### Ammo
 
@@ -357,7 +357,7 @@ A round minimap sits in the top-left corner:
 - A merchant (a red coin with a gold rim) shows once you've explored the spot where he stands.
 - The Dormitory vault door (a purple bar) shows once you've explored it, brighter once it's open.
 - Locked doors show as bars once explored (gold: any key; green / white: the cells; red: opens when the boss dies).
-- [Furniture](#searching-the-furniture) you've seen but not searched shows as a blue dot, gold if you left something in it.
+- [Lockers](#lockers) you've seen but not searched shows as a blue dot, gold if you left something in it.
 - **Full-screen map:** press **M** (controller: **Back**) to show the whole explored area with the same markers, in solo or online; press again (or Esc / Start) to close. The game keeps running.
 
 ## Controls (defaults, all rebindable)
@@ -386,7 +386,7 @@ On AZERTY and other layouts, keys are bound by **position**: WASD is ZQSD on an 
 
 Open Options from the title screen or the pause menu:
 
-- **Auto-aim** (ON / OFF, off at first): your weapons aim by themselves at the nearest monster in your line of sight, within 230 px, mouse or controller. You still pull the trigger. The Eagle and the grenades go for the same target. It keeps its target until another one is clearly closer, ignores the Reaper and disguised Mimics, and with nobody around you aim by hand. Online, everyone has their own setting.
+- **Auto-aim** (ON / OFF, off at first): your weapons aim by themselves at the nearest monster **in the light of your flashlight**: 25° on each side of where you point, within 230 px, in your line of sight. Point with the mouse or the right stick (or walk, on a controller): the beam stays where you point, only your weapon turns a little towards the target. You still pull the trigger. The Eagle and the grenades go for the same target. It keeps its target until another one is clearly closer, ignores the Reaper and disguised Mimics, and with nobody around you aim by hand. Online, everyone has their own setting.
 - **Music tape:** the track that plays when you find [the music tape](#the-music-tape), among those you own. Press to switch.
 - **Graphics** (LOW / MEDIUM / HIGH, medium at first): takes effect at once, even in the middle of a run. Text and menus are always sharp, and nobody sees further than the others: line of sight is the same on every setting.
 
@@ -424,7 +424,7 @@ Changes are saved right away to `user://balance.cfg` (same folder as above) and 
 
 ## Rules
 
-- **Autosave:** every time a computer comes online the run is saved (solo and online keep separate saves), and again whenever someone uses the slot machine. After a crash, **CONTINUE SOLO** on the title screen, or **CONTINUE SAVED RUN** in the host's lobby, picks it up at that area's station: computers stay online and their bosses gone, relics taken, the vault open (its rider gone if beaten), the resurrection stone used or not, keys, opened doors and safes, and everyone keeps their character, health, ammo, XP, medkits, chips and upgrades (online, players are matched by name). Furniture already searched stays empty. Monsters and White's builds start fresh. The save is deleted when the run ends or a new one starts.
+- **Autosave:** every time a computer comes online the run is saved (solo and online keep separate saves), and again whenever someone uses the slot machine. After a crash, **CONTINUE SOLO** on the title screen, or **CONTINUE SAVED RUN** in the host's lobby, picks it up at that area's station: computers stay online and their bosses gone, relics taken, the vault open (its rider gone if beaten), the resurrection stone used or not, keys, opened doors and safes, and everyone keeps their character, health, ammo, XP, medkits, chips and upgrades (online, players are matched by name). Lockers already searched stay empty. Monsters and White's builds start fresh. The save is deleted when the run ends or a new one starts.
 - **Resurrection stone** (Crypt, in the Chapel): online, hold Interact next to it for 2 s to bring back a teammate who died for good (or, if nobody has, one who's down anywhere). They rise at its feet at half health. It cracks after one use.
 
 - **Goal:** bring the 8 area computers online (Dormitory, Laboratory, Prison, Cantina, Junkyard, Bridge, Asylum, Crypt), in any order. A computer is never behind a locked door, and never in its area's boss room: rush the computers for a fast run, or fight the bosses for more credits. Hold Interact for 2.5 s to reboot it. It turns cyan when it's online. Then ride to the [extraction site](#the-extraction-site) and leave with the pod: that's a won run.
@@ -511,7 +511,7 @@ The facility has 8 areas, and the subway ends in a city: the [extraction site](#
 The last map (`city` in the code): a big abandoned city that the desert is taking back, at the end of both subway lines, with no computer, no boss, no merchant and no Death. Only zombies and hell dogs, roaming the streets and the buildings one can walk into: a supermarket, a police station, a diner, a hospital, a park, and [a room for the dead](#the-memorial).
 
 - **The wall:** a concrete wall bars the way out of the station. It sinks into the ground 3 s after a survivor gets there with all 8 computers online. You can ride there earlier, but not go any further than the platform.
-- **Loot:** 9 medkits and 14 ammo finds, against 1 to 4 medkits and 2 or 3 ammo finds in the other areas; a third more for each teammate. They're in the furniture, and out in the streets in wrecked cars, dumpsters and newsstands (`Stashes.CITY`).
+- **Loot:** 9 medkits and 14 ammo finds, against 1 to 4 medkits and 2 or 3 ammo finds in the other areas; a third more for each teammate. They're in the [lockers](#lockers) of the buildings and of the streets (`Stashes.CITY`).
 - **The pod** stands in the middle of the landing pad, south-east. Hold Interact next to it for 1.5 s to call the extraction. Those of the city's monsters who are far from everyone go away, to make room for what comes.
 - **Hold the circle for 2 minutes:** the countdown only runs while at least one living player stands in the circle (about 9 tiles around the pod). With nobody in it, it turns red and waits.
 - **Waves:** one every 11 s, from one side of the square at first, then from all of them. They run faster than you walk. Numbers in [STATS.md](docs/STATS.md#the-extraction). They don't stop once the pod is ready.
@@ -531,7 +531,7 @@ A quiet room south-west of the city, open, with no monster in it: a black stone,
 
 ## Locked doors and keys
 
-- **Keys** are in the [furniture](#searching-the-furniture) of fixed rooms. Once taken, a key joins the team's keys (see the [inventory](#inventory)). **Any key opens any locked door**, in any area, and is used up. There are 8 keys for 8 doors, but not always in the same area: the Cantina has 1 key for 2 doors, the Laboratory 1 key and no door.
+- **Keys** are in the [lockers](#lockers) of fixed rooms. Once taken, a key joins the team's keys (see the [inventory](#inventory)). **Any key opens any locked door**, in any area, and is used up. There are 8 keys for 8 doors, but not always in the same area: the Cantina has 1 key for 2 doors, the Laboratory 1 key and no door.
 - **To open a door:** hold Interact next to it for 1 s. It stays open for the rest of the run.
 - **Behind a locked door**, monsters only appear when it opens, so they cost nothing until then.
 - **Sealed doors** (red lock: Bridge, Junkyard, Crypt) take no key: they open when the area's boss dies.
@@ -549,7 +549,7 @@ A quiet room south-west of the city, open, with no monster in it: a black stone,
 | Asylum | 1 | Merchant |
 | Crypt | 1 | The cemetery |
 
-- **The cemetery** (Crypt, east of the chapel): rows of graves around a mausoleum, and **2 medkits** in the mausoleum. Opening its door wakes the 24 zombies in it: they all run out at whoever opened it (52 to 70 px/s, a survivor runs at 82). `World._let_out`; in a resumed run whose door is already open, they're ordinary zombies.
+- **The cemetery** (Crypt, east of the chapel): rows of graves around a mausoleum, and **2 medkits** in a locker. Opening its door wakes the 24 zombies in it: they all run out at whoever opened it (52 to 70 px/s, a survivor runs at 82). `World._let_out`; in a resumed run whose door is already open, they're ordinary zombies.
 
 ## Green and White
 
@@ -563,7 +563,7 @@ Green (the Bruiser) and White (the Occultist) start locked away. Each has a cell
 - **Both halves are kept for good**, even if the run is lost. The one in the facility goes to everyone in the run. They show in the inventory; a complete key isn't used up if you lose the fight: you can try again next run.
 - **Opening a cell** (hold Interact for 1 s): he's in there killing the monsters locked up with him. When they're all dead, or as soon as you hurt him, he turns on you and hunts you through the whole area.
 - **Beating him** makes him playable for good, for everyone in the run, win or lose. He counts as a boss: +20 credits at the end of the run.
-- **On later runs** his cell stays open, with a medkit in the locker, drawers or desk inside.
+- **On later runs** his cell stays open, with a medkit in the locker inside.
 - **In multiplayer,** one player with the whole key is enough to open a cell. It only starts open once everyone in the team has beaten him.
 
 | Rival | HP | Attacks | Below 50% |
@@ -631,7 +631,7 @@ The clock (`Game.run_time`) stops when the pod takes off, so the city and its 2 
 
 ## The music tape
 
-Each run hides **one music tape** in a random room of a random area: always a room you can walk to without a key, never one that already holds something. It's in a piece of [furniture](#searching-the-furniture).
+Each run hides **one music tape** in a random room of a random area: always a room you can walk to without a key, never one that already holds something. It's in a [locker](#lockers).
 
 Take it and its track plays, for **4 minutes**. Until it ends:
 
@@ -675,7 +675,9 @@ Once a day, a **tiny safe** waits on the platform of the title screen. Open it a
 - **The 7th day in a row**, it's a **regular safe** with **3 things**. Then the count starts over. A day without opening the safe also brings it back to day 1.
 - It can be anything in the shop, the Soldier kit and the Loaded machine included, for the characters you've unlocked, never something you already own. Once nothing is left, each thing is replaced by **500 credits**.
 - Kept in `user://progress.cfg`; **Erase all progress** resets it, with everything else.
-- Code: `Game.open_gift` and `Game.GIFT_*`, `scripts/title.gd`, `TitleScene.show_safe`. What comes out shows in `scripts/won_menu.gd`, like the chest's.
+- Code: `Game.open_gift` and `Game.GIFT_*`, `scripts/title.gd`, `TitleScene.show_safe`. What comes out shows in `scripts/won_menu.gd`.
+
+**Opening it** is a show of its own, the same for the tiny safe, the regular one and the shop's chest (`scripts/won_menu.gd`): it shakes, its door flies open on a rain of coins, and each thing is drawn on a slot machine reel, one stopping after the other, over a casino tune (`assets/music/casino.ogg`). 4 s for one thing, 6 for three; any button skips to the end. What's inside is already yours when it starts. The tune and the sounds of the reels are ours, made by `tools/gen_casino.py`.
 
 ## Achievements
 
@@ -807,7 +809,7 @@ Each area's map uses rooms drawn in detail (`scripts/room_templates.gd`):
 |---|---|---|---|
 | Dormitory | **The Barracks:** four round stone pillars that stop the Meat-bag's bile | **Shower Block:** rows of stalls, narrow lanes | — |
 | Laboratory | **Specimen Hall:** pillars that break the Banshee's line of sight | **Cryo Vault:** rows of cryo pods | **Serum Store:** shelves and lab benches |
-| Prison | **The Yard:** four thick pillars to lead the slow Prisoner around | **Solitary Wing:** a corridor of tiny cells | **Warden's Office:** lockers and a desk |
+| Prison | **The Yard:** four thick pillars to lead the slow Prisoner around | **Solitary Wing:** a corridor of tiny cells | **Warden's Office:** shelves and a desk |
 | Cantina | — (the Ravener roams) | **The Kitchen:** long counters | **Staff Room:** tables |
 | Junkyard | **The Crusher Yard:** stacks of crushed cars and pillars against the Foreman's sweeps | **Oil Pits:** black oil slicks between tyre piles | **Scrapper's Shack:** workbenches and rusty drums |
 | Bridge | **The Hatchery:** egg pillars to make the Queen's charge slam into, ringed with acid that hurts | **Command Room:** a ring of consoles around the commander's chair | **Commander's Quarters:** consoles and a bunk |
@@ -826,7 +828,7 @@ The Dormitory, the Prison and the Asylum also have **a Merchant's room** (11×8)
 The 9 maps are fixed: same rooms, corridors, doors, keys and monsters every run. They live in `scripts/ship_maps.gd` (`ShipMaps.MAPS`), in tiles, with the format explained at the top of the file.
 
 1. `scripts/mapgen.gd` turns an area's data into a 116×84-tile grid: rooms and corridors, then the hand-designed layouts, whose pillars become real walls. Round columns (the Barracks) also carry a "bullet cover" shape a little south of their base, so a shot that looks like it hits the column does.
-2. `scripts/world.gd` places the station, computer, boss, doors and relic, `scripts/stashes.gd` the furniture and what's in it, then every room you can reach gets its monsters. The rest is filled when its door opens.
+2. `scripts/world.gd` places the station, computer, boss, doors and relic, `scripts/stashes.gd` the lockers and what's in them, then every room you can reach gets its monsters. The rest is filled when its door opens.
 3. Furniture, corpses and lamps are still scattered at random, from the run seed (`Game.run_seed`). The Dormitory is the exception: its beds stand in evenly spaced rows along the north and south walls, heads to the wall, with an aisle between.
 
 **Every object is solid** (`World._solid_prop`): players and monsters walk around it. Tall ones (lockers, tables, tanks, crates, cars, the subway car...) also stop shots and block sight; low ones (beds, chairs, wheelchairs, candle stands, instrument trays) don't: shots, shockwaves, chains and blows pass over them, both ways, and a lunging or charging monster leaps over them. What lies flat on the floor (corpses, bones, blood, glass, shackles) isn't in the way. Random furniture always keeps a clear way around it and stays out of corridor mouths, so nothing can be walled in, and monsters' paths go around it.
@@ -922,7 +924,7 @@ scripts/
   locked_door.gd safe.gd   locked doors, safes
   memorial.gd memorial_menu.gd gold_npc.gd   the city's memorial, what's offered to it, and Gold in front of it
   extraction.gd        the extraction pod: circle, countdown, waves, take-off
-  stashes.gd stash_menu.gd   the furniture that can be searched and what it holds, its menu
+  stashes.gd stash_menu.gd   the lockers and what they hold, their menu
   dispenser.gd dispenser_menu.gd   the Asylum's drug dispenser and its menu
   dropped_item.gd      what players put on the ground
   slot_machine.gd      the slot machine in the Cantina's hall, until someone takes it
@@ -985,7 +987,7 @@ shaders/overlay.gdshader   vignette, grain, hurt pulse
 shaders/circle_mask.gdshader   round clip for the minimap
 assets/icons/          pictures of the menus and the HUD (rendered from the models)
 assets/sfx/            sound effects
-assets/music/          the tracks of the music tape
+assets/music/          the tracks of the music tape, the casino tune
 tools/                 map checks and plans, sounds, menu pictures, automated stress test (soak.tscn)
 ```
 
@@ -1006,9 +1008,10 @@ tools/                 map checks and plans, sounds, menu pictures, automated st
 The heroes, their tools and the monsters are low-poly scenes in `assets/models` (flat colours, no textures), cut into parts that `scripts/view/actor.gd` (monsters) and `scripts/view/hero3d.gd` (heroes) move by code. They're made by the Python scripts of `tools/models` ([how to change one](tools/models/README.md)); the human bodies come from [MakeHuman](https://github.com/makehumancommunity/mpfb2)'s public domain (CC0) base. Furniture and a few machines are code: `scripts/view/props3d.gd` and `scripts/view/models.gd`.
 
 ```
-godot --path . res://tools/render_icons.tscn   # pictures of the menus and the HUD, from the models -> assets/icons, icon.png
+godot --path . res://tools/render_icons.tscn   # pictures of the menus and the HUD, from the models -> assets/icons, icon.png (the metro of the title screen)
 cd tools && python3 gen_sfx.py ..               # sounds -> assets/sfx (Python 3 with NumPy)
+cd tools && python3 gen_casino.py ..            # the music and sounds of a safe being opened (NumPy and ffmpeg)
 ```
 
-The zombies, dogs, aliens, Banshee, chainsaw, the hits you take and the furniture you open are recordings supplied by hand, trimmed and levelled: `zombie_*`, `dog_growl`, `hound_growl` (the same, lower), `alien*`, `banshee_*`, `chainsaw`, `player_hit`, `cheer` and `container_open`. `Sfx.VOICES` limits how many of each long one can be heard at once, so a horde doesn't cover the rest.
+The zombies, dogs, aliens, Banshee, chainsaw, the hits you take and the lockers you open are recordings supplied by hand, trimmed and levelled: `zombie_*`, `dog_growl`, `hound_growl` (the same, lower), `alien*`, `banshee_*`, `chainsaw`, `player_hit`, `cheer` and `container_open`. `Sfx.VOICES` limits how many of each long one can be heard at once, so a horde doesn't cover the rest.
 

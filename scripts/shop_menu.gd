@@ -22,7 +22,7 @@ func _ready() -> void:
 	theme = Game.ui_theme()
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	var bg := ColorRect.new()
-	bg.color = Color(0.01, 0.015, 0.025, 0.97)
+	bg.color = Color(0.01, 0.015, 0.025)
 	bg.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	add_child(bg)
 	_label(self, "SHOP", Rect2(0, 8, 640, 30), 20, Color(0.6, 0.9, 1.0), true)
@@ -181,7 +181,6 @@ func _buy(item: String) -> void:
 			Sfx.play("denied", 0.0, 0.0)
 			_focus(item)
 		else:
-			Sfx.play("online", 0.0, 0.0)
 			_show_won(got)
 		return
 	Sfx.play("levelup" if Game.buy_item(item) else "denied", 0.0, 0.0)
@@ -191,9 +190,8 @@ func _buy(item: String) -> void:
 
 func _show_won(items: Array[String]) -> void:
 	_won = WonMenu.new()
-	_won.title = "THE CHEST HOLDS"
-	for item in items:
-		_won.lines.append(Game.item_name(item))
+	_won.kind = "chest"
+	_won.items = items
 	_won.closed.connect(func() -> void:
 		_won = null
 		_focus("chest"))

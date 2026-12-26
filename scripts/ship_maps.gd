@@ -10,7 +10,7 @@ extends RefCounted
 ##            | pod (the extraction pod's square) | park. The last two are outdoors, like the halls 5 tiles wide or more: streets
 ##   "item"   computer | key | relic | merchant | safe | half (of a cell key)
 ##   "has"    monsters: {kind: count}. 3 "dog" make a pack; "mutant" is the red hound
-##   "heal"   medkits, in its furniture (Stashes), like the key and the half    "stone"  the resurrection stone stands here too
+##   "heal"   medkits, in its lockers (Stashes), like the key and the half    "stone"  the resurrection stone stands here too
 ##   "slot"   the slot machine stands in the middle          "drugs"  the drug dispenser is on its wall
 ##   "stamps" layouts from RoomTemplates: "set" / "relic", or ["set", dx, dy] (default: centred).
 ##            Boss rooms, the vault and merchants get theirs by themselves

@@ -546,7 +546,7 @@ func menu_open() -> bool:
 	return _panel_kind != "" or is_instance_valid(_subway) or is_instance_valid(_upgrade)
 
 
-## what lies in a piece of furniture
+## what lies in a locker
 func open_stash(id: int) -> bool:
 	if _panel_kind != "" or menu_open():
 		return false

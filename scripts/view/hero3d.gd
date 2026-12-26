@@ -5,6 +5,8 @@ extends Node3D
 
 const FIST := .09  ## from the wrist to the middle of the fist
 const TWIST := .32
+const LAMP_AT := Vector3(.06, 1.0, .75)  ## his flashlight, under the barrel
+const HIGH_AT := Vector3(.06, 1.6, .4)
 
 var view: View3D
 var node: Node2D
@@ -16,6 +18,7 @@ var shown := true
 var vel := Vector2.ZERO
 var tip := Vector3.ZERO  ## the end of his tool, in the scene
 var _high: SpotLight3D
+var _beam := 0.0  ## where the flashlight points
 var _aura: OmniLight3D
 var _last := Vector2.ZERO
 var _top: Node3D
@@ -97,11 +100,11 @@ func _lights() -> void:
 	lamp.light_color = Color(1, .95, .82)
 	lamp.light_energy = 9.0
 	lamp.spot_range = 16.0
-	lamp.spot_angle = 25.0
+	lamp.spot_angle = Player.BEAM
 	lamp.spot_attenuation = .7
 	lamp.spot_angle_attenuation = .6
 	lamp.shadow_bias = .05
-	lamp.position = Vector3(.06, 1.0, .75)  # under the barrel
+	lamp.position = LAMP_AT
 	lamp.rotation_degrees = Vector3(-6, 180, 0)
 	body.add_child(lamp)
 	_high = SpotLight3D.new()  # bosses are too tall for the beam: this part of it only touches them
@@ -110,7 +113,7 @@ func _lights() -> void:
 	_high.spot_range = 14.0
 	_high.spot_angle = 27.0
 	_high.spot_attenuation = .7
-	_high.position = Vector3(.06, 1.6, .4)
+	_high.position = HIGH_AT
 	_high.rotation_degrees = Vector3(16, 180, 0)
 	_high.light_cull_mask = Actor.TALL_LAYER
 	body.add_child(_high)
@@ -178,6 +181,7 @@ func _player(delta: float, p: Player, mine: bool) -> void:
 	var blink := p.iframes <= 0.0 or int(p.iframes * 20.0) % 2 == 0 or p.dead
 	_top.visible = blink
 	_hips.visible = blink
+	_point_lamps(delta, atan2(p.look.x, p.look.y) if not p.dead else body.rotation.y)
 	lamp.light_energy = (2.0 if p.dead else 9.0) * (1.0 if lamp.shadow_enabled or not mine else 1.45)  # without shadows it's drawn dimmer
 	_high.light_energy = 0.0 if p.dead else 3.2
 	_aura.light_energy = (.55 if mine else .3) * (.5 if p.dead else 1.0)
@@ -280,6 +284,16 @@ func _hold(icon: int) -> void:
 	_tool = Models.tool(icon)
 	Models.tool_mesh(_gun, _tool)
 	_collect()
+
+
+## his flashlight stays where he points, even when auto-aim turns him a little away from it
+func _point_lamps(delta: float, yaw: float) -> void:
+	_beam = lerp_angle(_beam, yaw, minf(1.0, delta * 22.0))
+	var off := wrapf(_beam - body.rotation.y, -PI, PI)
+	lamp.position = LAMP_AT.rotated(Vector3.UP, off)
+	lamp.rotation.y = PI + off
+	_high.position = HIGH_AT.rotated(Vector3.UP, off)
+	_high.rotation.y = PI + off
 
 
 func _health(k: float) -> void:

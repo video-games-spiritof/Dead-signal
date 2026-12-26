@@ -25,7 +25,7 @@ func _ready() -> void:
 	theme = Game.ui_theme()
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	var bg := ColorRect.new()
-	bg.color = Color(0.01, 0.015, 0.025, 0.97)
+	bg.color = Color(0.01, 0.015, 0.025)
 	bg.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	add_child(bg)
 

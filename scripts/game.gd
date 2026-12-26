@@ -866,7 +866,7 @@ var medkits: Dictionary = {}  ## peer -> medkits carried (host-owned, synced)
 var shields: Dictionary = {}  ## peer -> dispenser shields carried (host-owned, synced)
 var boxes: Dictionary = {}  ## peer -> units of ammo carried (host-owned, synced)
 var special: Dictionary = {}  ## peer -> {kind: how many} of Gold's special medkits and ammo (see MIXES)
-## what lies in the furniture (Stashes): area -> {its id: [kinds]}, and what has been looked into: area -> {id: true}
+## what lies in the lockers (Stashes): area -> {its id: [kinds]}, and what has been looked into: area -> {id: true}
 var loot: Dictionary = {}  ## (both host-owned, synced; an area is filled when it's first built)
 var searched: Dictionary = {}
 var drops: Dictionary = {}  ## id -> [area, kind, place, peer, how many]: items put down from the inventory (host-owned, synced)
@@ -1149,12 +1149,26 @@ func item_owned(item: String) -> bool:
 
 
 func item_name(item: String) -> String:
+	if item == "credits":
+		return "%d CREDITS" % GIFT_CREDITS
 	var q := item.split(":")
 	if PERKS.has(item):
 		return PERKS[item]["name"]
 	if q[0] == "half":
 		return "%s CELL KEY, FIRST HALF" % q[1].to_upper()
 	return str(SIDE_GRADES[q[1]][int(q[2])]["set"]["name"])
+
+
+## in a sentence, what it does
+func item_desc(item: String) -> String:
+	var q := item.split(":")
+	if item == "credits":
+		return "You already have everything there is."
+	if PERKS.has(item):
+		return PERKS[item]["desc"]
+	if q[0] == "half":
+		return "The other half is hidden in the facility."
+	return "%s, %s: %s" % [CHARACTERS[q[1]]["name"], str(tools_for(q[1])[int(q[2]) % SIDE]["name"]).to_lower(), SIDE_GRADES[q[1]][int(q[2])]["desc"]]
 
 
 func item_price(item: String) -> int:
@@ -1198,7 +1212,7 @@ func gift_number() -> int:
 	return gift_streak % GIFT_WEEK + 1 if gift_day == today() - 1 else 1
 
 
-## opens the safe of the day: what was in it, in words
+## opens the safe of the day: what was in it (shop items, "credits" for each one there was nothing left for)
 func open_gift() -> Array[String]:
 	var got: Array[String] = []
 	if not gift_waiting():
@@ -1212,10 +1226,10 @@ func open_gift() -> Array[String]:
 	for i in GIFT_ITEMS if gift_streak == GIFT_WEEK else 1:
 		if i < pool.size():
 			_give_item(pool[i])
-			got.append(item_name(pool[i]))
+			got.append(pool[i])
 		else:
 			credits += GIFT_CREDITS
-			got.append("%d CREDITS" % GIFT_CREDITS)
+			got.append("credits")
 	_save_progress()
 	return got
 
@@ -1511,7 +1525,7 @@ func write(cfg: ConfigFile, path: String) -> void:
 ## so a crash costs at most one area. Resuming rebuilds every area from the run's seed: computers
 ## stay online and their bosses gone, relics stay taken, the vault stays open (its rider beaten if
 ## he was), and everyone starts at the station of the area whose computer was rebooted last, with
-## their health, ammo, XP and upgrades. What was taken from the furniture
+## their health, ammo, XP and upgrades. What was taken from the lockers
 ## stays taken. Monsters and White's builds start fresh.
 ## The save is deleted when the run ends (won or lost) or a new one starts.
 func save_path(online: bool = Net.online) -> String:

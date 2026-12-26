@@ -94,13 +94,12 @@ func _open_gift() -> void:
 	_shop_btn.grab_focus()
 	var big := Game.gift_number() == Game.GIFT_WEEK
 	var won := WonMenu.new()
-	won.lines = Game.open_gift()
-	if won.lines.is_empty():
+	won.items = Game.open_gift()
+	if won.items.is_empty():
 		won.free()
 		return
 	_scene.open_safe()
-	Sfx.play("online", 0.0, 0.0)
-	won.title = "THE WEEKLY SAFE HOLDS" if big else "THE TINY SAFE HOLDS"
+	won.kind = "weekly" if big else "tiny"
 	won.closed.connect(_shop_btn.grab_focus)
 	add_child(won)
 

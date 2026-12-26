@@ -1,6 +1,6 @@
 class_name StashMenu
 extends InventoryMenu
-## What lies in a piece of furniture (Stashes): take things one by one, or all of it with Interact, which also
+## What lies in a locker (Stashes): take things one by one, or all of it with Interact, which also
 ## closes it once empty. Pauses the game while open (solo).
 
 var world: World
@@ -9,7 +9,7 @@ var _takes: Array[Button] = []
 
 
 func _title() -> String:
-	return Stashes.TITLES[world.stashes.by_id[id]["what"]]
+	return "LOCKER"
 
 
 func _process(_delta: float) -> void:

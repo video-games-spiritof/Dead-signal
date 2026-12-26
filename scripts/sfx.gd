@@ -7,7 +7,7 @@ const NAMES: Array[String] = [
 	"levelup", "heal", "denied", "step", "ambient",
 	"swing", "thud", "place", "snap", "bat", "summon",
 	"chainsaw", "neigh", "zip", "clank", "stim", "vacuum", "portal", "ping", "channel",
-	"scream", "drag", "laser", "servo", "screech", "splat", "wail", "bow", "rattle", "sniper", "gasp", "tension", "player_hit", "container_open", "cheer", "siren", "thruster",
+	"scream", "drag", "laser", "servo", "screech", "splat", "wail", "bow", "rattle", "sniper", "gasp", "tension", "player_hit", "container_open", "cheer", "siren", "thruster", "reel_tick", "reel_stop", "jackpot",
 	"zombie_growl", "zombie_moan", "dog_growl", "hound_growl", "alien", "alien_boss", "banshee_wail", "banshee_cry", "banshee_net",
 ]
 const POOL_SIZE := 20
@@ -135,6 +135,29 @@ func _mute_tension(on: bool) -> void:
 		_tension_tween.kill()
 	_tension_tween = create_tween()
 	_tension_tween.tween_property(p, "volume_db", -60.0 if on else -6.0, 1.0)
+
+
+## the casino tune of a safe being opened (WonMenu): it loops, and fades out at the end
+var _casino: AudioStreamPlayer
+var _casino_tween: Tween
+
+
+func casino(on: bool) -> void:
+	if _casino == null:
+		_casino = AudioStreamPlayer.new()
+		_casino.stream = load("res://assets/music/casino.ogg")
+		(_casino.stream as AudioStreamOggVorbis).loop = true
+		add_child(_casino)
+	if _casino_tween:
+		_casino_tween.kill()
+	_ambient.volume_db = -60.0 if on else -6.0
+	if on:
+		_casino.volume_db = -4.0
+		_casino.play()
+	else:
+		_casino_tween = create_tween()
+		_casino_tween.tween_property(_casino, "volume_db", -50.0, 1.2)
+		_casino_tween.tween_callback(_casino.stop)
 
 
 func ambient(on: bool) -> void:

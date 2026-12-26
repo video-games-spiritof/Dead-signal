@@ -837,9 +837,8 @@ func _process(delta: float) -> void:
 	_tick_leds()
 
 
-## a small light on each piece of furniture that can be searched, out once it's empty
-const LED_AT := {"locker": 1.55, "drawers": .98, "desk": .74, "workbench": .78, "counter": .80, "shelf": 1.70, "sarcophagus": .62,
-	"rust_drum": .70, "mausoleum": 1.55, "car": .62, "dumpster": .85, "kiosk": 1.0}
+## a small light on each locker, out once it's empty
+const LED_AT := 1.55  ## how high on it
 var _leds: MultiMeshInstance3D
 var _leds_shown := ""
 
@@ -857,7 +856,7 @@ func _tick_leds() -> void:
 		var s := world.stashes.list[i]
 		var seen := world.stashes.searched(s["id"])
 		var rect: Rect2 = s["rect"]
-		var at := Fx3D.flat(Vector2(rect.get_center().x, rect.end.y), LED_AT[s["what"]]) + Vector3(0, 0, .10)
+		var at := Fx3D.flat(Vector2(rect.get_center().x, rect.end.y), LED_AT) + Vector3(0, 0, .10)
 		var on := not seen or not world.stashes.contents(s["id"]).is_empty()
 		_leds.multimesh.set_instance_transform(i, Transform3D(Basis.from_scale(Vector3(.13, .05, .04) if on else Vector3.ZERO), at))
 		_leds.multimesh.set_instance_color(i, Color(1.0, .8, .3) if seen else Color(.35, .95, .85))

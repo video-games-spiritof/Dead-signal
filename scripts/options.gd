@@ -29,10 +29,10 @@ var _listen_t := 0.0
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	theme = Game.ui_theme()
-	set_anchors_preset(Control.PRESET_FULL_RECT)
+	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	var bg := ColorRect.new()
-	bg.color = Color(0.01, 0.015, 0.025, 0.95)
-	bg.set_anchors_preset(Control.PRESET_FULL_RECT)
+	bg.color = Color(0.01, 0.015, 0.025)
+	bg.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	add_child(bg)
 
 	var root := VBoxContainer.new()
@@ -174,7 +174,7 @@ func _on_tape() -> void:
 
 func _refresh() -> void:
 	_tape.text = "Music tape:  %s" % Game.TAPES[Game.current_tape()] + ("  (more in the shop)" if Game.tapes_owned().size() == 1 else "")
-	_auto.text = "Auto-aim:  %s" % ("ON, at the nearest monster" if Game.auto_aim else "OFF")
+	_auto.text = "Auto-aim:  %s" % ("ON, in your flashlight" if Game.auto_aim else "OFF")
 	var most: int = Graphics.now("fps")
 	_level.text = "Graphics:  %s  (%s)" % [Graphics.NAMES[Graphics.level], "%d FPS" % most if most > 0 else "no FPS limit"]
 	_full.text = "Fullscreen:  %s" % ("ON" if Graphics.fullscreen else "OFF")

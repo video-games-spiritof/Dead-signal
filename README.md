@@ -20,7 +20,7 @@ What your light doesn't reach, you don't see. You only hear it.
 ## Every run is yours to plan
 
 - **Go where you want.** Ride the subway to any area, in any order: rush the computers, or hunt the bosses for more credits.
-- **Search everything, waste nothing.** Medkits, keys and ammo are in the lockers, drawers and desks, and some of those are empty. Your first weapon never runs dry. The good ones do.
+- **Search everything, waste nothing.** Medkits, keys and ammo are in the blue lockers, and some of those are empty. Your first weapon never runs dry. The good ones do.
 - **Upgrade by luck.** Find the slot machine, feed it chips, and build a different survivor each time out of dozens of upgrades and side-grades.
 - **Press play.** Somewhere in the facility lies a music tape. Find it, and for four minutes you're faster and every kill pays. Buy more tracks in the shop.
 - **Come back every day.** A tiny safe waits on the title screen, with something from the shop in it. On the 7th day in a row, a bigger one holds three.
@@ -84,7 +84,7 @@ Metal dormitories, a clinical laboratory, a prison, a scrapyard, an alien nest o
 | Cheer | C | |
 | Show the way, map | Tab, M | Y, Back |
 
-Everything can be rebound in the options, and **auto-aim** can be turned on there.
+Everything can be rebound in the options, and **auto-aim** (at what your flashlight lights) can be turned on there.
 
 **Slow computer?** Set *Graphics* to LOW in the options (30 FPS, which also keeps a laptop cooler). There are also fullscreen and an FPS counter.
 

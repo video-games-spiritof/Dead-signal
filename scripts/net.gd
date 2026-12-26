@@ -821,7 +821,7 @@ func _item(p: Player, what: String, kind: String, tool_i: int) -> void:
 		p.use_medkit(kind)
 
 
-## the local player looks into a piece of furniture ("") or takes something out of it (Stashes)
+## the local player looks into a locker ("") or takes something out of it (Stashes)
 func request_loot(id: int, kind: String) -> void:
 	if is_host():
 		var w := Game.areas.get(Game.current_area) as World

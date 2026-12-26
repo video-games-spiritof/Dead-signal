@@ -238,7 +238,7 @@ const RELIC_ROOMS: Dictionary = {
 		".o......o.",
 		"..........",
 	]},
-	"prison": {"name": "Warden's Office", "props": {"o": "locker", "p": "table"}, "rows": [
+	"prison": {"name": "Warden's Office", "props": {"o": "shelf", "p": "table"}, "rows": [
 		"..........",
 		".o..R...o.",
 		"..........",

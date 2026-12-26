@@ -6,7 +6,7 @@ extends RefCounted
 const IRON := Color(.30, .33, .36)
 const WOOD := Color(.36, .23, .13)
 const BLOOD := Color(.36, .03, .03)
-const FINISH: Array[Color] = [Color(.22, .34, .42), Color(.36, .23, .13), Color(.38, .22, .13)]  ## Prop.variant of what can be searched: steel, wood, rust
+const FINISH: Array[Color] = [Color(.22, .34, .42), Color(.36, .23, .13), Color(.38, .22, .13)]  ## Prop.variant of lockers, drawers and desks: steel, wood, rust
 
 const ASLEEP := {"arm_l": Vector3(78, 0, 4), "arm_r": Vector3(78, 0, -4), "head": Vector3(14, 0, 0)}  ## Models.figure: in the cryo pods
 
@@ -690,6 +690,32 @@ static func safe(open: bool) -> ArrayMesh:
 			b.box(Vector3(1.4, .1, .8), c.darkened(.1), Vector3(0, y, 0))
 		b.box(Vector3(.1, 1.1, 1.05), c.lightened(.12), Vector3(-.78, .72, .85), Vector3(0, -18, 0))
 	return b.mesh()
+
+
+## the same safe in three pieces, to open it on screen (WonMenu): its box, its door (hung on its left side) and the wheel
+static func safe_parts() -> Array[ArrayMesh]:
+	var c := Color(.33, .37, .44)
+	var box := Bake.new()
+	for x in [-.55, .55]:
+		box.box(Vector3(.2, .12, .5), c.darkened(.5), Vector3(x, .06, 0))
+	box.box(Vector3(1.4, 1.25, .1), c.darkened(.2), Vector3(0, .72, -.35))
+	for x in [-.65, .65]:
+		box.box(Vector3(.1, 1.25, .8), c, Vector3(x, .72, 0))
+	for y in [.14, 1.3]:
+		box.box(Vector3(1.4, .1, .8), c, Vector3(0, y, 0))
+	box.box(Vector3(1.16, 1.0, .02), Color(1, .84, .42), Vector3(0, .72, -.28), Vector3.ZERO, true)
+	var door := Bake.new()
+	door.box(Vector3(1.38, 1.22, .1), c.lightened(.04), Vector3(.7, .72, .05))
+	door.box(Vector3(1.1, .95, .06), c.lightened(.14), Vector3(.7, .72, .12))
+	door.box(Vector3(.07, .4, .1), Color(.75, .58, .2), Vector3(1.1, .75, .19))
+	for y in [.34, 1.1]:
+		door.box(Vector3(.12, .2, .14), c.darkened(.4), Vector3(.02, y, .06))
+	var wheel := Bake.new()
+	wheel.cyl(.2, .2, .08, Color(.6, .62, .66), Vector3.ZERO, Vector3(90, 0, 0), 10)
+	for a in 3:
+		wheel.box(Vector3(.56, .05, .05), Color(.72, .74, .78), Vector3(0, 0, .06), Vector3(0, 0, a * 60))
+	wheel.box(Vector3(.05, .14, .03), Color(1, .3, .2), Vector3(0, .1, .07), Vector3.ZERO, true)
+	return [box.mesh(), door.mesh(), wheel.mesh()]
 
 
 static func slot_machine() -> ArrayMesh:

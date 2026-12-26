@@ -10,6 +10,8 @@ extends CharacterBody2D
 ## every player is a `puppet` driven by net_state() snapshots.
 
 const AUTO_RANGE := 230.0  ## px: auto-aim looks no further
+const BEAM := 25.0  ## degrees on each side: what his flashlight lights
+const BEAM_FROM := 12.0  ## px ahead of him: where the light starts
 const PULL_TIMEOUT := 0.9
 const GRENADE_TAP := 0.2  ## shorter press = quick throw; hold longer to aim the landing spot
 const GRENADE_MAX_RANGE := 220.0
@@ -27,6 +29,7 @@ var hp := 10.0
 var speed := 82.0
 var dead := false
 var aim := Vector2.DOWN
+var look := Vector2.DOWN  ## where he points by hand, and his flashlight with him: auto-aim may turn his weapon a little away from it
 var weapon := 0
 var ammo: Array[int] = []  ## in the magazine, for the tools that have one
 var stock: Array[int] = []  ## uses left in each tool, on top of its magazine (not counted for the first)
@@ -703,17 +706,13 @@ func _step(delta: float, real: float) -> void:
 	var playing := world.state == "play"
 	# --- aim
 	var stick := inp.stick
+	var move := inp.move if playing and daze_t <= 0.0 else Vector2.ZERO
+	_point(delta, move)
 	_pick_auto(delta)
 	if _auto != null:
 		aim = global_position.direction_to(_auto.global_position)
-	elif stick.length() > 0.3:
-		aim = _assist(stick.normalized())
-	elif inp.using_mouse:
-		var to_mouse := inp.mouse_world - global_position
-		if to_mouse.length() > 4.0:
-			aim = to_mouse.normalized()
-
-	var move := inp.move if playing and daze_t <= 0.0 else Vector2.ZERO
+	else:
+		aim = look if inp.using_mouse else _assist(look)
 
 	# --- grapple pull overrides everything
 	if pulling:
@@ -740,8 +739,6 @@ func _step(delta: float, real: float) -> void:
 		return
 
 	# --- move
-	if _auto == null and stick.length() <= 0.3 and not inp.using_mouse and move.length() > 0.2:
-		aim = aim.slerp(move.normalized(), minf(1.0, delta * 10.0)).normalized()
 	var mult := Game.tape_boost()
 	if stim_t > 0.0:
 		mult *= 2.0
@@ -795,7 +792,26 @@ func _step(delta: float, real: float) -> void:
 	_animate(delta, move)
 
 
-## Auto-aim (options menu): the nearest monster in his line of sight. It keeps the same one until another is
+## where he points: right stick, mouse, or the way he walks
+func _point(delta: float, move: Vector2) -> void:
+	if inp.stick.length() > 0.3:
+		look = inp.stick.normalized()
+	elif inp.using_mouse:
+		var to_mouse := inp.mouse_world - global_position
+		if to_mouse.length() > 4.0:
+			look = to_mouse.normalized()
+	elif move.length() > 0.2:
+		look = Vector2.from_angle(lerp_angle(look.angle(), move.angle(), minf(1.0, delta * 10.0)))
+
+
+## is it in the light of his flashlight?
+func _in_beam(e: Enemy) -> bool:
+	var to := e.global_position - global_position - look * BEAM_FROM
+	var far := to.length()
+	return far <= e.hurt_radius or absf(look.angle_to(to)) <= deg_to_rad(BEAM)
+
+
+## Auto-aim (options menu): the nearest monster in the light of his flashlight. It keeps the same one until another is
 ## clearly closer; with none around, he aims by hand.
 func _pick_auto(delta: float) -> void:
 	if not inp.auto_aim:
@@ -815,7 +831,7 @@ func _pick_auto(delta: float) -> void:
 		if e.dead or e.disguised or e is Reaper:
 			continue
 		var d := global_position.distance_to(e.global_position) * (0.7 if e == was else 1.0)
-		if d < best and world.has_los(global_position, e.global_position):
+		if d < best and _in_beam(e) and world.has_los(global_position, e.global_position):
 			best = d
 			_auto = e
 
@@ -2415,6 +2431,10 @@ func _puppet_tick(delta: float) -> void:
 		_build_ring.progress = build_progress
 	elif is_instance_valid(_build_ring):
 		_build_ring.queue_free()
+	if is_local():
+		_point(delta, inp.move)
+	else:
+		look = aim
 	_pick_auto(delta)
 	# my own grenade reticle / sniper crosshair is drawn locally (my input never leaves this machine for that)
 	var sniper: bool = current().get("sniper", false)
