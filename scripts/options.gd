@@ -174,7 +174,7 @@ func _on_tape() -> void:
 
 func _refresh() -> void:
 	_tape.text = "Music tape:  %s" % Game.TAPES[Game.current_tape()] + ("  (more in the shop)" if Game.tapes_owned().size() == 1 else "")
-	_auto.text = "Auto-aim:  %s" % ("ON, in your flashlight" if Game.auto_aim else "OFF")
+	_auto.text = "Auto-aim:  %s" % ("ON" if Game.auto_aim else "OFF")
 	var most: int = Graphics.now("fps")
 	_level.text = "Graphics:  %s  (%s)" % [Graphics.NAMES[Graphics.level], "%d FPS" % most if most > 0 else "no FPS limit"]
 	_full.text = "Fullscreen:  %s" % ("ON" if Graphics.fullscreen else "OFF")

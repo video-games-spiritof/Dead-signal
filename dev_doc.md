@@ -386,7 +386,7 @@ On AZERTY and other layouts, keys are bound by **position**: WASD is ZQSD on an 
 
 Open Options from the title screen or the pause menu:
 
-- **Auto-aim** (ON / OFF, off at first): your weapons aim by themselves at the nearest monster **in the light of your flashlight**: 25° on each side of where you point, within 230 px, in your line of sight. Point with the mouse or the right stick (or walk, on a controller): the beam stays where you point, only your weapon turns a little towards the target. You still pull the trigger. The Eagle and the grenades go for the same target. It keeps its target until another one is clearly closer, ignores the Reaper and disguised Mimics, and with nobody around you aim by hand. Online, everyone has their own setting.
+- **Auto-aim** (ON / OFF, off at first): a helping hand: when the red line passes within 20 px of a monster, your weapon turns to it (`Player.AUTO_NEAR`). It has to be in the light of your flashlight, within 230 px and in your line of sight. If there are several, the one closest to the line is picked. Point with the mouse or the right stick (or walk, on a controller): the beam stays where you point. You still pull the trigger. The Eagle and the grenades go for the same target. It keeps its target until another one is clearly closer to the line, ignores the Reaper and disguised Mimics, and otherwise you aim by hand. Online, everyone has their own setting.
 - **Music tape:** the track that plays when you find [the music tape](#the-music-tape), among those you own. Press to switch.
 - **Graphics** (LOW / MEDIUM / HIGH, medium at first): takes effect at once, even in the middle of a run. Text and menus are always sharp, and nobody sees further than the others: line of sight is the same on every setting.
 

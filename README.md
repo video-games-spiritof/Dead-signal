@@ -84,7 +84,7 @@ Metal dormitories, a clinical laboratory, a prison, a scrapyard, an alien nest o
 | Cheer | C | |
 | Show the way, map | Tab, M | Y, Back |
 
-Everything can be rebound in the options, and **auto-aim** (at what your flashlight lights) can be turned on there.
+Everything can be rebound in the options, and **auto-aim**, a light help, can be turned on there.
 
 **Slow computer?** Set *Graphics* to LOW in the options (30 FPS, which also keeps a laptop cooler). There are also fullscreen and an FPS counter.
 

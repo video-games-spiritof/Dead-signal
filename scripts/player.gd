@@ -10,6 +10,7 @@ extends CharacterBody2D
 ## every player is a `puppet` driven by net_state() snapshots.
 
 const AUTO_RANGE := 230.0  ## px: auto-aim looks no further
+const AUTO_NEAR := 20.0  ## px: nor further than this from the line he points along (the red one)
 const BEAM := 25.0  ## degrees on each side: what his flashlight lights
 const BEAM_FROM := 12.0  ## px ahead of him: where the light starts
 const PULL_TIMEOUT := 0.9
@@ -811,8 +812,8 @@ func _in_beam(e: Enemy) -> bool:
 	return far <= e.hurt_radius or absf(look.angle_to(to)) <= deg_to_rad(BEAM)
 
 
-## Auto-aim (options menu): the nearest monster in the light of his flashlight. It keeps the same one until another is
-## clearly closer; with none around, he aims by hand.
+## Auto-aim (options menu), a helping hand: the monster nearest to the line he points along, if it's within AUTO_NEAR of it
+## and in the light of his flashlight. It keeps the same one until another is clearly closer to that line; with none there, he aims by hand.
 func _pick_auto(delta: float) -> void:
 	if not inp.auto_aim:
 		_auto = null
@@ -826,13 +827,20 @@ func _pick_auto(delta: float) -> void:
 	_auto_t = 0.1
 	var was := _auto
 	_auto = null
-	var best := AUTO_RANGE
+	var best := AUTO_NEAR
 	for e: Enemy in world.enemies:
 		if e.dead or e.disguised or e is Reaper:
 			continue
-		var d := global_position.distance_to(e.global_position) * (0.7 if e == was else 1.0)
-		if d < best and _in_beam(e) and world.has_los(global_position, e.global_position):
-			best = d
+		var to := e.global_position - global_position
+		if to.length() > AUTO_RANGE or to.dot(look) <= 0.0:
+			continue
+		var off := absf(look.cross(to))
+		if off > AUTO_NEAR:
+			continue
+		if e == was:
+			off *= 0.6
+		if off < best and _in_beam(e) and world.has_los(global_position, e.global_position):
+			best = off
 			_auto = e
 
 
