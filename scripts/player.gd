@@ -129,6 +129,8 @@ const MULT := 3.0  ## ambush: the slash that follows
 const PARRY_RANGE := 260.0
 const DREAD_RADIUS := 110.0
 const FUSE_BLAST := 40.0
+const WOUND_SHARE := 0.5  ## of what a clone loses, the original loses that much
+const CHEER_NOISE := 160.0  ## px
 const WAVE_DMG := 8.0  ## Parry's and Crossing's shockwaves
 var _riposte := false  ## Parry: a hit was sent back, the next slash that lands sends a shockwave
 var _parry_cd := 0.0
@@ -556,6 +558,7 @@ func _handle_presses() -> void:
 				if cheer_t <= 0.0:
 					cheer_t = CHEER_TIME
 					_sfx("cheer", 0.0, 0.04)
+					world.make_noise(global_position, CHEER_NOISE)
 			"tool_1", "tool_2", "tool_3", "tool_4":  # straight to a tool (1-4), if it's unlocked
 				var i := int(a.right(1)) - 1
 				if i == 3 and char_id == "purple":
@@ -1773,16 +1776,16 @@ func blow_fuse(at: Vector2) -> void:
 	world.attacker = turn
 
 
-## a clone lost that much health: so does body I, the original
+## a clone lost that much health: body I, the original, loses half of it
 func wound_original(amount: float) -> void:
 	if amount <= 0.0 or dead:
 		return
 	if body_no > 1:
 		for b in purple_bodies():
 			if (b as PurpleBody).body_no == 1:
-				(b as PurpleBody).lose(amount)
+				(b as PurpleBody).lose(amount * WOUND_SHARE)
 		return
-	hp -= amount
+	hp -= amount * WOUND_SHARE
 	hurt_flash = 0.35
 	_calm_t = 0.0
 	_sfx("player_hit", -4.0)

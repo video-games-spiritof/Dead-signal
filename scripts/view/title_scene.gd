@@ -8,6 +8,7 @@ const PLATFORM_X := -1.0  ## the platform's edge
 const WALL_X := 4.4
 const DEEP := -19.0
 const HIGH := 3.9
+const SAFE_AT := Vector3(1.35, .56, -.9)
 
 var _cam: Camera3D
 var _tubes: Array[OmniLight3D] = []
@@ -15,6 +16,7 @@ var _tube_glow: Array[MeshInstance3D] = []
 var _tail: OmniLight3D
 var _t := 0.0
 var _dark := 0.0  ## seconds left without the failing lamp
+var _safe: MeshInstance3D  ## the gift of the day (Game.open_gift)
 var _rng := RandomNumberGenerator.new()
 
 
@@ -34,6 +36,24 @@ func _ready() -> void:
 	add_child(_cam)
 	_cam.make_current()
 	_process(0.0)
+
+
+## the safe of the day stands on the platform, a small lamp over it
+func show_safe(big: bool) -> void:
+	if _safe:
+		_safe.queue_free()
+	_safe = MeshInstance3D.new()
+	_safe.mesh = Props3D.safe(false)
+	_safe.position = SAFE_AT
+	_safe.rotation_degrees.y = -14
+	_safe.scale = Vector3.ONE * (.72 if big else .45)
+	add_child(_safe)
+	_omni(SAFE_AT + Vector3(.2, 1.4, 1.0), Color(1, .82, .5), 1.5, 2.8)
+
+
+func open_safe() -> void:
+	if _safe:
+		_safe.mesh = Props3D.safe(true)
 
 
 func _air() -> void:

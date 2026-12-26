@@ -15,7 +15,7 @@ var _money: Label
 var _rows: Dictionary = {}  ## item (or "chest") -> {"buy": Button, "state": Label, "icons": Array}
 var _back: Button
 var _list: VBoxContainer
-var _won: Control  ## what the chest just gave
+var _won: WonMenu  ## what the chest just gave
 
 
 func _ready() -> void:
@@ -189,36 +189,15 @@ func _buy(item: String) -> void:
 	_focus(item)
 
 
-## the chest's contents, one after the other
 func _show_won(items: Array[String]) -> void:
-	_won = Control.new()
-	_won.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	_won = WonMenu.new()
+	_won.title = "THE CHEST HOLDS"
+	for item in items:
+		_won.lines.append(Game.item_name(item))
+	_won.closed.connect(func() -> void:
+		_won = null
+		_focus("chest"))
 	add_child(_won)
-	var bg := ColorRect.new()
-	bg.color = Color(0.01, 0.015, 0.025, 0.98)
-	bg.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	_won.add_child(bg)
-	_label(_won, "THE CHEST HOLDS", Rect2(0, 60, 640, 30), 18, GOLD, true)
-	for i in items.size():
-		var l := _label(_won, Game.item_name(items[i]), Rect2(0, 110 + i * 28, 640, 24), 15, Color(0.9, 0.93, 1.0), true)
-		l.modulate.a = 0.0
-		var tw := l.create_tween()
-		tw.tween_interval(0.25 + i * 0.35)
-		tw.tween_callback(func() -> void: Sfx.play("beep", -4.0, 0.0))
-		tw.tween_property(l, "modulate:a", 1.0, 0.2)
-	var ok := Button.new()
-	ok.text = "Take them"
-	ok.position = Vector2(260, 276)
-	ok.size = Vector2(120, 26)
-	ok.pressed.connect(_close_won)
-	_won.add_child(ok)
-	ok.grab_focus()
-
-
-func _close_won() -> void:
-	_won.queue_free()
-	_won = null
-	_focus("chest")
 
 
 func _label(parent: Control, text: String, r: Rect2, font_size: int, color: Color, centered: bool = false) -> Label:
@@ -235,12 +214,9 @@ func _label(parent: Control, text: String, r: Rect2, font_size: int, color: Colo
 
 
 func _input(event: InputEvent) -> void:
-	if event.is_action_pressed("back") or event.is_action_pressed("ui_cancel"):
+	if _won == null and (event.is_action_pressed("back") or event.is_action_pressed("ui_cancel")):
 		get_viewport().set_input_as_handled()
-		if _won:
-			_close_won()
-		else:
-			close()
+		close()
 
 
 func close() -> void:

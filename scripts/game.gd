@@ -56,7 +56,7 @@ const WHITE_TOOLS: Array[Dictionary] = [
 ##   charge = short / medium / long) and slash at the end.
 ## - Clone: summons a body and takes control of it (Player._purple_*). Pressing it again switches
 ##   between bodies (I, II, III); only the original (I) can summon. If I dies, every clone dies.
-##   A clone's wounds are I's too.
+##   I takes half of what a clone loses.
 ## - Vanish: 1 s standing still, then invisible (monsters lose you) until you move or get hurt;
 ##   if you have a clone, control passes to the next body.
 const PURPLE_TOOLS: Array[Dictionary] = [
@@ -746,6 +746,15 @@ const TAPE_TIME := 240.0  ## as long as each track
 const TAPE_BOOST := 1.2  ## move, attack and reload speed meanwhile
 const TAPE_CREDITS := 10  ## for each kill meanwhile, paid in full even if the run is lost
 const CHEST_ITEMS := 3
+
+## The daily gift: a tiny safe on the title screen, with one thing from the shop in it. A new day starts at
+## GIFT_HOUR. The GIFT_WEEK-th day in a row, it's a regular safe with GIFT_ITEMS.
+const GIFT_HOUR := 6
+const GIFT_WEEK := 7
+const GIFT_ITEMS := 3
+const GIFT_CREDITS := 500  ## instead of each item, once there's nothing left to give
+var gift_day := 0  ## the day the last one was opened (see today)
+var gift_streak := 0  ## days in a row, that one included
 ## what the Asylum's drug dispenser sells, straight into the inventory ("price": a PRICES key)
 const DRUGS: Dictionary = {
 	"medkit": {"name": "MEDKIT", "price": "drug_medkit", "desc": "Gives back 40% of your max health."},
@@ -1064,6 +1073,8 @@ func load_progress() -> void:
 		perks = cfg.get_value("perks", "owned", [])
 		for c in SIDE_GRADES:
 			sides[c] = cfg.get_value("sides", c, [])
+		gift_day = int(cfg.get_value("gift", "day", 0))
+		gift_streak = int(cfg.get_value("gift", "streak", 0))
 
 
 ## options menu: back to a fresh install, for tests. Progress and saved runs go; settings and the
@@ -1080,6 +1091,8 @@ func erase_progress() -> void:
 	purple_unlocked = false
 	gold_unlocked = false
 	gold_given = 0
+	gift_day = 0
+	gift_streak = 0
 	for id in rivals:
 		rivals[id] = 0
 	character = "red"
@@ -1094,6 +1107,8 @@ func _save_progress() -> void:
 	for c in sides:
 		cfg.set_value("sides", c, sides[c])
 	cfg.set_value("perks", "owned", perks)
+	cfg.set_value("gift", "day", gift_day)
+	cfg.set_value("gift", "streak", gift_streak)
 	for k: String in ["unlocked", "given", "paid_in"]:
 		cfg.set_value("gold", k, get("gold_" + k))
 	cfg.save(PROGRESS_PATH)
@@ -1157,6 +1172,41 @@ func buy_item(item: String) -> bool:
 	_give_item(item)
 	_save_progress()
 	return true
+
+
+## the number of the current day on this machine's clock: it changes at GIFT_HOUR
+func today() -> int:
+	var local := Time.get_unix_time_from_system() + float(Time.get_time_zone_from_system()["bias"]) * 60.0
+	return floori((local - GIFT_HOUR * 3600.0) / 86400.0)
+
+
+func gift_waiting() -> bool:
+	return gift_day != today()
+
+
+## which day in a row the waiting gift is, 1 to GIFT_WEEK (then it starts over, as it does after a missed day)
+func gift_number() -> int:
+	return gift_streak % GIFT_WEEK + 1 if gift_day == today() - 1 else 1
+
+
+## opens the safe of the day: what was in it, in words
+func open_gift() -> Array[String]:
+	var got: Array[String] = []
+	if not gift_waiting():
+		return got
+	gift_streak = gift_number()
+	gift_day = today()
+	var pool := shop_items().filter(func(item: String) -> bool: return not item_owned(item))
+	pool.shuffle()
+	for i in GIFT_ITEMS if gift_streak == GIFT_WEEK else 1:
+		if i < pool.size():
+			_give_item(pool[i])
+			got.append(item_name(pool[i]))
+		else:
+			credits += GIFT_CREDITS
+			got.append("%d CREDITS" % GIFT_CREDITS)
+	_save_progress()
+	return got
 
 
 ## what a chest can still give: anything that isn't worth more than the chest

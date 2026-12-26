@@ -3,7 +3,7 @@
 Everything there is to know about the game and its code: building it, how each system works, the maps, the project layout. For what the game is and how to play, see the [README](README.md); for every number, [docs/STATS.md](docs/STATS.md).
 
 - **Run and build:** [Run it](#run-it) · [Multiplayer](#multiplayer-up-to-3-players) · [Performance](#performance) · [Project layout](#project-layout) · [Tweaking](#tweaking) · [Art and sounds](#regenerating-the-art-and-sounds)
-- **Players:** [Characters](#characters) · [Skill upgrades](#skill-upgrades) · [Side-grades](#side-grades) · [Relics](#hidden-relics) · [Devil deals](#devil-deals) · [Inventory](#inventory) · [Searching](#searching-the-furniture) · [Ammo](#ammo) · [Controls](#controls-defaults-all-rebindable) · [Rules](#rules) · [Credits](#credits) · [Music tape](#the-music-tape) · [Shop](#the-shop)
+- **Players:** [Characters](#characters) · [Skill upgrades](#skill-upgrades) · [Side-grades](#side-grades) · [Relics](#hidden-relics) · [Devil deals](#devil-deals) · [Inventory](#inventory) · [Searching](#searching-the-furniture) · [Ammo](#ammo) · [Controls](#controls-defaults-all-rebindable) · [Rules](#rules) · [Credits](#credits) · [Music tape](#the-music-tape) · [Shop](#the-shop) · [Daily gift](#the-daily-gift)
 - **The facility:** [Monsters](#monsters) · [Areas and the subway](#areas-and-the-subway) · [Doors and keys](#locked-doors-and-keys) · [Green and White](#green-and-white) · [The Death](#the-death) · [The vault](#the-vault-and-the-riders) · [Vents](#vent-bursts) · [Rooms](#hand-designed-rooms) · [Maps](#the-maps)
 
 ## Run it
@@ -111,7 +111,7 @@ A masked assassin, unlocked for good by beating Purple in the Dormitory vault (s
 | 3 | **Vanish** | Stand still for 1 s: you turn invisible and monsters lose you, until you move or get hurt. Charging the katana doesn't give you away. |
 | 4 | **Vision** | Purple records himself and plays it back. **Hold** the Vision button (the 4 key / D-pad left, or Attack with Vision selected) for 3 s: recording starts (holding it again later erases the old one). Play normally (moves, katana, every tool; knockbacks too) and **tap** it to stop, or it stops on its own at 10 s. **Tap** it again: whichever body you control replays the whole sequence from where it stands, twice as fast. Body switches and everything else in the recording are replayed too; only a tap on Vision stops it early. |
 
-- **Bodies:** you're **I** (the original), your clones are **II** and **III**. Only you see the numbers. Switching (only with the clone skill) moves you to the next number. If the body you control dies, control passes to the next body; if **I** dies, every clone dies with him. **What a clone loses, I loses too**, wherever he is. Monsters attack bodies that stand near them (unless they're invisible). Clones don't ride the subway.
+- **Bodies:** you're **I** (the original), your clones are **II** and **III**. Only you see the numbers. Switching (only with the clone skill) moves you to the next number. If the body you control dies, control passes to the next body; if **I** dies, every clone dies with him. **I loses half of what a clone loses**, wherever he is. Monsters attack bodies that stand near them (unless they're invisible). Clones don't ride the subway.
 
 ### Gold (unlockable)
 
@@ -353,7 +353,7 @@ A round minimap sits in the top-left corner:
 | Inventory | R3 (click the right stick) | I |
 | Use a medkit | LT | H |
 | Use a [stasis module](#gold-unlockable) | B | G |
-| Cheer: raise your fist and shake it (everyone hears it, monsters don't care) | none (can be set in the options) | C |
+| Cheer: raise your fist and shake it (teammates hear it, and so do monsters within 160 px) | none (can be set in the options) | C |
 | Sprint (hold, ×1.5 speed) | L3 (click the left stick) | Shift |
 | Aim (or [auto-aim](#options-menu)) | Right stick (light aim assist) | Mouse |
 | Attack / use tool | RT | Left click |
@@ -638,6 +638,16 @@ Open **SHOP** from the title screen. Everything bought there is yours for good, 
 - **Planned:** character skins, and items that open hidden rooms.
 - What's for sale is in `Game.shop_items()`, the prices in `Game.PRICES`, the screen in `scripts/shop_menu.gd`.
 
+## The daily gift
+
+Once a day, a **tiny safe** waits on the platform of the title screen. Open it and it gives **one thing from the shop**, at random, for good.
+
+- **A new day starts at 6 AM**, on this computer's clock (`Game.GIFT_HOUR`). One safe a day; what isn't opened is lost.
+- **The 7th day in a row**, it's a **regular safe** with **3 things**. Then the count starts over. A day without opening the safe also brings it back to day 1.
+- It can be anything in the shop, the Soldier kit and the Loaded machine included, for the characters you've unlocked, never something you already own. Once nothing is left, each thing is replaced by **500 credits**.
+- Kept in `user://progress.cfg`; **Erase all progress** resets it, with everything else.
+- Code: `Game.open_gift` and `Game.GIFT_*`, `scripts/title.gd`, `TitleScene.show_safe`. What comes out shows in `scripts/won_menu.gd`, like the chest's.
+
 ## Vent bursts
 
 Vents can be seen on the walls. Step into certain corridors and the nearest one's cover starts to rattle, then flies off across the floor, and a mutated hound (sometimes 2 or 3) leaps out of the hole. Most rattle for 2 s first, and the hound waits up to 5 s for you to be near enough to see it; some only go off once you've taken a key, on your way out.
@@ -836,6 +846,7 @@ scripts/
   conquest.gd war.gd famine.gd pale_rider.gd   the four riders
   hud.gd               health, ammo, XP, terminals, boss bar, pause menu, end screens
   options.gd           options menu: auto-aim, music tape, rebinding (keyboard + controller)
+  won_menu.gd          what a chest or a daily safe held
   shop_menu.gd         shop (title screen): spends the credits: side-grades, the Soldier kit, halves of the cell keys, slot machine and devil deal perks, the chest
   stats_menu.gd        stats menu: edit any character's / monster's stats (balance testing)
   hook.gd              Engineer grapple

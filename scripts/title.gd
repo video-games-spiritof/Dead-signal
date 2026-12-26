@@ -1,6 +1,7 @@
 extends Control
 ## Title screen, over the subway station (TitleScene): Start / Host / Join / Shop / Stats / Options / Quit.
 
+const GIFT_AT := Vector2(400, 300)
 const LEFT := 34.0  ## the words stand on the left, the scene shows on the right
 
 var _title: Label
@@ -11,13 +12,17 @@ var _shop_btn: Button
 var _stats: StatsMenu
 var _stats_btn: Button
 var _t := 0.0
+var _scene: TitleScene
+var _gift: Button  ## the safe of the day
+var _gift_t := 0.0
 
 
 func _ready() -> void:
 	Sfx.set_tension(false)  # the Death's music never follows you out of an area
 	get_tree().paused = false
 	theme = Game.ui_theme()
-	add_child(TitleScene.new())
+	_scene = TitleScene.new()
+	add_child(_scene)
 	_shade(Rect2(0, 0, 400, 360), Vector2(0, 0), Vector2(1, 0), .82)  # behind the words
 
 	_title = _label("DEAD SIGNAL", Vector2(LEFT, 30), 44, Color(0.85, 0.15, 0.12))
@@ -44,6 +49,44 @@ func _ready() -> void:
 	_options_btn = _button("OPTIONS", _on_options)
 	_button("QUIT", func() -> void: get_tree().quit())
 	start.grab_focus()
+	_show_gift()
+
+
+## the safe of the day, if it hasn't been opened yet: the button stands under it
+func _show_gift() -> void:
+	if _gift or not Game.gift_waiting():
+		return
+	var n := Game.gift_number()
+	_scene.show_safe(n == Game.GIFT_WEEK)
+	_gift = Button.new()
+	_gift.text = "OPEN THE %s\nDAY %d / %d" % ["WEEKLY SAFE" if n == Game.GIFT_WEEK else "TINY SAFE", n, Game.GIFT_WEEK]
+	_gift.add_theme_font_size_override("font_size", 11)
+	_gift.position = GIFT_AT
+	_gift.size = Vector2(130, 0)
+	_gift.pressed.connect(_open_gift)
+	add_child(_gift)
+	for b: Button in _menu.get_children():
+		b.focus_neighbor_right = b.get_path_to(_gift)
+	_gift.focus_neighbor_left = _gift.get_path_to(_shop_btn)
+
+
+func _open_gift() -> void:
+	_gift.queue_free()
+	_gift = null
+	for b: Button in _menu.get_children():
+		b.focus_neighbor_right = NodePath()
+	_shop_btn.grab_focus()
+	var big := Game.gift_number() == Game.GIFT_WEEK
+	var won := WonMenu.new()
+	won.lines = Game.open_gift()
+	if won.lines.is_empty():
+		won.free()
+		return
+	_scene.open_safe()
+	Sfx.play("online", 0.0, 0.0)
+	won.title = "THE WEEKLY SAFE HOLDS" if big else "THE TINY SAFE HOLDS"
+	won.closed.connect(_shop_btn.grab_focus)
+	add_child(won)
 
 
 ## darkens the scenery under the words
@@ -135,6 +178,10 @@ func _on_stats() -> void:
 
 
 func _process(delta: float) -> void:
+	_gift_t += delta
+	if _gift_t > 5.0:  # left open past the hour
+		_gift_t = 0.0
+		_show_gift()
 	_t += delta
 	var off := fmod(_t, 3.7) > 3.45 and fmod(_t * 17.0, 1.0) > 0.5  # broken neon
 	_title.modulate.a = 0.25 if off else 1.0

@@ -3,7 +3,7 @@ extends Node2D
 ## One of Purple's bodies that he isn't controlling right now (clone skill, see Player). It stands
 ## where it was left; monsters can attack it like a build (unless it's invisible). Bodies are
 ## numbered I (the original), II and III; only Purple's own player sees the numbers. If body I
-## dies, every clone dies with it; a clone's wounds are its own too. Replicated as a structure ("clone"); its position, number and
+## dies, every clone dies with it; he loses half of what a clone loses. Replicated as a structure ("clone"); its position, number and
 ## invisibility ride in the snapshot.
 
 const ROMAN: Array[String] = ["", "I", "II", "III"]
@@ -54,7 +54,7 @@ func take_damage(amount: float, _attacker: Node = null) -> void:
 		owner_player.wound_original(lost)
 
 
-## host: health lost, whatever the cause (a clone's wounds are the original's too)
+## host: health lost, whatever the cause (half of a clone's wounds go to the original too)
 func lose(amount: float) -> void:
 	if dead:
 		return
