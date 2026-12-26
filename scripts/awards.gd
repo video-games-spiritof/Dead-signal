@@ -37,6 +37,11 @@ const LIST: Dictionary = {
 	"death_20": {"name": "Old Habits", "desc": "Die 20 times", "of": "deaths", "n": 20},
 	"win_1": {"name": "Signal Received", "desc": "Escape for the first time", "of": "wins", "n": 1},
 	"win_20": {"name": "Frequent Flyer", "desc": "Escape 20 times", "of": "wins", "n": 20},
+	"win_red": {"name": "Overtime", "desc": "Escape with the Engineer"},
+	"win_green": {"name": "Bulldozer", "desc": "Escape with the Bruiser"},
+	"win_white": {"name": "Creature Comforts", "desc": "Escape with the Occultist"},
+	"win_purple": {"name": "Clean Cut", "desc": "Escape with the Assassin"},
+	"win_gold": {"name": "The King Returns", "desc": "Escape with Gold"},
 	"shop_10": {"name": "Window Shopping", "desc": "Own 10 things from the shop", "of": "shop", "n": 10},
 	"shop_all": {"name": "Sold Out", "desc": "Unlock everyone and own everything in the shop"},
 	"safe_1": {"name": "Safe Cracker", "desc": "Crack a safe in the facility", "of": "safes", "n": 1},
@@ -59,11 +64,18 @@ const LIST: Dictionary = {
 	"weekly": {"name": "Regular", "desc": "Open the weekly safe"},
 	"jackpot": {"name": "Jackpot", "desc": "Take 4 upgrades in one run"},
 	"morale": {"name": "Morale", "desc": "Cheer next to a boss"},
+	"collector": {"name": "Collector", "desc": "Find the 4 relics and the 3 floppy disks in one run"},
+	"hold": {"name": "Hold the Line", "desc": "Finish the extraction countdown without it ever pausing"},
+	"cemetery": {"name": "Grave Mistake", "desc": "Open the cemetery and kill everything that rises"},
+	"cursed": {"name": "Cursed, Not Beaten", "desc": "Kill a boss while a devil deal's malus is on you"},
+	"stone": {"name": "Back From the Dead", "desc": "Bring a teammate back with the resurrection stone"},
+	"trio": {"name": "Three's a Crowd", "desc": "Escape online in a team of three"},
+	"kills_1000": {"name": "Pest Control", "desc": "Kill 1,000 monsters, all runs together", "of": "kills", "n": 1000},
 	"all": {"name": "Signal Lost", "desc": "Unlock every other achievement"},
 }
 
 var got: Dictionary = {}  ## id -> true
-var counts: Dictionary = {}  ## what -> how many ("deaths", "wins", "safes", "revives")
+var counts: Dictionary = {}  ## what -> how many ("deaths", "wins", "safes", "revives", "kills")
 var tapes: Dictionary = {}  ## the tracks played
 var _layer: CanvasLayer
 var _queue: Array[String] = []
@@ -114,9 +126,9 @@ func unlock(id: String) -> void:
 		unlock("all")
 
 
-## one more of something
-func count(what: String) -> void:
-	counts[what] = int(counts.get(what, 0)) + 1
+## one more of something, or several
+func count(what: String, n: int = 1) -> void:
+	counts[what] = int(counts.get(what, 0)) + n
 	_save()
 	_look(what)
 
@@ -167,6 +179,9 @@ func boss_killed(e: Enemy) -> void:
 	Net.award_all("boss_" + e.kind)
 	if e.wounded_at >= 0.0 and Game.run_time - e.wounded_at < QUICK:
 		Net.award_all("boss_fast")
+	for peer in Net.player_ids():
+		if not Game.pending_deal(peer).is_empty():
+			Net.award(peer, "cursed")
 	if Game.all_bosses_killed():
 		Net.award_all("sweep")
 
@@ -174,6 +189,10 @@ func boss_killed(e: Enemy) -> void:
 ## the pod is away
 func run_won() -> void:
 	Net.award_all("wins")
+	for peer in Net.player_ids():
+		Net.award(peer, "win_" + Net.char_of(peer))
+	if Net.online and Net.players.size() >= 3:
+		Net.award_all("trio")
 	if Game.run_time < 300.0:
 		Net.award_all("express")
 	if not Game.AREA_ORDER.any(func(a: String) -> bool: return Game.bosses_killed.has(a)):

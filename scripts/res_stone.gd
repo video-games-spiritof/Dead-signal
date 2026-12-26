@@ -61,12 +61,12 @@ func _process(delta: float) -> void:
 
 ## host: a living player holding Interact next to it calls someone back
 func _tick_use(delta: float) -> void:
-	var holding := false
+	var caller: Player = null
 	for p in world.alive_players():
 		if p.inp.interact and p.global_position.distance_to(global_position) < RANGE:
-			holding = true
+			caller = p
 			break
-	if not holding or world.state != "play":
+	if caller == null or world.state != "play":
 		progress = maxf(0.0, progress - delta)
 		return
 	var who := Net.resurrection_target()
@@ -87,6 +87,7 @@ func _tick_use(delta: float) -> void:
 		world.sfx_at("levelup", global_position, 0.0, -0.3)
 		world.shake_area(2.0)
 		world.spark_burst(global_position)
+		Net.award(caller.peer_id, "stone")
 		Net.resurrect(who, world.area, global_position + Vector2(0, 14))
 
 

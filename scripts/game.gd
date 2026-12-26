@@ -1427,6 +1427,8 @@ func take_relic(area: String) -> void:
 	if relics.has(area) or not RELICS.has(area):
 		return
 	relics[area] = true
+	if relics.size() == RELICS.size():
+		Net.award_all("collector")
 	relics_version += 1
 	Net.mark_global_dirty()
 

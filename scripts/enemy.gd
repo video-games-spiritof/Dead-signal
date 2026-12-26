@@ -51,6 +51,7 @@ var home_room := -1  ## room index: the leash breaks once the player has walked 
 var leashed := false
 
 var dead := false
+var buried := false  ## one of the cemetery's
 var wounded_at := -1.0  ## Game.run_time when it was hurt for the first time
 var aggro := false
 var desired := Vector2.ZERO

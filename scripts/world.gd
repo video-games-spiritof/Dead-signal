@@ -841,6 +841,7 @@ func _fill_zone(i: int, r: Rect2i) -> void:
 			if e == null:
 				continue
 			e.post = post
+			e.buried = str(info.get("tag", "")) == "cemetery"  # a resumed run: its door was open
 			if crowd and kind == "zombie":  # the hall's crowd only leaves it after someone it has seen
 				e.leashed = true
 				e.home = post
@@ -867,6 +868,7 @@ func _tick_horde() -> void:
 			if e is Zombie:
 				e.speed = q[2] if q.size() > 2 else rng.randf_range(HORDE_SPEED.x, HORDE_SPEED.y)
 			e.aggro = true
+			e.buried = true
 
 
 func _let_out(i: int, r: Rect2i, door: Vector2) -> void:
@@ -2740,6 +2742,8 @@ func on_enemy_died(e: Enemy) -> void:
 	if e.is_boss and e.kind != "death" and not puppet and state == "play":
 		Game.on_boss_killed(area, e.kind)
 		Awards.boss_killed(e)
+	if e.buried and not puppet and state == "play" and _horde.is_empty() and not enemies.any(func(o: Enemy) -> bool: return o.buried):
+		Net.award_all("cemetery")
 
 
 func on_boss_awake(b: Enemy, display_name: String) -> void:
@@ -2812,6 +2816,7 @@ func extracted(flight: float) -> void:
 ## end screen on this machine (called by Net on every peer)
 func end_screen(won: bool) -> void:
 	state = "won" if won else "dead"
+	Awards.count("kills", Game.kills)
 	var piece := won and Game.mask_this_run
 	if won:
 		Game.bank_mask_piece()  # a rider's mask piece is only kept by a won run

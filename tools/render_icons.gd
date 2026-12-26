@@ -213,6 +213,55 @@ func _awards() -> void:
 			closer = .7
 		else:
 			match id:
+				"win_red", "win_green", "win_white", "win_purple", "win_gold":  # the fist in the air
+					_figure(n, id.trim_prefix("win_"), 0.0, 0.0, 1.0)
+					back = Color(.08, .32, .32)
+					closer = .7
+				"collector":
+					var row := ["bridge", "laboratory", "cantina", "junkyard"]
+					for k in row.size():
+						var m := _mesh(n, Props3D.relic(row[k], false))
+						m.position = Vector3((k - 1.5) * 1.1, 0, 0)
+					back = Color(.38, .28, .08)
+					n.rotation.y = .2
+				"hold":
+					var b := Bake.new()
+					b.hoop(1.6, .07, Color(.45, 1, .7), Vector3(0, .1, 0), Vector2.ONE, 40, true)
+					b.node(n)
+					_figure(n, "red", 0.0)
+					n.rotation.y = 0.0
+					pitch = 28.0
+				"cemetery":
+					for k in 3:
+						var m := Models.make("zombie")
+						m.position = Vector3([0, -.8, .8][k], 0, [.5, .1, .1][k])
+						n.add_child(m)
+					var b := Bake.new()
+					Props3D._tomb(b, Vector3(-.75, 0, -.7), 1)
+					Props3D._tomb(b, Vector3(.8, 0, -.7), 2)
+					b.node(n)
+					n.rotation.y = 0.0
+				"cursed":
+					n.add_child(Models.make("boss"))  # and the merchant, next to him
+					var monk := Models._load("monk")
+					monk.position = Vector3(1.3, 0, .9)
+					monk.scale = Vector3.ONE * 1.25
+					n.add_child(monk)
+					n.rotation.y = 0.0
+					back = Color(.30, .10, .09)
+				"stone":
+					_mesh(n, Props3D.res_stone(false)).position = Vector3(-.5, 0, -.3)
+					_figure(n, "white", .55, .2, 1.0)
+					back = Color(.12, .27, .20)
+					n.rotation.y = 0.0
+				"trio":
+					for k in 3:
+						_figure(n, ["gold", "red", "purple"][k], [0, -.95, .95][k], [-.3, .3, .3][k], 1.0)
+					back = Color(.08, .32, .32)
+					n.rotation.y = 0.0
+				"kills_1000":
+					n.add_child(Models.make("zombie"))
+					closer = .5
 				"death_1", "death_20":
 					var b := Bake.new()
 					for k in 3 if id == "death_20" else 1:

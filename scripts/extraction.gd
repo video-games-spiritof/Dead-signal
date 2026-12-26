@@ -26,6 +26,7 @@ var room := 0
 var state := IDLE
 var left := TIME
 var held := false  ## somebody's in the circle
+var _steady := true  ## and never left it empty since the call (Awards)
 var progress := 0.0
 var wave := 0
 var flight := 0.0  ## s since it closed its hatch
@@ -83,6 +84,7 @@ func _tick(delta: float) -> void:
 				_call()
 		COUNT:
 			held = world.alive_players().any(func(p: Player) -> bool: return in_circle(p.global_position))
+			_steady = _steady and held
 			if held:
 				left = maxf(0.0, left - delta)
 				if left < 10.0 and ceili(left) != _beep:
@@ -91,6 +93,8 @@ func _tick(delta: float) -> void:
 			_tick_waves(delta)
 			if left <= 0.0:
 				state = READY
+				if _steady:
+					Net.award_all("hold")
 				world.sfx("online", 2.0, 0.0)
 				Net.global_say("THE POD IS READY  ·  CLIMB ABOARD", GREEN)
 		READY:

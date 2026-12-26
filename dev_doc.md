@@ -662,7 +662,7 @@ Once a day, a **tiny safe** waits on the platform of the title screen. Open it a
 
 ## Achievements
 
-**46** of them, listed under **ACHIEVEMENTS** on the title screen with their picture and, for those that count something, how far you are. When one is unlocked, a card slides in from the bottom right corner: title, picture, what it was for. Several at once wait for their turn. They're the game's own for now, to be linked to Steam later with the same ids. (Steam allows 100 achievements to a new game.)
+**58** of them, listed under **ACHIEVEMENTS** on the title screen with their picture and, for those that count something, how far you are. When one is unlocked, a card slides in from the bottom right corner: title, picture, what it was for. Several at once wait for their turn. They're the game's own for now, to be linked to Steam later with the same ids. (Steam allows 100 achievements to a new game.)
 
 | Achievement | How | Id |
 |---|---|---|
@@ -689,6 +689,11 @@ Once a day, a **tiny safe** waits on the platform of the title screen. Open it a
 | Old Habits | Die 20 times | `death_20` |
 | Signal Received | Escape for the first time | `win_1` |
 | Frequent Flyer | Escape 20 times | `win_20` |
+| Overtime | Escape with the Engineer | `win_red` |
+| Bulldozer | Escape with the Bruiser | `win_green` |
+| Creature Comforts | Escape with the Occultist | `win_white` |
+| Clean Cut | Escape with the Assassin | `win_purple` |
+| The King Returns | Escape with Gold | `win_gold` |
 | Window Shopping | Own 10 things from the shop | `shop_10` |
 | Sold Out | Unlock everyone and own everything in the shop | `shop_all` |
 | Safe Cracker | Crack a safe in the facility | `safe_1` |
@@ -711,12 +716,22 @@ Once a day, a **tiny safe** waits on the platform of the title screen. Open it a
 | Regular | Open the weekly safe | `weekly` |
 | Jackpot | Take 4 upgrades in one run | `jackpot` |
 | Morale | Cheer next to a boss | `morale` |
+| Collector | Find the 4 relics and the 3 floppy disks in one run | `collector` |
+| Hold the Line | Finish the extraction countdown without it ever pausing | `hold` |
+| Grave Mistake | Open the cemetery and kill everything that rises | `cemetery` |
+| Cursed, Not Beaten | Kill a boss while a devil deal's malus is on you | `cursed` |
+| Back From the Dead | Bring a teammate back with the resurrection stone | `stone` |
+| Three's a Crowd | Escape online in a team of three | `trio` |
+| Pest Control | Kill 1,000 monsters, all runs together | `kills_1000` |
 | Signal Lost | Unlock every other achievement | `all` |
 
 - **Online**, what the team does counts for everyone: bosses, wins, safes, the Death, Express Line, Pacifist-ish, Full Sweep. What you do yourself is yours: deaths, revives, deals, upgrades, cheering. Untouchable, Hanging by a Thread and Bare Essentials are judged for each player who's alive at the end.
 - **Dying** counts once it's for good: being down and revived doesn't.
 - **Under 4 seconds** (`Awards.QUICK`): from the first health the boss loses to his death; or, the other way round, from the first health he takes from you to yours.
 - **Safes:** the ones cracked in the Cantina and on the Bridge, not the title screen's. The weekly one has its own.
+- **Pest Control:** a run's kills, the whole team's, are added when it ends, won or lost.
+- **Hold the Line:** somebody of the team is in the circle from the call to 0:00.
+- **Grave Mistake:** all 24, whoever kills them.
 - **Untouchable:** a shield or armor may take the blow. A clone's or the life drained from you counts as health lost.
 - **Bare Essentials:** nothing but your first tool, for the whole run. What was hurt or used is kept in the saved run (`Game.marks`).
 - What your saved progress already proves (characters, shop, memorial) is given as soon as the game starts.
