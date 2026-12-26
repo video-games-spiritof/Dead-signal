@@ -42,6 +42,11 @@ func _ready() -> void:
 	add_child(_light)
 
 
+## everybody left by the subway: the countdown stops too
+func _exit_tree() -> void:
+	_steady = false
+
+
 func in_circle(at: Vector2) -> bool:
 	return at.distance_to(global_position) <= RADIUS
 

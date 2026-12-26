@@ -181,6 +181,13 @@ func _on_message(text: String, color: Color) -> void:
 
 
 func _process(delta: float) -> void:
+	if is_instance_valid(_subway) or is_instance_valid(_upgrade):  # online, he can die (or the run end) with a menu open
+		var me := world.player_by_peer(Net.my_id)
+		if me == null or me.dead or world.state != "play":
+			for m: Variant in [_subway, _upgrade]:
+				if is_instance_valid(m):
+					(m as Node).queue_free()
+			get_tree().paused = false
 	_msg_t -= delta
 	_msg.modulate.a = clampf(_msg_t, 0.0, 1.0)
 	var p := world.player

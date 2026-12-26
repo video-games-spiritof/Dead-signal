@@ -18,6 +18,7 @@ extends Node
 signal lobby_changed
 signal connection_failed(reason: String)
 
+const BUILD := "dev"  ## which version this is: tools/stamp_build.sh writes it in the exported games. Friends need the same
 const PORT := 24680
 const MAX_CLIENTS := 2
 const SNAP_RATE := 0.05
@@ -52,6 +53,27 @@ func _ready() -> void:
 	multiplayer.connected_to_server.connect(_on_connected)
 	multiplayer.connection_failed.connect(_on_connect_failed)
 	multiplayer.server_disconnected.connect(_on_server_lost)
+	var api := multiplayer as SceneMultiplayer
+	api.auth_callback = _on_build
+	api.peer_authenticating.connect(func(id: int) -> void: api.send_auth(id, BUILD.to_utf8_buffer()))
+	api.peer_authentication_failed.connect(_on_no_build)
+
+
+## Both sides tell each other their build before anything else, even hello: two versions don't have the same messages.
+func _on_build(id: int, data: PackedByteArray) -> void:
+	var theirs := data.get_string_from_utf8().left(12)
+	if theirs == BUILD:
+		(multiplayer as SceneMultiplayer).complete_auth(id)
+	elif id == 1:
+		join_failed.call_deferred("You and the host have different versions (yours: %s, theirs: %s).\nBoth of you should download the latest one." % [BUILD, theirs])
+	else:
+		invite.status.emit("A friend tried to join with another version (yours: %s, theirs: %s).\nBoth of you should download the latest one." % [BUILD, theirs])
+
+
+## a version from before this check never says which it is
+func _on_no_build(id: int) -> void:
+	if id == 1 and online:
+		join_failed.call_deferred("The host has another version of the game.\nBoth of you should download the latest one.")
 
 
 func is_host() -> bool:

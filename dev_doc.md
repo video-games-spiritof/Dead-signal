@@ -66,7 +66,7 @@ The **Code or IP** field also accepts a plain address: the host's local IP on th
   - **Snapshots** (up to 20 a second, `scripts/sent.gd`): the host remembers what each friend already knows and only sends what changed. A change is sent 3 times and everything again every 2 s, because these packets can get lost. Monsters take 10 bytes each; those more than 480 px from a friend's eyes are sent 8 times less often.
   - **Shared state** (chips, loot, keys, upgrades...): only the parts that changed (`Net._send_global`).
   - **Controls:** 13 bytes, and fewer packets while they don't change.
-  - Everything is compressed, so **both players need the same build**.
+  - Everything is compressed, so **both players need the same build**. The game checks it before anything else and says so if they don't match (`Net._on_build`): `tools/stamp_build.sh` gives each exported version its number, shown on the title screen. A game run from the editor is "dev".
   - **Nobody is sent an area before he's in it:** during a ride the host sends him nothing; he gets the whole area once it's built (`World.build_dump`).
 - **One team, one area:** nobody rides the subway alone. Whoever picks a station gets into the metro and waits there, out of reach, watching the others (LB/RB or Q/E to switch). The others get in at the console, and it leaves once **everyone still alive** is inside.
   - Someone who's **down** counts: bring them back up, or wait for the end of their countdown. Those who died for good don't, and follow the team as spectators.

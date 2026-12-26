@@ -55,7 +55,7 @@ func _wake() -> void:
 	world.sfx("roar", 2.0, 0.05)
 	world.shake_area(6.0)
 	world.on_boss_awake(self, "MEAT-BAG GUARDIAN")
-	world.say("A GUARDIAN BLOCKS THE TERMINAL", Color(1.0, 0.4, 0.3))
+	world.say("THE GUARDIAN WAKES", Color(1.0, 0.4, 0.3))
 
 
 func _physics_process(delta: float) -> void:
@@ -89,8 +89,10 @@ func _physics_process(delta: float) -> void:
 		world.on_boss_awake(self, "MEAT-BAG GUARDIAN")
 	desired = Vector2.ZERO
 	if world.state == "play" and stun <= 0.0:
+		world.hostile_mult = dmg_mult  # the stats menu's damage
 		_think(delta, p.global_position - global_position)
-	desired *= pace()
+		world.hostile_mult = 1.0
+	desired *= speed_mult * pace()
 	velocity = desired + knock
 	knock = knock.move_toward(Vector2.ZERO, 700.0 * delta)
 	move_and_slide()

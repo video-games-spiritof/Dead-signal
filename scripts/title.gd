@@ -33,6 +33,7 @@ func _ready() -> void:
 		_label("MASK  %d / %d" % [Game.mask_pieces, Game.MASK_PIECES], Vector2(LEFT, 106), 11,
 			Color(0.75, 0.45, 1.0))
 
+	_label("build " + Net.BUILD, Vector2(578, 4), 8, Color(0.4, 0.45, 0.5))
 	_menu = VBoxContainer.new()
 	_menu.position = Vector2(LEFT, 152)
 	_menu.size = Vector2(150, 120)
