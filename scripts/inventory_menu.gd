@@ -185,6 +185,7 @@ func _ammo_card(p: Player) -> void:
 		var left := p.uses_left(i)
 		var b := Button.new()
 		b.name = "load_%d" % i
+		b.theme_type_variation = "CardButton"
 		box.add_child(b)
 		b.position = Vector2(56 + (i - 1) * 70, 27)
 		b.size = Vector2(68, 30)
@@ -205,7 +206,7 @@ func _ammo_card(p: Player) -> void:
 	var row := Panel.new()  # Gold's gadgets load like any weapon
 	row.position = Vector2(40, _y)
 	row.size = Vector2(268, 34)
-	row.add_theme_stylebox_override("panel", get_theme_stylebox("normal", "Button"))
+	row.add_theme_stylebox_override("panel", get_theme_stylebox("panel", "Screen"))
 	row.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_page.add_child(row)
 	var x := 6.0
@@ -218,6 +219,7 @@ func _ammo_card(p: Player) -> void:
 		var n := p.gadget_loads(gadget, kind)
 		var b := Button.new()
 		b.name = "load_%d" % (Player.GADGET + k)
+		b.theme_type_variation = "CardButton"
 		row.add_child(b)
 		b.position = Vector2(x, 2)
 		b.size = Vector2(126, 30)
@@ -291,7 +293,7 @@ func _box(item: String, title: String, color: Color, info: String, high: float) 
 	var box := Panel.new()
 	box.position = Vector2(40, _y)
 	box.size = Vector2(268, high)
-	box.add_theme_stylebox_override("panel", get_theme_stylebox("normal", "Button"))
+	box.add_theme_stylebox_override("panel", get_theme_stylebox("panel", "Screen"))
 	box.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_page.add_child(box)
 	var art := _art(item)

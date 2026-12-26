@@ -125,6 +125,8 @@ func _button(text: String, cb: Callable) -> Button:
 	var b := Button.new()
 	b.text = text
 	b.add_theme_font_size_override("font_size", 12)
+	b.theme_type_variation = "MenuItem"
+	b.alignment = HORIZONTAL_ALIGNMENT_LEFT
 	b.pressed.connect(cb)
 	_menu.add_child(b)
 	return b

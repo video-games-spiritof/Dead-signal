@@ -87,6 +87,7 @@ func _show_cards(grab: bool = true) -> void:
 func _card(id: String) -> Button:
 	var d: Dictionary = Game.DEALS[id]
 	var b := Button.new()
+	b.theme_type_variation = "CardButton"
 	b.size = Vector2(_card_w, CARD_H)
 	b.pressed.connect(_pick.bind(id))
 	b.mouse_entered.connect(b.grab_focus)

@@ -198,7 +198,6 @@ func _on_erase() -> void:
 		_erase_armed = true
 		_erase.text = "Press again to erase"
 		_erase.add_theme_color_override("font_color", Color(1.0, 0.35, 0.3))
-		_erase.add_theme_color_override("font_focus_color", Color(1.0, 0.35, 0.3))
 		_hint.text = "Unlocked characters, credits, key halves, mask pieces and saved runs. No way back."
 		return
 	Game.erase_progress()
@@ -214,7 +213,6 @@ func _disarm_erase() -> void:
 	_erase_armed = false
 	_erase.text = "Erase all progress"
 	_erase.remove_theme_color_override("font_color")
-	_erase.remove_theme_color_override("font_focus_color")
 	_refresh()
 
 

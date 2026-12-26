@@ -45,7 +45,7 @@ func _card(kind: String, x: float) -> void:
 	var box := Panel.new()
 	box.position = Vector2(x, 104)
 	box.size = Vector2(180, 176)
-	box.add_theme_stylebox_override("panel", get_theme_stylebox("normal", "Button"))
+	box.add_theme_stylebox_override("panel", get_theme_stylebox("panel", "Screen"))
 	add_child(box)
 	var pic := AtlasTexture.new()
 	pic.atlas = InventoryMenu.ITEMS

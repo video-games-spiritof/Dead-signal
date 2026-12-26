@@ -58,7 +58,7 @@ func _spin() -> void:
 		var reel := Panel.new()
 		reel.position = b.position
 		reel.size = CARD
-		reel.add_theme_stylebox_override("panel", get_theme_stylebox("normal", "Button"))
+		reel.add_theme_stylebox_override("panel", get_theme_stylebox("panel", "Screen"))
 		reel.clip_contents = true
 		for k in 2:  # two pictures chasing each other
 			var tr := _picture(0)
@@ -130,6 +130,7 @@ func _card(pick: int) -> Button:
 	var up := Game.pick_info(player.char_id, pick)
 	var adds := player.has_up(i)
 	var b := Button.new()
+	b.theme_type_variation = "CardButton"
 	b.size = CARD
 	b.pressed.connect(_pick.bind(pick))
 	b.mouse_entered.connect(b.grab_focus)

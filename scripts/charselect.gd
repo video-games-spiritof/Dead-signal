@@ -30,12 +30,12 @@ func _ready() -> void:
 		var data: Dictionary = Game.CHARACTERS[id]
 		var card := Button.new()
 		card.position = Vector2(x0 + i * (card_w + 15.0), 80)
+		card.theme_type_variation = "CardButton"
 		card.size = Vector2(card_w, CARD_SIZE.y)
 		var locked := not Game.is_unlocked(id)
 		card.disabled = locked
 		card.focus_mode = Control.FOCUS_NONE if locked else Control.FOCUS_ALL
 		card.pressed.connect(_pick.bind(id))
-		card.focus_entered.connect(Sfx.play.bind("beep", -10.0, 0.0))
 		card.focus_entered.connect(_light)
 		card.focus_exited.connect(_light)
 		add_child(card)

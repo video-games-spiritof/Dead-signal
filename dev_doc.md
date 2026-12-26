@@ -801,6 +801,13 @@ The game targets old integrated GPUs (Intel Macs):
 - The title screen looks onto an empty subway station (`scripts/view/title_scene.gd`, drawn live).
 - Broken lamps flicker in some rooms, some of them red emergency lights.
 
+### The menus' look
+
+Every button is the screen of an old terminal: green letters between corner brackets. The selected one lights up from left to right with a tick, dark letters on bright green, scan lines and a blinking arrow; under the mouse it's a darker green. Cards (deals, upgrades, survivors, ammo to load) keep a dark screen so that their pictures and texts stay readable, and only their frame lights up.
+
+- All of it is `scripts/term_style.gd`, a `StyleBox` that draws itself, no picture. `TermStyle.dress` puts it in the theme every menu uses (`Game.ui_theme`).
+- Two variations, through `theme_type_variation`: `MenuItem` (vertical menus, words on the left) and `CardButton`. What holds buttons uses the `Screen` panel, without brackets.
+
 ### The survivors' motions
 
 Each one is a few key poses in `Moves.KEYS` (`scripts/view/moves.gd`, the format is explained at its top) and `Hero3D` glides from one to the next at every picture, so they're as smooth as the frame rate. A new motion takes over from the pose he's in, never with a jump.
@@ -979,6 +986,7 @@ scripts/
   conquest.gd war.gd famine.gd pale_rider.gd   the four riders
   hud.gd               health, ammo, XP, terminals, boss bar, pause menu, end screens
   options.gd           options menu: auto-aim, music tape, graphics, rebinding (keyboard + controller)
+  term_style.gd        how every button, text field and scrollbar looks
   graphics.gd          the picture's settings: low / medium / high, fullscreen, FPS
   won_menu.gd          what a chest or a daily safe held
   shop_menu.gd         shop (title screen): spends the credits: side-grades, the Soldier kit, halves of the cell keys, slot machine and devil deal perks, the chest

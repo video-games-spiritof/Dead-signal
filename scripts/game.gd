@@ -921,10 +921,12 @@ func _ready() -> void:
 	load_progress()
 	loading = Loading.new()
 	add_child(loading)
+	get_tree().root.gui_focus_changed.connect(TermStyle.selected)
 
 
 func _process(delta: float) -> void:
 	_tick_tape(delta)
+	TermStyle.animate(get_tree())
 
 
 func reset_run() -> void:
@@ -2426,25 +2428,7 @@ func ui_theme() -> Theme:
 		return _theme
 	_theme = Theme.new()
 	_theme.default_font_size = 11
-	var normal := StyleBoxFlat.new()
-	normal.bg_color = Color(0.06, 0.08, 0.11, 0.9)
-	normal.border_color = Color(0.2, 0.3, 0.4)
-	normal.set_border_width_all(1)
-	normal.set_content_margin_all(4)
-	var focus := normal.duplicate() as StyleBoxFlat
-	focus.bg_color = Color(0.08, 0.16, 0.22, 0.95)
-	focus.border_color = Color(0.4, 0.9, 1.0)
-	focus.set_border_width_all(2)
-	var pressed := focus.duplicate() as StyleBoxFlat
-	pressed.bg_color = Color(0.15, 0.3, 0.38)
-	for t in ["Button", "CheckButton"]:
-		_theme.set_stylebox("normal", t, normal)
-		_theme.set_stylebox("hover", t, focus)
-		_theme.set_stylebox("focus", t, focus)
-		_theme.set_stylebox("pressed", t, pressed)
-		_theme.set_color("font_color", t, Color(0.85, 0.9, 0.95))
-		_theme.set_color("font_focus_color", t, Color(0.6, 1.0, 1.0))
-		_theme.set_color("font_hover_color", t, Color(0.6, 1.0, 1.0))
+	TermStyle.dress(_theme)
 	_theme.set_color("font_outline_color", "Label", Color.BLACK)
 	_theme.set_constant("outline_size", "Label", 4)
 	return _theme

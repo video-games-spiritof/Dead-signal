@@ -8,7 +8,7 @@ extends Control
 signal closed
 
 const CHANGED := Color(1.0, 0.85, 0.4)
-const NORMAL := Color(0.85, 0.9, 0.95)
+const NORMAL := TermStyle.TEXT
 
 var _entries: Dictionary = {}  # id -> list Button
 var _names: Dictionary = {}  # id -> display name

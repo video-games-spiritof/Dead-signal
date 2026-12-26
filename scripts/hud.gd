@@ -146,6 +146,8 @@ func _ready() -> void:
 		var b := Button.new()
 		b.text = spec[0]
 		b.add_theme_font_size_override("font_size", 13)
+		b.theme_type_variation = "MenuItem"
+		b.alignment = HORIZONTAL_ALIGNMENT_LEFT
 		b.pressed.connect(spec[1])
 		_pause_menu.add_child(b)
 		_pause_buttons.append(b)
