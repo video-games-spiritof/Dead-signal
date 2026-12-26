@@ -816,6 +816,7 @@ Each one is a few key poses in `Moves.KEYS` (`scripts/view/moves.gd`, the format
 - **Katana:** one way, then back the other, with a trail of light; a whole turn at the end of a charged dash.
 - **Gold's chain:** thrown from behind the shoulder, then held with both hands. **Grenade:** arm back while aiming, thrown over the shoulder, the next one taken from the belt and its pin pulled.
 - **The others:** stim injected in the arm, shock burst slammed on the floor, aspiration, wolf and mirrors summoned with both hands, building, hammering at the forge, drawing a weapon.
+- **Cheering:** the fist shakes and he dances with it (`Hero3D._dance`): knees bent on each beat, swaying from one foot to the other, shoulders against hips, nodding. Walking, only his upper body does.
 - **Moving parts** (slide, pump, bolt, magazine, plunger, hook) are cut out of the tools' models when they load: `Models.PARTS`.
 - **Online** nothing more is sent: each machine works it out from the cooldowns, reloads and shots it already knows of (`Hero3D._watch`, `_doing`).
 - They're only for the eye: damage, speed and timing are the same as before. The red line comes from where the gun rests, so it doesn't shake.

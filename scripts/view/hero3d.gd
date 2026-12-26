@@ -5,6 +5,7 @@ extends Node3D
 
 const FIST := .09  ## from the wrist to the middle of the fist
 const TWIST := .32
+const PUMP := 24.0  ## how fast his fist shakes when he cheers, and he dances with it
 const LAMP_AT := Vector3(.06, 1.0, .75)  ## his flashlight, under the barrel
 const HIGH_AT := Vector3(.06, 1.6, .4)
 
@@ -526,6 +527,7 @@ func _animate(delta: float, down: bool, saw: float, stance: bool, still: bool) -
 	var chest_turn: Vector3 = _pose["t"]
 	_top.rotation = Vector3(_lean + chest_turn.x, chest_turn.y - (saw * .45 if _icon == 4 else 0.0), sin(_ph) * .035 * on + chest_turn.z)
 	(_top.get_node("head") as Node3D).rotation.y = sin(_ph * .5) * .04 - _top.rotation.y * .8  # he keeps his eyes on what he aims at
+	_dance(on)
 	# a gun is shouldered: his chest turns to bring the left hand forward
 	var twist := 0.0 if stance or str(_tool["id"]) in ["none", "saber", "net", "grenade"] else -TWIST
 	var chest := _top.get_node("body") as Node3D
@@ -566,12 +568,34 @@ func _animate(delta: float, down: bool, saw: float, stance: bool, still: bool) -
 		_item.basis = _gun.basis
 		_item.position = left - _gun.basis * _item.mesh.get_aabb().get_center() + Vector3(0, .04, 0)
 	if _cheer > 0.0:  # his free fist goes up in the air and shakes
-		var fist := Vector3(.30, 1.18 + .11 * sin(_t * 24.0), .10 + .05 * sin(_t * 24.0 + .8))
+		var fist := Vector3(.30, 1.18 + .11 * sin(_t * PUMP), .10 + .05 * sin(_t * PUMP + .8))
 		_reach("l", (hold * (_tool["l"] as Vector3)).lerp(fist, smoothstep(0.0, 1.0, _cheer)))
 	tip = _gun.global_transform * Vector3(0, .05, float(_tool["tip"]))
 	if view and _tool["id"] == "saber":
 		_blade(delta)
 	_wear(delta, false)
+
+
+## While he cheers, all of him goes with his fist: he drops on his knees' bend as it comes down, sways from one foot to
+## the other every second time, shoulders against hips, and nods. Walking, only his upper body does.
+func _dance(walking: float) -> void:
+	var k := smoothstep(0.0, 1.0, _cheer)
+	var dip := (.5 - .5 * sin(_t * PUMP)) * k
+	var sway := sin(_t * PUMP / 2.0) * k
+	var head := _top.get_node("head") as Node3D
+	head.rotation.x = .20 * dip
+	head.rotation.z = sway * .14
+	_top.rotation += Vector3(.10 * dip, sway * .26, sway * .15)
+	_top.position.y -= .03 * dip
+	var stand := 1.0 - walking
+	_hips.rotation.z = -sway * .20 * stand
+	body.position = Vector3(sway * .10 * stand, 0, 0).rotated(Vector3.UP, body.rotation.y) + Vector3(0, -.055 * dip * stand, 0)
+	if k <= 0.0 or walking > 0.0:
+		return
+	for i in 2:  # the foot he isn't on comes up
+		var free := maxf(0.0, sway if i == 0 else -sway)
+		(_legs[i] as Node3D).rotation.x = -.32 * dip - .75 * free
+		(_legs[i + 2] as Node3D).rotation.x = .64 * dip + 1.05 * free
 
 
 func _wear(delta: float, down: bool) -> void:
