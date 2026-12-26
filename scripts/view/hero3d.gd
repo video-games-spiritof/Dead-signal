@@ -34,9 +34,28 @@ var _tool: Dictionary = {}
 var _ph := 0.0
 var _t := randf() * 9.0
 var _see_t := 0.0
-var _kick := 0.0
-var _swing := 0.0
-var _cd := 0.0
+var _cds: Array[float] = []  ## his tools' cooldowns, as last seen: one that jumps up was just used
+var _muzzle := 0.0
+var _move := ""  ## what he's doing with his hands (Moves.KEYS)
+var _move_t := 0.0
+var _playing := ""  ## the motion, reload or stance the pose comes from
+var _was := 0.0  ## how far it was at the last picture
+var _pose: Dictionary = Moves.ZERO
+var _from: Dictionary = Moves.ZERO  ## the pose it takes over from
+var _mix := 1.0
+var _rounds := 1  ## shells this reload puts in
+var _keep := -1  ## a tool that's put away at once stays in his hands until its motion ends
+var _back_swing := false
+var _charged := 0.0  ## s: the slash that comes ends a charge
+var _frame := 0
+var _grip := Vector3(-.10, .24, .44)  ## where he holds his tool, before any motion
+var _lean := 0.0
+var _turned := 0.0  ## where his body faces
+var _slide: Node3D
+var _mag: Node3D
+var _lead: Node3D
+var _item: MeshInstance3D  ## what his left hand brings
+var _trail: Array = []  ## the blade's last places: [guard, point, how long ago]
 var _look := ""
 var _tint := Color.WHITE
 var _aim := Vector2.DOWN
@@ -72,6 +91,9 @@ func _build(size: float) -> void:
 	body.scale = Vector3.ONE * size
 	add_child(body)
 	_top = body.get_node("top")
+	_item = MeshInstance3D.new()
+	_item.visible = false
+	_top.add_child(_item)
 	_hips = body.get_node("hips")
 	_gun = _top.get_node("gun")
 	for side in ["l", "r"]:
@@ -156,7 +178,8 @@ func tick(delta: float) -> void:
 			_hold(14)
 			_aim = (node as GoldNpc).facing
 			_health(1.0)
-			_animate(delta, false, 0.0, 0.0, false, true)
+			_act("", delta)
+			_animate(delta, false, 0.0, false, true)
 		_:
 			_boss(delta, node as Enemy)
 
@@ -164,15 +187,9 @@ func tick(delta: float) -> void:
 func _player(delta: float, p: Player, mine: bool) -> void:
 	_aim = p.aim
 	var tool := p.current()
-	_hold(int(tool["icon"]))
-	var cd := p.tool_cd[p.weapon]
-	if cd > _cd + .15 and _cd < .1:
-		_swing = 1.0
-	_cd = cd
+	_watch(p, delta)
+	_hold(_keep if _keep >= 0 else int(tool["icon"]))
 	if p.muzzle_t > 0.0:
-		if _kick < .5:
-			view.fx.flash(tip, Color(1, .8, .4), 4.0)
-		_kick = 1.0
 		view.fx.puff(tip, .1 + p.muzzle_t * 1.6, Color(1, .85, .4, .95))
 	_cheer = move_toward(_cheer, 1.0 if p.cheer_t > .15 else 0.0, delta * 8.0)
 	var tint := Color(.8, 1.4, .8) if p.stim_t > 0.0 else (Color(1.35, 1.2, .7) if p.boost_t > 0.0 else Color.WHITE)
@@ -186,14 +203,17 @@ func _player(delta: float, p: Player, mine: bool) -> void:
 	_high.light_energy = 0.0 if p.dead else 3.2
 	_aura.light_energy = (.55 if mine else .3) * (.5 if p.dead else 1.0)
 	_health(p.hp / maxf(1.0, p.max_hp))
-	var busy := sin(PI * clampf(1.0 - p.reloading / maxf(p.reload_total, .01), 0, 1)) if p.reloading > 0.0 else 0.0
-	_animate(delta, p.dead, busy, p.saw_angle, p.stance_shown(), p.building or p.pulling)
+	_act(_doing(p), delta, 1.0 - p.reloading / maxf(p.reload_total, .01) if p.reloading > 0.0 else 0.0)
+	_animate(delta, p.dead, p.saw_angle, p.stance_shown(), p.building or p.pulling)
+	if _lead:  # it's at the other end
+		_lead.visible = p.rope_to == null and p.chain_head == null and p.chain_ends.is_empty()
 	if not p.dead:
 		var k := str(tool["kind"])
 		if (k == "gun" or k == "hook") and not p.building:
 			var end := view.world.ray_end(p.global_position, p.global_position + p.aim * (230.0 if k == "hook" else 180.0))
-			if end.distance_to(p.global_position) > 14.0:
-				view.fx.line(tip, Fx3D.flat(end, tip.y), .035, Color(.3, .8, 1, .3) if k == "hook" else Color(1, .15, .1, .3))
+			if end.distance_to(p.global_position) > 14.0:  # it doesn't shake with the gun
+				var from := body.global_transform * (Vector3(0, _tall + .05, float(_tool["tip"])) + _grip)
+				view.fx.line(from, Fx3D.flat(end, from.y), .035, Color(.3, .8, 1, .3) if k == "hook" else Color(1, .15, .1, .3))
 		if p.rope_to != null:
 			view.fx.rope(p, p.rope_to)
 		var end := tip
@@ -236,7 +256,8 @@ func _clone(delta: float, c: PurpleBody) -> void:
 	_hold(15)
 	_dress("flash" if c.pose.modulate.r > 2.0 else ("ghost" if c.invisible else ""), Color.WHITE)
 	_health(c.hp / maxf(1.0, c.max_hp))
-	_animate(delta, false, 0.0, 0.0, false, false)
+	_act("", delta)
+	_animate(delta, false, 0.0, false, false)
 	_tag.text = PurpleBody.ROMAN[clampi(c.body_no, 0, 3)]
 	_tag.modulate = Color(.85, .6, 1)
 	_tag.visible = c.owner_peer == Net.my_id
@@ -256,13 +277,15 @@ func _boss(delta: float, e: Enemy) -> void:
 		saw = (e as Rival).hand_shake()
 	else:
 		_hold(15)
-		if p.frame == 9 and _swing <= 0.0:
-			_swing = 1.0
+		if p.frame == 9 and _frame != 9:
+			_slash()
+		_frame = p.frame
 	var a := p.self_modulate.a * p.modulate.a
 	body.visible = a > .12
 	_dress("flash" if p.modulate.r > 2.0 else ("ghost" if a < .85 else ""), Color(p.modulate.r, p.modulate.g, p.modulate.b))
 	_health(1.0)
-	_animate(delta, false, 0.0, saw, false, false)
+	_act("", delta)
+	_animate(delta, false, saw, false, false)
 
 
 func _dress(look: String, tint: Color) -> void:
@@ -283,7 +306,171 @@ func _hold(icon: int) -> void:
 		c.queue_free()
 	_tool = Models.tool(icon)
 	Models.tool_mesh(_gun, _tool)
+	_slide = null
+	_mag = null
+	_lead = null
+	for n: Node in _gun.find_children("*", "MeshInstance3D", true, false):
+		if Models.TRAVEL.has(String(n.name)):
+			_slide = n
+		elif n.name == "mag" or _tool["id"] == "grenade":
+			_mag = n
+		elif n.name == "lead":
+			_lead = n
+	if _tool["id"] in ["pistol", "shotgun", "machinegun", "eagle"]:
+		_item.mesh = Models.round_for(_tool["id"])
+	if kind == "player" and _keep < 0 and _move not in ["throw", "sign", "cast"]:
+		_play("draw")
 	_collect()
+
+
+# ------------------------------------------------------------------ what he does with his hands
+func _play(id: String) -> void:
+	_move = id
+	_move_t = 0.0
+	_playing = ""  # the same one again starts over
+
+
+## the katana, one way then back the other; a whole turn after a charge
+func _slash() -> void:
+	if _charged > 0.0:
+		_play("spin")
+		_back_swing = false
+	else:
+		_play("slash_b" if _back_swing else "slash_a")
+		_back_swing = not _back_swing
+	_charged = 0.0
+	_trail.clear()
+
+
+## what he just used, from what everyone knows of him (so friends see the same)
+func _watch(p: Player, delta: float) -> void:
+	_charged = maxf(0.0, _charged - delta)
+	if p.chan > 0.0 and str(p.current()["kind"]) == "saber":
+		_charged = .7
+	if _keep >= 0 and (_move not in ["inject", "suck"] or p.reloading > 0.0 or p.dead):
+		_keep = -1
+	if p.muzzle_t > _muzzle + .01 and str(p.current()["kind"]) == "gun":
+		_keep = -1
+		_hold(int(p.current()["icon"]))
+		_play("fire%d" % _icon)
+		view.fx.flash(tip, Color(1, .8, .4), 4.0)
+	_muzzle = p.muzzle_t
+	if _cds.size() != p.tool_cd.size():
+		_cds.assign(p.tool_cd)
+	for i in _cds.size():
+		var used := p.tool_cd[i] > _cds[i] + .1 and not (p.tool_cd_total[i] == .8 and p.uses_left(i) <= 0)  # (not empty: Player._dry)
+		_cds[i] = p.tool_cd[i]
+		if not used:
+			continue
+		var w := p.tool(i)
+		if str(w["kind"]) != "gun":
+			_keep = -1
+		match str(w["kind"]):
+			"hook":
+				_play("fire2")
+			"grenade":
+				_play("throw")
+			"saber":
+				_slash()
+			"burst":
+				_play("burst")
+			"chain":
+				_play("chain")
+			"stim", "vacuum":  # his last weapon is already back in his hands
+				_keep = int(w["icon"])
+				_play("inject" if w["kind"] == "stim" else "suck")
+			"summon", "place", "clone":
+				_play("cast")
+			"vanish", "vision":
+				_play("sign")
+
+
+## what he's in the middle of, when no motion plays
+func _doing(p: Player) -> String:
+	if p.reloading > 0.0 and _icon in [0, 1, 3, 18, 20]:
+		if _playing != "reload":
+			_rounds = clampi(int(p.current().get("mag", 1)) - p.ammo[p.weapon], 1, 8)
+			if p.weapon > 0:
+				_rounds = clampi(_rounds, 1, maxi(1, p.stock[p.weapon]))
+		if _move != "throw":
+			_move = ""
+		return "reload"
+	if p.building:
+		return "work"
+	match _icon:
+		2:
+			return "towed" if p.rope_to != null else ""
+		3:
+			return "cocked" if p._g_hold > .12 else ""
+		4:
+			return "saw" if p._saw_t > 0.0 else ""
+		15:
+			return "ready" if not p.stance_shown() and (p.chan > 0.0 or (_charged > 0.0 and vel.length() > 9.0)) else ""
+		21:
+			return "tug" if not p.chain_ends.is_empty() else ""
+	return ""
+
+
+## the pose of this picture: the motion that plays, else `doing`. `k`: how far a reload is
+func _act(doing: String, delta: float, k: float = 0.0) -> void:
+	var id := _move if _move != "" else doing
+	if id != _playing:
+		_playing = id
+		_from = _pose.duplicate()
+		_from["b"] = wrapf(_from["b"], -PI, PI)
+		_mix = 0.0
+		_was = 0.0
+	var to: Dictionary = Moves.ZERO
+	var keys: Array = []
+	if _move != "":
+		keys = Moves.KEYS[_move]
+		_move_t += delta
+		k = minf(1.0, _move_t / float(Moves.LEN[_move]))
+	elif doing == "reload":
+		keys = Moves.shells(_rounds) if _icon == 1 else Moves.KEYS["reload%d" % _icon]
+	elif doing != "":
+		keys = Moves.KEYS[doing]
+		k = 0.0
+	if not keys.is_empty():
+		to = Moves.at(keys, k)
+		for e in Moves.events(keys, _was, k):
+			_happens(e)
+		_was = k
+	_mix = minf(1.0, _mix + delta / (.05 if _move != "" else .13))
+	_pose = Moves.blend(_from, to, smoothstep(0.0, 1.0, _mix))
+	if _move != "" and k >= 1.0:
+		_move = ""
+
+
+func _happens(what: String) -> void:
+	if not shown or not is_inside_tree():
+		return
+	var side := Vector2(-_aim.y, _aim.x)
+	var at := _gun.global_transform * Vector3(-.05, .10, .14)
+	match what:
+		"casing":
+			view.fx.burst(at, side, 1, Color(.62, .12, .10) if _icon == 1 else Color(.88, .68, .26), 2.8, .07 if _icon != 18 else .10)
+		"drop":
+			view.fx.burst(_gun.global_transform * Vector3(0, -.15, .02), Vector2.ZERO, 1, Color(.14, .14, .16), .8, .16)
+		"spark":
+			var c: Color = {5: Color(.4, 1, .75), 6: Color(.7, .95, 1), 3: Color(.8, .8, .7)}.get(_icon, Color(.75, .55, 1))
+			view.fx.burst(_gun.global_transform * Vector3(0, .05, minf(.5, _tool["tip"])), Vector2.ZERO, 2 if _icon == 3 else 6, c, 2.4, .05, true)
+
+
+## the light the katana's edge leaves behind it
+func _blade(delta: float) -> void:
+	for q: Array in _trail:
+		q[2] += delta
+	while not _trail.is_empty() and _trail[0][2] > .13:
+		_trail.pop_front()
+	if _icon == 15 and _move in ["slash_a", "slash_b", "spin"] and _was < .52:
+		_trail.append([_gun.global_transform * Vector3(0, .02, .35), _gun.global_transform * Vector3(0, .12, 1.28), 0.0])
+	for i in range(1, _trail.size()):
+		var a: Array = _trail[i - 1]
+		var b: Array = _trail[i]
+		var c := Color(.86, .72, 1, .55 * (1.0 - float(b[2]) / .13))
+		view.fx.tri(a[0], a[1], b[1], c)
+		view.fx.tri(a[0], b[1], b[0], c)
 
 
 ## his flashlight stays where he points, even when auto-aim turns him a little away from it
@@ -301,26 +488,27 @@ func _health(k: float) -> void:
 	_rig_mat.albedo_color = (Color(1, .2, .15).lerp(Color(1, .85, .2), k * 2.0) if k < .5 else Color(1, .85, .2).lerp(Color(.3, 1, .7), k * 2.0 - 1.0)) * 2.2
 
 
-func _animate(delta: float, down: bool, busy: float, saw: float, stance: bool, still: bool) -> void:
-	_kick = maxf(0.0, _kick - delta * 6.0)
-	_swing = maxf(0.0, _swing - delta * 4.5)
+func _animate(delta: float, down: bool, saw: float, stance: bool, still: bool) -> void:
 	if down:  # flat on his back
 		body.rotation = Vector3(lerp_angle(body.rotation.x, -PI / 2, minf(1.0, delta * 8.0)), body.rotation.y, 0)
 		body.position.y = .42
 		_gun.visible = false
+		_item.visible = false
+		_move = ""
 		_wear(delta, true)
 		return
 	_gun.visible = true
 	body.position.y = 0.0
 	body.rotation.x = 0.0
-	body.rotation.y = lerp_angle(body.rotation.y, atan2(_aim.x, _aim.y), minf(1.0, delta * 22.0))
+	_turned = lerp_angle(_turned, atan2(_aim.x, _aim.y), minf(1.0, delta * 22.0))
+	body.rotation.y = _turned + float(_pose["b"])
 	var walk := vel.length() if not still else 0.0
 	var fast := walk > 6.5
 	var back := 1.0
 	var turn := 0.0
 	if walk > .5:
 		_ph += delta * (13.0 if fast else 9.5)
-		turn = wrapf(atan2(vel.x, vel.y) - body.rotation.y, -PI, PI)
+		turn = wrapf(atan2(vel.x, vel.y) - _turned, -PI, PI)
 		if absf(turn) > PI / 2.0:  # walking backwards
 			turn = wrapf(turn + PI, -PI, PI)
 			back = -1.0
@@ -334,35 +522,55 @@ func _animate(delta: float, down: bool, busy: float, saw: float, stance: bool, s
 	(_legs[2] as Node3D).rotation.x = lerpf((_legs[2] as Node3D).rotation.x, maxf(0.0, -up) * (1.1 if fast else .8) * on, quick)
 	(_legs[3] as Node3D).rotation.x = lerpf((_legs[3] as Node3D).rotation.x, maxf(0.0, up) * (1.1 if fast else .8) * on, quick)
 	_top.position.y = _tall + absf(cos(_ph)) * .05 * on
-	_top.rotation.x = lerpf(_top.rotation.x, .14 if fast else .02, minf(1.0, delta * 8.0))
-	_top.rotation.z = sin(_ph) * .035 * on
-	(_top.get_node("head") as Node3D).rotation.y = sin(_ph * .5) * .04
+	_lean = lerpf(_lean, .14 if fast else .02, minf(1.0, delta * 8.0))
+	var chest_turn: Vector3 = _pose["t"]
+	_top.rotation = Vector3(_lean + chest_turn.x, chest_turn.y - (saw * .45 if _icon == 4 else 0.0), sin(_ph) * .035 * on + chest_turn.z)
+	(_top.get_node("head") as Node3D).rotation.y = sin(_ph * .5) * .04 - _top.rotation.y * .8  # he keeps his eyes on what he aims at
 	# a gun is shouldered: his chest turns to bring the left hand forward
 	var twist := 0.0 if stance or str(_tool["id"]) in ["none", "saber", "net", "grenade"] else -TWIST
 	var chest := _top.get_node("body") as Node3D
 	chest.rotation.y = lerpf(chest.rotation.y, twist, minf(1.0, delta * 12.0))
+	var lift: Vector3 = _pose["p"]
+	var turned: Vector3 = _pose["r"]
+	var shake: float = _pose["j"]
+	if shake > 0.0:
+		lift += Vector3(randf_range(-1, 1), randf_range(-1, 1), randf_range(-1, 1)) * .014 * shake
+	if _playing == "work":
+		var beat := absf(sin(_t * 6.5))
+		lift += Vector3(0, .34 * beat, -.08 * beat) if _icon >= 24 else Vector3(sin(_t * 11.0) * .05, sin(_t * 8.0) * .05, 0)
+		if _icon >= 24 and beat < .12 and randf() < .5:
+			view.fx.burst(_gun.global_transform * Vector3(0, 0, .3), Vector2.ZERO, 2, Color(1, .7, .25), 2.5, .05, true)
+	elif _playing == "tug":
+		lift += Vector3(0, 0, -.07 * maxf(0.0, sin(_t * 5.0)))
+	_grip = _grip.lerp(Vector3(-.42, 1.12, .24) if stance else Vector3(-.10, .24 + (.03 * sin(_ph * 2.0) if walk > .5 else 0.0), .44), quick)
 	if stance:  # the katana flat over his head
-		_gun.position = _gun.position.lerp(Vector3(-.42, 1.12, .24), quick)
+		_gun.position = _grip
 		_gun.rotation = Vector3(0, PI / 2, 0)
 	else:
-		var blade := _icon == 15 or _icon == 4
-		var sweep := lerpf(1.3, -1.3, 1.0 - _swing) if _swing > 0.0 and _icon == 15 else 0.0
-		_gun.position = _gun.position.lerp(Vector3(-.10, .24 + (.03 * sin(_ph * 2.0) if walk > .5 else 0.0), .44 - _kick * .1), quick)
-		_gun.rotation = Vector3(-_kick * .3 - busy * .5 - (.45 if blade and _swing <= 0.0 and _icon == 15 else 0.0), -saw + sweep, busy * .5)
-		if _icon == 3 and _swing > 0.0:  # the throw
-			_gun.position += Vector3(0, sin(_swing * PI) * .4, sin(_swing * PI) * .1)
-	# both hands on the tool; to reload, the left one goes down to the belt and back
+		_gun.position = _grip + lift
+		_gun.rotation = turned + Vector3(-.45 if _icon == 15 and _playing in ["", "draw"] else 0.0, -saw * (.55 if _icon == 4 else 1.0), 0)
+	if _slide:
+		_slide.position = (Models.TRAVEL[String(_slide.name)] as Vector3) * float(_pose["s"])
+	var gone: bool = _pose["o"] == 1
+	if _mag:
+		_mag.visible = not gone
+	# both hands on the tool, unless the motion wants one of them elsewhere
 	var hold := _gun.transform
-	if stance:
-		_reach("r", _gun.position)
-		_reach("l", Vector3(.40, 1.10, .24))
-	else:
-		_reach("r", _gun.position)
-		_reach("l", (hold * (_tool["l"] as Vector3)).lerp(Vector3(.34, .06, .34), smoothstep(.15, .85, busy)))
+	var left := Vector3(.40, 1.10, .24)
+	_reach("r", _gun.position if stance else hold * (_pose["q"] as Vector3))
+	if not stance:
+		left = (hold * ((_tool["l"] as Vector3) + (_pose["m"] as Vector3))).lerp(_pose["l"], _pose["lw"])
+	_reach("l", left)
+	_item.visible = _pose["v"] == 1 and _item.mesh != null
+	if _item.visible:
+		_item.basis = _gun.basis
+		_item.position = left - _gun.basis * _item.mesh.get_aabb().get_center() + Vector3(0, .04, 0)
 	if _cheer > 0.0:  # his free fist goes up in the air and shakes
 		var fist := Vector3(.30, 1.18 + .11 * sin(_t * 24.0), .10 + .05 * sin(_t * 24.0 + .8))
 		_reach("l", (hold * (_tool["l"] as Vector3)).lerp(fist, smoothstep(0.0, 1.0, _cheer)))
 	tip = _gun.global_transform * Vector3(0, .05, float(_tool["tip"]))
+	if view and _tool["id"] == "saber":
+		_blade(delta)
 	_wear(delta, false)
 
 
@@ -408,7 +616,7 @@ func pose_for_picture(char_id: String, icon: int, yaw: float) -> void:
 
 func settle() -> void:
 	for i in 40:
-		_animate(.05, false, 0.0, 0.0, false, false)
+		_animate(.05, false, 0.0, false, false)
 
 
 func ghost() -> void:

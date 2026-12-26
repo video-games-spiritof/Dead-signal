@@ -248,6 +248,93 @@ static func tool_mesh(root: Node3D, t: Dictionary) -> void:
 		root.add_child(m)
 	elif t["id"] != "none":
 		root.add_child(_load("tool_" + str(t["id"])))
+		_cut(root.get_child(-1), str(t["id"]))
+
+
+## The pieces of a tool that move or come off (Hero3D, Moves): cut out of its model by where they are
+const PARTS := {"pistol": "slide", "shotgun": "pump", "machinegun": "mag", "eagle": "mag", "syringe": "plunger", "shackle": "lead", "grapple": "lead"}
+## how far the moving one goes back
+const TRAVEL := {"slide": Vector3(0, 0, -.085), "pump": Vector3(0, 0, -.14), "bolt": Vector3(0, 0, -.14), "plunger": Vector3(0, 0, .11)}
+static var _cuts: Dictionary = {}  ## tool -> [what's left of it, the piece]
+
+
+static func _in_part(id: String, c: Vector3, color: Color) -> bool:
+	match id:
+		"pistol":
+			return c.y > .015 and c.z > -.03
+		"shotgun":
+			return c.z > .33 and color.r > color.b * 1.6
+		"machinegun":
+			return Vector2(c.z - .06, c.y + .10).length() < .122 and c.y < .02 and absf(c.x) < .12 and color.r < .2
+		"eagle":
+			return c.y < -.012 and c.z > .05 and c.z < .20
+		"syringe":
+			return c.z < -.092
+		"shackle":
+			return c.z > .255
+		"grapple":
+			return c.z > .50
+	return false
+
+
+static func _cut(tool_root: Node3D, id: String) -> void:
+	if not PARTS.has(id):
+		return
+	var whole := tool_root.get_node("body") as MeshInstance3D
+	if not _cuts.has(id):
+		var out := [ArrayMesh.new(), ArrayMesh.new()]
+		for s in whole.mesh.get_surface_count():
+			var a := whole.mesh.surface_get_arrays(s)
+			var v: PackedVector3Array = a[Mesh.ARRAY_VERTEX]
+			var order: PackedInt32Array = a[Mesh.ARRAY_INDEX] if a[Mesh.ARRAY_INDEX] != null else PackedInt32Array(range(v.size()))
+			var split := [PackedInt32Array(), PackedInt32Array()]
+			for i in range(0, order.size(), 3):
+				var mid := (v[order[i]] + v[order[i + 1]] + v[order[i + 2]]) / 3.0
+				var side := int(_in_part(id, mid, a[Mesh.ARRAY_COLOR][order[i]]))
+				split[side].append_array(order.slice(i, i + 3))
+			for side in 2:
+				if (split[side] as PackedInt32Array).is_empty():
+					continue
+				var piece := []
+				piece.resize(Mesh.ARRAY_MAX)
+				for kind in [Mesh.ARRAY_VERTEX, Mesh.ARRAY_NORMAL, Mesh.ARRAY_COLOR]:
+					var from: Variant = a[kind]
+					var to: Variant = from.duplicate()
+					to.resize(split[side].size())
+					for k in split[side].size():
+						to[k] = from[split[side][k]]
+					piece[kind] = to
+				var m: ArrayMesh = out[side]
+				m.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, piece)
+				var look := (whole.mesh as ArrayMesh).surface_get_name(s)
+				m.surface_set_name(m.get_surface_count() - 1, look)
+				m.surface_set_material(m.get_surface_count() - 1, Bake.mat(look))
+		_cuts[id] = out
+	whole.mesh = _cuts[id][0]
+	var piece := MeshInstance3D.new()
+	piece.name = PARTS[id]
+	piece.mesh = _cuts[id][1]
+	tool_root.add_child(piece)
+	if id == "eagle":
+		_part(tool_root, "eagle", "bolt", Vector3.ZERO, func(b: Bake) -> void:
+			b.limb(Vector3(-.03, .07, .10), Vector3(-.11, .05, .09), .014, .012, STEEL, 5)
+			b.ball(.024, BLACK, Vector3(-.12, .048, .09), Vector3.ONE, 5))
+
+
+## what his left hand brings to a tool being reloaded
+static func round_for(id: String) -> Mesh:
+	if id in ["machinegun", "eagle"]:
+		return _cuts[id][1]
+	if not _parts.has("round/" + id):
+		var b := Bake.new()
+		if id == "shotgun":
+			b.cyl(.042, .042, .13, Color(.80, .13, .10), Vector3(0, 0, .03), Vector3(90, 0, 0), 7)
+			b.cyl(.045, .045, .045, Color(.92, .72, .28), Vector3(0, 0, -.055), Vector3(90, 0, 0), 7)
+		else:
+			b.box(Vector3(.07, .24, .10), Color(.17, .17, .20), Vector3.ZERO)
+			b.box(Vector3(.05, .05, .08), Color(.92, .72, .28), Vector3(0, .13, 0))
+		_parts["round/" + id] = b.mesh()
+	return _parts["round/" + id]
 
 
 # ------------------------------------------------------------------ White's creations

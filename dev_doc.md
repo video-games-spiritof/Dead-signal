@@ -801,6 +801,18 @@ The game targets old integrated GPUs (Intel Macs):
 - The title screen looks onto an empty subway station (`scripts/view/title_scene.gd`, drawn live).
 - Broken lamps flicker in some rooms, some of them red emergency lights.
 
+### The survivors' motions
+
+Each one is a few key poses in `Moves.KEYS` (`scripts/view/moves.gd`, the format is explained at its top) and `Hero3D` glides from one to the next at every picture, so they're as smooth as the frame rate. A new motion takes over from the pose he's in, never with a jump.
+
+- **Guns:** recoil through the shoulders, the slide goes back, casings fly. The shotgun is pumped and the Eagle's bolt pulled after each shot. **Reloads** last as long as the game says (`reload`): magazine out, a new one from the belt, slide pulled; the drum of the machine gun comes off; the shotgun takes as many shells as are missing, one by one.
+- **Katana:** one way, then back the other, with a trail of light; a whole turn at the end of a charged dash.
+- **Gold's chain:** thrown from behind the shoulder, then held with both hands. **Grenade:** arm back while aiming, thrown over the shoulder, the next one taken from the belt and its pin pulled.
+- **The others:** stim injected in the arm, shock burst slammed on the floor, aspiration, wolf and mirrors summoned with both hands, building, hammering at the forge, drawing a weapon.
+- **Moving parts** (slide, pump, bolt, magazine, plunger, hook) are cut out of the tools' models when they load: `Models.PARTS`.
+- **Online** nothing more is sent: each machine works it out from the cooldowns, reloads and shots it already knows of (`Hero3D._watch`, `_doing`).
+- They're only for the eye: damage, speed and timing are the same as before. The red line comes from where the gun rests, so it doesn't shake.
+
 ## Hand-designed rooms
 
 Each area's map uses rooms drawn in detail (`scripts/room_templates.gd`):
@@ -952,6 +964,7 @@ scripts/
   view/                the picture, in low-poly:
     view3d.gd          draws the World on screen: ship, camera, doors, lamps, vents, loading
     actor.gd hero3d.gd monsters; survivors (two-handed grip, flashlight)
+    moves.gd           what the survivors do with their hands: firing, reloading, slashing, throwing...
     welded.gd          a monster's parts in one mesh
     models.gd          loads every character (assets/models), with its attack poses
     props3d.gd         furniture, computer, doors, relics...
