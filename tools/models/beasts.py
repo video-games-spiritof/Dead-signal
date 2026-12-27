@@ -55,42 +55,6 @@ def spider(name,s,body,eggs,queen,EYE_=(1,.85,.12)):
     else:
         for x,y,z,r in((.10,-.16,H-.24,.05),(-.12,-.10,H-.28,.04),(.02,-.20,H-.20,.035)): ball(F,(x,y,z),r,(.72,1.,.10),1)
     CUR[0]=None; save(name)
-RUST=G(.42,.36,.22); RUD=G(.24,.22,.18); YEL=G(.72,.50,.10)
-def limb(F,pts,w,col,jc,n=8,tag=None):
-    for i_,(a,b,k) in enumerate(zip(pts,pts[1:],w)): CUR[0]=tag[i_] if tag else CUR[0]; a,b=np.array(a,float),np.array(b,float); d=b-a; tube(F,a+d*.06,b-d*.06,k*.55,k*.5,jc,n); K=look(F(a+d*.5),F.R@norm(d),F.R@np.array([0,-1,.1])); box(K,(0,0,0),(k*1.7,np.linalg.norm(d)*.62,k*1.7),col,.2)
-    for i_,(p,k) in enumerate(zip(pts,list(w)+[w[-1]*.8])): CUR[0]=tag[min(i_,1)] if tag else CUR[0]; ball(F,p,k*.95,jc)
-def robot():
-    CUR[0]='body'; F=W0; box(F,(0,0,1.02),(.46,.30,.40),RUST,.18,0,1.12); box(F,(0,-.165,1.05),(.30,.05,.22),RUD,.2); [box(F,(-.105+i*.07,-.195,1.05),(.04,.02,.05),(1,.45,.05),.2,1) for i in range(4)]; box(F,(0,0,.76),(.30,.22,.14),RUD); tube(F,(0,0,.80),(0,0,.90),.09,.10,DARK,8)
-    tube(F,(0,0,1.22),(0,0,1.30),.07,.07,DARK,8); CUR[0]='head'; H_=Fr((0,-.02,1.42),rot(6,4,-8)); box(H_,(0,0,0),(.28,.26,.24),RUD*1.2,.2); box(H_,(0,-.135,.02),(.21,.03,.075),BLACK,.2); CUR[0]='eye'; box(H_,(.0,-.152,.02),(.16,.02,.045),(1,.10,.03),.2,1); CUR[0]='head'; box(H_,(0,-.13,-.08),(.14,.04,.035),DARK*1.5); [tube(H_,(sx*.14,0,0),(sx*.175,0,0),.05,.04,RUST,7) for sx in(-1,1)]; tube(H_,(.09,.05,.12),(.11,.07,.34),.008,.005,DARK,5); ball(H_,(.11,.07,.35),.018,(1,.12,.05),1)
-    for sx in(-1,1): CUR[0]='body'; ball(F,(sx*.28,0,1.17),.09,RUD); limb(F,[(sx*.13,0,.72),(sx*.15,-.05,.40),(sx*.15,.02,.10)],[.075,.065],RUD*1.2,DARK,tag=['leg_l','shin_l'] if sx>0 else ['leg_r','shin_r']); box(F,(sx*.15,-.05,.05),(.15,.28,.10),RUD,.2)
-    CUR[0]='arm_l'; limb(F,[(.29,0,1.15),(.40,.02,.88),(.34,-.20,.72)],[.06,.055],RUST,DARK); [tube(F,(.34+d,-.22,.70),(.34+d*1.6,-.32,.64),.016,.006,STEEL,5) for d in(-.035,0,.035)]
-    CUR[0]='arm_r'; limb(F,[(-.29,0,1.15),(-.38,-.04,.92),(-.32,-.30,.88)],[.06,.06],RUST,DARK); K=Fr((-.32,-.40,.88)); box(K,(0,0,0),(.13,.22,.13),RUD); [tube(K,(x,-.08,z),(x,-.30,z),.020,.020,DARK,7) for x,z in((-.03,.03),(.03,.03),(0,-.03))]
-    CUR[0]='body'; tube(F,(-.12,.17,.92),(-.12,.17,1.16),.06,.06,RUD,8); tube(F,(.12,.17,.92),(.12,.17,1.28),.028,.028,DARK,6); chain(F,[(.22,.05,1.20),(.30,.13,1.05),(.20,.16,.85)],[.012]*3,BLOOD,5); CUR[0]=None; save('robot')
-def drone():
-    CUR[0]='body'
-    F=Fr((0,0,1.0),rot(12,0,0)); GR=G(.36,.37,.40); sdf([E_((0,0,0),(.20,.24,.13),GR),C_((0,.10,.05),(0,.32,.09),.05,.02,DARK*2)],220,k=.05,res=.016,bump=.004,F=F,paint=lambda c,n,q:grime(c,q,.5)); ball(F,(0,-.19,.0),(.085,.07,.075),DARK); ball(F,(0,-.235,.0),(.052,.04,.048),(1,.10,.04),1)
-    for sx in(-1,1):
-        chain(F,[(sx*.14,.0,.04),(sx*.34,.02,.10),(sx*.52,.02,.10)],[.034,.026,.03],DARK*1.8,6); tube(F,(sx*.52,.02,.04),(sx*.52,.02,.18),.05,.04,GR,8); box(F,(sx*.15,0,-.02),(.05,.2,.09),YEL*.7,.2)
-        CUR[0]='rotor_l' if sx>0 else 'rotor_r'
-        for i in range(3): a=i*2.094+sx*.5; d=np.array([math.cos(a),math.sin(a),0]); w=np.array([-d[1],d[0],0]); c=np.array([sx*.52,.02,.185]); hull([F(q) for q in(c+w*.018,c-w*.012,c+d*.27+w*.035,c+d*.27-w*.02,c+d*.26+[0,0,.008],c+[0,0,.012])],STEEL)
-        CUR[0]='body'
-    box(F,(0,-.04,-.16),(.09,.16,.09),DARK*1.4); [tube(F,(x,-.10,-.17),(x,-.36,-.17),.017,.015,STEEL*.7,7) for x in(-.024,.024)]; chain(F,[(.04,.06,-.12),(.02,.10,-.22),(.05,.08,-.30)],[.007]*3,BLOOD,4); CUR[0]=None; save('drone',0)
-def foreman():
-    CUR[0]='body'
-    F=W0; ST=G(.28,.29,.32)
-    box(F,(0,.02,1.72),(1.12,.72,.70),YEL,.12,0,1.08); box(F,(0,.02,2.09),(1.00,.64,.08),YEL*.7,.2); box(F,(0,-.36,1.50),(1.0,.06,.14),BLACK); 
-    for i in range(8): x=-.44+i*.125; hull([F(q) for y in(-.385,-.396) for q in((x-.03,y,1.44),(x+.03,y,1.44),(x+.07,y,1.56),(x+.01,y,1.56))],YEL*1.2)
-    box(F,(-.22,-.37,1.80),(.40,.05,.28),ST,.15); [box(F,(-.22,-.40,1.70+i*.065),(.32,.02,.025),BLACK) for i in range(4)]; box(F,(.28,-.37,1.82),(.30,.05,.24),YEL*.55,.15); [ball(F,(.20+i*.08,-.40,1.86),.022,c,1) for i,c in enumerate(((1,.1,.05),(1,.6,.05),(.1,1,.2)))]
-    box(F,(0,0,1.26),(.60,.46,.26),ST*.8); CUR[0]='head'; H_=Fr((-.02,-.12,2.30),rot(8,0,8)); box(H_,(0,0,0),(.50,.44,.38),YEL*.55,.16); box(H_,(0,-.22,.0),(.36,.04,.22),BLACK*.6,.15); box(H_,(-.075,-.245,.02),(.10,.015,.035),(.85,.95,1),.2,1); box(H_,(.075,-.245,.02),(.10,.015,.035),(.85,.95,1),.2,1); tube(H_,(0,.02,.19),(0,.02,.24),.09,.08,DARK,8); ball(H_,(0,.02,.28),(.075,.075,.07),(1,.12,.03),1)
-    CUR[0]='body'
-    for x,h in((.34,.50),(.46,.34)): tube(F,(x,.26,2.0),(x,.26,2.1+h),.065,.065,ST,8); tube(F,(x,.26,2.1+h),(x,.26,2.16+h),.08,.08,DARK,8)
-    for sx in(-1,1): limb(F,[(sx*.30,0,1.18),(sx*.36,-.10,.66),(sx*.36,.05,.18)],[.16,.15],ST,DARK*1.5,tag=['leg_l','shin_l'] if sx>0 else ['leg_r','shin_r']); box(F,(sx*.37,-.08,.09),(.36,.60,.18),ST*.75,.18); [box(F,(sx*.37+d,-.40,.06),(.09,.10,.10),YEL*.6,.2) for d in(-.11,0,.11)]; CUR[0]='body'; ball(F,(sx*.68,0,1.90),.20,ST); box(F,(sx*.72,0,2.02),(.38,.46,.16),YEL,.2)
-    CUR[0]='arm_l'; limb(F,[(.70,0,1.88),(.98,.02,1.42),(.88,-.38,1.10)],[.13,.13],ST,DARK*1.5); 
-    for a in range(3): an=a*2.094+.5; d=np.array([math.cos(an),0,math.sin(an)]); c=np.array([.88,-.48,1.08]); chain(F,[c+d*.08,c+d*.20+[0,-.16,0],c+d*.07+[0,-.36,0]],[.05,.045,.008],STEEL*.8,5)
-    CUR[0]='arm_r'; limb(F,[(-.70,0,1.88),(-.94,-.06,1.46),(-.84,-.44,1.26)],[.13,.13],ST,DARK*1.5); K=Fr((-.84,-.66,1.24)); box(K,(0,0,0),(.24,.34,.24),YEL*.55); CUR[0]='barrels'; [tube(K,(.07*math.cos(i*1.047),-.12,.07*math.sin(i*1.047)),(.07*math.cos(i*1.047),-.56,.07*math.sin(i*1.047)),.024,.024,DARK*1.6,6) for i in range(6)]; tube(K,(0,-.40,0),(0,-.45,0),.10,.10,ST,9)
-    CUR[0]=None
-    for a in A: a[2][:]=a[2] if a[3] else grime(a[0][a[1]].mean(1),a[2],.55,3)
-    save('foreman')
 def mimic():
     F=W0; ST=G(.32,.36,.44); DR=G(.15,.05,.16); LG=G(.16,.03,.12)
     box(F,(0,0,.62),(.95,.62,.10),ST*.8,.2); [box(F,(sx*.455,y,.42),(.07,.07,.42),ST*1.1,.2) for sx in(-1,1) for y in(-.29,.29)]; box(F,(0,.29,.42),(.88,.05,.36),ST*.8); [box(F,(sx*.455,0,.42),(.05,.56,.36),ST*.85) for sx in(-1,1)]; box(F,(0,-.29,.32),(.88,.05,.17),ST*.85); box(F,(0,0,.22),(.92,.60,.06),ST*.6)
@@ -161,7 +125,7 @@ def scythe(K,lo):
     chain(K,[(0,0,-lo),(.012,0,-.4),(0,0,.25),(.02,0,.72)],[.019,.018,.018,.020],WOOD*.8,6); pts=[(.02,.70,.075),(.22,.79,.075),(.44,.76,.062),(.62,.64,.042),(.72,.48,.004)]; 
     for (x,z,w),(x2,z2,w2) in zip(pts,pts[1:]): hull([K((a,y,b)) for a,b,ww in((x,z,w),(x2,z2,w2)) for y in(-.012,.012)]+[K((x-.02,0,z-w)),K((x2-.03,0,z2-w2))],STEEL*1.3)
 if __name__=='__main__':
-    J_={'dog':dog,'mutant':lambda:dog('mutant',True),'wolf':lambda:dog('wolf',False,True),'spitter':lambda:spider('spitter',.85,G(.30,.14,.42),0,False),'queen':lambda:spider('queen',1.75,G(.36,.16,.50),1,True),'robot':robot,'drone':drone,'foreman':foreman,'mimic':mimic,'skeleton':skeleton,
+    J_={'dog':dog,'mutant':lambda:dog('mutant',True),'wolf':lambda:dog('wolf',False,True),'spitter':lambda:spider('spitter',.85,G(.30,.14,.42),0,False),'queen':lambda:spider('queen',1.75,G(.36,.16,.50),1,True),'mimic':mimic,'skeleton':skeleton,
      'wraith':lambda:ghost('wraith',G(.20,.42,.44),(.9,1,1),0),'skeleton_mage':lambda:ghost('skeleton_mage',G(.12,.25,.46),(.45,.85,1),0),'lich':lambda:ghost('lich',G(.25,.09,.36),(.95,.2,1),0),'death':lambda:ghost('death',G(.10,.09,.12),(1,.08,.05),0)}
     import traceback
     for w in sys.argv[1:] or J_:

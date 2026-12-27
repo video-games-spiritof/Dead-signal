@@ -398,6 +398,7 @@ Open Options from the title screen or the pause menu:
   | Flashlight shadows | no | yes, less precise | yes |
   | Lamps lit at once (nearest first) | 3 | 6 | all |
   | Film grain | no | yes | yes |
+  | Stains and scratches on characters | no | yes | yes |
   | Blood and debris | a quarter | half | all |
 
 - **Fullscreen** (ON / OFF).
@@ -1028,7 +1029,7 @@ tools/                 map checks and plans, sounds, menu pictures, automated st
 
 ## Regenerating the art and sounds
 
-The heroes, their tools and the monsters are low-poly scenes in `assets/models` (flat colours, no textures), cut into parts that `scripts/view/actor.gd` (monsters) and `scripts/view/hero3d.gd` (heroes) move by code. They're made by the Python scripts of `tools/models` ([how to change one](tools/models/README.md)); the heroes wear layered armour over a dark suit, each with his own helmet, around 18,000 triangles. The shadows between the plates, the worn edges and the dirt are painted in their colours, one per corner (`finish` in `marine.py`); their armour and tools have two materials of their own that shine and show scratches (`armour` and `steel` in `Bake.KINDS`); the human bodies come from [MakeHuman](https://github.com/makehumancommunity/mpfb2)'s public domain (CC0) base. Furniture and a few machines are code: `scripts/view/props3d.gd` and `scripts/view/models.gd`.
+The heroes, their tools and the monsters are low-poly scenes in `assets/models` (flat colours, no textures), cut into parts that `scripts/view/actor.gd` (monsters) and `scripts/view/hero3d.gd` (heroes) move by code. They're made by the Python scripts of `tools/models` ([how to change one](tools/models/README.md)); the heroes wear layered armour over a dark suit, each with his own helmet, around 18,000 triangles. The shadows between the plates, the worn edges and the dirt are painted in their colours, one per corner (`finish` in `marine.py`); their armour and tools have two materials of their own that shine and show scratches (`armour` and `steel` in `Bake.KINDS`). **The monsters** get the same shadows and wear (`tools/models/real.py`) and share one material, `beast`: the alpha of a face's colour says whether it's cloth, bone, flesh or steel, so a horde takes no more draw calls than before. Those that come in hordes have about 4,000 triangles, bosses 6,000 to 11,000. The Junkyard's machines are in `machines.py`; the human bodies come from [MakeHuman](https://github.com/makehumancommunity/mpfb2)'s public domain (CC0) base. Furniture and a few machines are code: `scripts/view/props3d.gd` and `scripts/view/models.gd`.
 
 ```
 godot --path . res://tools/render_icons.tscn   # pictures of the menus and the HUD, from the models -> assets/icons, icon.png (the metro of the title screen)

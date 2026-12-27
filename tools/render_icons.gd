@@ -31,6 +31,11 @@ func _ready() -> void:
 	sun.rotation_degrees = Vector3(-35, -30, 0)
 	sun.light_energy = 1.25
 	_port.add_child(sun)
+	var rim := DirectionalLight3D.new()  # from behind: it draws the edges of what is dark
+	rim.rotation_degrees = Vector3(-25, 145, 0)
+	rim.light_energy = .8
+	rim.light_color = Color(.65, .8, 1)
+	_port.add_child(rim)
 	_cam = Camera3D.new()
 	_cam.projection = Camera3D.PROJECTION_ORTHOGONAL
 	_port.add_child(_cam)
@@ -38,7 +43,11 @@ func _ready() -> void:
 	_port.add_child(_stage)
 	await _heroes()
 	await _icon()
+	we.environment.ambient_light_energy = .9  # small and on black: they need more light
+	sun.light_energy = 1.8
 	await _tools()
+	we.environment.ambient_light_energy = .5
+	sun.light_energy = 1.5
 	await _rest()
 	await _items()
 	await _awards()

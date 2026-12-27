@@ -14,4 +14,6 @@
 | `tools_game.py` | the heroes' tools, modelled on real ones: `prof` gives a side view its thickness, `rod` and `axle` are the round parts, `with part('slide')` a piece that moves |
 | `chars.py`, `folk.py` | zombies, Prisoner, Doctor, Banshee, Screamer, patient, baby, riders |
 | `beasts.py` | dogs, spiders, robots, skeletons, robed monsters |
+| `machines.py` | the Junkyard's robot, drones and Foreman |
+| `real.py` | what every monster goes through before it's cut: detail, shadows, duller colours, what each piece is made of |
 | `cast.py`, `dress.py`, `body.py` | shared: bodies and poses, clothes, wounds, shapes, low-poly cut |

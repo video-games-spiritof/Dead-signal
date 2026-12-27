@@ -1,7 +1,7 @@
 """Exports the cast for the game: every model cut into the moving parts Actor knows, as JSON (see README.md here)."""
 import sys,os; OUT=os.environ.get('OUT','/tmp/models'); os.makedirs(OUT,exist_ok=True); ARGS=sys.argv[1:]; sys.argv=['x']
 from folk import *
-import beasts,folk
+import cast as cast_,beasts,folk,machines,real
 HUM={'head':('head','jaw','eye.','oris','tongue0','special','temporalis','risorius','levator','oculi','orbicularis','neck03'),'arm':('upperarm','lowerarm','wrist','finger','metacarpal'),'leg':('upperleg',),'shin':('lowerleg','foot','toe')}
 def classes(p,own):
     """body vertices -> how much each moving part holds them"""
@@ -48,7 +48,7 @@ def assemble(name,joints,scale=1.,ground=True,yaw=0.,dz=0.):
         P=G3(at); piv[k]=P; e=dict(n=k,p=par,at=(P-(piv[par] if par else 0)).round(4).tolist(),s=[])
         if acc[k]['v']:
             V=G3(np.concatenate(acc[k]['v']))-P; c=np.concatenate(acc[k]['c']); g=np.concatenate(acc[k]['g'])
-            for gl in(0,1,2,3):
+            for gl in sorted(set(g.tolist())):
                 m=g==gl
                 if m.any(): q=c[m]*(1. if gl==1 else GAME.get('dim',.74)); q=q.reshape(-1,3,3)[:,::-1] if q.shape[1]==9 else q; e['s'].append(dict(g=gl,v=V[m][:,::-1].round(4).ravel().tolist(),c=(np.clip(q,0,1)**(1/2.2)).round(3).ravel().tolist())); nt+=int(m.sum())
         D['parts'].append(e)
@@ -62,7 +62,10 @@ def biped(name,scale,arms=True,legs=True,extra=None,head='neck02'):
         for s,q in(('l','L'),('r','R')): jo['leg_'+s]=('hips',J['upperleg01.'+q]); jo['shin_'+s]=('leg_'+s,J['lowerleg01.'+q])
     jo.update(extra(J) if extra else {}); assemble(name,jo,scale)
 def go(fn,name,sv,**kw):
-    A.clear(); TAG.clear(); CUR[0]=None; GAME.clear(); GAME.update(kw); GAME['on']=1; GAME['save']=lambda n:sv(name); fn()
+    A.clear(); TAG.clear(); CUR[0]=None; GAME.clear(); GAME.update(kw); GAME['on']=1; GAME['name']=name; real.MADE.clear()
+    if not name.startswith(('hero_','tool_')) and name not in('red','green','white','purple','gold'): GAME.setdefault('smooth',46); GAME['save']=lambda n:(real.living(name),sv(name))
+    else: GAME['save']=lambda n:sv(name)
+    fn()
 # ------------------------------------------------------------------ the zombies: three of them
 def zombie(k):
     C=dict(chars.CHARS[k]); C.update(bighead=1.6,bighand=.45); p=person(C); g=p.g
@@ -135,9 +138,9 @@ KIND={
  'dog':lambda:go(lambda:dog('dog'),'dog',dogj('dog',1.02)),'mutant':lambda:go(lambda:dog('mutant',True),'mutant',dogj('mutant',.86,1.18)),'ravener':lambda:go(lambda:dog('ravener',True,ey=(1,.10,.03),green=True),'ravener',dogj('ravener',.86,1.18)),'wolf':lambda:go(lambda:dog('wolf',False,True),'wolf',dogj('wolf',1.02)),'rogue_wolf':lambda:go(lambda:dog('rogue_wolf',False,True,(1,.12,.05)),'rogue_wolf',dogj('rogue_wolf',1.02)),
  'baby':lambda:go(folk.baby,'baby',lambda n:(lambda J:assemble(n,{'top':(None,J['spine03']),'body':('top',J['spine03']),'head':('top',J['neck02']),'leg_fl':(None,J['upperarm01.L']),'leg_fr':(None,J['upperarm01.R']),'leg_bl':(None,J['upperleg01.L']),'leg_br':(None,J['upperleg01.R'])},1.2))(GAME['p'].J),alias={'arm_l':'leg_fl','arm_r':'leg_fr','leg_l':'leg_bl','leg_r':'leg_br','shin_l':'leg_bl','shin_r':'leg_br'}),
  'spitter':lambda:go(lambda:spider('spitter',.85,G(.30,.14,.42),0,False),'spitter',spj('spitter',.85,1.08)),'queen':lambda:go(lambda:spider('queen',1.75,G(.36,.16,.50),1,True),'queen',spj('queen',1.75,1.3)),'spider':lambda:go(lambda:spider('spider',.36,G(.36,.38,.42),1,True,(1,.12,.05)),'spider',spj('spider',.36,1.)),
- 'robot':lambda:go(robot,'robot',lambda n:assemble(n,{'hips':(None,(0,0,.72)),'top':(None,(0,0,.72)),'body':('top',(0,0,.72)),'head':('top',(0,0,1.28)),'eye':('head',(0,-.17,1.44)),'arm_l':('top',(.29,0,1.15)),'arm_r':('top',(-.29,0,1.15)),'leg_l':('hips',(.13,0,.72)),'leg_r':('hips',(-.13,0,.72)),'shin_l':('leg_l',(.15,-.05,.40)),'shin_r':('leg_r',(-.15,-.05,.40))},1.0)),
- 'drone':lambda:go(drone,'drone',lambda n:assemble(n,{'top':(None,(0,0,1.0)),'body':('top',(0,0,1.0)),'rotor_l':('top',(.52,-.018,1.185)),'rotor_r':('top',(-.52,-.018,1.185))},1.0,False,dz=.35)),
- 'foreman':lambda:go(foreman,'foreman',lambda n:assemble(n,{'hips':(None,(0,0,1.18)),'top':(None,(0,0,1.18)),'body':('top',(0,0,1.18)),'head':('top',(0,-.05,2.12)),'arm_l':('top',(.70,0,1.88)),'arm_r':('top',(-.70,0,1.88)),'barrels':('arm_r',(-.84,-.66,1.24)),'leg_l':('hips',(.30,0,1.18)),'leg_r':('hips',(-.30,0,1.18)),'shin_l':('leg_l',(.36,-.10,.66)),'shin_r':('leg_r',(-.36,-.10,.66))},1.1)),
+ 'robot':lambda:go(machines.robot,'robot',lambda n:assemble(n,{'hips':(None,(0,0,.72)),'top':(None,(0,0,.72)),'body':('top',(0,0,.72)),'head':('top',(0,0,1.28)),'eye':('head',(0,-.17,1.44)),'arm_l':('top',(.29,0,1.15)),'arm_r':('top',(-.29,0,1.15)),'leg_l':('hips',(.13,0,.72)),'leg_r':('hips',(-.13,0,.72)),'shin_l':('leg_l',(.15,-.05,.40)),'shin_r':('leg_r',(-.15,-.05,.40))},1.0)),
+ 'drone':lambda:go(machines.drone,'drone',lambda n:assemble(n,{'top':(None,(0,0,1.0)),'body':('top',(0,0,1.0)),'rotor_l':('top',(.52,-.018,1.185)),'rotor_r':('top',(-.52,-.018,1.185))},1.0,False,dz=.35)),
+ 'foreman':lambda:go(machines.foreman,'foreman',lambda n:assemble(n,{'hips':(None,(0,0,1.18)),'top':(None,(0,0,1.18)),'body':('top',(0,0,1.18)),'head':('top',(0,-.05,2.12)),'arm_l':('top',(.70,0,1.88)),'arm_r':('top',(-.70,0,1.88)),'barrels':('arm_r',(-.84,-.66,1.24)),'leg_l':('hips',(.30,0,1.18)),'leg_r':('hips',(-.30,0,1.18)),'shin_l':('leg_l',(.36,-.10,.66)),'shin_r':('leg_r',(-.36,-.10,.66))},1.1)),
  'boss':lambda:go(meatbag_game,'boss',lambda n:assemble(n,{'hips':(None,(0,.02,.78)),'top':(None,(0,0,1.0)),'body':('top',(0,0,1.0)),'head':('top',(0,-.15,2.25)),'arm_l':('top',(.66,0,2.02)),'arm_r':('top',(-.66,0,2.02)),'maw':('top',(0,-1.05,1.15)),'leg_l':('hips',(.42,.02,.78)),'leg_r':('hips',(-.42,.02,.78))},1.27)),
  'mimic':lambda:go(mimic_game,'mimic',lambda n:assemble(n,{'top':(None,(0,0,0)),'body':('top',(0,0,0)),'mouth':('top',(0,0,.6)),'lid':('top',(0,.4,.62)),**{'leg_'+a+b:(None,(sx*.5,y,.5)) for a,y in(('f',-.3),('m',0),('b',.3)) for b,sx in(('l',1),('r',-1))}},1.0,False)),
  'monk':lambda:go(monk,'monk',lambda n:assemble(n,{'body':(None,(0,0,0))},1.12)),
@@ -165,7 +168,7 @@ def hero(who):
     go(lambda:marine.marine(who),who,sv,dim=.80,smooth=34)
 for w_ in('red','green','white','purple','gold'): KIND['hero_'+w_]=lambda w_=w_:hero(w_)
 if __name__=='__main__':
-    import traceback
+    import traceback; real.on([cast_,beasts,folk,sys.modules[__name__]])
     for k in ARGS or KIND:
         try: KIND[k]()
         except Exception: print('FAIL',k); traceback.print_exc()

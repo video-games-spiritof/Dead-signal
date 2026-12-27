@@ -66,7 +66,7 @@ static func of(parts: Array) -> ArrayMesh:
 
 static func _weld(parts: Array) -> ArrayMesh:
 	var out := ArrayMesh.new()
-	for look in ["thing", "glow"]:
+	for look in ["thing", "beast", "glow"]:
 		var v := PackedVector3Array()
 		var n := PackedVector3Array()
 		var c := PackedColorArray()

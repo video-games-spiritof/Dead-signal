@@ -9,6 +9,7 @@ extends RefCounted
 const CODE := "
 shader_type spatial;
 render_mode %s;
+const bool PLAIN = false;
 uniform sampler2D sight : filter_linear, repeat_disable;
 uniform vec2 map;
 uniform float lit = 0.0;  // the lights are on: what he can't see is dim instead of black
@@ -17,6 +18,7 @@ varying vec2 at;
 varying vec3 spot;
 float hash(vec3 p) { p = fract(p * 0.3183 + 0.1); p *= 17.0; return fract(p.x * p.y * p.z * (p.x + p.y + p.z)); }
 float grain(vec3 x) {  // smooth noise, 0 to 1
+	if (PLAIN) { return 0.5; }
 	vec3 i = floor(x);
 	vec3 f = fract(x);
 	f = f * f * (3.0 - 2.0 * f);
@@ -37,6 +39,19 @@ void fragment() {
 	%s
 }"
 
+## The monsters. The colour's alpha says what a face is made of: 0 cloth, .3 bone, .6 flesh, 1 steel (tools/models/real.py)
+const BEAST := "float is_steel = step(0.9, COLOR.a);
+	float is_flesh = step(0.45, COLOR.a) * (1.0 - is_steel);
+	float is_bone = step(0.2, COLOR.a) * (1.0 - step(0.45, COLOR.a));
+	float fine = grain(spot * 62.0);
+	float broad = grain(spot * 15.0);
+	float vein = smoothstep(0.88, 1.0, 1.0 - abs(2.0 * grain(spot * 6.5 + 3.0) - 1.0)) * smoothstep(0.35, 0.65, grain(spot * 3.1));
+	ALBEDO *= 0.66 + 0.34 * broad + 0.34 * fine;
+	ALBEDO *= mix(vec3(1.0), vec3(0.55, 0.36, 0.42), vein * is_flesh * 0.65);
+	ALBEDO = mix(ALBEDO, vec3(0.13, 0.055, 0.02) * seen, is_steel * smoothstep(0.62, 0.80, broad) * 0.55);
+	METALLIC = 0.35 * is_steel;
+	SPECULAR = (0.10 + 0.18 * is_bone + 0.30 * is_flesh + 0.45 * is_steel) * seen;
+	ROUGHNESS = 0.80 - 0.25 * is_bone - (0.36 - 0.24 * fine) * is_flesh - (0.44 - 0.25 * broad) * is_steel;"
 const KINDS := {
 	"ground": ["diffuse_lambert, specular_disabled", "ROUGHNESS = 1.0;"],
 	"thing": ["diffuse_lambert_wrap, specular_disabled, shadows_disabled", "ROUGHNESS = 0.45;  // how far the light wraps around"],
@@ -51,8 +66,10 @@ const KINDS := {
 	ROUGHNESS = 0.34 + 0.34 * worn;"],
 	"steel": ["diffuse_lambert_wrap, specular_schlick_ggx, shadows_disabled",  # their tools: the same, better kept
 		"ALBEDO *= 0.88 + 0.22 * grain(spot * 14.0); METALLIC = 0.35; SPECULAR = 0.4 * seen; ROUGHNESS = 0.42;"],
-	"aglow": ["diffuse_lambert_wrap, specular_disabled, shadows_disabled",  # a faint light of its own, still only where the player can see
-		"ROUGHNESS = 0.45; EMISSION = (COLOR.rgb * 0.13 + vec3(0.01, 0.045, 0.025)) * tint * seen;"],
+	"beast": ["diffuse_lambert_wrap, specular_schlick_ggx, shadows_disabled", BEAST],
+	"aglow": ["diffuse_lambert_wrap, specular_schlick_ggx, shadows_disabled",  # a faint light of its own, still only where the player can see
+		BEAST + "
+	EMISSION = (COLOR.rgb * 0.13 + vec3(0.01, 0.045, 0.025)) * tint * seen;"],
 	"flash": ["unshaded", "ALBEDO = vec3(1.7) * seen;"],  # just hurt
 	"ghost_thing": ["diffuse_lambert_wrap, specular_disabled, shadows_disabled, depth_draw_always", "ROUGHNESS = 0.45; ALPHA = 0.35;"],
 	"ghost_glow": ["unshaded", "ALPHA = 0.5;"],
@@ -65,6 +82,7 @@ static var _cache: Dictionary = {}  ## primitive -> its triangles
 static var _sight: Texture2D
 static var _map := Vector2.ONE
 static var _lit := 0.0
+static var _plain := false
 
 var wall := false  ## what is added is part of a wall
 var top := INF  ## nothing is added above this height
@@ -75,13 +93,27 @@ var _c := [PackedColorArray(), PackedColorArray(), PackedColorArray()]
 var _u := [PackedVector2Array(), PackedVector2Array(), PackedVector2Array()]
 
 
+static func _code(kind: String) -> String:
+	var code: String = CODE % KINDS[kind]
+	return code.replace("PLAIN = false", "PLAIN = true") if _plain else code
+
+
+## Low graphics: no stains, no grain
+static func set_plain(on: bool) -> void:
+	if on == _plain:
+		return
+	_plain = on
+	for kind: String in _shaders:
+		(_shaders[kind] as Shader).code = _code(kind)
+
+
 static func mat(kind: String, tint: Color = Color.WHITE) -> ShaderMaterial:
 	tint = Color(snappedf(tint.r, .05), snappedf(tint.g, .05), snappedf(tint.b, .05))
 	var key := kind + str(tint)
 	if not _mats.has(key):
 		if not _shaders.has(kind):
 			var sh := Shader.new()
-			sh.code = CODE % KINDS[kind]
+			sh.code = _code(kind)
 			_shaders[kind] = sh
 		var m := ShaderMaterial.new()
 		m.shader = _shaders[kind]
@@ -281,7 +313,7 @@ static func dress(meshes: Array, look: String, tint: Color) -> void:
 		for i in m.mesh.get_surface_count():
 			var own := m.mesh.surface_get_material(i)
 			var kind := "thing"
-			for k in ["glow", "armour", "steel"]:
+			for k in ["glow", "armour", "steel", "beast"]:
 				if own == mat(k):
 					kind = k
 			if look == "ghost":

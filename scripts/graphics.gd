@@ -41,6 +41,7 @@ static func apply(screen: Viewport) -> void:
 	if now("shadow") > 0:
 		screen.positional_shadow_atlas_size = now("shadow")
 	Engine.max_fps = now("fps")
+	Bake.set_plain(level == LOW)
 	if DisplayServer.get_name() == "headless":
 		return
 	var full := DisplayServer.window_get_mode() in [DisplayServer.WINDOW_MODE_FULLSCREEN, DisplayServer.WINDOW_MODE_EXCLUSIVE_FULLSCREEN]

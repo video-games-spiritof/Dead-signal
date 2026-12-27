@@ -61,10 +61,10 @@ WEB=G(.20,.185,.155)
 def slot_(F,x,y,z,sx,sy,sz): hull([F((x+i*sx/2,y+j*sy/2,z+k*sz/2)) for i in(-1,1) for j in(-1,1) for k in(-1,1)],VOID,0,0)
 def pouch(F,s): x,y,z=np.asarray(s)/2; cut([F((i*x,j*y,k*z)) for i in(-1,1) for j in(-1,1) for k in(-1,1)],WEB,.006,WEB*1.3); cut([F((i*x*1.06,-y+j,z*k)) for i in(-1,1) for j in(-.008,.010) for k in(.15,1.08)],WEB*.8,.003,WEB*1.2); box(F,(0,-y-.009,z*.32),(x*.35,.006,z*.22),STL)
 RAYS=[(math.sin(a)*math.cos(b),math.sin(a)*math.sin(b),math.cos(a)) for a,n in((.35,4),(.80,7),(1.22,9)) for b in(np.arange(n)*2*math.pi/n+a*3)]
-def finish(v,f,c,tree,gl,reach=.13):
+def finish(v,f,c,tree,gl,reach=.13,split=True):
     """big faces cut in four, then a colour a corner: darker where little light gets in between the plates"""
     if gl==1: return v,f,np.repeat(c[:,None],3,1).reshape(-1,9)
-    for _ in range(2):
+    for _ in range(2 if split else 0):
         t=v[f]; big=np.linalg.norm(np.cross(t[:,1]-t[:,0],t[:,2]-t[:,0]),axis=1)>.0042
         if not big.any(): break
         q=t[big]; k=len(v); v=np.concatenate([v,q.reshape(-1,3),((q+np.roll(q,-1,1))/2).reshape(-1,3)]); n=len(q); a=k+np.arange(n)[:,None]*3+np.arange(3); m=a+n*3

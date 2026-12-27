@@ -37,7 +37,19 @@ func _make(d: Dictionary) -> void:
 ## light, so that a round shape looks round; 1 keeps every face flat
 func _mesh(surfaces: Array, crease: float) -> ArrayMesh:
 	var mesh := ArrayMesh.new()
+	var alive := {"g": 4, "v": [], "c": [], "a": []}  # a monster: one surface, what each face is made of is its colour's alpha
+	var rest := []
 	for s: Dictionary in surfaces:
+		if float(s["g"]) < 4.0:
+			rest.append(s)
+			continue
+		(alive["v"] as Array).append_array(s["v"])
+		(alive["c"] as Array).append_array(s["c"])
+		for f in (s["v"] as Array).size() / 9:
+			(alive["a"] as Array).append(float(s["g"]) - 4.0)
+	if not (alive["v"] as Array).is_empty():
+		rest.push_front(alive)
+	for s: Dictionary in rest:
 		var pv: Array = s["v"]
 		var pc: Array = s["c"]
 		var each := pc.size() == pv.size()
@@ -60,7 +72,7 @@ func _mesh(surfaces: Array, crease: float) -> ArrayMesh:
 					around[at] = []
 				around[at].append(tris.size())
 				var k := f * 9 + i * 3 if each else f * 3
-				c.append(Color(pc[k], pc[k + 1], pc[k + 2]))
+				c.append(Color(pc[k], pc[k + 1], pc[k + 2], s["a"][f] if s.has("a") else 1.0))
 			tris.append(t)
 			faces.append(flat)
 		for f in tris.size():
@@ -78,5 +90,5 @@ func _mesh(surfaces: Array, crease: float) -> ArrayMesh:
 		a[Mesh.ARRAY_NORMAL] = n
 		a[Mesh.ARRAY_COLOR] = c
 		mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, a)
-		mesh.surface_set_name(mesh.get_surface_count() - 1, ["thing", "glow", "armour", "steel"][int(s["g"])])
+		mesh.surface_set_name(mesh.get_surface_count() - 1, ["thing", "glow", "armour", "steel", "beast"][int(s["g"])])
 	return mesh
