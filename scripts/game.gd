@@ -749,7 +749,7 @@ const TAPE_BOOST := 1.2  ## move, attack and reload speed meanwhile
 const TAPE_CREDITS := 10  ## for each kill meanwhile, paid in full even if the run is lost
 const CHEST_ITEMS := 3
 
-## The daily gift: a tiny safe on the title screen, with one thing from the shop in it. A new day starts at
+## The daily gift: a small safe on the title screen, with one thing from the shop in it. A new day starts at
 ## GIFT_HOUR. The GIFT_WEEK-th day in a row, it's a regular safe with GIFT_ITEMS.
 const GIFT_HOUR := 6
 const GIFT_WEEK := 7
@@ -793,7 +793,7 @@ const ACTIONS: Array = [
 	["prev_weapon", "Previous tool", 0.5], ["next_weapon", "Next tool", 0.5],
 	["interact", "Interact", 0.5], ["locator", "Locator", 0.5], ["map", "Full map", 0.5],
 	["inventory", "Inventory", 0.5], ["heal", "Use a medkit", 0.5], ["stasis", "Stasis module", 0.5], ["cheer", "Cheer", 0.5],
-	["sprint", "Sprint (hold)", 0.5], ["tool_1", "Tool 1", 0.5], ["tool_2", "Tool 2", 0.5],
+	["sprint", "Sprint (on / off)", 0.5], ["tool_1", "Tool 1", 0.5], ["tool_2", "Tool 2", 0.5],
 	["tool_3", "Tool 3", 0.5], ["tool_4", "Tool 4", 0.5], ["pause", "Pause", 0.5],
 ]
 
@@ -906,6 +906,7 @@ var mastery: Dictionary = {}  ## peer -> what Purple learned this run in his Vis
 var using_mouse := false
 var auto_aim := false  ## options menu: weapons aim at the nearest monster by themselves
 var tape := FIRST_TAPE  ## options menu: what plays when the music tape is found (this machine)
+var sprinting := false  ## his sprint is on (this machine, from one area to the next)
 var tape_found := false  ## the run's music tape was picked up (host-owned, synced)
 var tape_left := 0.0  ## seconds of it still to play: the whole team's bonuses last as long
 var tape_credits := 0  ## credits its kills have brought, for each player
@@ -971,6 +972,7 @@ func reset_run() -> void:
 	safes_open = {}
 	save_area = ""
 	mastery = {}
+	sprinting = false
 	tape_found = false
 	tape_left = 0.0
 	tape_credits = 0

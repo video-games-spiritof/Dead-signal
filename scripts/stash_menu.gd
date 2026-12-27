@@ -1,7 +1,7 @@
 class_name StashMenu
 extends InventoryMenu
 ## What lies in a locker (Stashes): take things one by one, or all of it with Interact, which also
-## closes it once empty. Pauses the game while open (solo).
+## closes it once empty. The game goes on meanwhile.
 
 var world: World
 var id := 0

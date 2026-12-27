@@ -108,6 +108,8 @@ func _stand(i: int, at: Vector2) -> void:
 func _wall_spot(i: int, size: Vector2) -> Vector2:
 	var r := world.gen.rooms[i]
 	for x: int in _shuffled(range(r.position.x + 1, r.end.x - 1)):
+		if world.kitchen.grow(1).has_point(Vector2i(x, r.position.y)):
+			continue
 		var at := world.cell_center(Vector2i(x, r.position.y)) + Vector2(0, -2)
 		if world._fits(Rect2(at - size / 2.0, size), true):
 			return at

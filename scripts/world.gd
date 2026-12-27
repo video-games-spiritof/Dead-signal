@@ -97,6 +97,7 @@ var _inside_t := 0.0
 var boss_name := ""
 var state := "play"  # play | dead | won
 var shake := 0.0
+var kitchen := Rect2i()  ## cantina: the corner of the big hall where they cooked (cells)
 var hall_room := -1  ## cantina: the big hall whose zombies stay inside until you've entered it
 var stains: Array = []  ## blood on the floor: [position, green, size]
 var _structures: Dictionary = {}  ## occultist builds by type -> Array[Node]
@@ -138,6 +139,7 @@ func _ready() -> void:
 	_plan_vents()
 	for n: Node in [station, relic, safe, slots, dispenser, res_stone, merchant] + terminals:
 		_block_body(n)
+	_set_up_kitchen()
 	stashes.furnish()
 	_dress_rooms()
 	stashes.fill()
@@ -575,6 +577,7 @@ func _set_door_solid(d: LockedDoor, on: bool) -> void:
 	for y in range(r.position.y, r.end.y):
 		for x in range(r.position.x, r.end.x):
 			astar.set_point_solid(Vector2i(x, y), on)
+	forget_widths()
 
 
 ## every machine: a door just opened. The host lets out what was waiting behind it.
@@ -721,6 +724,7 @@ func _add_boss_door(cells: Array[Vector2i]) -> void:
 	var lo := cells[0]
 	var hi := cells[cells.size() - 1]
 	var d := BossDoor.new()
+	d.world = self
 	d.size = Vector2(hi - lo + Vector2i.ONE) * TILE
 	d.position = (Vector2(lo) * TILE + Vector2(hi + Vector2i.ONE) * TILE) / 2.0
 	entities.add_child(d)
@@ -1025,11 +1029,60 @@ func _prison_dressing(i: int) -> void:
 		_prop("shackles", cell_center(random_cell_in_room(i)))
 
 
-## Cantina: tables, many of them in the great hall.
+## Cantina: long tables and their benches, in straight rows in the great hall.
 func _cantina_dressing(i: int) -> void:
-	var hall := str(gen.infos[i].get("item", "")) == "computer"
-	for k in (rng.randi_range(9, 12) if hall else rng.randi_range(0, 2)):
-		_place_prop("table", i, 3 if hall else 2, Vector2(22, 8))
+	var r := gen.rooms[i]
+	if not kitchen.has_area() or not r.encloses(kitchen):
+		var n := rng.randi_range(0, 2)
+		var row := cell_center(r.get_center())
+		for k in n:
+			var at := row + Vector2((k - (n - 1) / 2.0) * 5.0 * TILE, 0)
+			if _fits(Rect2(at - Vector2(11, 4), Vector2(22, 8)), false):
+				_solid_prop("table", at, Vector2(22, 8))
+		return
+	var columns := (r.size.x - 2) / 7
+	var left := r.position.x + (r.size.x - (columns * 7 - 3)) / 2.0 + 2.0
+	for y in range(r.position.y + kitchen.size.y + 2, r.end.y - 2, 5):
+		for k in columns:
+			var at := Vector2(left + k * 7, y + 0.5) * TILE
+			if _fits(Rect2(at - MESS / 2.0, MESS), false):
+				_solid_prop("mess_table", at, MESS, true)
+	for x in [left, left + (columns - 1) * 7]:  # two lamps still burn over them
+		var l := Lamp.make(Color(1.0, 0.72, 0.42), 6.0, 0.75)
+		l.position = Vector2(x, r.position.y + kitchen.size.y + 7.0) * TILE
+		add_child(l)
+
+
+const MESS := Vector2(58, 24)  ## a long table with a bench on each side
+
+
+## Cantina: the kitchen takes the hall's north-east corner. What cooks stands along the wall, the serving
+## counter closes the south side, and the way in is on the west.
+func _set_up_kitchen() -> void:
+	if area != "cantina":
+		return
+	var hall := Rect2i()
+	for i in gen.rooms.size():
+		if str(gen.infos[i].get("item", "")) == "computer" and gen.rooms[i].get_area() > hall.get_area():
+			hall = gen.rooms[i]
+	if hall.size.x < 20 or hall.size.y < 14:
+		return
+	kitchen = Rect2i(hall.end.x - 10, hall.position.y, 10, 6)
+	for y in range(kitchen.position.y, kitchen.end.y):
+		for x in range(kitchen.position.x, kitchen.end.x):
+			set_tile(Vector2i(x, y), T_TILE)
+	var wall := kitchen.position.y * TILE + 7.0
+	var right := kitchen.end.x * TILE
+	for unit: Array in [["fridge", 1.0, 30], ["sink", 3.0, 32], ["stove", 5.0, 32], ["counter", 6.5, 16], ["shelf", 8.0, 30]]:
+		var at := Vector2(right - float(unit[1]) * TILE, wall)
+		var size := Vector2(unit[2], 10)
+		if not _covered(Rect2(at - size / 2.0, size)).any(func(c: Vector2i) -> bool: return _kept_clear(c) or _by_corridor(c, 1)):
+			_solid_prop(unit[0], at, size)
+	_solid_prop("serving", Vector2(right - 56, (kitchen.end.y - 1) * TILE + 8), Vector2(112, 12), true)
+	for lamp: Array in [[5.0, 1.9, 4.6, 1.0], [3.5, 5.4, 3.6, 0.7]]:
+		var l := Lamp.make(Color(1.0, 0.82, 0.55), lamp[2], lamp[3])
+		l.position = Vector2(right - float(lamp[0]) * TILE, (kitchen.position.y + float(lamp[1])) * TILE)
+		add_child(l)
 
 
 ## Junkyard: car wrecks, stacks of crushed cars, tyre piles, scrap heaps and rusty drums behind
@@ -2104,6 +2157,82 @@ func find_path(from: Vector2, to: Vector2) -> PackedVector2Array:
 	if not astar.is_in_boundsv(a) or not astar.is_in_boundsv(b):
 		return PackedVector2Array()
 	return astar.get_point_path(a, b, true)
+
+
+## Big bodies (bosses) have their own maps: a cell is closed when they wouldn't fit in its middle. One for each width,
+## made the first time it's needed, and again after a door has opened or closed.
+var _wide: Dictionary = {}  ## width -> AStarGrid2D
+var _wide_shape := CircleShape2D.new()
+
+
+func _wide_map(radius: float) -> AStarGrid2D:
+	if not _wide.has(radius):
+		var g := AStarGrid2D.new()
+		g.region = astar.region
+		g.cell_size = astar.cell_size
+		g.offset = astar.offset
+		g.diagonal_mode = AStarGrid2D.DIAGONAL_MODE_ONLY_IF_NO_OBSTACLES
+		g.update()
+		for y in MapGen.H:
+			for x in MapGen.W:
+				var c := Vector2i(x, y)
+				g.set_point_solid(c, not gen.is_floor(x, y) or astar.is_point_solid(c) or not fits_at(cell_center(c), radius))
+		_wide[radius] = g
+	return _wide[radius]
+
+
+## a door or a shutter has moved: looked at again, once the physics know
+func forget_widths() -> void:
+	if not _wide.is_empty() and is_inside_tree():
+		get_tree().create_timer(0.1).timeout.connect(_forget_widths)
+
+
+func _forget_widths() -> void:
+	_wide.clear()
+
+
+## a body this wide, standing there, touches nothing solid
+func fits_at(at: Vector2, radius: float) -> bool:
+	_wide_shape.radius = radius - 0.5
+	var q := PhysicsShapeQueryParameters2D.new()
+	q.shape = _wide_shape
+	q.transform = Transform2D(0.0, at)
+	q.collision_mask = 1 | LAYER_LOW
+	return space().intersect_shape(q, 1).is_empty()
+
+
+## how far a body this wide can go straight from a to b (0 .. 1)
+func clear_way(a: Vector2, b: Vector2, radius: float) -> float:
+	_wide_shape.radius = radius - 1.0
+	var q := PhysicsShapeQueryParameters2D.new()
+	q.shape = _wide_shape
+	q.transform = Transform2D(0.0, a)
+	q.motion = b - a
+	q.collision_mask = 1 | LAYER_LOW
+	return space().cast_motion(q)[0]
+
+
+## a way wide enough for this body; an ordinary one if there's none
+func find_wide_path(from: Vector2, to: Vector2, radius: float) -> PackedVector2Array:
+	var a := Vector2i((from / TILE).floor())
+	var b := Vector2i((to / TILE).floor())
+	if not astar.is_in_boundsv(a) or not astar.is_in_boundsv(b):
+		return PackedVector2Array()
+	var g := _wide_map(radius)
+	if g.is_point_solid(a):  # against a wall: from the nearest cell it fits in
+		var best := INF
+		var start := a
+		for dy in range(-2, 3):
+			for dx in range(-2, 3):
+				var c := start + Vector2i(dx, dy)
+				var far := cell_center(c).distance_to(from)
+				if g.is_in_boundsv(c) and not g.is_point_solid(c) and far < best and has_los(from, cell_center(c)):
+					best = far
+					a = c
+		if best == INF:
+			return find_path(from, to)
+	var way := g.get_point_path(a, b, true)
+	return way if not way.is_empty() else find_path(from, to)
 
 
 ## the first monster a shot moving a -> b touches

@@ -51,6 +51,7 @@ func _process(delta: float) -> void:
 	if open != _was_open:
 		_was_open = open
 		_shape.set_deferred("disabled", open)
+		world.forget_widths()
 		_light.energy = 0.25
 	if not open:
 		_light.energy = 0.45 + 0.2 * sin(Time.get_ticks_msec() / 400.0)

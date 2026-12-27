@@ -68,7 +68,7 @@ func _show_gift() -> void:
 	var n := Game.gift_number()
 	_scene.show_safe(n == Game.GIFT_WEEK)
 	_gift = Button.new()
-	_gift.text = "OPEN THE %s\nDAY %d / %d" % ["WEEKLY SAFE" if n == Game.GIFT_WEEK else "TINY SAFE", n, Game.GIFT_WEEK]
+	_gift.text = "OPEN THE %s\nDAY %d / %d" % ["WEEKLY SAFE" if n == Game.GIFT_WEEK else "SMALL SAFE", n, Game.GIFT_WEEK]
 	_gift.add_theme_font_size_override("font_size", 11)
 	_gift.position = GIFT_AT
 	_gift.size = Vector2(130, 0)
@@ -99,7 +99,7 @@ func _open_gift() -> void:
 		won.free()
 		return
 	_scene.open_safe()
-	won.kind = "weekly" if big else "tiny"
+	won.kind = "weekly" if big else "small"
 	won.closed.connect(_shop_btn.grab_focus)
 	add_child(won)
 

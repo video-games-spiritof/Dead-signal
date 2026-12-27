@@ -81,6 +81,8 @@ var _path_i := 0
 var _blocked_t := 0.0  ## time spent pushing against something
 var _detour_t := 0.0  ## follows the path for this long, even with the target in sight
 var _repath := 0.0
+var _veer := 0.0  ## bosses: which side they last went round something, and how long they stick to it
+var _veer_t := 0.0
 var _wander := Vector2.ZERO
 var _wander_t := 0.0
 var anim_t := 0.0
@@ -210,6 +212,8 @@ func _physics_process(delta: float) -> void:
 	desired *= pace()
 	if weaken > 0.0:
 		desired *= WEAKENED
+	if is_boss and collision_mask & 1 and desired.length() > 4.0 and desired.length() < speed * 1.5 * speed_mult and knock.length() < 20.0:
+		_go_round(delta)
 	if collision_mask & 1:  # lunges and charges leap over chairs and candles
 		var leap := desired.length() > speed * 1.5 * speed_mult
 		collision_mask = collision_mask & ~World.LAYER_LOW if leap else collision_mask | World.LAYER_LOW
@@ -294,6 +298,8 @@ func wander(delta: float) -> void:
 func chase_dir(target: Vector2, delta: float) -> Vector2:
 	var can_see := _los if target_player and target == target_player.global_position \
 		else world.has_los(global_position, target)
+	if is_boss:
+		return _wide_dir(target, delta, can_see)
 	if can_see and _detour_t <= 0.0:
 		_path = PackedVector2Array()
 		return (target - global_position).normalized()
@@ -308,6 +314,47 @@ func chase_dir(target: Vector2, delta: float) -> Vector2:
 	if _path_i < _path.size():
 		return (_path[_path_i] - global_position).normalized()
 	return (target - global_position).normalized()
+
+
+## Bosses are wide: straight ahead only if all of their body passes, else a way they fit in, cutting its corners
+## wherever they can. (The last steps don't count: who they're after may stand against a table.)
+func _wide_dir(target: Vector2, delta: float, can_see: bool) -> Vector2:
+	var to := target - global_position
+	if can_see:
+		var last := body_radius + 12.0
+		if to.length() <= last or world.clear_way(global_position, target - to.normalized() * last, body_radius) >= 1.0:
+			_path = PackedVector2Array()
+			_repath = 0.0
+			return to.normalized()
+	_repath -= delta
+	if _repath <= 0.0 or _path_i >= _path.size():
+		_repath = randf_range(0.3, 0.5)
+		_path = world.find_wide_path(global_position, target, body_radius)
+		_path_i = 0
+	while _path_i < _path.size() - 1 and (global_position.distance_to(_path[_path_i]) < 5.0
+			or world.clear_way(global_position, _path[_path_i + 1], body_radius) >= 1.0):
+		_path_i += 1
+	if _path_i < _path.size() and global_position.distance_to(_path[_path_i]) > 3.0:
+		return (_path[_path_i] - global_position).normalized()
+	return to.normalized()
+
+
+## bosses, whatever they're doing on foot (circling, backing off...): something in the way is gone round, on the
+## side that turns them the least, instead of walked into
+func _go_round(delta: float) -> void:
+	_veer_t -= delta
+	var ahead := desired.normalized() * (10.0 + desired.length() * 0.18)
+	if world.clear_way(global_position, global_position + ahead, body_radius) >= 1.0:
+		return
+	var side := signf(_veer) if _veer_t > 0.0 else 0.0
+	for turn: float in [0.45, 0.9, 1.35, 1.8, 2.3]:
+		for s: float in ([side] if side != 0.0 else [1.0, -1.0]):
+			if world.clear_way(global_position, global_position + ahead.rotated(turn * s), body_radius) >= 1.0:
+				desired = desired.rotated(turn * s)
+				_veer = s
+				_veer_t = 0.5
+				return
+	_veer_t = 0.0
 
 
 ## where to chase: the targeted shrine / snare, or the player
@@ -335,6 +382,8 @@ func hit_target(amount: float, dir: Vector2) -> void:
 
 ## path-only movement (no line-of-sight raycasts): used for roaming
 func path_dir(target: Vector2, delta: float) -> Vector2:
+	if is_boss:
+		return _wide_dir(target, delta, false)
 	_repath -= delta
 	if _repath <= 0.0 or _path_i >= _path.size():
 		_repath = randf_range(0.8, 1.2)

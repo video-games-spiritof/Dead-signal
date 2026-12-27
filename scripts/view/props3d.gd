@@ -17,6 +17,65 @@ static func r(a: float, b: float) -> float:
 	return _rng.randf_range(a, b)
 
 
+static func _worktop(b: Bake, p: Vector3, w: float) -> void:
+	b.box(Vector3(w - .02, .85, .75), Color(.46, .48, .52), p + Vector3(0, .42, 0))
+	b.box(Vector3(w, .07, .85), Color(.62, .64, .67), p + Vector3(0, .88, 0))
+	b.box(Vector3(w - .04, .08, .7), Color(.12, .12, .14), p + Vector3(0, .04, .06))
+	var doors := maxi(1, roundi(w))
+	for k in doors:
+		var x := (k + .5) * w / doors - w / 2
+		b.box(Vector3(w / doors - .08, .62, .03), Color(.53, .55, .59), p + Vector3(x, .46, .38))
+		b.box(Vector3(.2, .03, .04), Color(.25, .26, .29), p + Vector3(x, .70, .41))
+
+
+## a long table and its two benches, meals left where they were
+static func _mess_table(b: Bake, p: Vector3, w: float) -> void:
+	var top := Color(.44, .46, .49)
+	b.box(Vector3(w, .07, .78), top, p + Vector3(0, .72, 0))
+	b.box(Vector3(w + .03, .035, .81), Color(.62, .30, .10), p + Vector3(0, .70, 0))
+	for x in [-w * .34, w * .34]:
+		b.box(Vector3(.1, .68, .5), IRON.darkened(.25), p + Vector3(x, .34, 0))
+		b.box(Vector3(.12, .06, 1.5), IRON.darkened(.35), p + Vector3(x, .05, 0))
+	for z in [-.62, .62]:
+		b.box(Vector3(w - .1, .06, .3), Color(.36, .22, .13), p + Vector3(0, .42, z))
+		for x in [-w * .34, w * .34]:
+			b.box(Vector3(.08, .38, .22), IRON.darkened(.3), p + Vector3(x, .2, z))
+	for k in 4:  # a place on either side
+		for z in [-.2, .2]:
+			if _rng.randf() < .55:
+				continue
+			var at := p + Vector3(-w / 2 + (k + .5) * w / 4, .77, z)
+			b.box(Vector3(.46, .025, .3), Color(.50, .24, .12) if _rng.randf() < .5 else Color(.26, .36, .34), at, Vector3(0, r(-7, 7), 0))
+			b.cyl(.1, .07, .04, Color(.74, .73, .68), at + Vector3(-.06, .03, 0), Vector3.ZERO, 8)
+			if _rng.randf() < .6:
+				b.cyl(.045, .04, .12, Color(.70, .68, .62), at + Vector3(.16, .07, -.06), Vector3(90, r(0, 180), 0) if _rng.randf() < .3 else Vector3.ZERO, 6)
+	if _rng.randf() < .35:
+		b.box(Vector3(.5, .012, .3), BLOOD, p + Vector3(r(-w * .35, w * .35), .762, 0), Vector3(0, r(-40, 40), 0))
+
+
+## the counter where the meals were served: trays to slide along, dishes kept warm behind a glass
+static func _serving(b: Bake, p: Vector3, w: float) -> void:
+	_worktop(b, p, w)
+	b.box(Vector3(w, .05, .02), Color(.62, .30, .10), p + Vector3(0, .80, .435))
+	for z in [.50, .60]:  # the rail for the trays
+		b.box(Vector3(w - .1, .03, .04), Color(.68, .70, .73), p + Vector3(0, .80, z))
+	for k in 5:
+		var x := -w / 2 + 1.9 + k * .92
+		b.box(Vector3(.8, .03, .5), Color(.14, .14, .16), p + Vector3(x, .925, -.08))
+		b.box(Vector3(.7, .03, .4), [Color(.55, .30, .12), Color(.30, .36, .14), Color(.66, .52, .22), Color(.42, .12, .08), Color(.60, .57, .48)][k], p + Vector3(x, .94, -.08))
+		if k % 2 == 0:
+			b.box(Vector3(.04, .03, .4), Color(.7, .72, .75), p + Vector3(x + .15, 1.02, .02), Vector3(25, 20, 0))
+	var glass := p + Vector3(-w / 2 + 3.74, 1.32, .18)
+	b.box(Vector3(4.7, .04, .34), Color(.36, .46, .50), glass, Vector3(24, 0, 0))
+	for x in [-2.33, 0.0, 2.33]:
+		b.box(Vector3(.05, .42, .05), Color(.68, .70, .73), glass + Vector3(x, -.2, 0))
+	b.box(Vector3(4.6, .03, .05), Color(1, .72, .36), glass + Vector3(0, -.05, -.1), Vector3.ZERO, true)  # what keeps them warm
+	for k in 7:  # clean trays, piled up at the start
+		b.box(Vector3(.62, .03, .42), Color(.50, .24, .12) if k % 3 else Color(.26, .36, .34), p + Vector3(-w / 2 + .5 + r(-.02, .02), .94 + k * .035, r(-.02, .02)))
+	b.box(Vector3(.4, .26, .34), Color(.20, .21, .24), p + Vector3(w / 2 - .42, 1.05, 0))  # the till
+	b.box(Vector3(.3, .14, .02), Color(.3, .9, .5), p + Vector3(w / 2 - .42, 1.22, .18), Vector3(-20, 0, 0), true)
+
+
 ## `b`: what stands and casts shadows; `floor_b`: what lies flat on the floor or against a wall
 static func add(b: Bake, floor_b: Bake, prop: Prop) -> void:
 	var p := Vector3(prop.position.x / 16.0, 0, prop.position.y / 16.0)
@@ -62,6 +121,51 @@ static func add(b: Bake, floor_b: Bake, prop: Prop) -> void:
 					b.box(Vector3(.36, .03, .26), Color(.55, .50, .36), at, Vector3(0, r(-30, 30), 0))
 				else:
 					b.cyl(.06, .05, .13, Color(.70, .68, .62), at + Vector3(0, .05, 0), Vector3.ZERO, 6)
+		"mess_table":
+			_mess_table(b, p, s.x)
+		"serving":
+			_serving(b, p, s.x)
+		"fridge":
+			var c := Color(.56, .59, .62)
+			b.box(Vector3(s.x, 2.05, .8), c, p + Vector3(0, 1.03, 0))
+			b.box(Vector3(s.x + .04, .1, .84), c.darkened(.45), p + Vector3(0, .05, 0))
+			for x in [-1.0, 1.0]:
+				b.box(Vector3(s.x / 2 - .06, 1.8, .05), c.lightened(.14), p + Vector3(x * s.x / 4, 1.07, .42))
+				b.box(Vector3(.05, .6, .06), IRON, p + Vector3(x * .1, 1.15, .47))
+			b.box(Vector3(.34, .1, .02), Color(.35, .9, 1.0), p + Vector3(-.5, 1.75, .45), Vector3.ZERO, true)
+			b.box(Vector3(.3, .5, .012), BLOOD, p + Vector3(.45, .8, .452), Vector3(0, 0, 14))
+		"sink":
+			_worktop(b, p, s.x)
+			b.box(Vector3(.95, .02, .5), Color(.16, .17, .19), p + Vector3(-.2, .92, .02))
+			b.box(Vector3(.05, .42, .05), Color(.72, .75, .78), p + Vector3(-.2, 1.1, -.26))
+			b.box(Vector3(.05, .05, .3), Color(.72, .75, .78), p + Vector3(-.2, 1.3, -.13))
+			for i in 6:  # the washing-up nobody will do
+				b.cyl(.17, .13, .035, Color(.72, .72, .68).darkened(r(0, .15)), p + Vector3(.68 + r(-.03, .03), .94 + i * .04, r(-.03, .03)), Vector3.ZERO, 9)
+			b.box(Vector3(1.7, .74, .06), Color(.06, .08, .07), p + Vector3(0, 1.95, -.36))  # the day's menu
+			for i in 4:
+				b.box(Vector3([1.0, .8, 1.15, .6][i], .06, .02), [Color(1, .8, .4), Color(.8, .85, .8), Color(.8, .85, .8), Color(.95, .4, .3)][i], p + Vector3([-.2, -.3, -.12, -.4][i], 2.18 - i * .15, -.32), Vector3.ZERO, true)
+		"stove":
+			var c := Color(.22, .23, .26)
+			b.box(Vector3(s.x - .02, .88, .8), c, p + Vector3(0, .44, 0))
+			b.box(Vector3(s.x, .05, .82), Color(.50, .52, .56), p + Vector3(0, .90, 0))
+			for x in [-.5, .5]:
+				b.box(Vector3(.8, .46, .03), c.darkened(.4), p + Vector3(x, .38, .41))
+				b.box(Vector3(.7, .04, .05), Color(.65, .67, .7), p + Vector3(x, .67, .43))
+				b.box(Vector3(.6, .26, .012), Color(.9, .32, .08) if x > 0 else Color(.05, .05, .06), p + Vector3(x, .38, .43), Vector3.ZERO, x > 0)
+				for z in [-.2, .18]:
+					b.cyl(.17, .17, .03, Color(.07, .07, .08), p + Vector3(x, .94, z), Vector3.ZERO, 9)
+			for i in 5:
+				b.box(Vector3(.06, .06, .04), Color(.75, .25, .15), p + Vector3(-.6 + i * .3, .80, .42))
+			b.cyl(.23, .21, .36, Color(.55, .57, .60), p + Vector3(-.5, 1.13, -.16), Vector3.ZERO, 10)
+			b.cyl(.2, .2, .02, Color(.35, .12, .06), p + Vector3(-.5, 1.32, -.16), Vector3.ZERO, 10)
+			b.cyl(.2, .17, .07, Color(.10, .10, .11), p + Vector3(.5, .99, .16), Vector3.ZERO, 10)
+			b.box(Vector3(.05, .04, .4), Color(.10, .10, .11), p + Vector3(.62, 1.02, .46), Vector3(0, 22, 0))
+			var hood := Color(.48, .50, .54)  # over it, against the wall
+			b.box(Vector3(s.x, .12, .62), hood, p + Vector3(0, 1.82, -.1))
+			b.box(Vector3(s.x * .7, .3, .42), hood.darkened(.15), p + Vector3(0, 2.02, -.2))
+			b.box(Vector3(.5, .3, .3), hood.darkened(.3), p + Vector3(0, 2.3, -.26))
+			for x in [-.45, .45]:
+				b.box(Vector3(.3, .02, .14), Color(1, .85, .55), p + Vector3(x, 1.75, .06), Vector3.ZERO, true)
 		"counter":
 			b.box(Vector3(s.x + .02, .85, .75), Color(.46, .48, .52), p + Vector3(0, .42, 0))
 			b.box(Vector3(s.x + .04, .07, .85), Color(.62, .64, .67), p + Vector3(0, .88, 0))
@@ -1032,21 +1136,34 @@ static func door_frame(size: Vector2, tall: float) -> ArrayMesh:
 	return b.mesh()
 
 
+## a vent without its cover: a frame, and a duct that goes off into the dark. It stands out from the wall, whose
+## panels would hide it; its depth is painted, each section smaller and darker (seen from above: a bit higher too)
 static func vent_hole() -> ArrayMesh:
-	var b := Bake.new()  # the frame, and the dark behind it
+	var b := Bake.new()
 	b.wall = true
-	b.box(Vector3(1.12, .82, .03), Color(.004, .004, .006), Vector3(0, .95, .505))
-	for y in [.52, 1.38]:
-		b.box(Vector3(1.3, .1, .14), Color(.34, .37, .42), Vector3(0, y, .55))
-	for x in [-.6, .6]:
-		b.box(Vector3(.1, .86, .14), Color(.34, .37, .42), Vector3(x, .95, .55))
+	var shades := [.15, .095, .055, .028, .010, .002]
+	for i in shades.size():
+		var k := 1.0 - i * .135
+		var c: float = shades[i]
+		b.box(Vector3(1.12 * k, .82 * k, .02), Color(c * .92, c, c * 1.12), Vector3(0, .95 + i * .022, .600 + i * .0025))
+	for x in [-.40, .40]:  # the seams of its corners
+		b.box(Vector3(.17, .012, .004), Color(.03, .032, .036), Vector3(x * 1.2, .95 - .335, .618), Vector3(0, 0, 38 * signf(x)))
+	var steel := Color(.34, .37, .42)
+	for y in [.50, 1.40]:
+		b.box(Vector3(1.34, .1, .22), steel, Vector3(0, y, .60))
+	for x in [-.62, .62]:
+		b.box(Vector3(.1, .9, .22), steel, Vector3(x, .95, .60))
+		for y in [.50, 1.40]:  # the holes its bolts were torn from
+			b.box(Vector3(.05, .05, .02), Color(.02, .02, .025), Vector3(x, y, .712))
+	b.box(Vector3(.34, .07, .02), steel.lightened(.1), Vector3(-.30, .60, .73), Vector3(38, 0, 12))  # what's left of a slat
+	b.box(Vector3(.16, .06, .02), steel.lightened(.1), Vector3(.44, 1.30, .72), Vector3(-30, 0, -24))
 	return b.mesh()
 
 
 ## a vent's cover: `hung` = on its wall, else around its own middle
 static func vent_cover(hung: bool) -> ArrayMesh:
 	var b := Bake.new()
-	var o := Vector3(0, .95, .60) if hung else Vector3.ZERO
+	var o := Vector3(0, .95, .74) if hung else Vector3.ZERO
 	if hung:
 		b.wall = true
 	var steel := Color(.46, .50, .56)

@@ -8,7 +8,7 @@ signal closed
 
 const ITEMS := preload("res://assets/icons/items.png")
 const MERCHANT := preload("res://assets/icons/merchant.png")
-const TITLES := {"tiny": "TINY SAFE", "weekly": "WEEKLY SAFE", "chest": "CHEST"}
+const TITLES := {"small": "SMALL SAFE", "weekly": "WEEKLY SAFE", "chest": "CHEST"}
 const OPENS := 1.7  ## s: when the door gives way
 const SPINS := 2.1  ## when the reels start
 const FIRST := 1.7  ## how long the first one spins
@@ -20,7 +20,7 @@ const GOLD := Color(1.0, 0.82, 0.32)
 const RED := Color(0.82, 0.12, 0.16)
 const PAPER := Color(0.95, 0.92, 0.82)
 
-var kind := "tiny"
+var kind := "small"
 var items: Array[String] = []
 
 var _t := 0.0
@@ -115,7 +115,7 @@ func _stage() -> void:
 	port.add_child(cam)
 	cam.look_at(Vector3(0, .8, 0))
 	_box = Node3D.new()
-	_box.scale = Vector3.ONE * (.78 if kind == "tiny" else 1.0)
+	_box.scale = Vector3.ONE * (.78 if kind == "small" else 1.0)
 	port.add_child(_box)
 	_door = Node3D.new()
 	if kind == "chest":

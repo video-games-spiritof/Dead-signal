@@ -82,7 +82,7 @@ The **Code or IP** field also accepts a plain address: the host's local IP on th
   - If nobody makes it in time, the player **dies for good**: they spectate a living friend (LB/RB or Q/E to switch) for the rest of the run. Riding the subway no longer brings anyone back; only the Crypt's **resurrection stone** can (see below).
   - The run is lost when nobody is left standing, even if the last one standing just left the game.
   - In solo, losing all your health still ends the run.
-- **Pause** doesn't stop the game online. At the end screen, only the host can start a new run.
+- **Pause:** solo, only the pause menu (and its options) and the subway map stop the game. It goes on behind every other menu: inventory, lockers, slot machine, devil deals, dispenser, memorial. With a keyboard you can even walk away meanwhile; on a controller the stick moves through the menu. Online nothing stops it. At the end screen, only the host can start a new run.
 - Monsters don't scale with the number of players, except bosses: a boss (riders and Purple included) has +100% health per extra player in the lobby (×2 with two players, ×3 with three).
 
 ## Characters
@@ -164,7 +164,7 @@ Upgrades come from the **slot machine** that shines in the middle of the **Canti
 - The draw is fixed by the run: quitting and resuming doesn't change it, and each player has their own.
 - You can upgrade a tool you haven't unlocked yet; it arrives upgraded.
 
-Solo pauses the game while you choose; online it keeps running. If you quit before choosing, the paid draw is waiting when you resume.
+The game goes on while you choose, solo too. If you quit before choosing, the paid draw is waiting when you resume.
 
 | | Tool | Upgrade |
 |---|---|---|
@@ -251,7 +251,7 @@ Every area except the Dormitory holds one relic in its own themed room (see [Han
 
 **Three merchants** wait in each run, always in the **Dormitory**, the **Prison** and the **Asylum**, each behind a [locked door](#locked-doors-and-keys): figures in a black monk's habit, their face hidden by a tarnished brass coin, behind a table covered in money. Each has his own candle-lit room, where no monster starts (they can still follow you in).
 
-- **The deal:** interact with a merchant to see 3 deals (one stat, one skill, and a third of either type), and pick one or walk away (they don't change if you come back). A deal you've already taken never comes up again. You suffer the **malus** first. **After 2 minutes** it turns into the **bonus**, for the rest of the run. The clock is the run's: solo, it stops while a menu is open.
+- **The deal:** interact with a merchant to see 3 deals (one stat, one skill, and a third of either type), and pick one or walk away (they don't change if you come back). A deal you've already taken never comes up again. You suffer the **malus** first. **After 2 minutes** it turns into the **bonus**, for the rest of the run. The clock is the run's: solo, it only stops while the game is paused.
 - **One deal per merchant**, so 3 per run at most. While a malus is on, no other merchant deals with you ("Still on the curse?"): one malus at a time, but bonuses add up.
 - **Multiplayer:** each player makes their own deals with each merchant, and only they are affected, except by the maluses marked (T), which hit the whole team (once, even if two players took them).
 - Your malus shows in red under the minimap, with the time left, and your bonuses in green. Deals are kept in the autosave.
@@ -279,7 +279,7 @@ Every area except the Dormitory holds one relic in its own themed room (see [Han
 
 ## Inventory
 
-Press **I** (controller: **R3**, click the right stick) to open it; the same key, Esc or B closes it. Solo pauses the game; online it keeps running.
+Press **I** (controller: **R3**, click the right stick) to open it; the same key, Esc or B closes it. The game goes on meanwhile, solo too: pick your moment.
 
 - **Dropping:** medkits, ammo, shields, chips and keys have a **Drop** button that puts one (ammo: 10) on the ground, for a teammate or for later. Walk over it to take it back (step away first if you dropped it). It stays there for the whole run, resumed or not (`Game.drops`, `scripts/dropped_item.gd`). What belongs to the whole team and gives a bonus (slot machine, disks, relics, cell keys) can't be dropped.
 - **99 of an item at most** (`Game.MAX_STACK`): beyond that, it stays on the ground.
@@ -294,7 +294,7 @@ Press **I** (controller: **R3**, click the right stick) to open it; the same key
 
 ### Lockers
 
-Everything there is to find is in **lockers**: tall, bright blue, the same in every area, the city included. **Only lockers can be searched, and every locker can.** Drawers, desks, shelves, sarcophagi, wrecked cars and the rest are scenery. Stand next to one and press Interact. What it holds opens like the inventory: take things one by one, or press Interact again to take everything, then once more to close. Solo pauses the game; online it keeps running, and the first to take something has it.
+Everything there is to find is in **lockers**: tall, bright blue, the same in every area, the city included. **Only lockers can be searched, and every locker can.** Drawers, desks, shelves, sarcophagi, wrecked cars and the rest are scenery. Stand next to one and press Interact. What it holds opens like the inventory: take things one by one, or press Interact again to take everything, then once more to close. The game goes on meanwhile; online, the first to take something has it.
 
 - **Nine in each area, 15 in the city**, 6 of them out in the streets, against the buildings (`Stashes.MOST_IN_ALL`, `MOST_IN_CITY`, `IN_STREETS`). **Three at most in the same room** or street (`Stashes.MOST`).
 - **Where they stand** is drawn again for each run, always against a wall that faces the camera when there's room.
@@ -369,7 +369,7 @@ A round minimap sits in the top-left corner:
 | Use a medkit | LT | H |
 | Use a [stasis module](#gold-unlockable) | B | G |
 | Cheer: raise your fist and shake it (teammates hear it, and so do monsters within 160 px) | none (can be set in the options) | C |
-| Sprint (hold, ×1.5 speed) | L3 (click the left stick) | Shift |
+| Sprint (on / off, ×1.5 speed) | L3 (click the left stick) | Shift |
 | Aim (or [auto-aim](#options-menu)) | Right stick (light aim assist) | Mouse |
 | Attack / use tool | RT | Left click |
 | Previous / next tool | LB / RB | Q / E, mouse wheel |
@@ -430,7 +430,7 @@ Changes are saved right away to `user://balance.cfg` (same folder as above) and 
 - **Goal:** bring the 8 area computers online (Dormitory, Laboratory, Prison, Cantina, Junkyard, Bridge, Asylum, Crypt), in any order. A computer is never behind a locked door, and never in its area's boss room: rush the computers for a fast run, or fight the bosses for more credits. Hold Interact for 2.5 s to reboot it. It turns cyan when it's online. Then ride to the [extraction site](#the-extraction-site) and leave with the pod: that's a won run.
 - **Health:** depends on the character, shown as the 5-segment bar at the bottom left and by the RIG light on the suit (green → yellow → red). Medkits heal 40% of max health. Monsters never drop any.
 - **Ammo:** unlimited for the first tool of each character, scarce for the others (see [Ammo](#ammo)). Guns reload automatically when the magazine is empty (even one you switched away from mid-reload), and Reload (R / X) reloads early.
-- **Sprint:** hold Shift (L3 on a controller) to run 1.5× faster. No stamina: it's always there.
+- **Sprint:** press Shift (L3 on a controller) to run 1.5× faster, and again to walk. *SPRINT* shows next to your health while it's on, and it stays on from one area to the next (`Game.sprinting`). No stamina: it's always there.
 - **Hitboxes:** each body is a circle on the floor (`hurt_radius` of a monster), and a shot hits the first one it touches. Melee reach is measured to the edge of that circle.
 - **XP and levels:** kills give XP (zombie 1; dog, robot, drone, spitter, patient, screamer, skeleton and wraith 2; mimic 3; boss 12; rider 40). Each level unlocks the next tool. Switch to it yourself with LB/RB. The Engineer's weapons:
 
@@ -477,7 +477,7 @@ The facility has 8 areas, and the subway ends in a city: the [extraction site](#
 | **Dormitory** (start) | metal plates, bunk beds, lockers, warm and red lamps, a sealed vault | zombies, 1 dog pack | **Meat-bag guardian** (and a rider of the apocalypse in the vault) |
 | **Laboratory** | clinical white tiles, green-glowing specimen tanks (some shattered), operating tables, green tint | undead babies, mutated hounds, a few zombies, White in his cell | **The Banshee** (180 HP) |
 | **Prison** | stone floors, many small cells with bars, shackles, cold blue tint | inmates (zombies), 1 dog pack, 3 mutated hounds on the key, Green in his cell | **The Prisoner** (300 HP) |
-| **Cantina** | one huge checkered hall full of tables, small side rooms, warm tint | 20 zombies and 4 mutated hounds in the hall, more in the side rooms | **The Ravener** (120 HP), which roams the whole area |
+| **Cantina** | one huge checkered hall: rows of long tables around the slot machine, and a kitchen in its north-east corner (fridge, sink, stoves, serving counter) that can be walked into from the west; small side rooms, warm tint | 20 zombies and 4 mutated hounds in the hall, more in the side rooms | **The Ravener** (120 HP), which roams the whole area |
 | **Junkyard** | packed dirt and gravel with oil puddles, rusty sheet-metal fences, dirt-track corridors, car wrecks on blocks, stacks of crushed cars, tyre piles, scrap heaps, rusty drums, sodium-orange floodlights | sentry robots, pairs of turret drones, a few zombies | **The Foreman** (300 HP) |
 | **Bridge** | dark blue plates crusted with alien resin, consoles, office chairs, supply crates, blue and violet lamps | spitters, mimics hiding among the crates, a few zombies | **The Brood Queen** (320 HP) |
 | **Asylum** | the [drug dispenser](#the-drug-dispenser); cracked, grimy white tiles, many small padded cells, restraint beds, wheelchairs, sickly green lamps | straitjacket patients, screamers | **The Head Doctor** (310 HP) |
@@ -486,7 +486,7 @@ The facility has 8 areas, and the subway ends in a city: the [extraction site](#
 - **Subway:**
   - Every area starts at its subway station: a track along the north wall that runs into a tunnel at each end, a parked car, the platform and a route console.
   - Interact with the console to open the **subway map**. Your station glows red, the stations one ride away are green, and the ones further down the lines are blue. A cyan dot marks an area whose computer is online.
-  - You can only ride to a green station. Pick one with the mouse, or with the stick / arrow keys and Interact (A / Enter), then ride the subway. The next area is built during the ride, which lasts until it's ready (1.8 s at least).
+  - You can only ride to a green station. Pick one with the mouse, or with the stick / arrow keys and Interact (A / Enter), then ride the subway. The next area is built during the ride, which lasts until it's ready (2.2 s at least): the whole team stands in the carriage while the tunnel rushes past (`scripts/view/ride_scene.gd`), and a line below shows how far you are.
   - The line starts at the Dormitory, goes to the Cantina, then forks in two:
 
     ```
@@ -640,7 +640,7 @@ Take it and its track plays, for **4 minutes**. Until it ends:
 
 - **The track** is the one picked in the [options](#options-menu). *Blood Rain* is there from the start; *Bone Saw*, *Black Plague*, *Night Shift*, *Last Train Out* and *Afterglow* are in [the shop](#the-shop).
 - **Multiplayer:** whoever finds it, the whole team gets the bonuses and the credits, and each player hears their own track.
-- The time left and the credits earned show under the computers, top right. It goes on during subway rides. When a menu or the pause stops the game (solo), the music plays on but the time left waits; if the track ends first, it starts again. The track is loud on purpose (`Sfx.TAPE_DB`): the hum of the area stops, and a limiter on the output keeps shots and music from crackling together. The Death's own music stays silent meanwhile (you still hear the gasp).
+- The time left and the credits earned show under the computers, top right. It goes on during subway rides. When the game is paused (solo), the music plays on but the time left waits; if the track ends first, it starts again. The track is loud on purpose (`Sfx.TAPE_DB`): the hum of the area stops, and a limiter on the output keeps shots and music from crackling together. The Death's own music stays silent meanwhile (you still hear the gasp).
 - It's kept in the autosave, time left and credits included.
 - Code: `Stashes._hide_tape`, `Game.TAPES` / `TAPE_*`, `Sfx.play_tape`. The tracks are `assets/music/<id>.ogg` (`metal_2` Blood Rain, `metal_1` Bone Saw, `phonk_1` Black Plague, `phonk_2` Night Shift, `synthwave_1` Last Train Out, `synthwave_2` Afterglow), all exactly 4 minutes: free tracks supplied by hand, cleared of their vocals, slowed down a touch and extended. **Their authors and licences still have to be written down here.**
 
@@ -669,7 +669,7 @@ Open **SHOP** from the title screen. Everything bought there is yours for good, 
 
 ## The daily gift
 
-Once a day, a **tiny safe** waits on the platform of the title screen. Open it and it gives **one thing from the shop**, at random, for good.
+Once a day, a **small safe** waits on the platform of the title screen. Open it and it gives **one thing from the shop**, at random, for good.
 
 - **A new day starts at 6 AM**, on this computer's clock (`Game.GIFT_HOUR`). One safe a day; what isn't opened is lost.
 - **The 7th day in a row**, it's a **regular safe** with **3 things**. Then the count starts over. A day without opening the safe also brings it back to day 1.
@@ -677,7 +677,7 @@ Once a day, a **tiny safe** waits on the platform of the title screen. Open it a
 - Kept in `user://progress.cfg`; **Erase all progress** resets it, with everything else.
 - Code: `Game.open_gift` and `Game.GIFT_*`, `scripts/title.gd`, `TitleScene.show_safe`. What comes out shows in `scripts/won_menu.gd`.
 
-**Opening it** is a show of its own, the same for the tiny safe, the regular one and the shop's chest (`scripts/won_menu.gd`): it shakes, its door flies open on a rain of coins, and each thing is drawn on a slot machine reel, one stopping after the other, over a casino tune (`assets/music/casino.ogg`). 4 s for one thing, 6 for three; any button skips to the end. What's inside is already yours when it starts. The tune and the sounds of the reels are ours, made by `tools/gen_casino.py`.
+**Opening it** is a show of its own, the same for the small safe, the regular one and the shop's chest (`scripts/won_menu.gd`): it shakes, its door flies open on a rain of coins, and each thing is drawn on a slot machine reel, one stopping after the other, over a casino tune (`assets/music/casino.ogg`). 4 s for one thing, 6 for three; any button skips to the end. What's inside is already yours when it starts. The tune and the sounds of the reels are ours, made by `tools/gen_casino.py`.
 
 ## Achievements
 
@@ -763,7 +763,7 @@ Once a day, a **tiny safe** waits on the platform of the title screen. Open it a
 
 ## Vent bursts
 
-Vents can be seen on the walls. Step into certain corridors and the nearest one's cover starts to rattle, then flies off across the floor, and a mutated hound (sometimes 2 or 3) leaps out of the hole. Most rattle for 2 s first, and the hound waits up to 5 s for you to be near enough to see it; some only go off once you've taken a key, on your way out.
+Vents can be seen on the walls. Step into certain corridors and the nearest one's cover starts to rattle, then flies off across the floor, and a mutated hound (sometimes 2 or 3) leaps out of the open duct. Most rattle for 2 s first, and the hound waits up to 5 s for you to be near enough to see it; some only go off once you've taken a key, on your way out.
 
 **Fake vents** rattle the same way, bang one last time, and nothing comes out. Each area has two. The spots are the same every run, but which of an area's vents are the fake ones is drawn again each time (`World._draw_fakes`), except for those set off by a key. The Prison only has fakes.
 
@@ -851,7 +851,7 @@ The 9 maps are fixed: same rooms, corridors, doors, keys and monsters every run.
 2. `scripts/world.gd` places the station, computer, boss, doors and relic, `scripts/stashes.gd` the lockers and what's in them, then every room you can reach gets its monsters. The rest is filled when its door opens.
 3. Furniture, corpses and lamps are still scattered at random, from the run seed (`Game.run_seed`). The Dormitory is the exception: its beds stand in evenly spaced rows along the north and south walls, heads to the wall, with an aisle between.
 
-**Every object is solid** (`World._solid_prop`): players and monsters walk around it. Tall ones (lockers, tables, tanks, crates, cars, the subway car...) also stop shots and block sight; low ones (beds, chairs, wheelchairs, candle stands, instrument trays) don't: shots, shockwaves, chains and blows pass over them, both ways, and a lunging or charging monster leaps over them. What lies flat on the floor (corpses, bones, blood, glass, shackles) isn't in the way. Random furniture always keeps a clear way around it and stays out of corridor mouths, so nothing can be walled in, and monsters' paths go around it.
+**Every object is solid** (`World._solid_prop`): players and monsters walk around it. Tall ones (lockers, tables, tanks, crates, cars, the subway car...) also stop shots and block sight; low ones (beds, chairs, the Cantina's long tables and counter, wheelchairs, candle stands, instrument trays) don't: shots, shockwaves, chains and blows pass over them, both ways, and a lunging or charging monster leaps over them. What lies flat on the floor (corpses, bones, blood, glass, shackles) isn't in the way. Random furniture always keeps a clear way around it and stays out of corridor mouths, so nothing can be walled in, and monsters' paths go around it. **Bosses** are wider than a corridor's cell: they have maps of their own, one per size, of where their whole body fits (`World.find_wide_path`), and slide around whatever still stands in their way (`Enemy._go_round`).
 
 A new run starts in the Dormitory's south room, not at the subway.
 
@@ -979,6 +979,7 @@ scripts/
     cape.gd            Gold's cape: cloth
     fx3d.gd            shots, blood, fire, smoke, rings, beams
     title_scene.gd     the subway station behind the title screen
+    ride_scene.gd      the inside of the carriage, during a ride
     sight.gd bake.gd   what the player sees; mesh builder and the shader
   vault_door.gd        the Dormitory vault door: three disk slots, opens with all three
   rival.gd green_boss.gd white_boss.gd   Green and White in their cells

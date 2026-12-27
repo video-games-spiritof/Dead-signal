@@ -122,7 +122,7 @@ func _move(delta: float, to_p: Vector2, d: float) -> void:
 		if d < BITE_REACH and can_see_target():
 			_bite(to_p)
 			return
-		if _pounce_cd <= 0.0 and d < 200.0 and d > 40.0 and can_see_target():
+		if _pounce_cd <= 0.0 and d < 200.0 and d > 40.0 and can_see_target() and _open_ground(to_p):
 			_again = _mad
 			_crouch(0.45 if _mad else 0.7)
 			return
@@ -137,6 +137,11 @@ func _move(delta: float, to_p: Vector2, d: float) -> void:
 	else:
 		desired = chase_dir(target_pos(), delta) * speed
 	_run(delta, 1.0)
+
+
+## it doesn't charge into a table
+func _open_ground(to_p: Vector2) -> bool:
+	return world.clear_way(global_position, global_position + to_p.normalized() * maxf(0.0, to_p.length() - LEAP_FROM), body_radius) >= 1.0
 
 
 func _bite(to_p: Vector2) -> void:

@@ -30,9 +30,8 @@ func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	theme = Game.ui_theme()
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	get_tree().paused = not Net.online
 	var bg := ColorRect.new()
-	bg.color = Color(0.01, 0.02, 0.03, 0.93)
+	bg.color = Color(0.01, 0.02, 0.03, 0.8)
 	bg.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	add_child(bg)
 	_label(self, _title(), Rect2(0, 14, 640, 26), 20, BLUE).horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
@@ -432,7 +431,6 @@ func _label(to: Control, text: String, at: Rect2, font_size: int, color: Color, 
 func close() -> void:
 	if is_queued_for_deletion():
 		return
-	get_tree().paused = false
 	queue_free()
 
 

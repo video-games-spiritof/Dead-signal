@@ -4,6 +4,7 @@ extends StaticBody2D
 ## either side of the opening; locked, a striped steel shutter that blocks everyone and every shot.
 ## `size` is in px; the node sits at the opening's centre.
 
+var world: World
 var size := Vector2(48, 16)
 var locked := false
 var wait_t := 0.0  ## host: how long a teammate has been waiting outside it
@@ -28,6 +29,7 @@ func set_locked(on: bool) -> void:
 		return
 	locked = on
 	_shape.set_deferred("disabled", not on)
+	world.forget_widths()
 
 
 func _process(delta: float) -> void:

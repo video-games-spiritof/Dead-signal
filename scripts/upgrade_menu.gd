@@ -2,7 +2,7 @@ class_name UpgradeMenu
 extends Control
 ## The slot machine's three reels: 3 cards drawn at random (Game.upgrade_offers), upgrades and the side-grades
 ## you own. They spin, stop one by one, then you pick one, or reroll if you bought that in the shop. Opened by
-## the HUD. Solo pauses the game.
+## the HUD. The game goes on meanwhile.
 
 const CARD := Vector2(184, 176)
 const TOOLS := preload("res://assets/icons/tools.png")
@@ -22,9 +22,8 @@ func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	theme = Game.ui_theme()
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	get_tree().paused = not Net.online
 	var bg := ColorRect.new()
-	bg.color = Color(0.01, 0.02, 0.04, 0.94)
+	bg.color = Color(0.01, 0.02, 0.04, 0.8)
 	bg.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	add_child(bg)
 	_label(self, "SLOT MACHINE", Vector2(0, 46), 640, 18, GOLD)
@@ -163,5 +162,4 @@ func _label(to: Control, text: String, pos: Vector2, width: float, font_size: in
 func _pick(pick: int) -> void:
 	Sfx.play("online", -4.0, 0.0)
 	Net.request_upgrade(pick)
-	get_tree().paused = false
 	queue_free()

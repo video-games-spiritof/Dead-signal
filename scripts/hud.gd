@@ -18,6 +18,7 @@ var _shots: Array[Label] = []  ## under each weapon's picture: what it has left
 var _level: Label
 var _terms: Label
 var _weapon: Label
+var _sprint: Label
 var _boss_name: Label
 var _panel: ColorRect
 var _panel_title: Label
@@ -73,6 +74,7 @@ func _ready() -> void:
 	_terms = _label(Vector2(400, 8), 11, Color(0.55, 0.95, 1.0))
 	_terms.size = Vector2(228, 16)
 	_terms.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	_sprint = _label(Vector2(34, 328), 9, Color(0.55, 1.0, 0.75))
 	_weapon = _label(Vector2(308, 296), 12, Color(0.9, 0.92, 0.95))
 	_weapon.size = Vector2(320, 16)
 	_weapon.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
@@ -192,6 +194,7 @@ func _process(delta: float) -> void:
 			get_tree().paused = false
 	_msg_t -= delta
 	_msg.modulate.a = clampf(_msg_t, 0.0, 1.0)
+	_msg.visible = not menu_open()  # their titles stand there
 	var p := world.player
 	_level.text = "LV %d" % Game.level + ("  MAX" if Game.level >= Game.MAX_LEVEL else "")
 	_terms.text = "%s   COMPUTERS %d / %d" % [str(world.data["name"]), Game.online_count(), Game.AREA_ORDER.size()]
@@ -239,6 +242,7 @@ func _process(delta: float) -> void:
 	if prompt == "" and p and p.is_local() and not p.dead and p.uses_left() == 0 and p.loads(p.weapon, p.ammo_for()) > 0:
 		prompt = "%s LOAD %s  (%d)" % [Game.btn_for("reload"), Game.kind_name(p.ammo_for()), Game.item_count(p.peer_id, p.ammo_for())]
 	_tick_count()
+	_sprint.text = "SPRINT" if Game.sprinting and p and p.is_local() and not p.dead else ""
 	_prompt.text = prompt
 	prompt = ""
 	_boss_name.visible = world.active_boss != null and not world.active_boss.dead
@@ -544,6 +548,7 @@ func just_closed() -> bool:
 	return Time.get_ticks_msec() - _closed_at < 200
 
 
+## Only the pause menu (its options too) and the metro map stop the game, solo: it goes on behind every other one
 func menu_open() -> bool:
 	return _panel_kind != "" or is_instance_valid(_subway) or is_instance_valid(_upgrade)
 

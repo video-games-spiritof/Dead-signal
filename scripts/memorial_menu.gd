@@ -18,8 +18,7 @@ func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	theme = Game.ui_theme()
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	get_tree().paused = not Net.online
-	_rect(Rect2(0, 0, 640, 360), Color(0.02, 0.015, 0.01, 0.92))
+	_rect(Rect2(0, 0, 640, 360), Color(0.02, 0.015, 0.01, 0.8))
 	_label(Memorial.TEXT, Rect2(0, 70, 640, 30), 20, GOLD)
 	_label("What you give here never comes back.", Rect2(0, 100, 640, 16), 11, GREY)
 	_rect(Rect2(170, 140, 300, 8), Color(0.14, 0.12, 0.10))
@@ -107,7 +106,6 @@ func _label(text: String, at: Rect2, font_size: int, color: Color) -> Label:
 func close() -> void:
 	if is_queued_for_deletion():
 		return
-	get_tree().paused = false
 	queue_free()
 
 

@@ -12,7 +12,7 @@ var using_mouse := false
 var auto_aim := false  ## his option: aim at the nearest monster (Player._pick_auto)
 var fire := false
 var interact := false  ## held
-var sprint := false  ## held: run faster
+var sprint := false  ## run faster: one press starts it, another stops it
 var vision := false  ## held: the tool 4 key (Purple's Vision button)
 var credits := 0  ## what he has saved: Gold pays his work with it
 var presses: Array[String] = []  ## one-shot buttons since last frame
@@ -28,13 +28,19 @@ func read_local(node: Player) -> void:
 	credits = Game.credits
 	fire = Input.is_action_pressed("fire")
 	interact = Input.is_action_pressed("interact")
-	sprint = Input.is_action_pressed("sprint")
+	sprint = Game.sprinting
 	vision = Input.is_action_pressed("tool_4")
-	if node.world.hud.menu_open():  # online, the game goes on behind a menu: its clicks aren't shots
+	if node.world.hud.menu_open():  # the game goes on behind a menu: its clicks aren't shots, its stick doesn't walk
+		if not using_mouse:
+			move = Vector2.ZERO
+			stick = Vector2.ZERO
 		fire = false
 		interact = false
 		vision = false
 		return
+	if Input.is_action_just_pressed("sprint"):
+		Game.sprinting = not Game.sprinting
+		sprint = Game.sprinting
 	for a in PRESS_ACTIONS:
 		if Input.is_action_just_pressed(a) and (a != "stasis" or not node.world.hud.just_closed()):  # B closes menus too
 			presses.append(a)

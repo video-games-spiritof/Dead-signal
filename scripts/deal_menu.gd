@@ -22,9 +22,8 @@ func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	theme = Game.ui_theme()
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	get_tree().paused = not Net.online
 	var bg := ColorRect.new()
-	bg.color = Color(0.03, 0.01, 0.02, 0.92)
+	bg.color = Color(0.03, 0.01, 0.02, 0.8)
 	bg.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	add_child(bg)
 	var portrait := TextureRect.new()
@@ -128,7 +127,6 @@ func _pick(id: String) -> void:
 
 
 func _close() -> void:
-	get_tree().paused = false
 	queue_free()
 
 
