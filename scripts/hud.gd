@@ -564,9 +564,11 @@ func open_stash(id: int) -> bool:
 	return true
 
 
-func open_dispenser() -> void:
+func open_dispenser(sells: String) -> void:
 	if _panel_kind == "" and not menu_open():
-		_open_menu(DispenserMenu.new())
+		var m := DispenserMenu.new()
+		m.sells = sells
+		_open_menu(m)
 
 
 func open_memorial() -> void:

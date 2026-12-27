@@ -286,7 +286,7 @@ Press **I** (controller: **R3**, click the right stick) to open it; the same key
 - **Gold's special medkits and ammo** share the card of the plain ones: a button on it (1 / 2, 2 / 2...) shows the next kind you carry.
 - **Medkits:** use one from the menu, or with **H** (controller: **LT**) without opening it. It isn't spent if you're at full health or if nothing can heal you (a special one is, for what it gives). The button takes the plain ones first. When your health is low, the HUD reminds you that you have one.
 - **Ammo:** one button for each tool that runs on it, with what the tool has left, what a load adds and what it costs. Pick any of them, in your hands or not. Reload (R / X) loads the one in your hands once it has nothing left. See [Ammo](#ammo).
-- **Shields:** bought from the [drug dispenser](#the-drug-dispenser). Each absorbs 30 damage, and only one can be active at a time: a pale bar left of your health.
+- **Shields:** bought from the [drug dispenser](#the-dispensers). Each absorbs 30 damage, and only one can be active at a time: a pale bar left of your health.
 - **Slot machine:** nothing shows until someone has taken it from the Cantina; then spin it from here (see [Skill upgrades](#skill-upgrades)).
 - **Collected:** door keys, chips, halves of the cell keys, floppy disks, the mask piece and relics, with what each one does.
 - **Devil deals:** your malus and bonuses.
@@ -332,16 +332,24 @@ The first tool of each character (pistol, chainsaw, wolf, katana, and their upgr
 - Upgrades and side-grades take the same ammo as the tool. A new upgrade still fills the magazine.
 - The numbers are `"cost"`, `"load"` and `"start"` in the tool tables, `Game.AMMO_FOUND` and `Stashes.AMMO`.
 
-### The drug dispenser
+### The dispensers
 
-In the Asylum's pharmacy. Interact with it to spend the credits you've **already earned** in earlier runs:
+The **drug dispenser** is in the Asylum's pharmacy, the **ammo dispenser** on the platform of the extraction site. Interact with one to spend the credits you've **already earned** in earlier runs:
 
-| | Price | |
+| Drug dispenser | Price | |
 |---|---|---|
 | **Medkit** | 50 credits | Gives back 40% of your max health |
 | **Shield** | 100 credits | Absorbs 30 damage, one active at a time |
+| **Protective / Creatine / Energizing medkit** | 250 credits | A medkit that also gives: a shield of 10 HP / +8 damage for 10 s / +20% speed for 10 s |
 
-They go straight into your inventory. In co-op everyone pays with their own credits. A run saved by a computer is saved again after each purchase, so nothing paid is lost. A green cross marks it on the minimap once explored. The list is `Game.DRUGS`, the prices are in `Game.PRICES` and in the Stats menu's shop entry; the code is `scripts/dispenser.gd` and `scripts/dispenser_menu.gd`.
+| Ammo dispenser | Price for 10 | |
+|---|---|---|
+| **Ammo** | 50 credits | For any weapon |
+| **Explosive / Crippling / Poisonous ammo** | 250 credits | Each attack also: makes a blast of 4 damage / slows by 20% / poisons |
+
+The special ones are those of [Gold's side-grades](#side-grades), for anybody, at 5 times the price of the plain one (`Game.SPECIAL_PRICE`).
+
+They go straight into your inventory. In co-op everyone pays with their own credits. A run saved by a computer is saved again after each purchase, so nothing paid is lost. A green cross (drugs) or an amber cartridge (ammo) marks them on the minimap once explored. The list is `Game.SOLD`, the prices of the plain ones are in `Game.PRICES` and in the Stats menu's shop entry; the code is `scripts/dispenser.gd` and `scripts/dispenser_menu.gd`.
 
 ## Minimap
 
@@ -482,7 +490,7 @@ The facility has 8 areas, and the subway ends in a city: the [extraction site](#
 | **Cantina** | one huge checkered hall: rows of long tables around the slot machine, and a kitchen in its north-east corner (fridge, sink, stoves, serving counter) that can be walked into from the west; small side rooms, warm tint | 20 zombies and 4 mutated hounds in the hall, more in the side rooms | **The Ravener** (120 HP), which roams the whole area |
 | **Junkyard** | packed dirt and gravel with oil puddles, rusty sheet-metal fences, dirt-track corridors, car wrecks on blocks, stacks of crushed cars, tyre piles, scrap heaps, rusty drums, sodium-orange floodlights | sentry robots, pairs of turret drones, a few zombies | **The Foreman** (300 HP) |
 | **Bridge** | dark blue plates crusted with alien resin, consoles, office chairs, supply crates, blue and violet lamps | spitters, mimics hiding among the crates, a few zombies | **The Brood Queen** (320 HP) |
-| **Asylum** | the [drug dispenser](#the-drug-dispenser); cracked, grimy white tiles, many small padded cells, restraint beds, wheelchairs, sickly green lamps | straitjacket patients, screamers | **The Head Doctor** (310 HP) |
+| **Asylum** | the [drug dispenser](#the-dispensers); cracked, grimy white tiles, many small padded cells, restraint beds, wheelchairs, sickly green lamps | straitjacket patients, screamers | **The Head Doctor** (310 HP) |
 | **Crypt** | old brown flagstones, sarcophagi, candles, bone piles, candle-orange and violet lamps | skeleton archers, wraiths, and 24 zombies in the locked cemetery | **The Lich** (320 HP, with his skeleton mages) |
 
 - **Subway:**
@@ -514,6 +522,7 @@ The last map (`city` in the code): a big abandoned city that the desert is takin
 
 - **The wall:** a concrete wall bars the way out of the station. It sinks into the ground 3 s after a survivor gets there with all 8 computers online. You can ride there earlier, but not go any further than the platform.
 - **Loot:** 9 medkits and 14 ammo finds, against 1 to 4 medkits and 2 or 3 ammo finds in the other areas; a third more for each teammate. They're in the [lockers](#lockers) of the buildings and of the streets (`Stashes.CITY`).
+- **The ammo dispenser** is on the station's platform, past the train, so on this side of the wall: a last chance to [stock up](#the-dispensers).
 - **The pod** stands in the middle of the landing pad, south-east. Hold Interact next to it for 1.5 s to call the extraction. Those of the city's monsters who are far from everyone go away, to make room for what comes.
 - **Hold the circle for 2 minutes:** the countdown only runs while at least one living player stands in the circle (about 9 tiles around the pod). With nobody in it, it turns red and waits.
 - **Waves:** one every 11 s, from one side of the square at first, then from all of them. They run faster than you walk. Numbers in [STATS.md](docs/STATS.md#the-extraction). They don't stop once the pod is ready.
@@ -948,7 +957,7 @@ scripts/
   memorial.gd memorial_menu.gd gold_npc.gd   the city's memorial, what's offered to it, and Gold in front of it
   extraction.gd        the extraction pod: circle, countdown, waves, take-off
   stashes.gd stash_menu.gd   the lockers and what they hold, their menu
-  dispenser.gd dispenser_menu.gd   the Asylum's drug dispenser and its menu
+  dispenser.gd dispenser_menu.gd   the drug (Asylum) and ammo (extraction site) dispensers and their menu
   dropped_item.gd      what players put on the ground
   slot_machine.gd      the slot machine in the Cantina's hall, until someone takes it
   inventory_menu.gd    inventory: medkits, ammo, slot machine, chips, keys, disks, relics, deals

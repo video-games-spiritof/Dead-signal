@@ -23,7 +23,8 @@
 <rect x="552.0" y="548.0" width="36.0" height="60.0" rx="2" fill="#20242c" stroke="#434a58" stroke-width="1.5"/>
 <rect x="684.0" y="668.0" width="96.0" height="36.0" rx="2" fill="#20242c" stroke="#434a58" stroke-width="1.5"/>
 <rect x="36.0" y="68.0" width="216.0" height="120.0" rx="4" fill="#12414a" stroke="#35c4d8" stroke-width="2"/>
-<text x="144.0" y="132.2" font-size="13" fill="#f0f2f6" font-weight="bold" text-anchor="middle">Subway</text>
+<text x="144.0" y="123.8" font-size="13" fill="#f0f2f6" font-weight="bold" text-anchor="middle">Subway</text>
+<text x="144.0" y="140.8" font-size="13" fill="#ffae47" font-weight="bold" text-anchor="middle">Ammo dispenser</text>
 <rect x="444.0" y="236.0" width="240.0" height="132.0" rx="4" fill="#2a2f3a" stroke="#5b6475" stroke-width="2"/>
 <text x="564.0" y="297.8" font-size="13" fill="#f0f2f6" font-weight="bold" text-anchor="middle">Supermarket</text>
 <text x="564.0" y="314.8" font-size="13" fill="#c3c9d6" font-weight="normal" text-anchor="middle">6 zombies</text>

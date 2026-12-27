@@ -719,7 +719,7 @@ const RIVALS: Dictionary = {
 }
 ## prices in the shop (the Stats menu can override them: Balance.price)
 const PRICES: Dictionary = {"half": 400, "side": 1000, "chest": 2000, "reroll": 1000, "discount": 3000,
-	"loyal": 2000, "reoffer": 1000, "card4": 1600, "deal": 600, "tape": 600, "kit": 4000, "drug_medkit": 50, "drug_shield": 100,
+	"loyal": 2000, "reoffer": 1000, "card4": 1600, "deal": 600, "tape": 600, "kit": 4000, "drug_medkit": 50, "drug_shield": 100, "ammo_pack": 50,
 	"memorial": 100000}
 const KIT: Dictionary = {"medkit": 2, "ammo": 30}  ## the Soldier kit (its text in PERKS says it too)
 ## permanent things that change every run: what you start with, the slot machine, the devil deals, the tapes
@@ -757,11 +757,14 @@ const GIFT_ITEMS := 3
 const GIFT_CREDITS := 500  ## instead of each item, once there's nothing left to give
 var gift_day := 0  ## the day the last one was opened (see today)
 var gift_streak := 0  ## days in a row, that one included
-## what the Asylum's drug dispenser sells, straight into the inventory ("price": a PRICES key)
-const DRUGS: Dictionary = {
-	"medkit": {"name": "MEDKIT", "price": "drug_medkit", "desc": "Gives back 40% of your max health."},
-	"shield": {"name": "SHIELD", "price": "drug_shield", "desc": "Absorbs 30 damage. One active at a time."},
+## what the dispensers sell, straight into the inventory: the drugs in the Asylum, the ammo at the extraction site.
+## Gold's special ones (MIXES) cost SPECIAL_PRICE times the plain one
+const SOLD: Dictionary = {
+	"drugs": ["medkit", "shield", "medkit:p", "medkit:c", "medkit:e"],
+	"ammo": ["ammo", "ammo:x", "ammo:s", "ammo:t"],
 }
+const SPECIAL_PRICE := 5
+const SOLD_AS: Dictionary = {"medkit": "drug_medkit", "shield": "drug_shield", "ammo": "ammo_pack"}  ## its PRICES key
 const SHIELD_HP := 30.0
 const MAX_STACK := 99  ## of one item in the inventory
 const AMMO_FOUND := 10  ## units of ammo in one find
@@ -1971,6 +1974,15 @@ func item_count(peer: int, kind: String) -> int:
 		"key":
 			return keys
 	return 0
+
+
+## how many a dispenser gives at once, and for how much
+static func sold_count(kind: String) -> int:
+	return AMMO_FOUND if base_kind(kind) == "ammo" else 1
+
+
+static func sold_price(kind: String) -> int:
+	return Balance.price(SOLD_AS[base_kind(kind)]) * (SPECIAL_PRICE if ":" in kind else 1)
 
 
 func room_for(peer: int, kind: String) -> bool:

@@ -39,6 +39,7 @@ const SHOP_STATS := {
 	"deal": ["DEAL CONTRACT", 100.0, 0.0, 999999.0, 0, " credits"],
 	"drug_medkit": ["DISPENSER MEDKIT", 10.0, 0.0, 999999.0, 0, " credits"],
 	"drug_shield": ["DISPENSER SHIELD", 10.0, 0.0, 999999.0, 0, " credits"],
+	"ammo_pack": ["DISPENSER AMMO X10", 10.0, 0.0, 999999.0, 0, " credits"],
 	"memorial": ["MEMORIAL OFFERING", 1000.0, 0.0, 999999.0, 0, " credits"],
 }
 

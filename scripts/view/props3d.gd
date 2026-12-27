@@ -1128,7 +1128,6 @@ static func slot_machine() -> ArrayMesh:
 	return b.mesh()
 
 
-## the Asylum's drug dispenser: a glass front with its shelves of bottles, a lit cross, a tray
 ## the city's memorial: black stone on two steps, columns of names, candles and what people left
 static func memorial() -> ArrayMesh:
 	var b := Bake.new()
@@ -1192,27 +1191,59 @@ static func stasis_module() -> ArrayMesh:
 	return b.mesh()
 
 
-static func dispenser() -> ArrayMesh:
+## a dispenser: a glass front with its shelves of bottles (drugs) or cartridges (ammo), a lit sign, its keys, a tray
+static func dispenser(sells: String = "drugs") -> ArrayMesh:
 	var b := Bake.new()
-	var shell := Color(.62, .68, .68)
-	var glow := Color(.30, .95, .62)
+	var ammo := sells == "ammo"
+	var shell := Color(.27, .30, .20) if ammo else Color(.62, .68, .68)
+	var glow := Color(1.0, .62, .22) if ammo else Color(.30, .95, .62)
+	b.stuff = Bake.PAINT if ammo else Bake.GLAZE
 	b.box(Vector3(1.4, .3, .7), shell.darkened(.55), Vector3(0, .15, 0))
-	b.box(Vector3(1.36, 2.0, .62), shell, Vector3(0, 1.3, -.03))
+	b.box(Vector3(1.36, 2.0, .60), shell, Vector3(0, 1.3, -.03))
 	b.box(Vector3(1.46, .12, .72), shell.darkened(.35), Vector3(0, 2.34, -.01))
+	for x in [-.66, .66]:  # its edges
+		b.box(Vector3(.07, 1.98, .66), shell.darkened(.25), Vector3(x, 1.3, -.01))
+	b.box(Vector3(.96, 1.30, .03), shell.darkened(.4), Vector3(-.17, 1.55, .28))
+	b.stuff = Bake.RUBBER
 	b.box(Vector3(.86, 1.2, .04), Color(.03, .05, .05), Vector3(-.17, 1.55, .29))
 	for i in 3:
 		var y := 1.08 + i * .38
+		b.stuff = Bake.STEEL
 		b.box(Vector3(.84, .03, .10), shell.darkened(.2), Vector3(-.17, y - .1, .33))
 		for k in 4:
-			var c: Color = [Color(.85, .30, .22), Color(.90, .88, .80), Color(.25, .55, .85), Color(.85, .62, .18)][(i + k) % 4]
-			b.cyl(.06, .06, .18, c, Vector3(-.47 + k * .2, y, .35), Vector3.ZERO, 7)
-			b.cyl(.035, .035, .06, Color(.92, .92, .9), Vector3(-.47 + k * .2, y + .12, .35), Vector3.ZERO, 6)
-	for q in [[Vector3(.3, .09, .04), 0.0], [Vector3(.09, .3, .04), 0.0]]:
-		b.box(q[0], glow, Vector3(.46, 1.92, .30), Vector3.ZERO, true)
+			var at := Vector3(-.47 + k * .2, y, .35)
+			if ammo:
+				var tip: Color = [Color(.72, .34, .16), Color(1.0, .50, .15), Color(.40, .75, .95), Color(.50, .85, .30)][i if k > 1 else 0]
+				if i == 1 and k < 2:  # a box of them
+					b.stuff = Bake.PAINT
+					b.box(Vector3(.17, .16, .09), Color(.34, .10, .07), at + Vector3(0, -.01, 0))
+					b.box(Vector3(.12, .05, .01), Color(.75, .68, .42), at + Vector3(0, .02, .048))
+					continue
+				b.stuff = Bake.STEEL
+				for x in [-.045, .045]:
+					b.cyl(.034, .034, .16, Color(.70, .50, .17), at + Vector3(x, -.01, 0), Vector3.ZERO, 7)
+					b.cyl(.004, .031, .09, tip, at + Vector3(x, .115, 0), Vector3.ZERO, 7)
+			else:
+				b.stuff = Bake.GLAZE
+				var c: Color = [Color(.85, .30, .22), Color(.90, .88, .80), Color(.25, .55, .85), Color(.85, .62, .18)][(i + k) % 4]
+				b.cyl(.06, .06, .18, c, at, Vector3.ZERO, 7)
+				b.cyl(.035, .035, .06, Color(.92, .92, .9), at + Vector3(0, .12, 0), Vector3.ZERO, 6)
+	if ammo:  # a lit cartridge
+		b.box(Vector3(.10, .20, .04), glow, Vector3(.46, 1.86, .30), Vector3.ZERO, true)
+		b.box(Vector3(.10, .10, .04), glow, Vector3(.46, 1.985, .30), Vector3(0, 0, 45), true)
+		b.box(Vector3(.14, .03, .04), glow, Vector3(.46, 1.73, .30), Vector3.ZERO, true)
+		b.stuff = Bake.PAINT
+		for i in 5:
+			b.box(Vector3(.13, .12, .72), Color(.72, .52, .12), Vector3(-.54 + i * .27, .17, 0))
+	else:
+		for size: Vector3 in [Vector3(.3, .09, .04), Vector3(.09, .3, .04)]:
+			b.box(size, glow, Vector3(.46, 1.92, .30), Vector3.ZERO, true)
 	b.box(Vector3(.24, .16, .04), glow.darkened(.2), Vector3(.46, 1.54, .30), Vector3.ZERO, true)
+	b.stuff = Bake.RUBBER
 	for i in 6:
-		b.box(Vector3(.06, .05, .03), Color(.9, .92, .9), Vector3(.38 + (i % 3) * .08, 1.36 - (i / 3) * .08, .30))
+		b.box(Vector3(.06, .05, .03), Color(.6, .62, .6), Vector3(.38 + (i % 3) * .08, 1.36 - (i / 3) * .08, .30))
 	b.box(Vector3(.9, .26, .06), Color(.03, .04, .04), Vector3(-.12, .62, .29))
+	b.stuff = Bake.STEEL
 	b.box(Vector3(.94, .05, .2), shell.darkened(.3), Vector3(-.12, .47, .36))
 	return b.mesh()
 

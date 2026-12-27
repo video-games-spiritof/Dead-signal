@@ -196,12 +196,17 @@ func _markers(c: CanvasItem, xf: Callable, s: float) -> void:
 			c.draw_rect(Rect2(sm - Vector2.ONE * 3.0 * s, Vector2.ONE * 6.0 * s), Color(1.0, 0.8, 0.35))
 			c.draw_rect(Rect2(sm - Vector2.ONE * 2.0 * s, Vector2.ONE * 4.0 * s), Color(0.95, 0.3, 0.7))
 
-	# the drug dispenser, once explored: a green cross
+	# the dispenser, once explored: a green cross (drugs) or an amber cartridge (ammo)
 	if world.dispenser and explored_at(world.dispenser.global_position):
 		var dm: Variant = xf.call(world.dispenser.global_position, false)
 		if dm != null:
-			for arm: Vector2 in [Vector2(6, 2), Vector2(2, 6)]:
-				c.draw_rect(Rect2(dm - arm * s / 2.0, arm * s), Dispenser.GLOW)
+			var col: Color = Dispenser.GLOWS[world.dispenser.sells]
+			if world.dispenser.sells == "ammo":
+				c.draw_rect(Rect2(dm + Vector2(-1.5, -1) * s, Vector2(3, 4) * s), col)
+				c.draw_colored_polygon(PackedVector2Array([dm + Vector2(-1.5, -1.4) * s, dm + Vector2(0, -4) * s, dm + Vector2(1.5, -1.4) * s]), col)
+			else:
+				for arm: Vector2 in [Vector2(6, 2), Vector2(2, 6)]:
+					c.draw_rect(Rect2(dm - arm * s / 2.0, arm * s), col)
 	if world.memorial and explored_at(world.memorial.global_position):  # a golden headstone
 		var gm: Variant = xf.call(world.memorial.global_position, false)
 		if gm != null:

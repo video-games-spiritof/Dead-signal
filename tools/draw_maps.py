@@ -96,6 +96,8 @@ def draw(area, m):
         lines += [(s, "#c3c9d6", "normal") for s in count(v.get("has", {}))]
         if v.get("drugs"):
             lines.append(("Drug dispenser", "#7fe0b0", "bold"))
+        if v.get("ammo"):
+            lines.append(("Ammo dispenser", "#ffae47", "bold"))
         if v.get("heal"):
             lines.append(("%d med pack%s" % (v["heal"], "s" * (v["heal"] > 1)) + (" (once beaten)" if v.get("tag") == "cell" else ""),
                           "#7fe08a", "normal"))

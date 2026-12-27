@@ -1,10 +1,13 @@
 class_name Dispenser
 extends Node2D
-## The drug dispenser of the Asylum's pharmacy: sells medkits and shields for the credits already saved
-## (DispenserMenu). Everyone pays with their own.
+## The dispensers: drugs in the Asylum's pharmacy, ammo on the platform of the extraction site. They sell for the
+## credits already saved (DispenserMenu, Game.SOLD). Everyone pays with their own.
 
 const RANGE := 32.0
-const GLOW := Color(0.45, 1.0, 0.75)
+const GLOWS := {"drugs": Color(0.45, 1.0, 0.75), "ammo": Color(1.0, 0.68, 0.28)}
+const NAMES := {"drugs": "DRUG DISPENSER", "ammo": "AMMO DISPENSER"}
+
+var sells := "drugs"  ## a Game.SOLD key
 
 var world: World
 var _light: Lamp
@@ -12,7 +15,7 @@ var _t := 0.0
 
 
 func _ready() -> void:
-	_light = Lamp.make(GLOW, 5.0)
+	_light = Lamp.make(GLOWS[sells], 5.0)
 	_light.position = Vector2(0, 8)
 	add_child(_light)
 	var body := StaticBody2D.new()
@@ -34,7 +37,7 @@ func _process(delta: float) -> void:
 	if not is_instance_valid(p) or p.dead or not p.is_local() or world.state != "play" \
 			or p.global_position.distance_to(global_position) > RANGE:
 		return
-	world.hud.prompt = "%s DRUG DISPENSER" % Game.btn_for("interact")
+	world.hud.prompt = "%s %s" % [Game.btn_for("interact"), NAMES[sells]]
 	if Input.is_action_just_pressed("interact"):
 		Sfx.play("beep", -2.0, 0.2)
-		world.hud.open_dispenser()
+		world.hud.open_dispenser(sells)

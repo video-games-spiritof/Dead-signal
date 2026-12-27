@@ -68,7 +68,7 @@ var memorial: Memorial = null  ## the city
 var gold: GoldNpc = null  ## standing in front of it
 var extraction: Extraction = null  ## the pod, in the city
 var stashes: Stashes  ## the lockers, and what lies in them
-var dispenser: Dispenser = null  ## Asylum
+var dispenser: Dispenser = null  ## of drugs (Asylum) or ammo (extraction site)
 var _drop_nodes: Dictionary = {}  ## Game.drops id -> DroppedItem
 var slots: SlotMachine = null  ## Cantina
 var safe: Safe = null  ## Cantina and Bridge
@@ -476,6 +476,16 @@ func _spawn_station() -> void:
 	station.world = self
 	station.position = cell_center(Vector2i(r.position.x + 1, r.position.y + 1)) + Vector2(0, 6)
 	entities.add_child(station)
+	if gen.infos[gen.start_room].get("ammo", false):  # on the platform too, past the train, its back to the track
+		var at := Vector2i(r.end.x - 4, r.position.y + 1)
+		for y in 4:
+			for x in range(-2, 3):
+				_keep_clear.append(at + Vector2i(x, y))
+		dispenser = Dispenser.new()
+		dispenser.sells = "ammo"
+		dispenser.world = self
+		dispenser.position = cell_center(at) + Vector2(0, 5)
+		entities.add_child(dispenser)
 	var l := Lamp.make(Color(0.6, 0.8, 1.0), 6.4, 0.8)
 	l.position = car.position + Vector2(0, 12)
 	add_child(l)

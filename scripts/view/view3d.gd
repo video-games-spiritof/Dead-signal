@@ -1216,7 +1216,7 @@ func _tick_thing(n: Node2D, r: Node3D) -> void:
 		"slot":
 			m.mesh = Props3D.slot_machine()
 		"dispenser":
-			m.mesh = Props3D.dispenser()
+			m.mesh = Props3D.dispenser((n as Dispenser).sells)
 		"memorial":
 			m.mesh = Props3D.memorial()
 		"drop":
