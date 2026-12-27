@@ -7,7 +7,7 @@ extends RefCounted
 ##   b     his whole body turned
 ##   m     his left hand, from where it holds the tool; q: his right hand, the same
 ##   l     his left hand somewhere else (from his hips), lw: how much (0 .. 1)
-##   s     the tool's moving part (Models.PARTS), 1: all the way back
+##   s     the tool's moving part (Models.TRAVEL), 1: all the way back
 ##   j     how much it shakes
 ##   v     1: he has a magazine, a shell... in his left hand, o: the tool has lost that part. e: what happens then
 ##         ("casing", "drop", "spark"). These three don't glide.

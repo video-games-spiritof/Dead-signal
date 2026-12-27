@@ -11,7 +11,7 @@
 |---|---|
 | `game.py` | the list of models, their joints and sizes; cuts each one into its moving parts |
 | `marine.py`, `heroes_pal.py` | the five heroes: a slim suit under layered plates (`cut`: a plate with worn edges, `shell`: a plate bent around a limb, `pouch`, `groove`), a helmet (`helm`) and shoulders (`pauldron`) of their own; colours, build and thickness of the armour |
-| `tools_game.py` | the heroes' tools |
+| `tools_game.py` | the heroes' tools, modelled on real ones: `prof` gives a side view its thickness, `rod` and `axle` are the round parts, `with part('slide')` a piece that moves |
 | `chars.py`, `folk.py` | zombies, Prisoner, Doctor, Banshee, Screamer, patient, baby, riders |
 | `beasts.py` | dogs, spiders, robots, skeletons, robed monsters |
 | `cast.py`, `dress.py`, `body.py` | shared: bodies and poses, clothes, wounds, shapes, low-poly cut |

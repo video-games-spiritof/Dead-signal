@@ -78,5 +78,5 @@ func _mesh(surfaces: Array, crease: float) -> ArrayMesh:
 		a[Mesh.ARRAY_NORMAL] = n
 		a[Mesh.ARRAY_COLOR] = c
 		mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, a)
-		mesh.surface_set_name(mesh.get_surface_count() - 1, ["thing", "glow", "armour"][int(s["g"])])
+		mesh.surface_set_name(mesh.get_surface_count() - 1, ["thing", "glow", "armour", "steel"][int(s["g"])])
 	return mesh

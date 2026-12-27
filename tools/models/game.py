@@ -48,7 +48,7 @@ def assemble(name,joints,scale=1.,ground=True,yaw=0.,dz=0.):
         P=G3(at); piv[k]=P; e=dict(n=k,p=par,at=(P-(piv[par] if par else 0)).round(4).tolist(),s=[])
         if acc[k]['v']:
             V=G3(np.concatenate(acc[k]['v']))-P; c=np.concatenate(acc[k]['c']); g=np.concatenate(acc[k]['g'])
-            for gl in(0,1,2):
+            for gl in(0,1,2,3):
                 m=g==gl
                 if m.any(): q=c[m]*(1. if gl==1 else GAME.get('dim',.74)); q=q.reshape(-1,3,3)[:,::-1] if q.shape[1]==9 else q; e['s'].append(dict(g=gl,v=V[m][:,::-1].round(4).ravel().tolist(),c=(np.clip(q,0,1)**(1/2.2)).round(3).ravel().tolist())); nt+=int(m.sum())
         D['parts'].append(e)
