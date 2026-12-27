@@ -37,34 +37,35 @@ const SIZES := {"banshee_boss": 1.5, "prisoner_boss": 1.6, "purple_boss": 1.45, 
 const ZOMBIES := ["zombie", "zombie_big", "zombie_medic"]
 
 ## kind -> pose (the number in Pose.frame) -> part -> how it's turned (radians) from the way it was modelled.
-## "rest" is added all the time.
+## "rest" is added all the time. Who holds something with both hands turns both arms alike, around X: that's
+## what keeps the hands on it.
 const POSES := {
 	"zombie": {4: {"arm_r": Vector3(-1.6, 0, -.15), "arm_l": Vector3(-.5, 0, 0), "top": Vector3(-.22, 0, 0), "head": Vector3(-.2, 0, 0)}},
-	"prisoner": {4: {"arm_r": Vector3(-2.1, 0, -.1), "top": Vector3(-.2, -.5, 0)}, 5: {"arm_r": Vector3(-.5, 0, .5), "top": Vector3(.4, .6, 0)}},
+	"prisoner": {4: {"arm_r": Vector3(-2.1, 0, -.1), "top": Vector3(-.2, -.5, 0)}, 5: {"arm_r": Vector3(.3, 0, .35), "top": Vector3(.4, .6, 0)}},
 	"robot": {4: {"arm_r": Vector3(-.3, 0, 0)}, 5: {"arm_r": Vector3(-.45, 0, 0), "top": Vector3(-.1, 0, 0)}},
 	"boss": {4: {"arm_l": Vector3(.3, 0, .4), "arm_r": Vector3(.3, 0, -.4), "top": Vector3(-.12, 0, 0)}, 5: {"arm_l": Vector3(-1.9, 0, .3), "arm_r": Vector3(-1.9, 0, -.3)}},
 	"foreman": {4: {"arm_r": Vector3(-.12, 0, 0), "top": Vector3(-.06, 0, 0)}, 5: {"leg_r": Vector3(-1.0, 0, 0), "shin_r": Vector3(.9, 0, 0), "top": Vector3(-.15, 0, .12), "arm_l": Vector3(-.8, 0, .4)}},
 	"patient": {4: {"top": Vector3(.25, 0, 0)}, 5: {"top": Vector3(.95, 0, 0), "head": Vector3(-.4, 0, 0)}, 6: {"top": Vector3(-.2, 0, -.18), "head": Vector3(0, 0, -.35)}},
 	"screamer": {4: {"arm_l": Vector3(-.3, 0, 1.2), "arm_r": Vector3(-.3, 0, -1.2), "head": Vector3(-.4, 0, 0), "top": Vector3(-.12, 0, 0)}},
-	"doctor": {4: {"arm_l": Vector3(-1.1, 0, -.1)}, 5: {"arm_r": Vector3(-1.4, 0, 0), "top": Vector3(-.15, 0, 0)}},
-	"skeleton": {"rest": {"arm_l": Vector3(.6, 0, .15), "arm_r": Vector3(.7, 0, -.1)}, 4: {"arm_l": Vector3(-.6, 0, -.15), "arm_r": Vector3(-.7, 0, .1)},
-		5: {"arm_l": Vector3(-.6, 0, -.15), "arm_r": Vector3(-.5, 0, -.6)}},
-	"skeleton_mage": {4: {"arm_r": Vector3(-.5, 0, 0), "arm_l": Vector3(-.9, 0, 0)}},
-	"lich": {4: {"arm_r": Vector3(-.5, 0, 0), "arm_l": Vector3(-1.0, 0, .4), "top": Vector3(-.12, 0, 0)}},
+	"doctor": {4: {"arm_l": Vector3(-.35, 0, -.1), "top": Vector3(0, -.25, 0)}, 5: {"arm_r": Vector3(-1.4, 0, 0), "top": Vector3(-.15, 0, 0)}},
+	"skeleton": {"rest": {"arm_l": Vector3(.5, 0, 0), "arm_r": Vector3(.5, 0, 0)}, 4: {"arm_l": Vector3(-.5, 0, 0), "arm_r": Vector3(-.5, 0, 0)},
+		5: {"arm_l": Vector3(-.5, 0, 0), "arm_r": Vector3(-.5, -.5, -.3)}},
+	"skeleton_mage": {4: {"arm_r": Vector3(-.2, 0, -.1), "arm_l": Vector3(-.9, 0, 0)}},
+	"lich": {4: {"arm_r": Vector3(-.2, 0, -.1), "arm_l": Vector3(-.5, 0, .3), "top": Vector3(-.12, 0, 0)}},
 	"wraith": {4: {"arm_l": Vector3(-.8, 0, -.2), "arm_r": Vector3(-.8, 0, .2), "top": Vector3(.3, 0, 0)}},
 	"banshee": {4: {"arm_l": Vector3(-.5, 0, .5), "arm_r": Vector3(-.5, 0, -.5), "head": Vector3(-.4, 0, 0)}},
-	"death": {4: {"arm_r": Vector3(-1.1, 0, -.1), "arm_l": Vector3(-.8, 0, 0), "top": Vector3(-.2, -.4, 0)}, 5: {"arm_r": Vector3(.2, 0, .8), "top": Vector3(.35, .7, 0)},
-		6: {"top": Vector3(.8, 0, 0), "arm_r": Vector3(.6, 0, 0), "head": Vector3(.4, 0, 0)}},
+	"death": {4: {"arm_r": Vector3(-.7, 0, 0), "arm_l": Vector3(-.7, 0, 0), "top": Vector3(-.15, -.9, 0)}, 5: {"arm_r": Vector3(.25, 0, 0), "arm_l": Vector3(.25, 0, 0), "top": Vector3(.35, .9, 0)},
+		6: {"top": Vector3(.8, 0, 0), "arm_r": Vector3(-.3, 0, 0), "arm_l": Vector3(-.3, 0, 0), "head": Vector3(.4, 0, 0)}},
 	"spitter": {4: {"head": Vector3(-.6, 0, 0), "top": Vector3(-.25, 0, 0)}},
 	"ravener": {4: {"top": Vector3(.16, 0, 0), "head": Vector3(-.35, 0, 0)}, 5: {"top": Vector3(-.3, 0, 0), "head": Vector3(-.3, 0, 0)},
 		6: {"top": Vector3(.12, 0, 0), "head": Vector3(.25, 0, .3)}},
 	"queen": {4: {"head": Vector3(-.5, 0, 0)}, 5: {"top": Vector3(-.4, 0, 0), "head": Vector3(-.2, 0, 0)}},
 	"mimic": {1: {"lid": Vector3(-.7, 0, 0)}, 6: {"lid": Vector3(-1.1, 0, 0), "top": Vector3(-.3, 0, 0)}},
 	"drone": {4: {"top": Vector3(.25, 0, 0)}},
-	"conquest": {4: {"arm_l": Vector3(-.25, 0, 0), "arm_r": Vector3(-.3, 0, -.4), "man": Vector3(0, -.25, 0)}, 5: {"horse": Vector3(-.5, 0, 0)}},
-	"war": {4: {"arm_r": Vector3(-1.3, 0, -.2), "man": Vector3(-.15, -.4, 0)}, 5: {"horse": Vector3(-.5, 0, 0)}},
-	"famine": {4: {"arm_r": Vector3(-.6, 0, 0)}, 5: {"horse": Vector3(-.5, 0, 0)}},
-	"pale_rider": {4: {"arm_r": Vector3(-1.0, 0, -.3), "man": Vector3(-.1, -.5, 0)}, 5: {"horse": Vector3(-.5, 0, 0)}},
+	"conquest": {4: {"arm_l": Vector3(-.12, 0, 0), "arm_r": Vector3(-.12, 0, 0), "man": Vector3(-.08, 0, 0)}, 5: {"horse": Vector3(-.5, 0, 0)}},
+	"war": {4: {"arm_r": Vector3(-1.4, 0, -.2), "man": Vector3(-.1, 0, 0)}, 5: {"horse": Vector3(-.5, 0, 0)}},
+	"famine": {4: {"arm_r": Vector3(-.25, 0, 0)}, 5: {"horse": Vector3(-.5, 0, 0)}},
+	"pale_rider": {4: {"arm_r": Vector3(-1.0, 0, -.5), "man": Vector3(-.1, 0, 0)}, 5: {"horse": Vector3(-.5, 0, 0)}},
 }
 
 const HEROES := ["red", "green", "white", "purple", "gold"]
@@ -131,6 +132,8 @@ static func make(kind: String) -> Node3D:
 					b.hoop(.42 + i * .14, .02, Color(.55, .28, .85), Vector3.ZERO, Vector2(1, 1.45), 14, true))
 		_:
 			r = _load(id if KINDS.has(id) else "zombie")
+			if id == "skeleton":  # his bow is drawn: Actor shows the other string once the arrow is gone
+				(r.find_child("loose", true, false) as Node3D).visible = false
 	r.scale = Vector3.ONE * float(SIZES.get(kind, (KINDS.get(id, {}) as Dictionary).get("size", 1.0)))
 	return r
 
@@ -159,7 +162,7 @@ static func figure(id: String, pose: Dictionary = {}, tint: Color = Color.WHITE,
 	var b := Bake.new()
 	var lie := Transform3D(Basis(Vector3.RIGHT, deg_to_rad(pose.get("up", 0))), Vector3.ZERO)
 	for m: MeshInstance3D in root.find_children("*", "MeshInstance3D", true, false):
-		if (only == "") == (m.name == "pile") or (only != "" and m.name != only):
+		if (only == "") == (String(m.name) in ["pile", "drawn"]) or (only != "" and m.name != only):
 			continue
 		var xf := Transform3D.IDENTITY
 		var n: Node = m

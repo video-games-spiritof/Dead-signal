@@ -10,9 +10,8 @@ LEGS=[('ikleg.L',((.19,-.06,.085),(.25,-1.2,.5))),('ikleg.R',((-.19,.10,.085),(-
 CH=lambda j,m:(0,j['spine01'][1]-.10,j['neck01'][2]-.10)
 def skirt(p,z1,col,rx=.24,ry=.21,n=20,rag=.05,amp=.08,hem=None,open_=None,top='spine04',flare=1.35,seed=2,folds=7,dx=(0,0)):
     c=p.J[top]; robe([(c+[0,-.01,.03],rx*.80,ry*.86),(c+[0,-.01,-.10],rx,ry),(np.array([c[0]+dx[0]*.4,c[1]+dx[1]*.4,(c[2]+z1)/2-.02]),rx*(1+flare)/2,ry*(1+flare)/2),(np.array([c[0]+dx[0],c[1]+dx[1],z1]),rx*flare,ry*flare)],col,n,folds,amp,rag,hem=hem,open_=open_,seed=seed)
-def fist(p,sd): return p.V[np.clip(sum(w for n,w in p.g.items() if n.startswith('finger3-1.'+sd)),0,1)>.4].mean(0)
 def prisoner():
-    p=person(dict(macro=mac(1,.52,1.,.85,.8),targets={'head/head-fat-incr':.4},bighead=1.15,bighand=.35,skin=[.29,.25,.18],handblood=.1,boots=[.02,.018,.016],pose=[('spine04',[('x',12),('z',8)]),('spine02',[('x',10),('z',6)]),('head',[('x',-12),('z',-10)])]+LEGS+[('ik.R',((-.52,-.24,.98),(-1.2,.3,.9))),('ik.L',((.50,-.28,1.02),(1.2,.3,.9))),('curl.R',52),('curl.L',30)],clothes=[pants([.045,.043,.040],.10,.12)]))
+    p=person(dict(macro=mac(1,.52,1.,.85,.8),targets={'head/head-fat-incr':.4},bighead=1.15,bighand=.35,skin=[.29,.25,.18],handblood=.1,boots=[.02,.018,.016],pose=[('spine04',[('x',12),('z',8)]),('spine02',[('x',10),('z',6)]),('head',[('x',-12),('z',-10)])]+LEGS+[('ik.R',((-.42,-.34,1.04),(-1.0,.7,.9))),('grip.R',((-.06,-.62,.78),.026)),('ik.L',((.50,-.28,1.02),(1.2,.3,.9))),('curl.L',30)],clothes=[pants([.045,.043,.040],.10,.12)]))
     J=p.J; AP=G(.36,.17,.08); tor=lambda r:np.abs(r[:,0])<.25; jr=p.jr; gr=lambda c,q:gore(c,grime(c,q,.6,4),.95,5,.18); wa=jr['spine04'][2]; ch=jr['neck01'][2]
     skin(p,220,240,420,1.35); 
     clothes(p,dict(pants=170,boots=110),1.5)
@@ -27,18 +26,18 @@ def prisoner():
     hull([F((R_*1.06*math.cos(a),R_*1.1*math.sin(a),z)) for a in np.arange(9)*2*np.pi/9 for z in(.215,.245)],IR); box(F,(.0,-.222,-.02),(.07,.04,.09),IR*1.6,.2); eyes(p,(1,.55,.03),1.25); CUR[0]=None
     for sd,sg in(('L',1),('R',-1)):
         a=J['wrist.'+sd]; d=norm(a-J['lowerarm01.'+sd]); tube(W0,a-d*.10,a-d*.03,.072,.066,IR,9); chain(W0,[a-d*.06+[sg*.06,0,-.03],a-d*.06+[sg*.10,.01,-.13],a-d*.06+[sg*.08,.02,-.23]],[.016,.014,.014],IR*1.3,5)
-    CUR[0]='cleaver'; K=Fr(fist(p,'R'),rot(-62,14,6)); tube(K,(0,0,-.14),(0,0,.22),.026,.024,WOOD,7); hull([K((sx*.012,y,z)) for sx in(-1,1) for y,z in((-.06,.22),(.05,.22),(.05,.92),(-.20,.92),(-.24,.86),(-.24,.27))]+[K((0,-.265,.30)),K((0,-.265,.86))],STEEL*1.15); hull([K((sx*.0155,y,z)) for sx in(-1,1) for y,z in((-.13,.30),(-.262,.36),(-.262,.80),(-.10,.74),(-.05,.5))],BLOOD); hull([K((sx*.0145,y,z)) for sx in(-1,1) for y,z in((-.02,.84),(-.05,.84),(-.05,.87),(-.02,.87))],BLACK)
+    CUR[0]='cleaver'; K=held(p,'R'); tube(K,(0,0,-.13),(0,0,-.10),.034,.034,STEEL*.6,7); tube(K,(0,0,-.12),(0,0,.22),.026,.024,WOOD,7); hull([K((sx*.012,y,z)) for sx in(-1,1) for y,z in((-.06,.22),(.05,.22),(.05,.92),(-.20,.92),(-.24,.86),(-.24,.27))]+[K((0,-.265,.30)),K((0,-.265,.86))],STEEL*1.15); hull([K((sx*.0155,y,z)) for sx in(-1,1) for y,z in((-.13,.30),(-.262,.36),(-.262,.80),(-.10,.74),(-.05,.5))],BLOOD); hull([K((sx*.0145,y,z)) for sx in(-1,1) for y,z in((-.02,.84),(-.05,.84),(-.05,.87),(-.02,.87))],BLACK)
     CUR[0]=None; save('prisoner')
 def doctor():
     WH=[.50,.50,.45]; bl=[(CH,[.10,.2,.12],.8),(lambda j,m:(.09,-.1,j['spine04'][2]),[.10,.2,.10],1)]
-    p=person(dict(macro=mac(1,.62,.45,.4,.9),targets={**GAUNT},bighead=1.4,bighand=.35,skin=[.33,.27,.20],handblood=-.5,boots=[.012,.012,.013],pose=[('spine04',[('x',9),('z',-8)]),('spine02',[('x',8)]),('head',[('x',-10),('y',7),('z',8)])]+LEGS+[('ik.R',((-.36,-.34,1.18),(-1.2,.3,.8))),('ik.L',((.40,-.26,1.0),(1.2,.3,.9))),('curl.R',50),('curl.L',50)],clothes=[pants([.03,.035,.04]),shirt(WH,.60,.60,.02,blood=bl,loose=.10)]))
+    p=person(dict(macro=mac(1,.62,.45,.4,.9),targets={**GAUNT},bighead=1.4,bighand=.35,skin=[.33,.27,.20],handblood=-.5,boots=[.012,.012,.013],pose=[('spine04',[('x',9),('z',-8)]),('spine02',[('x',8)]),('head',[('x',-10),('y',7),('z',8)])]+LEGS+[('ik.R',((-.32,-.36,1.12),(-1.1,.6,.8))),('grip.R',((.05,-.66,.74),.022)),('ik.L',((.33,-.30,1.02),(1.1,.7,1.0))),('grip.L',((-.12,-.90,.42),.034))],clothes=[pants([.03,.035,.04]),shirt(WH,.60,.60,.02,blood=bl,loose=.10)]))
     clothes(p,dict(pants=130,shirt=380,boots=120),1.15,1.1); hs=(np.abs(p.r[:,0])>.40)&(np.abs(p.r[:,0])>abs(p.jr['wrist.L'][0])-.05); skin(p,300,230,0,1.35)
     J=p.J; skirt(p,.36,np.array(WH)*1.05,.245,.20,24,.03,.07,hem=G(.45,.05,.04),open_=lambda a,t:abs(((a-4.71+np.pi)%(2*np.pi))-np.pi)<.22+.25*t,flare=1.35)
     CUR[0]='head'; F=p.head; b=p.bh; sdf([E_((0,-.075*b,-.055*b),(.060*b,.055*b,.055*b),G(.35,.55,.52)),C_((-.075*b,.0,-.03*b),(.075*b,.0,-.03*b),.010*b,.010*b,G(.35,.55,.52))],110,k=.03,res=.012,bump=.003,F=F,paint=lambda c,n,q:gore(c,q,.8,9,.28)); [chain(F,[(sx*.045*b,-.085*b,z*b),(sx*.082*b,.01*b,z2*b)],[.006,.006],G(.6,.62,.6),4) for sx in(-1,1) for z,z2 in((-.035,.0),(-.08,-.03))]
     q=[F((.092*b*math.cos(a),.02+.112*b*math.sin(a),.060*b)) for a in np.linspace(0,2*np.pi,11)]; chain(W0,q,[.013]*11,DARK*1.5,5); tube(F,(0,-.090*b,.075*b),(0,-.125*b,.075*b),.052*b,.056*b,STEEL,10); tube(F,(0,-.126*b,.075*b),(0,-.129*b,.075*b),.042*b,.042*b,(1,.97,.85),10,1); eyes(p,(1,.72,.04),1.3)
     cap(p,[.10,.09,.08],.006,-.02)
-    CUR[0]='arm_l'; K=look(fist(p,'L'),(-.1,-.75,.45)); tube(K,(0,.10,0),(0,-.20,0),.036,.036,(.15,.95,.40),8,1); [tube(K,(0,y,0),(0,y-.03,0),.044,.044,STEEL,8) for y in(.12,-.19)]; tube(K,(0,.12,0),(0,.24,0),.012,.012,STEEL,6); tube(K,(0,.24,0),(0,.255,0),.036,.036,STEEL,8); tube(K,(0,-.21,0),(0,-.45,0),.007,.001,STEEL*1.4,5)
-    CUR[0]='arm_r'; K=look(fist(p,'R'),(.05,-.55,.70)); box(K,(0,.0,0),(.03,.17,.05),WOOD); hull([K((sx*.006,y,z)) for sx in(-1,1) for y,z in((-.08,-.05),(-.08,.045),(-.52,.03),(-.52,-.045))],STEEL*1.2); [hull([K((-.005,-.10-i*.032,-.046)),K((.005,-.10-i*.032,-.046)),K((0,-.128-i*.032,-.046)),K((0,-.115-i*.032,-.075))],BLOOD) for i in range(13)]
+    CUR[0]='arm_l'; K=held(p,'L'); K=Fr(K.o,K.R@rot(-90,0,0)); tube(K,(0,.10,0),(0,-.20,0),.034,.036,(.15,.95,.40),8,1); [tube(K,(0,y,0),(0,y-.03,0),.044,.044,STEEL,8) for y in(.12,-.19)]; tube(K,(0,.12,0),(0,.24,0),.012,.012,STEEL,6); tube(K,(0,.24,0),(0,.255,0),.036,.036,STEEL,8); tube(K,(0,-.21,0),(0,-.45,0),.007,.001,STEEL*1.4,5)
+    CUR[0]='arm_r'; K=held(p,'R'); tube(K,(0,0,-.10),(0,0,.09),.024,.022,WOOD,7); ball(K,(0,0,-.10),.030,WOOD*.8); hull([K((sx*.006,y,z)) for sx in(-1,1) for y,z in((-.05,.08),(.045,.08),(.03,.54),(-.045,.54))],STEEL*1.2); [hull([K((-.005,-.046,.10+i*.032)),K((.005,-.046,.10+i*.032)),K((0,-.046,.128+i*.032)),K((0,-.075,.115+i*.032))],BLOOD) for i in range(13)]
     CUR[0]=None; save('doctor')
 def screamer():
     GO=[.20,.36,.31]
@@ -97,9 +96,10 @@ def horse(coat,mane,eye,arm=None):
 def rider(name):
     q=dict(conquest=dict(c=G(.68,.66,.70),h=G(.74,.70,.74),m=G(.86,.84,.86),e=(1,.15,.05)),war=dict(c=G(.42,.05,.05),h=G(.56,.09,.07),m=G(.20,.02,.02),e=(1,.65,.05)),famine=dict(c=G(.26,.21,.10),h=G(.10,.09,.12),m=G(.05,.045,.06),e=(1,.75,.05)),pale_rider=dict(c=G(.09,.08,.11),h=G(.52,.63,.50),m=G(.30,.40,.30),e=(.1,.95,.85)))[name]; c=q['c']
     horse(q['h'],q['m'],q['e']); dz=.52; J0=.0
-    R_,L_=dict(conquest=((-.26,.02,1.38),(.12,-.56,1.42)),war=((-.46,-.22,1.62),(.24,-.40,1.05)),famine=((-.36,-.34,1.52),(.18,-.42,1.02)),pale_rider=((-.36,-.28,1.28),(.22,-.42,1.06)))[name]
+    rein=[('ik.L',((.14,-.42,1.16),(1.1,.5,1.0))),('grip.L',((-.25,.15,.95),.011))]                 # the left hand has the reins
+    HO=dict(conquest=[('ik.L',((-.02,-.56,1.40),(1.1,.2,1.1))),('grip.L',((-.30,-.05,.95),.026,(-.12,-1,0))),('meet.R',(nocked(),(-1.2,.25,1.5),None,.007,(.75,-.65,0)))],war=[('ik.R',((-.44,-.36,1.44),(-1.1,.5,1.0))),('grip.R',((-.12,-.50,.86),.024))]+rein,famine=[('ik.R',((-.34,-.42,1.42),(-1.1,.5,1.0))),('grip.R',((0,0,1),.017))]+rein,pale_rider=[('ik.R',((-.42,-.32,1.24),(-1.1,.5,1.0))),('grip.R',((-.06,-.14,1),.018))]+rein)[name]
     arm_=name in('conquest','war')
-    p=person(dict(macro=mac(1,.5,.85 if arm_ else .3,.5 if arm_ else .15,.65),targets={},bighead=1.05,bighand=.35 if arm_ else 0,skin=list(DARK),boots=[.02,.018,.017],pose=[('spine04',[('x',8)]),('ikleg.L',((.33,-.10,.36),(.75,-1.3,.8))),('ikleg.R',((-.33,-.10,.36),(-.75,-1.3,.8))),('ik.R',(R_,(-1.1,.4,1.0))),('ik.L',(L_,(1.1,.4,1.0))),('curl.R',50),('curl.L',50)]))
+    p=person(dict(macro=mac(1,.5,.85 if arm_ else .3,.5 if arm_ else .15,.65),targets={},bighead=1.05,bighand=.35 if arm_ else 0,skin=list(DARK),boots=[.02,.018,.017],pose=[('spine04',[('x',8)]),('ikleg.L',((.33,-.10,.36),(.75,-1.3,.8))),('ikleg.R',((-.33,-.10,.36),(-.75,-1.3,.8))),]+HO,**({} if arm_ else {'bonehand':1.3})))
     k0=len(A); GAME.__setitem__('dz',dz) if GAME else 0; J=p.J; jr=p.jr; H_=Fr(p.head((0,.015,.02)),p.head.R); hp=jr['upperleg01.L'][2]; nk=jr['neck01'][2]; ch=jr['spine02'][2]; sx_=abs(jr['upperarm01.L'][0]); tor=lambda r:np.abs(r[:,0])<sx_+.02; gr=lambda ct,*x:grime(ct,x[-1],.5,5)
     if arm_:
         b=p.dense.copy(); b.data=p.dense.data.copy(); bpy.context.collection.objects.link(b); r=p.r; put(b,'col',np.tile(c*.35 if name=='conquest' else DARK,(len(r),1))); cut(b,(r[:,2]>jr['head'][2])|(r[:,2]<jr['foot.L'][2]+.03)); smp(b,420 if not GAME else 260); smp(p.o['boots'],110 if not GAME else 70,1.5,1)
@@ -121,14 +121,18 @@ def rider(name):
         else: skull(H_,1.40,BONE*1.02,q['e'],.012); hood(Fr(H_((0,.022,.012)),H_.R),1.28,c*1.3,1.5)
     CUR[0]='arm_r'
     if name=='conquest':
-        CUR[0]='arm_l'; a,b=fist(p,'R'),fist(p,'L'); d=norm(b-a); K=look(b,d); pts=[K((0,.17*t*t,t*.55)) for t in np.linspace(-1,1,9)]; chain(W0,pts,[.009,.017,.022,.026,.028,.026,.022,.017,.009],GOLD,6); tube(W0,pts[0],pts[-1],.004,.004,BONE,4) if GAME else [tube(W0,pts[i],a,.004,.004,BONE,4) for i in(0,-1)]; tube(W0,a if not GAME else b-d*.22,b+d*.16,.008,.008,WOOD,5); tube(W0,b+d*.16,b+d*.26,.026,.001,(1,.75,.15),4,1)
+        bow(p,GOLD,BONE,(1,.75,.15),glow=1,loose=False)
     if name=='war':
-        K=Fr(fist(p,'R'),rot(24,-16,0)); tube(K,(0,0,-.16),(0,0,.12),.024,.024,WOOD*.6,7); box(K,(0,0,.14),(.34,.06,.06),DARK*2,.3); hull([K((x,y,z)) for x,y,z in((-.075,0,.16),(.075,0,.16),(0,.018,.16),(0,-.018,.16),(-.065,0,1.10),(.065,0,1.10),(0,0,1.34),(0,.016,1.05),(0,-.016,1.05))],STEEL*1.1); hull([K((x,y,z)) for x in(-.018,.018) for y in(-.021,.021) for z in(.18,1.02)],(1,.32,.03),1)
+        K=held(p,'R'); K=Fr(K.o,K.R@rot(0,0,90)); ball(K,(0,0,-.17),.036,DARK*2); tube(K,(0,0,-.16),(0,0,.12),.024,.024,WOOD*.6,7); box(K,(0,0,.14),(.34,.06,.06),DARK*2,.3); hull([K((x,y,z)) for x,y,z in((-.075,0,.16),(.075,0,.16),(0,.018,.16),(0,-.018,.16),(-.065,0,1.10),(.065,0,1.10),(0,0,1.34),(0,.016,1.05),(0,-.016,1.05))],STEEL*1.1); hull([K((x,y,z)) for x in(-.018,.018) for y in(-.021,.021) for z in(.18,1.02)],(1,.32,.03),1)
     if name=='famine':
-        a=fist(p,'R'); chain(W0,[a+[0,0,-.03],a+[0,-.02,.10]],[.018,.018],GOLD,6); chain(W0,[a+[-.30,-.02,.05],a+[0,-.02,.11],a+[.30,-.02,.14]],[.013,.020,.013],GOLD,6)
+        a=p.hold['R'][0]+[0,.02,.10]; tube(W0,a+[0,-.02,-.19],a+[0,-.02,.13],.017,.017,GOLD,7); ball(W0,a+[0,-.02,-.20],.028,GOLD); ball(W0,a+[0,-.02,.15],.030,GOLD); chain(W0,[a+[-.30,-.02,.05],a+[0,-.02,.10],a+[.30,-.02,.14]],[.013,.020,.013],GOLD,6)
         for sx,z in((-.30,.05),(.30,.14)): o=a+[sx,-.02,z]; [chain(W0,[o,o+[.11*math.cos(t),.11*math.sin(t),-.30]],[.004,.004],GOLD*.7,4) for t in(.4,2.5,4.6)]; tube(W0,o+[0,0,-.31],o+[0,0,-.36],.13,.07,GOLD,9)
         ball(W0,a+[-.30,-.02,-.25],(.06,.06,.05),BONE)
-    if name=='pale_rider': scythe(Fr(fist(p,'R'),rot(6,8,0)),.72)
+    if name=='pale_rider': scythe(held(p,'R'),.72)
+    if 'L' in p.hold and name!='conquest':
+        CUR[0]='arm_l'; h,D,_=p.hold['L']; lt=G(.16,.09,.05); tube(W0,h-D*.07,h+D*.07,.011,.011,lt,5)
+        for sx in(-1,1): chain(W0,[h-D*.07,(sx*.15,-.66,1.06),(sx*.135,-.92,1.16),(sx*.072,-1.25,1.13)],[.010]*4,lt,4)
+        CUR[0]='neigh'; [ball(W0,(sx*.070,-1.25,1.13),.022,STEEL) for sx in(-1,1)]; B_=[(.072*math.cos(t),-1.25+.02*math.sin(t),1.125+.082*math.sin(t)) for t in np.linspace(0,2*np.pi,9)]; chain(W0,B_,[.011]*9,lt,4); [chain(W0,[(sx*.072,-1.25,1.13),(sx*.092,-1.02,1.36),(sx*.03,-.93,1.42)],[.010]*3,lt,4) for sx in(-1,1)]
     CUR[0]=None
     for i in range(k0,len(A)): v,f,cc,g_,t_=A[i]; A[i]=(v+[0,J0,dz],f,cc,g_,t_)
     save(name)

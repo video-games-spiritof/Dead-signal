@@ -17,3 +17,5 @@
 | `machines.py` | the Junkyard's robot, drones and Foreman |
 | `real.py` | what every monster goes through before it's cut: detail, shadows, duller colours, what each piece is made of |
 | `cast.py`, `dress.py`, `body.py` | shared: bodies and poses, clothes, wounds, shapes, low-poly cut |
+
+To give a monster a weapon: `('grip.R', (which way it leaves the fist on the thumb's side, radius of the handle))` in its pose, after `ik.R`, then draw it in `held(p, 'R')`: Z along the weapon, -Y where the knuckles point (the edge). If both hands hold it, its poses in `Models.POSES` must turn both arms alike, around X.

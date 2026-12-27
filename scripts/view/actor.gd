@@ -168,7 +168,7 @@ func _animate(delta: float, f: int) -> void:
 			_add("leg_l", s)
 			_add("leg_r", -s)
 			_add("arm_l", -s * .35)
-			_add("arm_r", s * .25)
+			_add("arm_r", s * (-.35 if model == "skeleton" else .25))  # an archer's hands stay on his bow
 			_add("shin_l", maxf(0.0, -cos(_ph)) * .9 * go)  # the knee bends as the leg comes forward
 			_add("shin_r", maxf(0.0, cos(_ph)) * .9 * go)
 			if top:
@@ -290,6 +290,8 @@ func _special(delta: float, f: int, go: float, top: Node3D) -> void:
 		"patient":
 			body.position.x = randf_range(-.04, .04) if f == 4 else 0.0
 		"skeleton":
+			_show("drawn", f != 5)
+			_show("loose", f == 5)
 			_show("hips", f != 6)
 			_show("top", f != 6)
 			_show("pile", f == 6)

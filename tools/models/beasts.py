@@ -66,8 +66,8 @@ def mimic():
         for i,y in enumerate((-.24,-.02,.22)): b=np.array([sx*.46,y,.32]); k=np.array([sx*.80,y*1.5,.70-.06*i]); m=np.array([sx*.93,y*1.8,.32]); e=np.array([sx*1.0,y*2.1,0]); chain(F,[b,k,m,e],[.045,.036,.027,.003],LG,5); ball(F,k,.045,LG*1.6)
     save('mimic')
 def skeleton():
-    p=person(dict(macro=mac(1,.5,.3,.1,.5),targets={},bighead=1.,bighand=0,pose=[('spine04',[('x',9)]),('spine02',[('x',8),('z',14)]),('head',[('z',-10),('x',-8),('y',8)]),('ikleg.L',((.15,.10,.08),(.2,-1.2,.5))),('ikleg.R',((-.14,-.10,.08),(-.2,-1.3,.5))),('ik.L',((.30,-.42,1.24),(.9,.2,.8))),('ik.R',((-.18,-.10,1.25),(-1.,.3,1.2)))])); bones(p,(.10,.85,1),True)
-    CUR[0]='arm_l'; J=p.J; L=J['wrist.L']+norm(J['wrist.L']-J['lowerarm01.L'])*.05; R=J['wrist.R']; d=norm(L-R); K=look(L,d); pts=[K((0,.02+.17*(abs(t)**2)*1,t*.52)) for t in np.linspace(-1,1,9)]; chain(W0,pts,[.008,.016,.021,.024,.026,.024,.021,.016,.008],WOOD,6); tube(W0,pts[0],pts[-1],.0035,.0035,BONE,4) if GAME else [tube(W0,pts[i],R,.0035,.0035,BONE,4) for i in(0,-1)]; tube(W0,R if not GAME else L-d*.18,L+d*.12,.007,.007,BONE,5); tube(W0,L+d*.12,L+d*.20,.022,.001,BONE*.8,4); CUR[0]=None; save('skeleton')
+    p=person(dict(macro=mac(1,.5,.3,.1,.5),targets={},bighead=1.,bighand=0,pose=[('spine04',[('x',9)]),('spine02',[('x',8)]),('head',[('x',-8),('y',8)]),('ikleg.L',((.15,.10,.08),(.2,-1.2,.5))),('ikleg.R',((-.14,-.10,.08),(-.2,-1.3,.5))),('ik.L',((.05,-.54,1.30),(.9,.2,.9))),('grip.L',((-.25,-.03,.97),.024,(-.1,-1,0))),('meet.R',(nocked(),(-1.2,.25,1.4),None,.007,(.75,-.65,0)))],bonehand=1.25)); bones(p,(.10,.85,1),True)
+    bow(p,WOOD,BONE,BONE*.8); CUR[0]=None; save('skeleton')
 def bones(p,eye,rags=True,arms=True,legs=True,s=1.55,col=BONE):
     J=p.J; F=W0; H_=Fr(p.head((0,.02,.0)),p.head.R); skull(H_,s,col,eye)
     sp=[J[n] for n in('spine05','spine04','spine03','spine02','spine01','neck01','neck02','head')]; k=len(sp)
@@ -85,13 +85,17 @@ def bones(p,eye,rags=True,arms=True,legs=True,s=1.55,col=BONE):
     if arms:
         for sd in'LR': bone(J['upperarm01.'+sd],J['lowerarm01.'+sd],.025); bone(J['lowerarm01.'+sd],J['wrist.'+sd],.020); handbones(p,sd,col)
 def handbones(p,sd,col=BONE,claw=0,r=1.):
-    J=p.J; w=J['wrist.'+sd]
+    J=p.J; w=J['wrist.'+sd]; o0=CUR[0]; CUR[0]='arm_l' if sd=='L' else 'arm_r'
     for i in range(1,6):
         q=[w]+[J[f'finger{i}-{j}.{sd}'] for j in(1,2,3)]; e=q[-1]+norm(q[-1]-q[-2])*(.03+claw); chain(W0,q+[e],[.011*r,.010*r,.009*r,.008*r,.002],col,5)
+    CUR[0]=o0
 def ghost(name,cloth,eye,h,mage=None):
     """floating robes: wraith, skeleton mage, lich, death"""
-    L=dict(wraith=((.36,-.40,1.10),(-.36,-.36,1.02)),skeleton_mage=((.30,-.28,1.05),(-.34,-.30,1.12)),lich=((.40,-.34,1.32),(-.36,-.28,1.10)),death=((.18,-.34,1.02),(-.34,-.26,1.24)))[name]
-    p=person(dict(macro=mac(1,.5,.3,.15,.6),targets={},bighead=1.,bighand=0,pose=[('spine04',[('x',12)]),('spine02',[('x',10)]),('head',[('x',-16),('z',6)]),('ik.L',(L[0],(1.,.4,.7))),('ik.R',(L[1],(-1.,.4,.7))),('curl.L',12 if name in('wraith','lich') else 45),('curl.R',12 if name=='wraith' else 45)])); J=p.J; W=cloth
+    ho=dict(wraith=[('ik.L',((.36,-.40,1.10),(1.,.4,.7))),('ik.R',((-.36,-.36,1.02),(-1.,.4,.7))),('curl.L',12),('curl.R',12)],
+     skeleton_mage=[('ik.L',((.30,-.28,1.05),(1.,.4,.7))),('curl.L',45),('ik.R',((-.36,-.34,1.14),(-1.,.5,.8))),('grip.R',((-.10,-.06,1),.019))],
+     lich=[('ik.L',((.36,-.36,1.26),(1.,.4,.7))),('palm.L',((-.1,0,1),(-.2,-1,.1))),('curl.L',22),('ik.R',((-.38,-.34,1.16),(-1.,.5,.8))),('grip.R',((-.10,-.06,1),.020))],
+     death=[('ik.R',((-.30,-.34,1.28),(-1.,.4,.9))),('grip.R',((-.50,-.12,.86),.019)),('meet.L',(lambda H,D,a:np.array(H)-np.array(D)*.42,(1.,.3,.6),None,.019,(-.9,-.5,-.3)))])[name]
+    p=person(dict(macro=mac(1,.5,.3,.15,.6),targets={},bighead=1.,bighand=0,pose=[('spine04',[('x',12)]),('spine02',[('x',10)]),('head',[('x',-16),('z',6)]),]+ho,**({} if name=='wraith' else {'bonehand':1.3}))); J=p.J; W=cloth
     n1=J['neck01']; wa=J['spine04']; g0=np.array([0,.05,.03 if name!='wraith' else .12]); dk=lambda c,k:np.asarray(c)*k
     hemc=dict(wraith=W*.4,skeleton_mage=W*.35,lich=W*.4,death=W*.6)[name]
     robe([(n1+[0,.015,.02],.075,.075),((J['upperarm01.L']+J['upperarm01.R'])/2+[0,.02,.035],.215,.125),(J['spine02'],.200,.145),(wa,.165,.135),(wa*[1,1,0]+[0,.02,.82],.225,.20),(g0*[1,1,0]+[0,.02,.50],.29,.27),(g0*[1,1,0]+[0,.05,.26],.35,.33),(g0,.42,.40)],W,22,8,.13,.17 if name!='wraith' else .26,hem=hemc,seed=len(name))
@@ -108,21 +112,21 @@ def ghost(name,cloth,eye,h,mage=None):
         skull(H_,1.45 if name!='lich' else 1.5,BONE,eye,.012)
         if name!='lich': hood(Fr(H_((0,.022,.012)),H_.R),1.30,W*1.1,1.3 if name=='skeleton_mage' else 1.6)
     if name=='skeleton_mage':
-        CUR[0]='arm_r'; R=J['finger3-1.R']; K=Fr(R,rot(6,-5,0)); chain(K,[(0,0,-1.02),(.01,0,-.4),(0,0,.30),(.02,0,.56)],[.018,.017,.019,.022],WOOD,6); ball(K,(.02,0,.66),.075,(.55,.85,1),1,2); [chain(K,[(.02,0,.55),(.02+.09*math.cos(a),.09*math.sin(a),.62),(.02+.07*math.cos(a),.07*math.sin(a),.75)],[.013,.012,.002],WOOD*1.2,4) for a in(0,2.1,4.2)]; CUR[0]='body'; box(Fr(J['spine04']+[0,-.0,0]),(0,0,0),(.36,.30,.05),GOLD*.6)
+        CUR[0]='arm_r'; K=held(p,'R'); chain(K,[(0,0,-1.02),(.01,0,-.4),(0,0,.30),(.02,0,.56)],[.018,.017,.019,.022],WOOD,6); ball(K,(.02,0,.66),.075,(.55,.85,1),1,2); [chain(K,[(.02,0,.55),(.02+.09*math.cos(a),.09*math.sin(a),.62),(.02+.07*math.cos(a),.07*math.sin(a),.75)],[.013,.012,.002],WOOD*1.2,4) for a in(0,2.1,4.2)]; CUR[0]='body'; box(Fr(J['spine04']+[0,-.0,0]),(0,0,0),(.36,.30,.05),GOLD*.6)
     if name=='lich':
         CUR[0]='head'
         for i in range(9): a=i*2*np.pi/9; q=H_((.112*math.cos(a),.03+.135*math.sin(a),.135)); q2=H_((.118*math.cos(a),.03+.142*math.sin(a),.185)); a2=(i+1)*2*np.pi/9; box(look(q,(q2-q)*0+[-math.sin(a),math.cos(a),0]),(0,0,0),(.016,.10,.05),GOLD,.1); tube(W0,q2-[0,0,.03],q2+H_.R@np.array([.03*math.cos(a),.03*math.sin(a),.09 if i%2 else .14]),.024,.001,GOLD,4)
         CUR[0]='body'; T=look(J['spine01'],norm(p.fw*[1,1,0])); hull([T(q) for q in((-.20,-.10,.10),(.20,-.10,.10),(0,-.19,-.22),(0,-.17,.12),(-.18,-.13,.07),(.18,-.13,.07))],GOLD*.8); [box(T,(sx*.23,.0,.09),(.16,.22,.07),GOLD*.7,.3) for sx in(-1,1)]; ball(T,(0,-.20,-.02),.028,(.85,.15,1),1)
-        CUR[0]='arm_r'; R=J['finger3-1.R']; K=Fr(R,rot(4,-6,0)); chain(K,[(0,0,-1.05),(0,0,-.3),(0,0,.42)],[.018,.018,.022],WOOD*.8,6); ball(K,(0,0,.66),.095,(.9,.18,1),1,2); [chain(K,[(0,0,.40),(.13*math.cos(a),.13*math.sin(a),.52),(.12*math.cos(a),.12*math.sin(a),.72),(.04*math.cos(a),.04*math.sin(a),.84)],[.016,.016,.013,.002],GOLD,5) for a in(.5,2.07,3.64,5.21)]
+        CUR[0]='arm_r'; K=held(p,'R'); chain(K,[(0,0,-1.05),(0,0,-.3),(0,0,.42)],[.018,.018,.022],WOOD*.8,6); ball(K,(0,0,.66),.095,(.9,.18,1),1,2); [chain(K,[(0,0,.40),(.13*math.cos(a),.13*math.sin(a),.52),(.12*math.cos(a),.12*math.sin(a),.72),(.04*math.cos(a),.04*math.sin(a),.84)],[.016,.016,.013,.002],GOLD,5) for a in(.5,2.07,3.64,5.21)]
         CUR[0]='halo' if GAME else None
         for sg in(-1,1):
             for r_ in(.70,.84): an=np.linspace(-1.25,1.25,12); chain(W0,[np.array([sg*r_*math.cos(t),.42,1.02+r_*1.12*math.sin(t)]) for t in an],[.012]*12,(.62,.10,1),4,1)
-        CUR[0]='arm_l'; ball(W0,p.J['finger3-3.L']+[0,-.02,.12],.05,(.45,.85,1),1)
+        CUR[0]='arm_l'; ball(W0,p.J['finger3-1.L']+[0,-.02,.13],.055,(.45,.85,1),1)
     CUR[0]='arm_r' if name=='death' else None
-    if name=='death': scythe(Fr(J['finger3-1.R'],rot(8,4,0)),1.15)
+    if name=='death': scythe(held(p,'R'),.95)
     CUR[0]=None; save(name)
 def scythe(K,lo):
-    chain(K,[(0,0,-lo),(.012,0,-.4),(0,0,.25),(.02,0,.72)],[.019,.018,.018,.020],WOOD*.8,6); pts=[(.02,.70,.075),(.22,.79,.075),(.44,.76,.062),(.62,.64,.042),(.72,.48,.004)]; 
+    K=Fr(K.o,K.R@rot(0,0,-90)); chain(K,[(0,0,-lo),(.012,0,-.4),(0,0,.25),(.02,0,.72)],[.019,.018,.018,.020],WOOD*.8,6); pts=[(.02,.70,.075),(.22,.79,.075),(.44,.76,.062),(.62,.64,.042),(.72,.48,.004)]; 
     for (x,z,w),(x2,z2,w2) in zip(pts,pts[1:]): hull([K((a,y,b)) for a,b,ww in((x,z,w),(x2,z2,w2)) for y in(-.012,.012)]+[K((x-.02,0,z-w)),K((x2-.03,0,z2-w2))],STEEL*1.3)
 if __name__=='__main__':
     J_={'dog':dog,'mutant':lambda:dog('mutant',True),'wolf':lambda:dog('wolf',False,True),'spitter':lambda:spider('spitter',.85,G(.30,.14,.42),0,False),'queen':lambda:spider('queen',1.75,G(.36,.16,.50),1,True),'mimic':mimic,'skeleton':skeleton,

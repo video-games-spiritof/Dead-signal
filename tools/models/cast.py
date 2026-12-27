@@ -120,10 +120,27 @@ def person(C,seed=1):
     if GAME.get('walk'): C['pose']=[q for q in C['pose'] if not q[0].startswith(('ikleg','upperleg','lowerleg','foot'))]+[('ikleg.L',((GAME['walk'],.02,.085),(GAME['walk']*1.25,-1.4,.5))),('ikleg.R',((-GAME['walk'],.02,.085),(-GAME['walk']*1.25,-1.4,.5)))]
     if GAME.get('pose'): C['pose']=GAME['pose'](C['pose'])
     C.setdefault('clothes',[]); C.setdefault('skin',[.255,.255,.205]); C.setdefault('bighead',1.5); C.setdefault('bighand',.35)
-    H,o=build(C,seed); p=Person(); p.C=C; p.H=H; g=H['g']; V=H['v']; p.o=o; p.J=H['j']; p.jr=H['jr']; p.V=V; p.g=g; sk=o['skin']; p.v=co(sk); p.n=nor(sk); p.r=get(sk,'rest'); p.sk=sk
+    k=C.get('bonehand',1+C['bighand'])                                                  # hands are drawn bigger than life: the handle they close on is thinner before that
+    C['pose']=[(n,(q[0],q[1]/k,*q[2:])) if n.startswith('grip') else (n,(*q[:3],q[3]/k,q[4],k)) if n.startswith('meet') else (n,q) for n,q in C['pose']]
+    H,o=build(C,seed); p=Person(); p.C=C; p.H=H; g=H['g']; V=H['v']; p.o=o; p.J=H['j']; p.jr=H['jr']; p.hold={s:(p.J['wrist.'+s]+(h[0]-p.J['wrist.'+s])*k,h[1],h[2]) for s,h in H['hold'].items()}
+    if 'bonehand' in C: [p.J.__setitem__(n,p.J['wrist'+n[-2:]]+(q-p.J['wrist'+n[-2:]])*k) for n,q in list(p.J.items()) if n.startswith(('finger','metacarpal'))]
+    p.V=V; p.g=g; sk=o['skin']; p.v=co(sk); p.n=nor(sk); p.r=get(sk,'rest'); p.sk=sk
     p.dense=sk.copy(); p.dense.data=sk.data.copy(); bpy.context.collection.objects.link(p.dense); put(p.dense,'pos',p.v); put(p.dense,'pn',p.n)
     lp=V[g['lips']>.5].mean(0); L=V[g['helper-l-eye']>0].mean(0); R=V[g['helper-r-eye']>0].mean(0); up=norm((L+R)/2-lp); lat=norm(L-R); fw=np.cross(lat,up); fw=norm(fw*np.sign(fw@(lp-V[g['scalp']>.5].mean(0)))); up=norm(np.cross(fw,lat)); up*=np.sign(up[2]); p.up,p.lat,p.fw=up,lat,fw
     p.eyes=(L,R); p.lips=lp; p.bh=C['bighead']; hc=(L+R)/2-fw*.075*p.bh; p.head=Fr(hc,np.stack([lat,-fw,up],1)); print('HEAD',hc.round(2),up.round(2),fw.round(2),len(A)); p.z0=min(V[:,2][g['body']>0]) ; GAME['p']=p; return p
+def held(p,sd):
+    """the frame of what this hand holds: Z leaves the fist on the thumb's side, -Y is where the knuckles point (a blade's edge)"""
+    H,D,a=p.hold[sd]; return Fr(H,np.stack([np.cross(-a,D),-a,D],1))
+def bow(p,wood,string,tip,half=.55,bend=.17,glow=0,loose=True):
+    """in the left hand, the string drawn by the right one. `loose`: the string once the arrow is gone"""
+    K=held(p,'L'); S=p.hold['R'][0]; o0=CUR[0]; pts=[K((0,bend*t*t-.004,t*half)) for t in np.linspace(-1,1,11)]; w=[.009,.015,.020,.024,.026,.024,.026,.024,.020,.015,.009]
+    CUR[0]='arm_l'; chain(W0,pts,w,wood,6); tube(K,(0,0,-.055),(0,0,.055),.027,.027,wood*.45,7)
+    CUR[0]='drawn'; [tube(W0,e,S,.004,.004,string,4) for e in(pts[0],pts[-1])]; T=K((0,0,.050)); d=norm(T-S); tube(W0,S,T+d*.12,.0075,.0075,wood*.8 if not glow else WOOD,5); tube(W0,T+d*.12,T+d*.22,.026,.001,tip,4,glow)
+    for a in(0,2.1,4.2): u=norm(np.cross(d,[0,0,1])); q=math.cos(a)*u+math.sin(a)*np.cross(d,u); emit([S+d*.02,S+d*.10,S+d*.01+q*.030,S+d*.07+q*.030],[[0,1,2],[1,3,2]],string,0,1)
+    if loose: CUR[0]='loose'; tube(W0,pts[0],pts[-1],.004,.004,string,4); CUR[0]=o0
+def nocked(p_hold=None):
+    """where the right hand draws the string, given what the left one holds"""
+    return lambda H,D,a: np.array(H)+[-.0,.40,0]+np.array(D)*.02
 def smp(ob,tris,gain=1.,sat=1.,flat=None,two=0,jit=.05):
     if not len(ob.data.polygons): return
     v0=co(ob); c0=get(ob,'col') if flat is None else None; kd=None
