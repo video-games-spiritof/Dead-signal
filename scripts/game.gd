@@ -329,9 +329,9 @@ const SUBWAY_LINES: Array[Dictionary] = [
 ]
 ## where each station sits on the subway map (screen pixels, 640x360)
 const STATION_POS: Dictionary = {
-	"dormitory": Vector2(110, 190), "cantina": Vector2(220, 190),
-	"prison": Vector2(310, 110), "bridge": Vector2(420, 110), "junkyard": Vector2(530, 110),
-	"laboratory": Vector2(310, 270), "asylum": Vector2(420, 270), "crypt": Vector2(530, 270), "city": Vector2(585, 190),
+	"dormitory": Vector2(80, 184), "cantina": Vector2(190, 184),
+	"prison": Vector2(280, 108), "bridge": Vector2(380, 108), "junkyard": Vector2(480, 108),
+	"laboratory": Vector2(280, 260), "asylum": Vector2(380, 260), "crypt": Vector2(480, 260), "city": Vector2(564, 184),
 }
 
 

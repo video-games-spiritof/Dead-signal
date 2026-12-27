@@ -485,7 +485,7 @@ The facility has 8 areas, and the subway ends in a city: the [extraction site](#
 
 - **Subway:**
   - Every area starts at its subway station: a track along the north wall that runs into a tunnel at each end, a parked car, the platform and a route console.
-  - Interact with the console to open the **subway map**. Your station glows red, the stations one ride away are green, and the ones further down the lines are blue. A cyan dot marks an area whose computer is online.
+  - Interact with the console to open the **subway map**. It looks like a neon network on the screen of an old terminal, to match [the menus](#the-menus-look). Your station glows red, the stations one ride away are green, and the ones further down the lines are grey; yellow brackets show the one you're picking. A small cyan square marks an area whose computer is online.
   - You can only ride to a green station. Pick one with the mouse, or with the stick / arrow keys and Interact (A / Enter), then ride the subway. The next area is built during the ride, which lasts until it's ready (2.2 s at least): the whole team stands in the carriage while the tunnel rushes past (`scripts/view/ride_scene.gd`), and a line below shows how far you are.
   - The line starts at the Dormitory, goes to the Cantina, then forks in two:
 
@@ -499,7 +499,7 @@ The facility has 8 areas, and the subway ends in a city: the [extraction site](#
 
     - **Line A:** Dormitory – Cantina – Prison – Bridge – Junkyard – Extraction site
     - **Line B:** Cantina – Laboratory – Asylum – Crypt – Extraction site
-  - You can travel anytime (online, [the whole team goes](#how-it-plays)). The network lives in `Game.SUBWAY_LINES`, and the map layout in `Game.STATION_POS`.
+  - You can travel anytime (online, [the whole team goes](#how-it-plays)). The network lives in `Game.SUBWAY_LINES`, and the map layout in `Game.STATION_POS` (the bends of the lines in `SubwayMenu.BENDS`).
 - **Kept as you left it:** each area is built the first time you visit and then stays in memory. Dead monsters stay dead and your computer progress stays. White's builds (mines, turrets, mirrors, wolves) don't: they vanish when White leaves the area.
 - **Carried between areas:** your health, ammo, XP and level.
 - **Cantina hall:** a hall zombie only leaves the hall once it has seen you or been hit; gunshots alone only make it stir.
