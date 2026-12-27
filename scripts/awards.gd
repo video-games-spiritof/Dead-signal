@@ -230,7 +230,7 @@ func _next() -> void:
 	_card = _make_card(id)
 	_layer.add_child(_card)
 	# bottom right; during a run, just above the tools
-	var y := (278.0 if get_tree().current_scene is World else 354.0) - SIZE.y
+	var y := (278.0 if get_tree().current_scene is World else 354.0) - _card.size.y
 	_card.position = Vector2(642, y)
 	Sfx.play("levelup", -4.0, 0.0)
 	var tw := create_tween()
@@ -264,19 +264,29 @@ func _make_card(id: String) -> Control:
 	tr.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	card.add_child(tr)
 	_text(card, "ACHIEVEMENT UNLOCKED", Rect2(57, 20, SIZE.x - 62, 12), 8, Color(0.55, 0.62, 0.7))
-	_text(card, str(LIST[id]["desc"]), Rect2(57, 31, SIZE.x - 62, 34), 9, Color(0.86, 0.9, 0.95))
+	var room := Rect2(57, 31, SIZE.x - 62, 34)
+	room.size.y = maxf(room.size.y, _tall(str(LIST[id]["desc"]), room.size.x, 9))
+	_text(card, str(LIST[id]["desc"]), room, 9, Color(0.86, 0.9, 0.95))
+	card.size.y = maxf(card.size.y, room.end.y + 6)  # a long one gets a taller card
 	return card
+
+
+## how high a text of this width is, on as many lines as it takes
+static func _tall(text: String, width: float, font_size: int) -> float:
+	var font := Game.ui_theme().default_font if Game.ui_theme().default_font else ThemeDB.fallback_font
+	var line := font.get_height(font_size) - 2.0
+	return ceilf(font.get_multiline_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, width - 2.0, font_size).y / font.get_height(font_size)) * line + 3.0
 
 
 static func _text(to: Control, text: String, r: Rect2, font_size: int, color: Color) -> Label:
 	var l := Label.new()
 	l.text = text
-	l.position = r.position
-	l.size = r.size
 	l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART if r.size.y > 20.0 else TextServer.AUTOWRAP_OFF
 	l.add_theme_font_size_override("font_size", font_size)
 	l.add_theme_color_override("font_color", color)
 	l.add_theme_constant_override("line_spacing", -2)
 	l.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	to.add_child(l)
+	l.position = r.position
+	l.size = r.size  # last: before the text may wrap or has its size, it would be made as wide as the text
 	return l

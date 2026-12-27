@@ -50,15 +50,11 @@ func _ready() -> void:
 	if host:
 		_start = Button.new()
 		_start.text = "START"
-		_start.position = Vector2(250, 290)
-		_start.size = Vector2(140, 22)
 		_start.pressed.connect(func() -> void: Net.start_game())
 		add_child(_start)
 		if Game.has_save(true):  # an online run saved at its last computer
 			_continue = Button.new()
 			_continue.text = "CONTINUE SAVED RUN"
-			_continue.position = Vector2(230, 316)
-			_continue.size = Vector2(180, 22)
 			_continue.pressed.connect(func() -> void: Net.resume_game())
 			add_child(_continue)
 		_label("Invite code", Vector2(120, 176), 11, Color(0.7, 0.75, 0.8), 110)
@@ -80,19 +76,25 @@ func _ready() -> void:
 		_small_button("PASTE", Vector2(416, 172), _paste_code)
 		_connect = Button.new()
 		_connect.text = "CONNECT"
-		_connect.position = Vector2(250, 290)
-		_connect.size = Vector2(140, 22)
 		_connect.pressed.connect(_on_connect)
 		add_child(_connect)
 	var back := Button.new()
 	back.text = "BACK"
-	back.position = Vector2(250, 318)
-	back.size = Vector2(140, 22)
 	back.pressed.connect(_back)
 	add_child(back)
+	var column: Array[Button] = []
+	for b: Button in [_continue, _start, _connect, back]:
+		if b:
+			column.append(b)
+	for i in column.size():  # one above the other, up from the bottom
+		column[i].add_theme_font_size_override("font_size", 9)
+		column[i].size = Vector2(150, 17)
+		column[i].position = Vector2(245, 333 - (column.size() - 1 - i) * 24)
+		column[i].focus_neighbor_top = column[i].get_path_to(column[maxi(i - 1, 0)])
+		column[i].focus_neighbor_bottom = column[i].get_path_to(column[mini(i + 1, column.size() - 1)])
 
-	_status = _label("", Vector2(0, 198), 10, Color(0.6, 0.85, 1.0), 640)
-	_list = _label("", Vector2(0, 232), 11, Color(0.85, 0.88, 0.9), 640)
+	_status = _label("", Vector2(0, 203), 10, Color(0.6, 0.85, 1.0), 640)
+	_list = _label("", Vector2(0, 234), 11, Color(0.85, 0.88, 0.9), 640)
 	Net.invite.status.connect(_on_invite_status)
 	Net.invite.code_changed.connect(_on_code)
 	Net.lobby_changed.connect(_refresh)

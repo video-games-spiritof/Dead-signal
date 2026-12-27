@@ -43,7 +43,7 @@ And there's a fifth. He has stopped fighting, and nobody has mourned enough yet 
 
 ## What's waiting for you
 
-![The Ravener, in the Cantina](docs/images/ravener.jpg)
+![The Ravener](docs/images/ravener.jpg)
 
 *The Ravener prowls the whole Cantina. It dies fast. So do you.*
 

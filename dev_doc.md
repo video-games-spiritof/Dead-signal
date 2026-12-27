@@ -399,6 +399,7 @@ Open Options from the title screen or the pause menu:
   | Lamps lit at once (nearest first) | 3 | 6 | all |
   | Film grain | no | yes | yes |
   | Stains and scratches on characters | no | yes | yes |
+  | Relief, shine and puddles on the maps | no | yes | yes |
   | Blood and debris | a quarter | half | all |
 
 - **Fullscreen** (ON / OFF).
@@ -778,7 +779,8 @@ The game targets old integrated GPUs (Intel Macs):
 - **Few draw calls:** floors, walls and furniture are merged into 14×14-tile meshes; blood, chunks, sparks, flames and smoke are one draw call each; every ring, warning and beam is one mesh.
 - **Graphics levels:** what each one changes is `Graphics.LEVELS` (`scripts/graphics.gd`). Smooth edges cost the most: about half of the drawing time, measured without a graphics card.
 - **Welded monsters:** the parts of a monster are one mesh (`scripts/view/welded.gd`), whose pieces the graphics card moves. In a crowded room, that's about 60% fewer draw calls for the whole picture (301 to 106 in the Cantina). Bosses, and anything see-through, are still drawn part by part.
-- **Few materials:** the whole game uses one small shader in a few variants, with flat colours and no textures (the survivors' armour adds a little noise computed on the spot).
+- **Few materials:** the whole game uses one small shader in a few variants, in flat colours, over one sheet of 13 materials (`assets/textures/surfaces.png`). Characters add a little noise computed on the spot.
+- **Darkness is free:** the maps' materials aren't worked out where the player can't see, which is most of the screen.
 - **Lighting:** only your own flashlight casts shadows. Lamps don't.
 - **Loading:** three moments, so that nothing is prepared in the middle of a fight:
   - in the menus, every model is built in the background, one per frame (`scripts/loading.gd`, `View3D.warm_step`);
@@ -1037,5 +1039,7 @@ cd tools && python3 gen_sfx.py ..               # sounds -> assets/sfx (Python 3
 cd tools && python3 gen_casino.py ..            # the music and sounds of a safe being opened (NumPy and ffmpeg)
 ```
 
-The zombies, dogs, aliens, Banshee, chainsaw, the hits you take and the lockers you open are recordings supplied by hand, trimmed and levelled: `zombie_*`, `dog_growl`, `hound_growl` (the same, lower), `alien*`, `banshee_*`, `chainsaw`, `player_hit`, `cheer` and `container_open`. `Sfx.VOICES` limits how many of each long one can be heard at once, so a horde doesn't cover the rest.
+**The maps** are drawn by code (`props3d.gd`, `view3d.gd`), and every face is made of something: painted metal, steel, wood, stone, cloth, tiles, earth, resin, asphalt, tread plate, blocks or rubber. `Bake.guess` picks it from the colour; set `b.stuff = Bake.WOOD` to choose (`PROP_OF`, `FLOOR_OF` and `WALL_OF` in `view3d.gd` do it by piece of furniture, floor and wall). The sheet gives each material its stains, relief and wear; the shader (`MADE_OF` in `bake.gd`) adds rubbed and rounded edges, rust, dirt, puddles (areas in `DAMP`), and a shadow at the foot of what stands on the floor (`View3D._build_shade`). `python3 tools/make_surfaces.py` makes the sheet again.
+
+Red's pistol, Eagle and reload (`red_pistol`, `sniper`, `red_reload`), the zombies, dogs, aliens, Banshee, chainsaw, the hits you take and the lockers you open are recordings supplied by hand, trimmed and levelled: `zombie_*`, `dog_growl`, `hound_growl` (the same, lower), `alien*`, `banshee_*`, `chainsaw`, `player_hit`, `cheer` and `container_open`. `Sfx.VOICES` limits how many of each long one can be heard at once, so a horde doesn't cover the rest.
 

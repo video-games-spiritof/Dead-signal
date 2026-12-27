@@ -16,7 +16,7 @@ const MAX_LEVEL := 4
 const WEAPONS: Array[Dictionary] = [
 	{"name": "PISTOL", "icon": 0, "kind": "gun", "dmg": 4.0, "interval": 0.6, "spread": 1.5, "pellets": 1,
 		"mag": 12, "reload": 0.9, "speed": 520.0, "life": 0.6, "knock": 40.0,
-		"sfx": "pistol", "shake": 1.0, "noise": 220.0},
+		"sfx": "red_pistol", "shake": 1.0, "noise": 220.0},
 	{"name": "SHOTGUN", "cost": 1, "load": 8, "start": 8, "icon": 1, "kind": "gun", "dmg": 2.0, "interval": 0.8, "spread": 24.0, "pellets": 7,
 		"mag": 4, "reload": 1.3, "speed": 430.0, "life": 0.32, "knock": 70.0,
 		"sfx": "shotgun", "shake": 3.5, "noise": 300.0},

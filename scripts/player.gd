@@ -552,7 +552,7 @@ func start_reload() -> void:
 		return
 	reload_total = float(w["reload"]) / Game.tape_boost()
 	reloading = reload_total
-	_sfx("reload", -2.0, 0.0)
+	_sfx("red_reload", -1.0, 0.0)
 
 
 func muzzle_ground() -> Vector2:
@@ -2176,7 +2176,7 @@ func use_ammo(i: int = weapon, kind: String = "ammo") -> void:
 	Game.add_item(peer_id, kind, -n * int(tool(i)["cost"]))
 	stock[i] += n
 	fill_up(mixes[i], Game.mix_of(kind), n)
-	_sfx("reload", 0.0, 0.0)
+	_sfx("red_reload" if char_id == "red" else "reload", 0.0, 0.0)
 	world.say_to(self, "%s  +%d" % [str(tool(i)["name"]), n], DroppedItem.COLORS["ammo"])
 
 

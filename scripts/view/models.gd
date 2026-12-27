@@ -118,6 +118,16 @@ static func make(kind: String) -> Node3D:
 	match id:
 		"zombie":
 			r = _load(ZOMBIES[randi() % ZOMBIES.size()])
+		"mimic":
+			r = _load("mimic")
+			var lid := r.find_child("lid", true, false) as MeshInstance3D
+			for q in [[r.find_child("body", true, false), func(b: Bake) -> void: crate(b, 0.0, false)], [lid, func(b: Bake) -> void: crate_lid(b, .62 - lid.position.y, -.4 - lid.position.z)]]:
+				var key := "mimic/" + str(q[0].name)  # exactly the crate it pretends to be
+				if not _parts.has(key):
+					var b := Bake.new()
+					q[1].call(b)
+					_parts[key] = b.mesh()
+				(q[0] as MeshInstance3D).mesh = _parts[key]
 		"pup":
 			r = _load("wolf")
 		"rogue_turret":
@@ -174,15 +184,20 @@ static func figure(id: String, pose: Dictionary = {}, tint: Color = Color.WHITE,
 			var a := m.mesh.surface_get_arrays(i)
 			var v: PackedVector3Array = xf * (a[Mesh.ARRAY_VERTEX] as PackedVector3Array)
 			var c: PackedColorArray = a[Mesh.ARRAY_COLOR]
-			var eyes := (m.mesh as ArrayMesh).surface_get_name(i) == "glow"  # out, now
-			for k in v.size():
-				c[k] = BLACK if eyes else c[k] * tint
+			var name_ := (m.mesh as ArrayMesh).surface_get_name(i)  # "glow": the eyes, out now
 			var uv := PackedVector2Array()
 			uv.resize(v.size())
+			for k in v.size():
+				if name_ == "beast":  # the alpha says what it's made of (Bake.BEAST)
+					uv[k].x = Bake.CLOTH if c[k].a < .2 else (Bake.STONE if c[k].a < .45 else (Bake.RUBBER if c[k].a < .9 else Bake.STEEL))
+				c[k] = BLACK if name_ == "glow" else c[k] * tint
+			var none := PackedFloat32Array()
+			none.resize(v.size() * 4)
 			b._v[0].append_array(v)
 			b._n[0].append_array(Transform3D(xf.basis, Vector3.ZERO) * (a[Mesh.ARRAY_NORMAL] as PackedVector3Array))
 			b._c[0].append_array(c)
 			b._u[0].append_array(uv)
+			b._e[0].append_array(none)
 	root.free()
 	var box := AABB(b._v[0][0], Vector3.ZERO)
 	for v: Vector3 in b._v[0]:
@@ -338,19 +353,38 @@ static func cleaver(b: Bake, at: Vector3) -> void:
 
 ## a crate. The mimic is one until someone comes close: its model has the same size and colours
 static func crate(b: Bake, y: float = 0.0, lid: bool = true) -> void:
-	var c := Color(.36, .41, .50)
-	b.box(Vector3(1.2, .62, .8), c, Vector3(0, y + .31, 0))
-	for x in [-.56, .56]:
-		b.box(Vector3(.1, .64, .84), c.darkened(.25), Vector3(x, y + .31, 0))
-	b.box(Vector3(.3, .18, .03), Color(.72, .54, .14), Vector3(0, y + .42, .41))
+	var c := Color(.30, .35, .43)
+	b.stuff = Bake.PAINT
+	b.box(Vector3(1.14, .56, .74), c, Vector3(0, y + .33, 0))
+	b.box(Vector3(1.18, .08, .78), c.darkened(.45), Vector3(0, y + .06, 0))
+	for z in [-.385, .385]:
+		b.box(Vector3(.80, .07, .03), c.lightened(.08), Vector3(0, y + .20, z))
+		b.box(Vector3(.80, .07, .03), c.lightened(.08), Vector3(0, y + .52, z))
+	b.stuff = Bake.STEEL
+	for x in [-.55, .55]:
+		b.box(Vector3(.12, .60, .80), c.darkened(.30), Vector3(x, y + .32, 0))
+		for z in [-.405, .405]:
+			for up in [.10, .54]:
+				b.cyl(.022, .026, .02, c.lightened(.1), Vector3(x, y + up, z), Vector3(90, 0, 0), 5)
+	b.stuff = Bake.PAINT
+	b.box(Vector3(.26, .16, .035), Color(.60, .43, .10), Vector3(0, y + .42, .39))
+	b.stuff = -1
 	if lid:
 		crate_lid(b, y + .62, -.4)
 
 
 static func crate_lid(b: Bake, y: float, z: float) -> void:
-	var c := Color(.42, .47, .56)
-	b.box(Vector3(1.24, .26, .84), c, Vector3(0, y + .13, z + .4))
-	b.box(Vector3(1.26, .05, .86), c.darkened(.4), Vector3(0, y + .02, z + .4))
+	var c := Color(.34, .39, .47)
+	b.stuff = Bake.PAINT
+	b.box(Vector3(1.26, .07, .86), c.darkened(.4), Vector3(0, y + .035, z + .4))
+	b.box(Vector3(1.20, .17, .80), c, Vector3(0, y + .14, z + .4))
+	b.box(Vector3(.92, .03, .54), c.lightened(.06), Vector3(0, y + .235, z + .4))
+	b.stuff = Bake.STEEL
+	for x in [-.55, .55]:
+		b.box(Vector3(.12, .20, .86), c.darkened(.35), Vector3(x, y + .14, z + .4))
+	for x in [-.30, .30]:  # its catches
+		b.box(Vector3(.09, .16, .03), Color(.42, .42, .40), Vector3(x, y + .03, z + .825))
+	b.stuff = -1
 
 
 ## the devil deal merchant behind his stall

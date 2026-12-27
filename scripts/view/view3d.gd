@@ -24,13 +24,22 @@ const FLOORS := {
 	24: ["road", Color(.155, .14, .12)], 25: ["paving", Color(.31, .27, .21)], 26: ["dash_h", Color(.155, .14, .12)],
 	27: ["dash_v", Color(.155, .14, .12)], 28: ["crossing", Color(.155, .14, .12)], 29: ["pad", Color(.27, .25, .215)],
 }
+## what each look is made of
+const FLOOR_OF := {"plate": Bake.PAINT, "grate": Bake.TREAD, "hazard": Bake.PAINT, "checker": Bake.GLAZE, "slab": Bake.STONE, "tile": Bake.GLAZE, "platform": Bake.STONE,
+	"dirt": Bake.EARTH, "resin": Bake.PAINT, "cracked": Bake.GLAZE, "oilstain": Bake.EARTH, "oil": Bake.GLAZE, "track": Bake.EARTH, "rails": Bake.EARTH,
+	"road": Bake.ASPHALT, "paving": Bake.STONE, "dash_h": Bake.ASPHALT, "dash_v": Bake.ASPHALT, "crossing": Bake.ASPHALT, "pad": Bake.STONE}
+const DAMP := ["dormitory", "prison", "junkyard", "bridge", "crypt"]  ## areas with puddles
+## what is made of something else than its colours suggest (Bake.guess): Prop.what -> material
+const PROP_OF := {"pillar": Bake.STONE, "sarcophagus": Bake.STONE, "tomb": Bake.STONE, "grave": Bake.EARTH, "open_grave": Bake.EARTH, "mausoleum": Bake.STONE, "fountain": Bake.STONE,
+	"barrier": Bake.STONE, "pew": Bake.WOOD, "dead_tree": Bake.WOOD, "palm": Bake.WOOD, "tires": Bake.RUBBER, "rug": Bake.CLOTH, "candles": Bake.GLAZE, "bus": Bake.PAINT, "car": Bake.PAINT,
+	"junk_car": Bake.PAINT, "car_stack": Bake.PAINT, "rust_drum": Bake.STEEL, "crate": Bake.PAINT, "dumpster": Bake.PAINT}
 ## area -> wall colour, trim colour, look
 const WALLS := {
-	"dormitory": [Color(.17, .19, .23), Color(.30, .32, .36), "pipes"], "laboratory": [Color(.36, .41, .41), Color(.18, .42, .30), "panels"],
-	"prison": [Color(.18, .20, .25), Color(.12, .13, .16), "blocks"], "cantina": [Color(.27, .21, .17), Color(.42, .28, .14), "panels"],
+	"dormitory": [Color(.17, .19, .23), Color(.30, .32, .36), "pipes"], "laboratory": [Color(.36, .41, .41), Color(.18, .42, .30), "tiles"],
+	"prison": [Color(.18, .20, .25), Color(.12, .13, .16), "blocks"], "cantina": [Color(.27, .21, .17), Color(.42, .28, .14), "boards"],
 	"junkyard": [Color(.32, .19, .11), Color(.20, .16, .13), "sheet"], "bridge": [Color(.13, .15, .25), Color(.32, .18, .46), "resin"],
-	"asylum": [Color(.34, .36, .30), Color(.20, .27, .22), "panels"], "crypt": [Color(.22, .18, .14), Color(.13, .11, .09), "blocks"],
-	"city": [Color(.37, .32, .25), Color(.23, .19, .15), "panels"],  # indoors
+	"asylum": [Color(.34, .36, .30), Color(.20, .27, .22), "tiles"], "crypt": [Color(.22, .18, .14), Color(.13, .11, .09), "blocks"],
+	"city": [Color(.37, .32, .25), Color(.23, .19, .15), "plaster"],  # indoors
 }
 const FACADES: Array[Color] = [Color(.44, .33, .21), Color(.48, .40, .28), Color(.40, .27, .17), Color(.43, .38, .30), Color(.50, .37, .22), Color(.36, .29, .21)]
 const ROOF := Color(.17, .138, .10)
@@ -46,6 +55,7 @@ var cam: Camera3D
 var solid := PackedByteArray()  ## not 0: a wall or a shut door
 var _walls := PackedByteArray()  ## the same without the doors
 var _sight: Sight
+var _shade: ImageTexture  ## where walls and furniture stand (Bake.set_shade)
 var _actors: Dictionary = {}  ## node -> Actor or Hero3D
 var _things: Dictionary = {}  ## node -> Node3D (doors, computer, keys...)
 var _lamps: Array = []  ## [Lamp, OmniLight3D, height, what it belongs to]
@@ -89,6 +99,7 @@ func _ready() -> void:
 	_air()
 	add_child(_sight)
 	Bake.set_sight(_sight.get_texture(), Vector2(MapGen.W, MapGen.H))
+	Bake.set_shade(_shade, world.area in DAMP)
 	fx = Fx3D.new()
 	fx.view = self
 	fx.world = world
@@ -112,6 +123,7 @@ func _ready() -> void:
 func _enter_tree() -> void:
 	if _built:  # back on screen: this area's map of what's seen is the one to use again
 		Bake.set_sight(_sight.get_texture(), Vector2(MapGen.W, MapGen.H))
+		Bake.set_shade(_shade, world.area in DAMP)
 		cam.make_current()
 		_sight.redraw()
 		_look = Vector2.INF
@@ -185,9 +197,9 @@ func build_step() -> bool:
 		_sight.setup()
 		_refresh_solid()
 	if _step < rows:
-		for y in range(_step, mini(_step + 4, rows)):
+		for y in range(_step, mini(_step + 2, rows)):
 			_build_row(y)
-		_step += 4
+		_step += 2
 		if _step >= rows:
 			_step = rows
 			_build_things()
@@ -233,7 +245,24 @@ func _build_row(y: int) -> void:
 			from = x
 
 
+## A small map of what stands on the floor, blurred: the ground is darker around it
+func _build_shade() -> void:
+	const PX := 8
+	var img := Image.create_from_data(MapGen.W, MapGen.H, false, Image.FORMAT_R8, _walls)
+	img.resize(MapGen.W * PX, MapGen.H * PX, Image.INTERPOLATE_NEAREST)
+	for n in world.entities.get_children():
+		if n is Prop and (n as Prop).size != Vector2.ZERO:
+			var at := Rect2((n.position - n.size / 2.0) * S * PX, n.size * S * PX)
+			img.fill_rect(Rect2i(at.position.round(), at.size.round()), Color(.85, 0, 0))
+	for e in world.enemies:  # a crate that isn't one must not be told apart by its shadow
+		if e.get_script() == preload("res://scripts/mimic.gd"):
+			img.fill_rect(Rect2i(Vector2i((e.position * S * PX).round()) - Vector2i(5, 3), Vector2i(10, 6)), Color(.85, 0, 0))
+	img.resize(MapGen.W * 2, MapGen.H * 2, Image.INTERPOLATE_LANCZOS)
+	_shade = ImageTexture.create_from_image(img)
+
+
 func _build_things() -> void:
+	_build_shade()
 	var gen := world.gen
 	for n in world.entities.get_children():
 		if n is Prop:
@@ -243,7 +272,11 @@ func _build_things() -> void:
 			ground.top = h if h > 0.0 else INF
 			var solid := _bake(_solids, p.x, p.y, false)
 			var from := solid.size()
+			solid.stuff = PROP_OF.get(n.what, -1)
+			ground.stuff = solid.stuff
 			Props3D.add(solid, ground, n)
+			solid.stuff = -1
+			ground.stuff = -1
 			ground.top = INF
 			if world.is_street(Vector2i(p.floor())) and n.what != "corpse":
 				solid.dust(from, SAND)
@@ -281,7 +314,18 @@ func _floor(b: Bake, x: int, y: int, t: int) -> void:
 	var look: String = FLOORS[t][0]
 	var c: Color = (FLOORS[t][1] as Color).lightened(snappedf(_rng.randf_range(0, .09), .03))
 	var low := -snappedf(_rng.randf() * .03, .01)
-	b.quad(x, y, x + 1, y + 1, -.06, c.darkened(.8))
+	b.stuff = FLOOR_OF[look]
+	if look in ["dirt", "track", "oilstain", "oil", "rails"]:
+		c = FLOORS[t][1]  # all of one piece
+	b.seamless = true
+	b.quad(x, y, x + 1, y + 1, -.04, c.darkened(.62))
+	b.seamless = look in ["road", "dash_h", "dash_v", "crossing", "dirt", "track", "oilstain", "oil", "rails"]
+	_floor_top(b, x, y, t, look, c, low)
+	b.seamless = false
+	b.stuff = -1
+
+
+func _floor_top(b: Bake, x: int, y: int, t: int, look: String, c: Color, low: float) -> void:
 	match look:
 		"road", "dash_h", "dash_v", "crossing", "pad", "paving":
 			if look == "paving":
@@ -302,14 +346,19 @@ func _floor(b: Bake, x: int, y: int, t: int) -> void:
 					b.box(Vector3(.7, .006, .03), c.darkened(.6), Vector3(x + .5, .004, y + .5), Vector3(0, _rng.randf() * 180, 0))
 			return
 		"dirt", "track", "oilstain":
-			b.quad(x, y, x + 1, y + 1, low * .5, c)
-			for i in 2:
-				b.box(Vector3(.1, .04, .08), c.lightened(.12), Vector3(x + _rng.randf(), 0, y + _rng.randf()), Vector3(0, _rng.randf() * 90, 0))
+			b.quad(x, y, x + 1, y + 1, 0, c)
+			if _rng.randf() < .4:
+				b.stuff = Bake.STONE
+				b.ball(_rng.randf_range(.04, .08), c.lightened(.12), Vector3(x + _rng.randf(), 0, y + _rng.randf()), Vector3(1.2, .6, 1), 5)
+				b.stuff = Bake.EARTH
 			if look == "track":
 				for z in [.25, .7]:
 					b.quad(x, y + z, x + 1, y + z + .12, .004, c.darkened(.35))
 			elif look == "oilstain" and _rng.randf() < .4:
-				b.cyl(.34, .34, .008, Color(.05, .05, .055), Vector3(x + .5, .006, y + .5), Vector3(0, _rng.randf() * 60, 0), 7)
+				b.stuff = Bake.GLAZE
+				for i in 3:
+					b.cyl(.3 - i * .07, .3 - i * .07, .008, Color(.035, .035, .04), Vector3(x + .5 + _rng.randf_range(-.22, .22), .004 + i * .001, y + .5 + _rng.randf_range(-.22, .22)), Vector3.ZERO, 9)
+				b.stuff = Bake.EARTH
 			return
 		"rails":
 			Props3D.rails(b, Vector3(x, 0, y + .44), 1.0, _rng)
@@ -341,12 +390,21 @@ func _floor(b: Bake, x: int, y: int, t: int) -> void:
 			else:
 				b.quad(x + .015, y + .015, x + .985, y + .985, low, c)
 			return
+	if look == "plate" and _rng.randf() < .07:  # a grid over the pipes
+		b.stuff = Bake.STEEL
+		for i in 7:
+			b.box(Vector3(.05, .05, .94), c.lightened(.1), Vector3(x + .08 + i * .14, -.03, y + .5))
+		for z in [.05, .5, .95]:
+			b.box(Vector3(.96, .05, .05), c.lightened(.05), Vector3(x + .5, -.025, y + z))
+		return
+	if look == "plate" and hash(Vector2i(x / 2, y / 3)) % 5 == 0:
+		b.stuff = Bake.TREAD
 	b.quad(x + .015, y + .015, x + .985, y + .985, low, c)
+	if look in ["plate", "resin", "platform"] and (x + y) % 2 == 0:  # screwed down
+		b.stuff = Bake.STEEL
+		for q in [Vector2(.09, .09), Vector2(.91, .09), Vector2(.09, .91), Vector2(.91, .91)]:
+			b.quad(x + q.x - .024, y + q.y - .024, x + q.x + .024, y + q.y + .024, low + .004, c.lightened(.25))
 	match look:
-		"grate":
-			if (x + y) % 2 == 0:
-				b.quad(x + .15, y + .3, x + .85, y + .36, .004, c.darkened(.4))
-				b.quad(x + .15, y + .6, x + .85, y + .66, .004, c.darkened(.4))
 		"hazard":
 			for k in 3:
 				b.box(Vector3(.16, .01, .95), Color(.78, .58, .10), Vector3(x + .17 + k * .33, .008, y + .5), Vector3(0, 28, 0))
@@ -355,6 +413,7 @@ func _floor(b: Bake, x: int, y: int, t: int) -> void:
 				b.quad(x, y + .06, x + 1, y + .2, .006, Color(.72, .55, .14))
 		"resin":
 			if _rng.randf() < .14:
+				b.stuff = Bake.RESIN
 				b.ball(_rng.randf_range(.12, .34), Color(.26, .13, .36), Vector3(x + _rng.randf(), -.03, y + _rng.randf()), Vector3(1, .3, 1), 7)
 
 
@@ -403,7 +462,7 @@ func _wall(x: int, y: int) -> void:
 	var gen := world.gen
 	var b := _bake(_chunks, x, y, true)
 	var style: Array = WALLS[world.area]
-	var c: Color = (style[0] as Color).lightened(snappedf(_rng.randf_range(0, .06), .02))
+	var c: Color = (style[0] as Color).lightened(.03 * (hash(Vector2i(x / 4, y)) % 2))
 	var trim: Color = style[1]
 	var top := Color(.012, .014, .018)  # black on top
 	var facade := world.area == "city" and world.is_street(Vector2i(x, y + 1))
@@ -414,6 +473,7 @@ func _wall(x: int, y: int) -> void:
 	var h := _wall_top(x, y)
 	b.wall = true
 	b.top = h.y
+	b.stuff = Bake.STONE if facade or world.area == "city" else int(WALL_OF[style[2]])
 	var corner := not (gen.is_floor(x - 1, y) or gen.is_floor(x + 1, y) or gen.is_floor(x, y - 1) or gen.is_floor(x, y + 1))
 	# not the faces nobody sees: behind, against the next wall, or turned to the outside of the facility (a corner's too)
 	if _wall_top(x, y + 1).x < h.y and (gen.is_floor(x, y + 1) or gen.is_wall(x, y + 1) and not corner):
@@ -423,45 +483,172 @@ func _wall(x: int, y: int) -> void:
 		if (next.x < h.x or next.y < h.y) and (gen.is_floor(x + side, y) or gen.is_wall(x + side, y) and not corner):
 			var at: float = x + (side + 1) / 2
 			b.face([Vector3(at, 0, y), Vector3(at, 0, y + 1), Vector3(at, h.y, y + 1), Vector3(at, h.x, y)], Vector3.RIGHT * side, c)
+	b.stuff = Bake.PLAIN if world.area != "city" else Bake.STONE
 	b.face([Vector3(x, h.x, y), Vector3(x + 1, h.x, y), Vector3(x + 1, h.y, y + 1), Vector3(x, h.y, y + 1)], Vector3.UP, top)
+	b.stuff = -1
 	if facade:
 		_facade(b, x, y + 1.0, c)
 	elif gen.is_floor(x, y + 1):
-		var f := y + 1.0
-		b.box(Vector3(1, .14, .06), trim, Vector3(x + .5, .07, f + .02))
-		match str(style[2]):
-			"pipes":
-				b.box(Vector3(1, .08, .05), trim.darkened(.3), Vector3(x + .5, 2.1, f + .02))
-				if x % 3 == 0:
-					b.box(Vector3(.12, WALL_H, .1), trim.darkened(.2), Vector3(x + .5, WALL_H / 2, f + .03))
-				if x % 7 == 2 and gen.is_wall(x + 1, y) and gen.is_wall(x + 2, y) and gen.is_floor(x + 1, y + 1) and gen.is_floor(x + 2, y + 1):
-					b.limb(Vector3(x, 1.75, f + .1), Vector3(x + 2, 1.75, f + .1), .05, .05, Color(.45, .24, .12))
-			"panels":
-				b.box(Vector3(.94, .85, .03), c.lightened(.06), Vector3(x + .5, .64, f + .01))
-				b.box(Vector3(1, .1, .05), trim, Vector3(x + .5, 1.16, f + .02))
-				b.box(Vector3(.94, 1.6, .03), c.darkened(.08), Vector3(x + .5, 2.1, f + .01))
-			"blocks":
-				for i in 5:
-					var off := .5 if i % 2 == 0 else 0.0
-					b.box(Vector3(1, .03, .02), trim, Vector3(x + .5, .45 + i * .55, f + .005))
-					b.box(Vector3(.03, .52, .02), trim, Vector3(x + off + .01, .18 + i * .55, f + .005))
-			"sheet":
-				for i in 5:
-					b.box(Vector3(.09, WALL_H, .06), c.darkened(.18 * (i % 2)).lightened(.05), Vector3(x + .1 + i * .2, WALL_H / 2, f + .02))
-				b.box(Vector3(1, .1, .08), trim, Vector3(x + .5, 2.0, f + .04))
-				if _rng.randf() < .2:
-					b.box(Vector3(.6, .5, .03), Color(.30, .31, .33), Vector3(x + .5, 1.1 + _rng.randf() * .5, f + .07), Vector3(0, 0, _rng.randf_range(-9, 9)))
-			"resin":
-				b.box(Vector3(1, .06, .05), Color(.24, .30, .48), Vector3(x + .5, 1.6, f + .02))
-				if x % 3 == 0:
-					b.box(Vector3(.1, WALL_H, .08), Color(.10, .12, .20), Vector3(x + .5, WALL_H / 2, f + .03))
-				if _rng.randf() < .3:
-					var up := _rng.randf_range(.4, 1.8)
-					b.ball(_rng.randf_range(.2, .42), trim.darkened(.25), Vector3(x + _rng.randf(), up, f), Vector3(1, 1.3, .35), 7)
-				if _rng.randf() < .08:
-					b.ball(.08, Color(.55, .9, .25), Vector3(x + .5, _rng.randf_range(.5, 1.6), f + .12), Vector3.ONE, 6, true)
+		_wall_front(b, x, y, c, trim, str(style[2]))
+	b.stuff = -1
 	b.wall = false
 	b.top = INF
+
+
+## what the wall is made of, where nothing covers it
+const WALL_OF := {"pipes": Bake.PAINT, "tiles": Bake.STONE, "blocks": Bake.BLOCKS, "boards": Bake.STONE, "sheet": Bake.STEEL, "resin": Bake.PAINT, "plaster": Bake.STONE}
+
+
+## what stands out on the front of a wall
+func _wall_front(b: Bake, x: int, y: int, c: Color, trim: Color, look: String) -> void:
+	var gen := world.gen
+	var f := y + 1.0
+	var at := x + .5
+	match look:
+		"pipes":
+			b.stuff = Bake.PAINT
+			b.box(Vector3(.97, 1.18, .05), c.lightened(.05), Vector3(at, .78, f + .015))
+			b.box(Vector3(.97, 1.7, .04), c, Vector3(at, 2.28, f + .01))
+			b.stuff = Bake.STEEL
+			b.box(Vector3(1, .16, .09), trim, Vector3(at, .08, f + .03))
+			for q in [Vector2(-.42, .26), Vector2(.42, .26), Vector2(-.42, 1.30), Vector2(.42, 1.30)]:
+				b.cyl(.025, .03, .03, trim.lightened(.1), Vector3(at + q.x, q.y, f + .05), Vector3(90, 0, 0), 5)
+			if x % 3 == 0:
+				b.box(Vector3(.16, WALL_H, .12), trim.darkened(.2), Vector3(at, WALL_H / 2, f + .04))
+				for up in [.5, 1.6, 2.5]:
+					b.cyl(.03, .035, .03, trim.lightened(.1), Vector3(at, up, f + .11), Vector3(90, 0, 0), 5)
+			for q in [[1.98, .055, Color(.30, .31, .33)], [2.14, .035, Color(.40, .20, .10)]]:  # pipes all along
+				b.limb(Vector3(x, q[0], f + .11), Vector3(x + 1, q[0], f + .11), q[1], q[1], q[2], 7)
+				if x % 3 == 1:
+					b.box(Vector3(.06, .22, .13), trim.darkened(.3), Vector3(at, q[0], f + .07))
+		"tiles":
+			var worn := world.area == "asylum"
+			for i in 6:
+				if worn and _rng.randf() < .13:
+					continue  # fallen off
+				b.stuff = Bake.GLAZE
+				b.box(Vector3(.485, .36, .03), c.lightened(.10 if not worn else .04).darkened(_rng.randf() * (.05 if not worn else .22)), Vector3(x + .25 + (i % 2) * .5, .36 + (i / 2) * .372, f + .012))
+			b.stuff = Bake.GLAZE
+			b.box(Vector3(1, .17, .06), trim.darkened(.25), Vector3(at, .085, f + .02))
+			b.box(Vector3(1, .09, .06), trim, Vector3(at, 1.34, f + .02))
+			b.stuff = Bake.PAINT
+			if world.area == "laboratory":
+				b.box(Vector3(.97, 1.7, .03), c.darkened(.08), Vector3(at, 2.30, f + .01))
+				b.stuff = Bake.STEEL
+				b.limb(Vector3(x, 1.62, f + .08), Vector3(x + 1, 1.62, f + .08), .03, .03, Color(.55, .57, .60), 6)  # gas
+				b.limb(Vector3(x, 1.72, f + .08), Vector3(x + 1, 1.72, f + .08), .03, .03, Color(.16, .40, .30), 6)
+			elif x % 4 == 0:
+				b.stuff = Bake.STEEL
+				b.limb(Vector3(at, 0, f + .07), Vector3(at, WALL_H, f + .07), .045, .045, Color(.34, .33, .28), 6)
+		"blocks":
+			b.stuff = Bake.STONE
+			b.box(Vector3(1, .2, .12), c.lightened(.04), Vector3(at, .1, f + .04))
+			if world.area == "prison":
+				b.stuff = Bake.STEEL
+				b.box(Vector3(1, .10, .07), trim.lightened(.12), Vector3(at, 2.28, f + .03))
+				b.limb(Vector3(x, 2.42, f + .08), Vector3(x + 1, 2.42, f + .08), .035, .035, Color(.26, .27, .29), 6)
+				if x % 5 == 0:
+					b.limb(Vector3(at, .2, f + .06), Vector3(at, 2.42, f + .06), .03, .03, Color(.26, .27, .29), 6)
+			else:
+				if x % 4 == 0:  # half a column, and what it carries
+					b.box(Vector3(.36, WALL_H, .16), c.lightened(.07), Vector3(at, WALL_H / 2, f + .05))
+					b.box(Vector3(.5, .22, .24), c.lightened(.10), Vector3(at, .30, f + .08))
+					b.box(Vector3(.5, .18, .24), c.lightened(.10), Vector3(at, 2.05, f + .08))
+				b.box(Vector3(1, .14, .14), c.lightened(.05), Vector3(at, 2.22, f + .05))
+				if _rng.randf() < .12:  # roots
+					var from := Vector3(at + _rng.randf_range(-.3, .3), 2.2, f + .03)
+					b.stuff = Bake.WOOD
+					for i in 4:
+						var to := from + Vector3(_rng.randf_range(-.14, .14), -.42, _rng.randf_range(-.01, .03))
+						b.limb(from, to, .035 - i * .007, .028 - i * .007, Color(.17, .12, .08), 5)
+						from = to
+		"boards":
+			b.stuff = Bake.WOOD
+			for i in 3:
+				b.box(Vector3(.325, .98, .05), Color(.30, .175, .09).darkened(_rng.randf() * .22), Vector3(x + .167 + i * .333, .68, f + .015))
+			b.box(Vector3(1, .18, .09), trim.darkened(.35), Vector3(at, .09, f + .03))
+			b.box(Vector3(1, .10, .12), trim.darkened(.15), Vector3(at, 1.22, f + .04))
+			b.box(Vector3(1, .07, .07), trim.darkened(.25), Vector3(at, 2.35, f + .02))
+		"plaster":
+			b.stuff = Bake.WOOD
+			b.box(Vector3(1, .2, .06), trim, Vector3(at, .1, f + .02))
+			b.box(Vector3(1, .08, .06), trim.lightened(.08), Vector3(at, 1.1, f + .02))
+			if _rng.randf() < .16:  # where it came off, the bricks show
+				b.stuff = Bake.BLOCKS
+				b.box(Vector3(_rng.randf_range(.4, .9), _rng.randf_range(.3, .8), .012), Color(.34, .17, .11), Vector3(at, _rng.randf_range(1.5, 2.0), f + .004), Vector3(0, 0, _rng.randf_range(-12, 12)))
+		"sheet":
+			b.stuff = Bake.STEEL
+			for i in 6:
+				b.cyl(.075, .075, WALL_H, c.darkened(.10 * (i % 2)).lightened(.04), Vector3(x + .083 + i * .1667, WALL_H / 2, f), Vector3.ZERO, 6)
+			b.box(Vector3(1, .12, .16), trim, Vector3(at, 2.0, f + .05))
+			b.box(Vector3(1, .14, .14), trim.darkened(.2), Vector3(at, .07, f + .05))
+			if x % 4 == 0:
+				b.box(Vector3(.14, WALL_H, .18), trim.darkened(.1), Vector3(at, WALL_H / 2, f + .07))
+			if _rng.randf() < .12:  # patched up
+				b.stuff = Bake.PAINT
+				var way := _rng.randf_range(-9, 9)
+				b.box(Vector3(.62, .52, .03), Color(.30, .31, .33) if _rng.randf() < .5 else Color(.18, .28, .34), Vector3(at, 1.1 + _rng.randf() * .4, f + .10), Vector3(0, 0, way))
+		"resin":
+			b.stuff = Bake.PAINT
+			b.box(Vector3(.97, 1.3, .05), c.lightened(.04), Vector3(at, .84, f + .015))
+			b.box(Vector3(.97, 1.5, .04), c, Vector3(at, 2.36, f + .01))
+			b.stuff = Bake.STEEL
+			b.box(Vector3(1, .16, .1), Color(.10, .12, .20), Vector3(at, .08, f + .03))
+			b.box(Vector3(1, .08, .08), Color(.24, .30, .48), Vector3(at, 1.55, f + .03))
+			if x % 3 == 0:  # the ribs of the ship
+				b.box(Vector3(.2, WALL_H, .16), Color(.10, .12, .20), Vector3(at, WALL_H / 2, f + .06))
+				b.box(Vector3(.08, WALL_H, .22), Color(.15, .18, .29), Vector3(at, WALL_H / 2, f + .08))
+			b.stuff = Bake.RESIN
+			if _rng.randf() < .34:
+				var up := _rng.randf_range(.3, 1.7)
+				var from := Vector3(x + _rng.randf(), up, f + .02)
+				b.ball(_rng.randf_range(.2, .42), trim.darkened(.25), from, Vector3(1, 1.3, .4), 7)
+				for i in 3:  # and what it hangs on by
+					var way := Vector2.from_angle(_rng.randf() * TAU) * _rng.randf_range(.5, .9)
+					b.limb(from, from + Vector3(way.x, way.y, 0), .07, .015, trim.darkened(.35), 6)
+			if _rng.randf() < .08:
+				b.ball(.08, Color(.55, .9, .25), Vector3(at, _rng.randf_range(.5, 1.6), f + .12), Vector3.ONE, 6, true)
+	if world.vents.any(func(v: Dictionary) -> bool: return not v.is_empty() and v["wall"] == Vector2i(x, y)):
+		return
+	_wall_thing(b, x, y, f)
+
+
+## now and then, something fixed to it
+func _wall_thing(b: Bake, x: int, y: int, f: float) -> void:
+	var pick := _rng.randi() % 100
+	var at := Vector3(x + .5, 1.72, f + .06)
+	var tech := world.area in ["dormitory", "laboratory", "prison", "junkyard", "bridge", "cantina"]
+	if pick < 4 and tech:  # a fuse box, its cable going up
+		b.stuff = Bake.PAINT
+		b.box(Vector3(.42, .56, .14), Color(.28, .31, .30), at)
+		b.box(Vector3(.36, .50, .03), Color(.33, .36, .35), at + Vector3(0, 0, .08))
+		b.box(Vector3(.14, .10, .02), Color(.70, .52, .10), at + Vector3(0, .1, .10))
+		b.stuff = Bake.RUBBER
+		b.limb(at + Vector3(.1, .25, 0), at + Vector3(.1, 1.4, -.02), .025, .025, Color(.05, .05, .06), 5)
+	elif pick < 8 and tech:  # an air duct
+		b.stuff = Bake.STEEL
+		b.box(Vector3(.7, .42, .06), Color(.30, .32, .34), at + Vector3(0, .1, 0))
+		for i in 5:
+			b.box(Vector3(.58, .035, .05), Color(.17, .18, .20), at + Vector3(0, -.03 + i * .068, .04), Vector3(35, 0, 0))
+	elif pick < 11 and world.area != "crypt" and world.area != "city":  # a fire extinguisher
+		b.stuff = Bake.PAINT
+		b.cyl(.085, .09, .42, Color(.50, .06, .05), at + Vector3(0, -.75, .06), Vector3.ZERO, 8)
+		b.ball(.085, Color(.50, .06, .05), at + Vector3(0, -.54, .06), Vector3.ONE, 7)
+		b.stuff = Bake.RUBBER
+		b.limb(at + Vector3(0, -.46, .06), at + Vector3(.1, -.75, .10), .018, .018, Color(.04, .04, .045), 5)
+		b.box(Vector3(.12, .05, .05), Color(.05, .05, .06), at + Vector3(0, -.44, .06))
+	elif pick < 15 and world.area != "crypt":  # a notice, half torn off
+		b.stuff = Bake.CLOTH
+		b.box(Vector3(.36, .5, .008), Color(.52, .49, .40), at + Vector3(-.1, .02, -.02), Vector3(0, 0, _rng.randf_range(-6, 6)))
+		b.box(Vector3(.26, .06, .01), Color(.42, .10, .08), at + Vector3(-.1, .17, -.014))
+		for i in 3:
+			b.box(Vector3(.26, .02, .01), Color(.20, .19, .17), at + Vector3(-.1, .06 - i * .07, -.014))
+	elif pick < 18 and world.area in ["prison", "asylum", "dormitory", "cantina"]:  # blood, run down the wall
+		b.stuff = Bake.RUBBER
+		for i in 4:
+			var long := _rng.randf_range(.2, .8)
+			b.box(Vector3(.04, long, .008), Color(.22, .02, .02), at + Vector3(-.15 + i * .1, -.2 - long / 2, -.02))
+		b.box(Vector3(.42, .18, .008), Color(.22, .02, .02), at + Vector3(0, -.2, -.02), Vector3(0, 0, _rng.randf_range(-14, 14)))
 
 
 ## how deep the sand is at a corner of the half tiles (none below 0), and how high it piles up against the walls
@@ -505,7 +692,11 @@ func _sand(b: Bake, x: int, y: int) -> void:
 		if high <= 0.0:
 			return
 		if low > 0.0 and pile == 0.0:
+			b.stuff = Bake.EARTH
+			b.seamless = true
 			b.quad(x, y, x + 1, y + 1, h, col)
+			b.seamless = false
+			b.stuff = -1
 			continue
 		for q in 4:
 			var o := Vector2i(x * 2 + q % 2, y * 2 + q / 2)
@@ -524,7 +715,9 @@ func _sand(b: Bake, x: int, y: int) -> void:
 			for c in range(1, shape.size() - 1):
 				t.append_array([shape[0], shape[c], shape[c + 1]])
 			if not t.is_empty():
+				b.stuff = Bake.EARTH
 				b.add(t, Transform3D.IDENTITY, col)
+				b.stuff = -1
 
 
 ## sand flying low over the streets
@@ -546,10 +739,12 @@ func _tick_wind(delta: float) -> void:
 ## the front of a building: shutters, shop signs and doors below, windows above
 func _facade(b: Bake, x: int, f: float, c: Color) -> void:
 	var at := x + .5
+	b.stuff = Bake.STONE
 	b.box(Vector3(1, .22, .08), c.darkened(.35), Vector3(at, .11, f + .03))
 	b.box(Vector3(1, .3 + .16 * absf(sin(x * .7)), .012), c.lerp(SAND, .6), Vector3(at, .3, f + .012))  # sand blasted
 	b.box(Vector3(1, .16, .16), c.lightened(.12), Vector3(at, WALL_H - .1, f + .05))
 	b.box(Vector3(1, .10, .08), c.lightened(.08), Vector3(at, 1.62, f + .03))
+	b.stuff = -1
 	var glass := Color(.045, .06, .085)
 	if x % 2 == 0:  # upstairs
 		b.box(Vector3(.74, 1.0, .05), c.lightened(.16), Vector3(at, 2.32, f + .015))
@@ -557,11 +752,11 @@ func _facade(b: Bake, x: int, f: float, c: Color) -> void:
 			0:
 				b.box(Vector3(.6, .86, .03), Color(.95, .68, .32), Vector3(at, 2.32, f + .035), Vector3.ZERO, true)  # somebody left the light on
 			1, 2, 3:
-				b.box(Vector3(.6, .86, .03), glass, Vector3(at, 2.32, f + .035))
+				_pane(b, Vector3(.6, .86, .03), glass, Vector3(at, 2.32, f + .035))
 				for i in 2:
 					b.box(Vector3(.78, .13, .04), Color(.36, .25, .14), Vector3(at, 2.15 + i * .36, f + .06), Vector3(0, 0, _rng.randf_range(-14, 14)))
 			_:
-				b.box(Vector3(.6, .86, .03), glass, Vector3(at, 2.32, f + .035))
+				_pane(b, Vector3(.6, .86, .03), glass, Vector3(at, 2.32, f + .035))
 				b.box(Vector3(.6, .04, .04), c.lightened(.16), Vector3(at, 2.32, f + .045))
 	var shop := posmod(x, 11)
 	if shop == 5:  # a door
@@ -573,7 +768,7 @@ func _facade(b: Bake, x: int, f: float, c: Color) -> void:
 			for i in 6:
 				b.box(Vector3(1, .13, .05), Color(.25, .27, .29).darkened(.12 * (i % 2)), Vector3(at, .30 + i * .18, f + .03))
 		else:  # a broken shop window
-			b.box(Vector3(1, 1.0, .03), glass, Vector3(at, .82, f + .015))
+			_pane(b, Vector3(1, 1.0, .03), glass, Vector3(at, .82, f + .015))
 			b.box(Vector3(.05, 1.0, .05), c.lightened(.2), Vector3(at - .48, .82, f + .03))
 			if _rng.randf() < .5:
 				b.prism(Vector3(.4, .5, .03), Color(.35, .5, .55), Vector3(at + .1, .55, f + .04), Vector3(0, 0, _rng.randf_range(-30, 30)))
@@ -583,11 +778,19 @@ func _facade(b: Bake, x: int, f: float, c: Color) -> void:
 			b.box(Vector3(1.3, .08, .02), sign.lightened(.5), Vector3(at, 1.44, f + .13))
 
 
+func _pane(b: Bake, size: Vector3, c: Color, at: Vector3) -> void:
+	b.stuff = Bake.GLAZE
+	b.box(size, c, at)
+	b.stuff = -1
+
+
 ## the top of a block of buildings, and what stands on it
 func _roof(x: int, y: int) -> void:
 	var h := _wall_top(x, y)
 	var b := _bake(_chunks, x, y, true)
+	b.stuff = Bake.ASPHALT
 	b.face([Vector3(x, h.x, y), Vector3(x + 1, h.x, y), Vector3(x + 1, h.y, y + 1), Vector3(x, h.y, y + 1)], Vector3.UP, ROOF.lerp(SAND, clampf(_wind.get_noise_2d(x * 2, y * 3) * .9, 0, .35)).lightened(.03 * ((x / 3 + y / 3) % 2)))
+	b.stuff = -1
 	if h.x < WALL_H:
 		return
 	match hash(Vector2i(x, y)) % 41:

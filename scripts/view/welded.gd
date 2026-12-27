@@ -72,6 +72,8 @@ static func _weld(parts: Array) -> ArrayMesh:
 		var c := PackedColorArray()
 		var bones := PackedInt32Array()
 		var weights := PackedFloat32Array()
+		var made := PackedVector2Array()  # what faces are made of, where they are on them (Bake)
+		var own := PackedFloat32Array()
 		var index := PackedInt32Array()
 		for i in parts.size():
 			var from := (parts[i] as MeshInstance3D).mesh as ArrayMesh
@@ -87,6 +89,10 @@ static func _weld(parts: Array) -> ArrayMesh:
 				v.append_array(a[Mesh.ARRAY_VERTEX])
 				n.append_array(a[Mesh.ARRAY_NORMAL])
 				c.append_array(a[Mesh.ARRAY_COLOR])
+				made.append_array(a[Mesh.ARRAY_TEX_UV] if a[Mesh.ARRAY_TEX_UV] != null else PackedVector2Array())
+				made.resize(v.size())
+				own.append_array(a[Mesh.ARRAY_CUSTOM0] if a[Mesh.ARRAY_CUSTOM0] != null else PackedFloat32Array())
+				own.resize(v.size() * 4)
 				for k in many:
 					bones.append_array([i, 0, 0, 0])
 					weights.append_array([1.0, 0.0, 0.0, 0.0])
@@ -100,7 +106,10 @@ static func _weld(parts: Array) -> ArrayMesh:
 		arrays[Mesh.ARRAY_BONES] = bones
 		arrays[Mesh.ARRAY_WEIGHTS] = weights
 		arrays[Mesh.ARRAY_INDEX] = index
-		out.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
+		if look == "thing":
+			arrays[Mesh.ARRAY_TEX_UV] = made
+			arrays[Mesh.ARRAY_CUSTOM0] = own
+		out.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays, [], {}, Mesh.ARRAY_CUSTOM_RGBA_FLOAT << Mesh.ARRAY_FORMAT_CUSTOM0_SHIFT if look == "thing" else 0)
 		out.surface_set_name(out.get_surface_count() - 1, look)
 		out.surface_set_material(out.get_surface_count() - 1, Bake.mat(look))
 	return out
