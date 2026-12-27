@@ -75,7 +75,7 @@ func _hero(who: String, icon: int, yaw: float, cheer: float = 0.0) -> Hero3D:
 func _heroes() -> void:
 	for q in [["red", 1], ["green", 4], ["white", 14], ["purple", 15], ["gold", 21]]:
 		_hero(q[0], q[1], .35)
-		(await _shot(Vector2i(288, 288), Vector3(.05, .87 if q[0] != "gold" else 1.06, 0), 2.05 if q[0] != "gold" else 2.5)).save_png(OUT + "hero_%s.png" % q[0])
+		(await _shot(Vector2i(288, 288), Vector3(.05, .87 if q[0] != "gold" else 1.02, 0), 1.92 if q[0] != "gold" else 2.25)).save_png(OUT + "hero_%s.png" % q[0])
 
 
 ## the game's own icon: the metro of the title screen

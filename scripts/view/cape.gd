@@ -60,7 +60,7 @@ func tick(delta: float) -> void:
 ## where it is sewn: an arc from shoulder to shoulder
 func _pin(c: int) -> Vector3:
 	var u := 2.0 * c / (COLS - 1) - 1.0
-	return chest.global_transform * Vector3(u * .33, .55 + .05 * (1.0 - u * u), -.24 - .13 * (1.0 - u * u))
+	return chest.global_transform * Vector3(u * .23, .53 + .03 * (1.0 - u * u), -.12 - .09 * (1.0 - u * u))
 
 
 func _down(c: int, r: int) -> float:
@@ -120,7 +120,7 @@ func _step() -> void:
 		if it % 2 == 1:  # behind him, and on the floor at most
 			for i in range(COLS, COLS * ROWS):
 				var q := inv * _pts[i]
-				var most := INF if down else (-.30 if absf(q.x) < .32 else -.30 + (absf(q.x) - .32) * 1.1)
+				var most := INF if down else (-.22 if absf(q.x) < .26 else -.22 + (absf(q.x) - .26) * 1.1)
 				if q.z > most or q.y < .04:
 					_pts[i] = at * Vector3(q.x, maxf(q.y, .04), minf(q.z, most))
 
@@ -129,7 +129,7 @@ func _step() -> void:
 ## pushed apart when too close) and how long
 func _weave() -> void:
 	for r in ROWS:
-		var wide := lerpf(.115, .20, float(r) / (ROWS - 1))
+		var wide := lerpf(.080, .165, float(r) / (ROWS - 1))
 		for c in COLS:
 			var i := r * COLS + c
 			var whole := r > 0 and r < ROWS - 1  # the last row is torn: its points hang free of each other

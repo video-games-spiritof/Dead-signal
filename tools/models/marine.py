@@ -1,10 +1,12 @@
 from cast import *
 from heroes_pal import PAL
+UN=G(.115,.115,.135); STL=G(.40,.41,.45); VOID=BLACK*.35; DULL=G(.40,.35,.41)
 def limbF(a,b,front=(0,-1,0)): z=norm(np.asarray(a)-b); y=-np.asarray(front,float); y=norm(y-z*(y@z)); return Fr(b,np.stack([np.cross(y,z),y,z],1))
 def ik(a,t,l1,l2,pole):
     a,t=np.asarray(a,float),np.asarray(t,float); d=t-a; L=min(np.linalg.norm(d),(l1+l2)*.995); d=norm(d); x=(l1*l1-l2*l2+L*L)/(2*L); h=math.sqrt(max(l1*l1-x*x,0)); q=np.asarray(pole)-a; q=norm(q-d*(q@d)); return a+d*x+q*h,a+d*L
-def loft(F,secs,col,n=12,p=2.8,jit=.07,twist=0.,gl=0):
-    an=np.arange(n)*2*np.pi/n+twist; V=[]; cs=[]; f=[]
+def loft(F,secs,col,n=10,p=2.4,jit=.05):
+    """a closed tube through sections (z, rx, ry[, cx, cy]); one colour, or one per interval"""
+    an=np.arange(n)*2*np.pi/n+np.pi/n; V=[]; cs=[]; f=[]
     for s in secs: z,rx,ry=s[:3]; cx,cy=(s[3],s[4]) if len(s)>4 else (0,0); c,q=np.cos(an),np.sin(an); V+=list(np.stack([cx+rx*np.sign(c)*np.abs(c)**(2/p),cy+ry*np.sign(q)*np.abs(q)**(2/p),np.full(n,z)],1))
     m=len(secs); C=col if isinstance(col,list) else [col]*(m-1)
     for i in range(m-1):
@@ -14,146 +16,190 @@ def loft(F,secs,col,n=12,p=2.8,jit=.07,twist=0.,gl=0):
         for j in range(n): k=(j+1)%n; f.append([o,i*n+k,i*n+j] if b else [o,i*n+j,i*n+k]); cs.append(C[0] if b else C[-1])
     V=np.array(V); f=np.array(f); t=V[f]
     if (np.cross(t[:,1]-t[:,0],t[:,2]-t[:,0])*t.mean(1)).sum()<0: f=f[:,::-1]
-    emit(F(V),f,np.array(cs),gl,0,jit)
-def slab(F,poly,d0,d1,col,inset=.0,gl=0):
+    emit(F(V),f,np.array(cs),0,0,jit)
+EDGE=1.55                                                                # how much brighter a worn edge is
+def cut(pts,col,b=.007,edge=None,gl=0):
+    """a solid plate with its corners cut off; the cuts are brighter, like paint worn off along the edges"""
+    pts=np.asarray(pts,float); col=np.asarray(col,float); m=bmesh.new(); [m.verts.new(Vector(p)*20) for p in pts]; bmesh.ops.remove_doubles(m,verts=m.verts,dist=1e-3); bmesh.ops.convex_hull(m,input=m.verts); [m.verts.remove(x) for x in [q for q in m.verts if not q.link_faces]]
+    bmesh.ops.dissolve_limit(m,angle_limit=math.radians(6),verts=m.verts,edges=m.edges); ed=[e for e in m.edges if len(e.link_faces)==2 and e.calc_face_angle(0)>math.radians(35)]
+    r=bmesh.ops.bevel(m,geom=ed,offset=b*20,segments=1,profile=.5,affect='EDGES',clamp_overlap=True); worn=set(r['faces']); lay=m.faces.layers.int.new('w')
+    for f in m.faces: f[lay]=int(f in worn)
+    bmesh.ops.triangulate(m,faces=m.faces); m.verts.index_update(); V=np.array([x.co[:] for x in m.verts])/20; f=[[q.index for q in x.verts] for x in m.faces]; w=np.array([x[lay] for x in m.faces]); m.free()
+    e=col*EDGE+.006 if edge is None else np.asarray(edge,float); emit(V,outward(V,f),np.where(w[:,None]>0,e,col),gl,0,.05)
+def plate(F,poly,d0,d1,col,inset=.0,b=.006,edge=None):
     """a plate: polygon in x,z, from depth y=d0 (back) to d1 (front, smaller by inset)"""
-    P=np.array(poly,float); c=P.mean(0); Q=c+(P-c)*(1-inset); hull([F((x,d0,z)) for x,z in P]+[F((x,d1,z)) for x,z in Q],col,gl)
-def dome(F,r,col,trim,n=10,cut=0.,band=.17):
-    """shoulder guard: a rounded shell, open side down, thick rim"""
-    V=[];f=[];cs=[]; R=[(1.0,0.),(.985,.30),(.88,.60),(.62,.86),(.0,1.0)]
-    for k,(q,z) in enumerate(R[:-1]):
-        for j in range(n): a=j*2*np.pi/n; c,s=np.cos(a),np.sin(a); e=2/2.5; V.append([r[0]*q*np.sign(c)*abs(c)**e,r[1]*q*np.sign(s)*abs(s)**e,r[2]*z])
-    V.append([0,0,r[2]*1.0])
-    for k in range(3):
-        for j in range(n): i=(j+1)%n; f+=[[k*n+j,k*n+i,(k+1)*n+i],[k*n+j,(k+1)*n+i,(k+1)*n+j]]; cs+=[trim if k==0 else col]*2
-    for j in range(n): f.append([3*n+j,3*n+(j+1)%n,4*n]); cs.append(col)
-    o=len(V); V.append([0,0,.02])
-    for j in range(n): f.append([o,(j+1)%n,j]); cs.append(BLACK)
-    emit(F(np.array(V)),f,np.array(cs))
-    P=[F((r[0]*1.03*np.sign(np.cos(a))*abs(np.cos(a))**.8,r[1]*1.03*np.sign(np.sin(a))*abs(np.sin(a))**.8,.0)) for a in np.arange(n+1)*2*np.pi/n]; chain(W0,P,[.024]*(n+1),trim,5)
+    P=np.array(poly,float); c=P.mean(0); Q=c+(P-c)*(1-inset); cut([F((x,d0,z)) for x,z in P]+[F((x,d1,z)) for x,z in Q],col,b,edge)
+def lum(F,poly,d0,d1,col): P=np.array(poly,float); hull([F((x,d,z)) for d in(d0,d1) for x,z in P],col,1)
+def shell(F,secs,th,col,n=7,rim=None,gl=0,p=2.3):
+    """a bent plate around a limb: sections (z, rx, ry, from angle, to angle[, cx, cy]) in degrees, -90 = front. Its rims are brighter"""
+    m=len(secs); V=[]
+    for s in secs:
+        z,rx,ry,a0,a1=s[:5]; cx,cy=(s[5],s[6]) if len(s)>6 else (0,0)
+        for t in(0,th):
+            for a in np.radians(np.linspace(a0,a1,n)): c,q=math.cos(a),math.sin(a); V.append([cx+(rx-t)*np.sign(c)*abs(c)**(2/p),cy+(ry-t)*np.sign(q)*abs(q)**(2/p),z])
+    f=[];cs=[]; I=lambda i,j,k:i*2*n+k*n+j; C=col if isinstance(col,list) else [np.asarray(col,float)]*(m-1); up=1 if secs[-1][0]>secs[0][0] else -1
+    def quad(a,b,c,d,q): f.extend([[a,b,c],[a,c,d]][::1] if up>0 else [[a,c,b],[a,d,c]]); cs.extend([q,q])
+    for i in range(m-1):
+        r=C[i]*EDGE+.006 if rim is None else np.asarray(rim,float); r=C[i] if gl else r
+        for j in range(n-1): quad(I(i,j,0),I(i,j+1,0),I(i+1,j+1,0),I(i+1,j,0),C[i]); quad(I(i,j+1,1),I(i,j,1),I(i+1,j,1),I(i+1,j+1,1),C[i]*.35 if not gl else C[i])
+        quad(I(i,0,1),I(i,0,0),I(i+1,0,0),I(i+1,0,1),r); quad(I(i,n-1,0),I(i,n-1,1),I(i+1,n-1,1),I(i+1,n-1,0),r)
+    for i,b in((0,1),(m-1,0)):
+        r=(C[0] if b else C[-1]); r=r if gl else (r*EDGE+.006 if rim is None else np.asarray(rim,float))
+        for j in range(n-1): (quad(I(i,j,1),I(i,j+1,1),I(i,j+1,0),I(i,j,0),r) if b else quad(I(i,j,0),I(i,j+1,0),I(i,j+1,1),I(i,j,1),r))
+    emit(F(np.array(V)),f,np.array(cs),gl,0,.05 if not gl else 0)
+def visor(F,secs,th,eye,n=9):
+    """glass: dark at the bottom, the colour of his eyes above, one bright streak of light across it"""
+    m=len(secs); eye=np.asarray(eye,float); shell(F,secs,th,[eye*(.05+.34*(i/max(m-2,1))**1.3) for i in range(m-1)],n,gl=1)
 def hand(w,d,palm,col,dk,s=1.):
-    F=look(w,d,-np.asarray(palm)); box(F,(0,-.055*s,0),(.125*s,.12*s,.085*s),col,.2); box(F,(0,-.05*s,.045*s),(.11*s,.09*s,.03*s),dk,.2)
-    for i in range(4): x=(-.045+i*.030)*s; chain(F,[(x,-.11*s,.02*s),(x,-.155*s,-.01*s),(x,-.135*s,-.065*s)],[.019*s,.018*s,.015*s],dk,5)
-    return F
+    F=look(w,d,-np.asarray(palm)); cut([F((x*s,y*s,z*s)) for x in(-.056,.056) for y,z in((.0,-.036),(.0,.036),(-.10,-.040),(-.11,.032))],dk,.006); cut([F((x*s,y*s,z*s)) for x in(-.045,.045) for y,z in((-.01,.034),(-.095,.034),(-.02,.052),(-.085,.050))],col,.006)
+    for i in range(4): x=(-.042+i*.028)*s; chain(F,[(x,-.10*s,.018*s),(x,-.143*s,-.008*s),(x,-.126*s,-.060*s)],[.016*s,.015*s,.012*s],dk,5)
 def marine(who):
-    q=PAL[who]; m,d,tr=q['main'],q['dark'],q['trim']; eye=q['eye']; un=G(.13,.13,.15); ST=G(.38,.39,.43); W=q['bulk']; H=q['h']
-    lean=q.get('lean',.07); hipz=.98*H
-    if GAME: q=dict(q,yaw=0.,look=2,toe=9,feet=((.215*W,-.02,0),(-.215*W,-.02,0)),hands=((-.42*W,-.40,1.30*H),(.42*W,-.40,1.30*H))); JT=GAME['jt']={}
-    # ---- joints
-    hip=lambda s:np.array([s*.165*W,.02,hipz]); foot={1:np.array(q['feet'][0]),-1:np.array(q['feet'][1])}; T=Fr((0,.02,hipz),rot(math.degrees(lean),0,q['yaw'])); C_h=.50*H
-    sh=lambda s:T((s*.415*W,.02,C_h+.07)); rw,lw=[np.array(k,float) for k in q['hands']]
+    q=PAL[who]; m,d,tr,bd,eye=q['main'],q['dark'],q['trim'],q['badge'],np.asarray(q['eye'],float); W=q['bulk']; H=q['h']; lean=q.get('lean',.07); hipz=.98*H; JT=GAME['jt']={}
+    hv=q.get('heavy',1.)                                                  # how thick his plates are
+    hip=lambda s:np.array([s*.105*W,.02,hipz]); T=Fr((0,.02,hipz),rot(math.degrees(lean),0,0)); C_h=.50*H; sh=lambda s:T((s*.250*W,.015,C_h+.030)); on=lambda n:CUR.__setitem__(0,n)
     # ---- legs
+    for s,L_ in((1,'l'),(-1,'r')):
+        on('leg_'+L_); a=hip(s); ft=np.array([s*.165*W,-.02,0]); kn,an=ik(a,ft+[0,.03,.15],.44*H,.43*H,a+[s*.25,-1.4,-.3]); JT['leg_'+L_]=a; JT['shin_'+L_]=kn; F=limbF(a,kn); L=np.linalg.norm(a-kn); w=W
+        loft(F,[(-.02,.056*w,.062*w),(L*.35,.070*w,.076*w,0,.004),(L*.72,.088*w,.094*w),(L*1.02,.084*w,.092*w)],UN)
+        for z in(.12,.20): loft(F,[(L*z-.008,.064*w,.070*w),(L*z+.008,.066*w,.072*w)],UN*1.8,10)          # the ribs of the suit, over the knee
+        shell(F,[(L*.24,.080*w*hv,.092*w*hv,-150,-30),(L*.34,.092*w*hv,.104*w*hv,-172,-8),(L*.70,.106*w*hv,.112*w*hv,-176,-4),(L*.90,.100*w*hv,.106*w*hv,-160,-20)],.016,m)
+        plate(F,[(-.034*w,L*.40),(.034*w,L*.40),(.046*w,L*.76),(-.046*w,L*.76)],-.095*w*hv,-.126*w*hv,d*1.8,.16)
+        Q=Fr(F((s*.092*w*hv,.012,L*.56)),F.R@rot(0,0,s*90)); plate(Q,[(-.05,-.10),(.045,-.085),(.055,.09),(-.045,.11)],.012,-.022,d*1.5,.15); lum(Q,[(-.006,-.03),(.006,-.03),(.006,.045),(-.006,.045)],-.018,-.026,eye*.8)
+        shell(F,[(L*.42,.086*w,.096*w,20,160),(L*.74,.100*w,.108*w,15,165)],.012,d*1.3,6)
+        on('shin_'+L_); F=limbF(kn,an); L=np.linalg.norm(kn-an)
+        loft(F,[(-.03,.050*w,.056*w),(L*.30,.056*w,.062*w,0,.010),(L*.70,.074*w,.086*w,0,.022),(L*1.0,.060*w,.066*w)],UN)
+        shell(F,[(L*.04,.066*w*hv,.074*w*hv,-178,-2),(L*.30,.070*w*hv,.078*w*hv,-188,8),(L*.72,.092*w*hv,.094*w*hv,-190,10,0,.006),(L*.88,.084*w*hv,.090*w*hv,-160,-20)],.014,m)
+        cut([F((x*w*hv,y*w*hv,L*z)) for x,y,z in((-.022,-.070,.10),(.022,-.070,.10),(0,-.096,.12),(-.040,-.086,.80),(.040,-.086,.80),(0,-.126,.74))],m*1.15,.006)
+        shell(F,[(L*.22,.066*w*hv,.082*w*hv,25,155,0,.008),(L*.56,.086*w*hv,.106*w*hv,20,160,0,.014),(L*.78,.084*w*hv,.100*w*hv,30,150,0,.010)],.014,d*1.35,6)
+        lum(F,[(-.010,L*.86),(.010,L*.86),(.010,L*.885),(-.010,L*.885)],-.085*w*hv,-.094*w*hv,eye*.7)
+        K=Fr(kn,F.R)                                                        # the knee: a cap, and a guard above it
+        cut([K((x*w*hv,y*w*hv,z)) for x,y,z in((-.052,-.050,-.075),(.052,-.050,-.075),(-.066,-.052,.010),(.066,-.052,.010),(-.044,-.056,.075),(.044,-.056,.075),(-.026,-.112,-.050),(.026,-.112,-.050),(-.036,-.118,.012),(.036,-.118,.012),(0,-.100,.062))],tr,.007)
+        for x in(-1,1): tube(K,(x*.052*w,.0,0),(x*.076*w,.0,0),.034,.030,d*1.4,8)
+        B=Fr(ft,rot(0,0,s*9)); bx=lambda P,c,e=.006:cut([B((x*w,y,z)) for x,y,z in P],c,e); sy=lambda P:[(k*x,y,z) for k in(-1,1) for x,y,z in P]     # the boot: sole, heel, instep, toe cap
+        bx(sy([(.056,.105,0),(.066,-.05,0),(.058,-.205,0),(.056,.105,.030),(.066,-.05,.030),(.054,-.212,.034)]),UN*1.4,.004); bx(sy([(.052,.10,.028),(.058,-.02,.028),(.046,.085,.16),(.048,-.045,.165)]),d*1.4); bx(sy([(.058,-.03,.028),(.056,-.12,.028),(.044,-.04,.150),(.044,-.12,.095)]),m*.85); bx(sy([(.060,-.115,.026),(.050,-.212,.026),(.048,-.11,.088),(.040,-.195,.066)]),m)
+        bx([(x,y,z) for x in(-.050,.050) for y,z in((-.055,.150),(-.020,.185),(.075,.185),(.090,.140))],m*.9)
+    # ---- hips
+    on('pelvis'); loft(T,[(-.075,.112*W,.094*W),(-.02,.150*W,.112*W),(.05,.142*W,.106*W)],UN,12)
+    loft(T,[(.004,.158*W,.120*W),(.050,.154*W,.117*W)],d*1.6,12); plate(T,[(-.040,-.012),(.040,-.012),(.050,.030),(.034,.062),(-.034,.062),(-.050,.030)],-.10*W,-.140*W,tr,.18)
+    if who!='gold': cut([T(k) for k in((-.050,-.105,-.01),(.050,-.105,-.01),(-.044,-.130,-.02),(.044,-.130,-.02),(-.022,-.095,-.135),(.022,-.095,-.135),(-.018,-.075,-.14),(.018,-.075,-.14))],m*.95)
     for s in(1,-1):
-        L_='l' if s>0 else 'r'; CUR[0]='leg_'+L_ if GAME else None; a=hip(s); an=foot[s]+[0,.03,.17]; kn,an=ik(a,an,.43*H,.43*H,a+[s*.35,-1.4,-.3]); tf=limbF(a,kn); L=np.linalg.norm(a-kn); loft(tf,[(-.02,.085*W,.09*W),(L*.5,.115*W,.12*W),(L*.95,.13*W,.13*W)],un,10)
-        loft(tf,[(L*.16,.118*W,.120*W),(L*.42,.150*W,.150*W),(L*.80,.158*W,.155*W),(L*.88,.140*W,.14*W)],[m*.85,m*.85,m*.7],10); slab(tf,[(-.06*W,L*.30),(.06*W,L*.30),(.075*W,L*.72),(-.075*W,L*.72)],-.13*W,-.178*W,m,.18)
-        CUR[0]='shin_'+L_ if GAME else None
-        if GAME: JT['leg_'+L_]=a; JT['shin_'+L_]=kn
-        sf=limbF(kn,an); L=np.linalg.norm(kn-an); loft(sf,[(-.02,.170*W,.185*W,0,.02),(L*.22,.185*W,.195*W,0,.02),(L*.62,.155*W,.165*W,0,.015),(L*.90,.120*W,.125*W)],[m*.8,m*.9,m*.8],10); slab(sf,[(-.055*W,L*.10),(.055*W,L*.10),(.085*W,L*.66),(0,L*.80),(-.085*W,L*.66)],-.15*W,-.215*W,m,.22); slab(sf,[(-.028*W,L*.18),(.028*W,L*.18),(.028*W,L*.30),(-.028*W,L*.30)],-.20*W,-.225*W,tr,.1)
-        box(sf,(s*.165*W,.02,L*.36),(.05,.13,.16),d,.2); 
-        for i in range(2): box(sf,(s*.195*W,.02,L*.32+i*.05),(.012,.09,.018),BLACK)
-        kf=Fr(kn,sf.R); slab(kf.at((0,0,.01),x=-14),[(-.085*W,-.09),(.085*W,-.09),(.105*W,.02),(.06*W,.12),(-.06*W,.12),(-.105*W,.02)],-.08*W,-.195*W,tr,.35); ball(kf,(0,0,0),(.12*W,.12*W,.11*W),un)
-        B=Fr(foot[s],rot(0,0,s*q.get('toe',13))); hull([B(k) for k in[(x*.135*W,y,0) for x in(-1,1) for y in(.17,-.24)]+[(x*.10*W,-.33,0) for x in(-1,1)]+[(x*.115*W,.15,.17) for x in(-1,1)]+[(x*.11*W,-.10,.17) for x in(-1,1)]+[(x*.10*W,-.30,.085) for x in(-1,1)]],d); hull([B(k) for k in[(x*.142*W,y,z) for x in(-1,1) for y,z in((-.13,.0),(-.255,.0),(-.15,.13),(-.25,.105))]+[(x*.105*W,-.345,z) for x in(-1,1) for z in(0,.075)]],m*.8); box(B,(0,-.07,.012),(.30*W,.50,.03),un)
-    CUR[0]='body' if GAME else None
-    loft(T,[(-.10,.16*W,.14*W),(.03,.215*W,.175*W),(.12,.19*W,.155*W),(.24,.225*W,.17*W)],[d,un,un],12); 
-    for i in range(3): box(T,(0,-.158*W,.10+i*.045),(.20*W,.05,.032),ST*.7,.25)
-    CUR[0]='pelvis' if GAME else None; loft(T,[(-.015,.235*W,.195*W),(.055,.235*W,.195*W)],d*1.2,12); box(T,(0,-.20*W,.02),(.13,.05,.095),tr,.2); hull([T(k) for k in((-.075,-.15,-.01),(.075,-.15,-.01),(-.075,-.21,-.02),(.075,-.21,-.02),(-.035,-.17,-.20),(.035,-.17,-.20),(-.035,-.12,-.19),(.035,-.12,-.19))],m*.85)
-    for s in(1,-1): slab(Fr(T((s*.235*W,0,.0)),T.R@rot(0,s*-14,s*90)),[(-.115,.03),(.115,.03),(.095,-.19),(-.095,-.19)],.02,-.035,m*.9,.12); box(T,(s*.155*W,-.17*W,-.015),(.085,.07,.10),d*1.1,.2)
-    CUR[0]='body' if GAME else None
-    loft(T,[(.17,.235*W,.195*W,0,-.01),(.27,.315*W,.255*W,0,-.02),(.42,.375*W,.285*W,0,-.015),(.55,.365*W,.255*W,0,.01),(.63,.24*W,.19*W,0,.02)],[d,m*.85,m*.85,m*.8],14,3.2)
+        Q=Fr(T((s*.150*W,.005,.02)),T.R@rot(0,s*-10,s*90)); plate(Q,[(-.070,.030),(.070,.030),(.058,-.095),(.0,-.125),(-.058,-.095)],.012,-.024*hv,m,.12)
+        plate(T,[(s*.052,.040),(s*.118*W,.036),(s*.112*W,-.045),(s*.064,-.052)],-.085*W,-.132*W,d*1.5,.10); cut([T((s*x*W,y*W,z)) for x in(.045,.105) for y in(.085,.145) for z in(-.030,.045)],d*1.3)
+    # ---- the suit under the armour, its belly plates
+    on('body'); loft(T,[(-.05,.132*W,.098*W),(.05,.124*W,.094*W),(.14,.108*W,.088*W),(.24,.140*W,.104*W),(.40,.190*W,.120*W),(.50,.200*W,.106*W),(.565,.120*W,.085*W),(.62,.070*W,.070*W)],UN,12)
+    for s in(1,-1): ball(T,(s*.232*W,.012,C_h+.020),(.066*W,.070*W,.068*W),UN*1.3); cut([T((s*x*W,y*W,z)) for x,y,z in((.060,-.050,.600),(.060,.065,.605),(.215,-.050,.545),(.215,.065,.545),(.050,-.075,.520),(.215,-.070,.500),(.050,.095,.520),(.215,.085,.500))],m*.8,.008)
+    for i in range(3): z=.062+i*.050; k=.114+.006*i; shell(T,[(z,(k+.012)*W,(k-.008)*W,-138,-42),(z+.036,(k+.016)*W,(k-.004)*W,-146,-34)],.014,[d*1.7,m*.8,d*1.7][i],6)
+    for s in(1,-1): shell(T,[(.09,.126*W,.106*W,-28 if s>0 else 152,28 if s>0 else 208),(.20,.140*W,.112*W,-30 if s>0 else 150,30 if s>0 else 210)],.012,d*1.3,5)
+    # ---- chest: a base shell, two breastplates over it, the lit piece between them
+    shell(T,[(.225,.142*W,.116*W,-172,-8),(.285,.176*W,.138*W,-184,4),(.42,.212*W,.150*W,-186,6),(.525,.204*W,.122*W,-176,-4)],.018,[d*1.6,d*1.6,d*1.6],10)
     for s in(1,-1):
-        P=[(s*.022,.245),(s*.20*W,.265),(s*.315*W,.36),(s*.30*W,.505),(s*.12*W,.565),(s*.045,.52)]; slab(T,P,-.20*W,-.352*W,m,.20); slab(T,[(s*.09*W,.30),(s*.20*W,.315),(s*.235*W,.36),(s*.09*W,.345)],-.30*W,-.362*W,d,.08)
-        for i in range(3): box(T,(s*(.115+i*.036)*W,-.366*W,.327+i*.006),(.016,.012,.036),BLACK)
-        slab(T,[(s*.07*W,.19),(s*.21*W,.205),(s*.25*W,.27),(s*.05*W,.25)],-.18*W,-.27*W,m*.75,.15)
-    slab(T,[(-.040,.27),(.040,.27),(.052,.44),(.0,.485),(-.052,.44)],-.24*W,-.352*W,tr,.15); slab(T,[(-.022,.315),(.022,.315),(.026,.41),(0,.435),(-.026,.41)],-.33*W,-.366*W,eye,.05,1)
-    # collar
-    nk=T((0,-.01,.62)); N=Fr(nk,T.R); K=[]; n=11
-    for i in range(n):
-        a=math.radians(-232+i*(284/(n-1))); a=-math.pi/2+math.radians(-165+i*330/(n-1)); back=(1+math.sin(a))/2; r0=.205*W**.5; hgt=.055+.165*back; K.append((np.array([r0*math.cos(a),r0*.98*math.sin(a),-.05]),np.array([(r0+.035)*math.cos(a),(r0+.035)*math.sin(a),hgt])))
-    for (a0,a1),(b0,b1) in zip(K,K[1:]): u=.80; hull([N(k) for k in(a0,b0,a1,b1,a0*[u,u,1],b0*[u,u,1],a1*[.86,.86,1],b1*[.86,.86,1])],m*.9)
-    chain(N,[k[1] for k in K],[.020]*n,tr,5)
-    # ---- helmet
-    CUR[0]='head' if GAME else None
-    if GAME: JT['head']=N((0,0,0)); JT['top']=T((0,0,0))
-    hd=Fr(N((0,-.035,.125)),rot(math.degrees(lean)*.3+q.get('look',4),0,q['yaw']*.2)); helm(who,hd,q)
-    CUR[0]='body' if GAME else None
+        cut([T((s*x*W,y*W*(1+(hv-1)*.6),z)) for x,y,z in((.024,-.130,.300),(.120,-.120,.278),(.196,-.080,.352),(.214,-.066,.470),(.150,-.080,.545),(.036,-.100,.520),(.030,-.196,.335),(.100,-.192,.318),(.160,-.156,.372),(.172,-.138,.450),(.122,-.142,.512),(.042,-.168,.492))],m,.009)
+        plate(T,[(s*.058*W,.352),(s*.122*W,.360),(s*.138*W,.405),(s*.058*W,.396)],-.150*W*(1+(hv-1)*.6),-.198*W*(1+(hv-1)*.6),d*1.5,.10); s>0 and lum(T,[(s*.072*W,.370),(s*.108*W,.375),(s*.110*W,.386),(s*.072*W,.381)],-.180*W*(1+(hv-1)*.6),-.204*W*(1+(hv-1)*.6),eye*.75)
+        if s<0: [cut([T((x*W,y*W*(1+(hv-1)*.6),z)) for x in(-.080-i*.018,-.071-i*.018) for y in(-.17,-.203) for z in(.366,.390)],VOID,.001,VOID) for i in range(3)]
+        cut([T((s*x*W,y*W,z)) for x,y,z in((.060,-.095,.500),(.120,-.085,.505),(.066,.060,.590),(.128,.060,.560),(.064,-.070,.572),(.124,-.060,.552))],tr*.9,.006)      # straps over the shoulders
+        cut([T((s*x*W,y*W,z)) for x,y,z in((.060,-.105,.205),(.118,-.092,.215),(.150,-.080,.265),(.050,-.112,.262),(.058,-.132,.215),(.110,-.120,.222),(.050,-.140,.255))],m*.72)
+    plate(T,[(-.020,.262),(.020,.262),(.030,.40),(.016,.500),(-.016,.500),(-.030,.40)],-.120*W,-.186*W,tr,.12); lum(T,[(-.009,.305),(.009,.305),(.012,.385),(0,.402),(-.012,.385)],-.176*W,-.198*W,eye)
+    # ---- back: plates, and the pack with his health
+    shell(T,[(.20,.146*W,.118*W,12,168),(.30,.190*W,.142*W,6,174),(.44,.204*W,.150*W,4,176),(.535,.172*W,.124*W,12,168)],.018,m*.9,10)
     if who=='gold': king(T,q,W)
-    else: box(T,(0,.33*W,.36),(.46*W,.20,.46),d,.18); box(T,(0,.42*W,.35),(.17,.09,.40),un,.2); CUR.__setitem__(0,'rig' if GAME else None); [box(T,(0,.475*W,.21+i*.068),(.12 if GAME else .095,.018,.048),(1,1,1) if GAME else (.08,1,.40),.15,1) for i in range(5)]; CUR.__setitem__(0,'body' if GAME else None)
-    for s in(1,-1) if who!='gold' else ():
-        c=np.array([s*.215*W,.36*W,.50]); tube(T,c+[0,0,-.32],c+[0,0,.10],.085,.105,m*.8,9); tube(T,c+[0,0,.10],c+[s*.02,.03,.19],.105,.085,tr,9); tube(T,c+[s*.02,.03,.19],c+[s*.021,.032,.196],.062,.062,(.10,.012,.002),9,1); tube(T,c+[0,0,-.32],c+[0,0,-.36],.06,.05,ST,8)
+    else:
+        cut([T((x*W,y*W,z)) for x,y,z in[(k*u,v,z) for k in(-1,1) for u,v,z in((.095,.125,.225),(.115,.125,.420),(.075,.120,.520),(.080,.205,.250),(.095,.215,.400),(.060,.180,.500))]],d*1.5,.010); plate(Fr(T.o,T.R@rot(0,0,180)),[(-.040,.245),(.040,.245),(.040,.485),(-.040,.485)],-.18*W,-.224*W,UN*1.3,.05)
+        on('rig'); [box(T,(0,.230*W,.268+i*.046),(.054,.014,.030),(1,1,1),.15,1) for i in range(5)]; on('body')
+        for s in(1,-1): c=np.array([s*.125*W,.150*W,.36]); tube(T,c+[0,0,-.13],c+[0,0,.08],.036*W,.044*W,m*.85,8); tube(T,c+[0,0,.08],c+[s*.006,.010,.125],.044*W,.034*W,tr,8); tube(T,c+[0,0,-.13],c+[0,0,-.165],.030*W,.036*W,STL,8); tube(T,c+[0,0,-.165],c+[0,0,-.170],.026*W,.026*W,(.10,.012,.002),8,1)
+    # ---- neck and collar
+    N=Fr(T((0,-.005,.565)),T.R); loft(N,[(-.05,.075*W,.072*W),(.10,.062,.064)],UN*1.2,10); shell(N,[(-.040,.126*W,.112*W,-90,270),(.004,.112*W,.104*W,-90,270)],.022,m*.85,15); shell(N,[(-.010,.110*W,.104*W,20,160),(.060,.100*W,.106*W,35,145)],.018,m*.7,7)
+    on('head'); JT['head']=N((0,0,0)); JT['top']=T((0,0,0)); helm(who,Fr(N((0,-.018,.165)),rot(math.degrees(lean)*.3+2)),q); on('body')
     # ---- arms
-    HF={}
-    for s,w in((-1,rw),(1,lw)):
-        a=sh(s); S_='l' if s>0 else 'r'; CUR[0]='upper_'+S_ if GAME else None; e,w=ik(a,w,.345*H,.335*H,a+q['pole'][0 if s<0 else 1]); u=limbF(a,e,(0,-1,.2)); L=np.linalg.norm(a-e); loft(u,[(-.02,.080*W,.080*W),(L*.6,.10*W,.10*W),(L,.10*W,.10*W)],un,9); loft(u,[(L*.10,.112*W,.112*W),(L*.52,.122*W,.122*W)],m*.8,10)
-        CUR[0]='fore_'+S_ if GAME else None; ball(W0,e,(.098*W,)*3,ST*.6); f=limbF(e,w,norm(np.cross(w-e,[0,0,1]))*s*-1); L=np.linalg.norm(e-w); loft(f,[(.01,.118*W,.112*W),(L*.16,.142*W,.135*W),(L*.62,.150*W,.142*W),(L*.90,.112*W,.11*W)],[tr,m,m*.85],10); slab(f,[(-.05*W,L*.2),(.05*W,L*.2),(.06*W,L*.75),(-.06*W,L*.75)],-.11*W,-.175*W,d,.15); box(f,(0,-.178*W,L*.46),(.022,.012,.10),eye,.1,1)
-        HF[s]=(w,norm(w-e)); FI={'l':0,'r':1}
-        if GAME: JT['upper_'+S_]=(a,e); JT['fore_'+S_]=(e,w); hand(w,norm(w-e),norm(np.cross(norm(w-e),[0,0,1]))*(s),d*1.5+.01,d); CUR[0]='body'
-        o=norm(T.R@np.array([s,-.05,.80])); y=T.R@np.array([0,1,0]); x=norm(np.cross(y,o)); P=Fr(a+o*.005+[0,0,-.005],np.stack([x,np.cross(o,x),o],1)); dome(P,(.215*W,.235*W,.215*W),m if who!='gold' else (tr if s>0 else DULL),tr if who!='gold' else (tr*.6 if s>0 else DULL*.6)); 
-        P2=Fr(a+norm(T.R@np.array([s,-.02,.05]))*.075*W+[0,0,-.075],np.stack([np.cross(y,norm(T.R@np.array([s,0,.25]))),y*1.,norm(T.R@np.array([s,0,.25]))],1)); loft(P2,[(-.02,.155*W,.185*W),(.06,.150*W,.18*W),(.10,.11*W,.14*W)],m*.7,10)
-        for i,wd in enumerate((.050,.018)): y0=-.035+i*.075; V=[]; # painted stripes over the shoulder
-        if who!='gold': stripes(P,(.215*W,.235*W,.215*W),q['badge'])
-    n0=len(A)
-    if not GAME: tools(who,q,HF,T)
-    elif who=='purple': robe([(T((0,.40,.17)),.27,.05),(T((0,.44,-.12)),.32,.07),(T((0,.50,-.40)),.35,.08),(T((0,.56,-.70)),.38,.09)],q['main']*.45,12,4,.16,.13,seed=4)
-    CUR[0]=None
-    for i,(v,f,c,g_,t_) in enumerate(A):
+    for s,S_ in((-1,'r'),(1,'l')):
+        a=sh(s); w=np.array([s*.36*W,-.40,1.30*H]); on('upper_'+S_); e,w=ik(a,w,.345*H,.335*H,a+q['pole'][0 if s<0 else 1]); JT['upper_'+S_]=(a,e); JT['fore_'+S_]=(e,w); out=norm(np.array([s,.0,.12])); F=limbF(a,e,out); L=np.linalg.norm(a-e); k=W
+        loft(F,[(-.02,.044*k,.044*k),(L*.35,.054*k,.056*k),(L*.75,.060*k,.062*k),(L*1.05,.056*k,.056*k)],UN,9); shell(F,[(L*.16,.062*k*hv,.066*k*hv,-175,-5),(L*.30,.070*k*hv,.074*k*hv,-190,10),(L*.60,.072*k*hv,.076*k*hv,-180,0)],.014,m*.85,7); plate(F,[(-.022*k,L*.20),(.022*k,L*.20),(.026*k,L*.46),(-.026*k,L*.46)],-.062*k*hv,-.092*k*hv,bd if who!='gold' else d*1.5,.15)
+        on('fore_'+S_); ball(W0,e,(.054*k,)*3,UN*1.6); F=limbF(e,w,norm(np.cross(w-e,[0,0,1]))*s*-1); L=np.linalg.norm(e-w)
+        cut([F((x*k,y*k,L+z)) for x,y,z in((-.036,-.040,-.055),(.036,-.040,-.055),(-.042,-.044,.020),(.042,-.044,.020),(-.022,-.078,-.030),(.022,-.078,-.030),(0,-.074,.030))],tr)
+        loft(F,[(.0,.040*k,.038*k),(L*.4,.052*k,.050*k),(L*.95,.054*k,.052*k)],UN,9); shell(F,[(L*.06,.056*k*hv,.052*k*hv,-235,55),(L*.22,.066*k*hv,.062*k*hv,-240,60),(L*.68,.078*k*hv,.072*k*hv,-235,55),(L*.84,.068*k*hv,.066*k*hv,-200,20)],.014,[tr,m,m],10)
+        plate(F,[(-.026*k,L*.14),(.026*k,L*.14),(.038*k,L*.60),(.020*k,L*.76),(-.020*k,L*.76),(-.038*k,L*.60)],-.056*k*hv,-.102*k*hv,m*1.12,.18); plate(F,[(-.015*k,L*.24),(.015*k,L*.24),(.018*k,L*.54),(-.018*k,L*.54)],-.09*k*hv,-.110*k*hv,d*1.4,.1); lum(F,[(-.006,L*.30),(.006,L*.30),(.006,L*.48),(-.006,L*.48)],-.10*k*hv,-.115*k*hv,eye)
+        hand(w,norm(w-e),norm(np.cross(norm(w-e),[0,0,1]))*s,m*.8,UN*1.5,.90)
+        on('body'); pauldron(who,Fr(a+[0,0,-.012],T.R),s,W*hv,q)
+    if who=='purple': robe([(T((0,.215,.20)),.17,.035),(T((0,.245,-.08)),.21,.05),(T((0,.30,-.36)),.25,.06),(T((0,.36,-.66)),.28,.07)],q['main']*.45,12,4,.16,.13,seed=4)
+    on(None)
+    for i,(v,f,c,g_,t_) in enumerate(A):                                    # wear: a little soot, mud on the boots, paint chips
         if g_: continue
-        ct=v[f].mean(1); k=c.mean(1,keepdims=True); c=k+(c-k)*.86; c=c*(.80+.10*(who=='white'))
-        c=grime(ct,c,.62,4.2,seed=2); c=mix(c,np.array([.05,.035,.02]),(1-ss(.05,.55,ct[:,2]+.12*fbm(ct,2,6,5)))*.55)          # soot, mud
-        chip=rg.random(len(f))<.010; c[chip]=c[chip]*.65+np.array([.10,.10,.105])*.35
-        if i>=n0 or ct[:,2].mean()<.25: c=mix(c,G(.27,.03,.03),ss(.22,.32,fbm(ct,3,6,dict(red=11,green=13,white=15,purple=17,gold=19)[who])-(.12 if who in('red','white') else 0))*.8)
+        ct=v[f].mean(1); k=c.mean(1,keepdims=True); c=k+(c-k)*.95; c=grime(ct,c,.40,4.2,seed=2); c=mix(c,np.array([.05,.035,.02]),(1-ss(.0,.42,ct[:,2]+.10*fbm(ct,2,6,5)))*.45)
+        if ct[:,2].mean()<.25: c=mix(c,G(.27,.03,.03),ss(.22,.32,fbm(ct,3,6,dict(red=11,green=13,white=15,purple=17,gold=19)[who]))*.7)
         A[i]=(v,f,c,g_,t_)
     save(who)
-def stripes(P,r,col):
-    for y0,y1 in((-.30,-.02),(.10,.22)):
-        pts=[]
-        for t in np.linspace(.35,2.45,7):
-            for y in(y0,y1): z=math.sin(t); x=math.cos(t); k=math.sqrt(1-y*y); pts.append(P(np.array([x*r[0]*k*1.0,y*r[1],z*r[2]*k])*1.022+[0,0,.004]))
-        pts=np.array(pts); f=[]
-        for i in range(6): a=i*2; f+=[[a,a+1,a+3],[a,a+3,a+2]]
-        emit(pts,f,col,0,1)
-DULL=G(.40,.35,.41)
+def pauldron(who,F,s,w,q):
+    """the shoulder: two or three plates over each other, a different cut for each of them"""
+    m,d,tr,bd,eye=q['main'],q['dark'],q['trim'],q['badge'],np.asarray(q['eye'],float); X=lambda P:[F((s*x*w,y*w,z*w)) for x,y,z in P]; ym=lambda P:[(x,k*y,z) for k in(-1,1) for x,y,z in P]
+    if who=='gold': m=tr if s>0 else DULL
+    if who=='red':      # square, with a raised badge
+        cut(X(ym([(-.030,.062,.080),(.062,.084,.088),(.112,.092,.030),(.112,.084,-.070),(.050,.080,-.060),(.0,.070,.040)])),m,.010); cut(X(ym([(.086,.078,-.050),(.120,.080,-.056),(.112,.062,-.135),(.080,.060,-.128)])),m*.8,.007); cut(X(ym([(.050,.034,.090),(.074,.036,.092),(.126,.038,.028),(.124,.036,-.045),(.100,.034,-.045)])),bd,.006)
+    if who=='green':    # a slab of a plate, thick rim, riveted
+        cut(X(ym([(-.045,.080,.085),(.070,.108,.104),(.140,.112,.030),(.138,.104,-.095),(.050,.098,-.080)])),m,.014); cut(X(ym([(.120,.112,-.068),(.150,.112,-.070),(.146,.098,-.118),(.112,.098,-.116)])),tr,.007); cut(X(ym([(.108,.094,-.105),(.136,.092,-.108),(.118,.070,-.185),(.092,.070,-.18)])),m*.8,.008)
+        for y in(-.07,0,.07): ball(F,(s*.142*w,y*w,.005*w),.013*w,bd)
+        cut(X([(x,y,z) for y in(-.030,.030) for x,z in((.060,.104),(.080,.108),(.146,.034),(.130,.026))]),bd,.005)
+    if who=='white':    # a long smooth leaf that sweeps back
+        cut(X(ym([(-.03,.045,.078),(.050,.066,.092),(.098,.066,.045),(.040,.060,-.030)])+[(.120,0,.040),(.112,.030,-.150),(.092,.060,-.115),(.092,-.035,-.090),(.070,0,-.13)]),m,.010); cut(X([(.100,-.045,.052),(.112,.055,.040),(.120,.0,.046),(.122,.022,-.110),(.110,.030,-.128),(.104,.004,-.10)]),bd,.005)
+        lum(Fr(F((s*.122*w,.010*w,-.035*w)),F.R@rot(0,0,s*90)),[(-.006,-.03),(.006,-.03),(.006,.03),(-.006,.03)],.01,-.006,eye*.8)
+    if who=='purple':   # three blades, each one longer
+        for i in range(3): z=-.052*i; o=.010*i; cut(X([(-.02+.03*i,-.060,.072+z),(-.02+.03*i,.060,.072+z),(.070+o,-.070,.070+z),(.070+o,.080,.070+z),(.112+o,-.050,.010+z),(.116+o,.060,.006+z),(.126+o,.112+.012*i,-.050+z),(.050+o,-.055,.005+z),(.050+o,.055,.0+z)]),m*(1-.14*i),.008,bd*.9 if i==0 else None)
+    if who=='gold':     # one still golden, the other one dull; rays along the rim
+        cut(X(ym([(-.035,.060,.082),(.058,.086,.092),(.112,.088,.030),(.104,.074,-.055),(.045,.072,-.045)])),m,.011); cut(X(ym([(.092,.070,-.035),(.118,.072,-.040),(.108,.050,-.115),(.080,.050,-.108)])),m*.75,.007)
+        for y in(-.055,0,.055): cut(X([(.108,y-.016,.024),(.108,y+.016,.024),(.124,y,.020),(.122,y,-.055 if y else -.085),(.104,y,-.05)]),q['badge'] if s>0 else DULL*.6,.004)
 def king(T,q,W):
     """Gold's own: a fallen king. The scarf of his cape (the cape itself is cloth: scripts/view/cape.gd), a split sun on
     the chest, a tabard of plates, and behind his head a halo whose rays are broken (their stumps show his health)"""
-    tr,cr,d=q['trim'],q['badge'],q['dark']
-    box(T,(0,.23*W,.38),(.40*W,.12,.40),d,.18); box(T,(0,.31*W,.64),(.12,.08,.26),tr*.6,.2)
-    N=11; chain(T,[(.225*math.cos(a),.02+.215*math.sin(a),.575+.05*math.sin(a)) for a in np.arange(N+1)*2*math.pi/N],[.075+.012*math.sin(i*2.6) for i in range(N)]+[.075],cr,7); ball(T,(0,-.225,.50),(.055,.035,.055),tr)
-    c=T((0,-.350*W,.36)); F=Fr(c,T.R); ball(F,(0,-.005,0),(.060,.030,.060),tr)                       # the sun, cracked in two
+    tr,cr,d=q['trim'],q['badge'],q['dark']; on=lambda n:CUR.__setitem__(0,n)
+    cut([T((x*W,y*W,z)) for x in(-.10,.10) for y,z in((.12,.24),(.12,.50),(.185,.28),(.175,.46))],d*1.5,.010)
+    N=11; chain(T,[(.150*math.cos(a),.015+.145*math.sin(a),.545+.035*math.sin(a)) for a in np.arange(N+1)*2*math.pi/N],[.046+.008*math.sin(i*2.6) for i in range(N)]+[.046],cr,7); ball(T,(0,-.150,.500),(.036,.024,.036),tr)
+    F=Fr(T((0,-.186*W,.375)),T.R); ball(F,(0,-.003,0),(.036,.018,.036),tr)       # the sun, cracked in two
     for i in range(7):
-        a=math.pi/2+(i-3)*.62; o=np.array([math.cos(a),0,math.sin(a)]); t=np.array([-math.sin(a),0,math.cos(a)]); hull([F(o*.075+t*.020),F(o*.075-t*.020),F(o*.075+[0,-.022,0]),F(o*(.155 if i!=4 else .10))],tr)
-    slab(F,[(-.010,-.07),(.004,-.07),(.022,.0),(.006,.07),(-.008,.07),(.006,.0)],-.0,-.040,BLACK)
-    CUR[0]='pelvis' if GAME else None
-    for i,(z0,z1,w) in enumerate(((.06,-.20,.125),(-.17,-.44,.115),(-.41,-.66,.100))): slab(T,[(-w,z1),(w,z1),(w*1.04,z0),(-w*1.04,z0)] if i<2 else [(-w,z1+.06),(0,z1-.05),(w,z1+.02),(w*1.04,z0),(-w*1.04,z0)],-.235-.012*i,-.285-.012*i,tr*(1-.14*i),.10); slab(T,[(-w*.5,z1+.05),(w*.5,z1+.05),(w*.5,z0-.05),(-w*.5,z0-.05)],-.27-.012*i,-.297-.012*i,cr,.05)
-    for s in(-1,1): slab(T,[(s*.17,-.34),(s*.33,-.30),(s*.30,.05),(s*.15,.05)],.13,.20,d,.0); slab(Fr(T((s*.29*W,.02,0)),T.R@rot(0,0,s*90)),[(-.13,-.28),(.13,-.30),(.11,.06),(-.11,.06)],-.03,-.08,q['main']*.8,.12)
-    CUR[0]='body' if GAME else None
-    H=Fr(T((0,.25*W,.99)),T.R); M=22; chain(H,[(.30*math.cos(a),0,.30*math.sin(a)) for a in np.arange(M+1)*2*math.pi/M],[.024]*(M+1),tr*.85,5); tube(H,(0,.0,-.30),(0,.05,-.42),.030,.045,tr*.6,6)
+        a=math.pi/2+(i-3)*.62; o=np.array([math.cos(a),0,math.sin(a)]); t=np.array([-math.sin(a),0,math.cos(a)]); hull([F(o*.046+t*.013),F(o*.046-t*.013),F(o*.046+[0,-.014,0]),F(o*(.100 if i!=4 else .064))],tr)
+    plate(F,[(-.007,-.045),(.003,-.045),(.015,.0),(.004,.045),(-.005,.045),(.004,.0)],-.0,-.026,BLACK)
+    on('pelvis')
+    for i,(z0,z1,w) in enumerate(((.05,-.17,.078),(-.145,-.37,.070),(-.345,-.57,.060))): plate(T,[(-w,z1),(w,z1),(w*1.04,z0),(-w*1.04,z0)] if i<2 else [(-w,z1+.05),(0,z1-.05),(w,z1+.02),(w*1.04,z0),(-w*1.04,z0)],-.128-.010*i,-.158-.010*i,tr*(1-.12*i),.08); plate(T,[(-w*.5,z1+.045),(w*.5,z1+.045),(w*.5,z0-.045),(-w*.5,z0-.045)],-.150-.010*i,-.166-.010*i,cr,.05,.004)
+    on('body'); H=Fr(T((0,.16*W,.88)),T.R); M=24; chain(H,[(.225*math.cos(a),0,.225*math.sin(a)) for a in np.arange(M+1)*2*math.pi/M],[.016]*(M+1),tr*.85,5); tube(H,(0,.0,-.225),(0,.0,-.40),.018,.030,tr*.6,6)
     for i in range(7):
-        a=math.pi/2+(i-3)*.60; o=np.array([math.cos(a),0,math.sin(a)]); t=np.array([-math.sin(a),0,math.cos(a)]); L=(.10,.06,.13,.30,.05,.17,.08)[i]
-        hull([H(o*.29+t*.050+[0,y,0]) for y in(-.022,.022)]+[H(o*.29-t*.050+[0,y,0]) for y in(-.022,.022)]+([H(o*(.30+L))] if i==3 else [H(o*(.30+L*k)+t*x+[0,y,0]) for k,x in((1.,.030),(.6,-.026)) for y in(-.014,.014)]),tr if i==3 else DULL)
-        CUR[0]='rig' if GAME else None; ball(H,o*.285+[0,.0,0],(.034,.036,.034),(1,1,1) if GAME else (1,.7,.2),1); CUR[0]='body' if GAME else None
+        a=math.pi/2+(i-3)*.60; o=np.array([math.cos(a),0,math.sin(a)]); t=np.array([-math.sin(a),0,math.cos(a)]); L=(.08,.05,.11,.24,.04,.14,.07)[i]
+        hull([H(o*.220+t*k*.036+[0,y,0]) for k in(-1,1) for y in(-.015,.015)]+([H(o*(.225+L))] if i==3 else [H(o*(.225+L*k)+t*x+[0,y,0]) for k,x in((1.,.022),(.6,-.018)) for y in(-.010,.010)]),tr if i==3 else DULL)
+        on('rig'); ball(H,o*.214+[0,-.004,0],(.024,.026,.024),(1,1,1),1); on('body')
 def helm(who,F,q):
-    m,d,tr,eye=q['main'],q['dark'],q['trim'],q['eye']; V=BLACK*.35
-    loft(F,[(-.13,.092,.105,0,.0),(-.06,.128,.140,0,-.005),(.03,.138,.155,0,.0),(.10,.118,.138,0,.008),(.150,.066,.085,0,.015)],[d,m,m,m],12,2.5)
-    if who=='red':   # wide wrap-round visor, respirator, lamp
-        loft(F,[(-.022,.139,.150,0,-.018),(.052,.139,.150,0,-.018)],V,12,2.6); [box(F.at((sx*.052,-.160,.016),z=sx*17),(0,0,0),(.078,.018,.036),eye,.2,1) for sx in(-1,1)]; slab(F,[(-.105,.050),(.105,.050),(.085,.095),(-.085,.095)],-.09,-.178,m*1.05,.12)
-        slab(F,[(-.062,-.125),(.062,-.125),(.080,-.03),(-.080,-.03)],-.08,-.185,tr*.8,.25); [box(F,(x,-.178,-.075),(.013,.02,.060),BLACK) for x in(-.027,0,.027)]; [tube(F,(sx*.07,-.115,-.085),(sx*.105,-.165,-.105),.034,.030,d,8) for sx in(-1,1)]; tube(F,(.135,-.02,.07),(.135,-.115,.075),.030,.036,d,8); tube(F,(.135,-.115,.075),(.135,-.119,.075),.029,.029,(1,.95,.8),8,1); slab(F,[(-.020,.13),(.020,.13),(.020,.172),(-.020,.172)],.10,-.12,q['badge'],.0)
-    if who=='green': # welded bucket: four eyes, jaw like a digger
-        slab(F,[(-.135,-.04),(.135,-.04),(.12,.12),(-.12,.12)],-.05,-.172,m*.95,.10); [box(F,(sx*.058,-.172,z),(w,.02,h),eye,.2,1) for sx in(-1,1) for z,w,h in((.016,.064,.032),(.073,.040,.022))]; [slab(F,[(sx*.02,.0-.008),(sx*.10,-.008),(sx*.10,.096),(sx*.02,.096)],-.12,-.170,V,.0) for sx in(-1,1)]
-        slab(F,[(-.115,-.135),(.115,-.135),(.140,-.035),(-.140,-.035)],-.04,-.200,d*1.2,.12); [hull([F((x-.016,-.195,-.045)),F((x+.016,-.195,-.045)),F((x,-.18,-.045)),F((x,-.212,-.010))],ST_) for x in(-.09,-.045,0,.045,.09)]; [tube(F,(sx*.13,.0,.03),(sx*.185,.0,.03),.052,.042,tr,8) for sx in(-1,1)]
-    if who=='white': # smooth mask, one vertical slit, a halo of antennae
-        slab(F,[(-.072,-.13),(.072,-.13),(.122,.03),(.085,.135),(-.085,.135),(-.122,.03)],-.06,-.176,m*1.1,.28); slab(F,[(-.013,-.075),(.013,-.075),(.013,.105),(-.013,.105)],-.15,-.186,eye,.0,1); [slab(F,[(sx*.030,.012),(sx*.092,.030),(sx*.092,.050),(sx*.030,.036)],-.14,-.180,eye,.0,1) for sx in(-1,1)]
-        for i in range(7): a=math.radians(-75+i*25); o=np.array([math.sin(a),0,math.cos(a)]); hull([F(k) for k in(o*.125+[.012*math.cos(a),.07,-.012*math.sin(a)],o*.125+[-.012*math.cos(a),.07,.012*math.sin(a)],o*.125+[0,.10,0],o*(.26 if i%2 else .215)+[0,.11,0])],tr)
-    if who=='purple': # blade-shaped: keel, V visor, swept fins
-        hull([F(k) for k in((0,-.215,-.055),(-.09,-.10,-.125),(.09,-.10,-.125),(-.125,-.06,.02),(.125,-.06,.02),(0,-.185,.035),(0,-.10,-.13))],m*.9); [slab(F,[(sx*.008,-.004),(sx*.120,.058),(sx*.120,.022),(sx*.008,-.034)],-.08,-.193,V,.0) for sx in(-1,1)]; [hull([F(k) for k in((sx*.012,-.208,.004),(sx*.012,-.208,-.030),(sx*.112,-.196,.064),(sx*.112,-.196,.034),(sx*.05,-.16,.01))],eye,1) for sx in(-1,1)]
-        hull([F(k) for k in((0,-.19,.045),(-.018,-.10,.12),(.018,-.10,.12),(0,.06,.265),(0,.16,.24),(-.015,.10,.12),(.015,.10,.12))],tr); [hull([F(k) for k in((sx*.125,-.05,.05),(sx*.125,.04,.05),(sx*.125,-.01,-.02),(sx*.175,.16,.17),(sx*.15,.04,.07))],d*1.3) for sx in(-1,1)]
-    if who=='gold': # a king's mask, cracked down one side
-        slab(F,[(-.062,-.155),(.062,-.155),(.128,-.045),(.132,.075),(.080,.165),(-.080,.165),(-.132,.075),(-.128,-.045)],-.05,-.190,tr*1.08,.30)
-        hull([F(k) for k in((-.018,-.185,.10),(.018,-.185,.10),(0,-.222,.045),(-.026,-.185,-.045),(.026,-.185,-.045),(0,-.226,-.035))],tr*.80)
-        for sx in(-1,1): slab(F,[(sx*.026,.012),(sx*.100,.036),(sx*.100,.058),(sx*.026,.040)],-.15,-.187,V,.0); slab(F,[(sx*.036,.019),(sx*.090,.037),(sx*.090,.047),(sx*.036,.032)],-.15,-.192,eye,.0,1); slab(F,[(sx*.016,.050),(sx*.112,.072),(sx*.108,.092),(sx*.016,.070)],-.14,-.200,tr*.92,.1)
-        slab(F,[(-.040,-.100),(.040,-.100),(.034,-.090),(-.034,-.090)],-.15,-.190,V,.0)
-        [slab(F,[a,b,(b[0]+.012,b[1]+.002),(a[0]+.014,a[1])],-.12,-.196+.02*k,BLACK*.6,.0) for k,(a,b) in enumerate((((.070,.150),(.046,.098)),((.052,-.004),(.082,-.060)),((.082,-.060),(.058,-.110))))]
-        hull([F(k) for k in((-.125,-.03,.10),(.125,-.03,.10),(-.10,.12,.08),(.10,.12,.08),(0,-.08,.185),(0,.09,.175))],d*1.2); chain(F,[(-.135,-.03,.06),(-.09,-.105,.155),(0,-.135,.185),(.09,-.105,.155),(.135,-.03,.06)],[.018]*5,tr*.8,5)
-ST_=G(.55,.56,.60)
+    """x right, -y forward. All share the skull and the neck guard; the face is each one's own"""
+    m,d,tr,bd,eye=q['main'],q['dark'],q['trim'],q['badge'],np.asarray(q['eye'],float); P=lambda L:[F(k) for k in L]; X=lambda L:[F((k*x,y,z)) for k in(-1,1) for x,y,z in L]
+    loft(F,[(-.105,.066,.078,0,.012),(-.055,.096,.112,0,.006),(.010,.108,.128),(.070,.102,.124,0,.004),(.112,.076,.098,0,.012),(.134,.036,.052,0,.018)],[UN*1.4,m*.8,m,m,m],14,2.3)
+    shell(F,[(-.110,.088,.104,20,160,0,.012),(-.050,.112,.130,5,175,0,.006),(.030,.118,.138,10,170)],.014,m*.85,8)                      # back of the neck
+    for s in(1,-1): tube(F,(s*.100,.012,-.005),(s*.126,.012,-.005),.038,.030,d*1.6,8); tube(F,(s*.126,.012,-.005),(s*.130,.012,-.005),.016,.016,eye*.8,6,1)
+    ridge=lambda w,c,z=0.:cut(P([(k*w,y,h+z) for k in(-1,1) for y,h in((-.112,.080),(-.060,.128),(.030,.146),(.105,.095),(.100,.070),(-.100,.060))]),c,.006)
+    if who=='red':   # wide wrap-round visor under a brow, respirator, lamp
+        visor(F,[(-.048,.104,.128,-150,-30),(-.022,.116,.142,-164,-16),(.022,.118,.144,-166,-14),(.052,.110,.136,-158,-22)],.012,eye); lum(F,[(-.085,.018),(-.020,.024),(-.026,.036),(-.080,.030)],-.110,-.147,np.minimum(eye*1.2+.45,1.4))
+        shell(F,[(.046,.120,.152,-172,-8),(.066,.122,.156,-174,-6),(.092,.108,.134,-168,-12)],.020,m*1.1,9); ridge(.020,bd)
+        cut(X([(.030,-.152,-.052),(.052,-.128,-.058),(.026,-.142,-.112),(.044,-.110,-.112),(.034,-.090,-.05)]),tr*.85,.007); [box(F,(0,-.150,-.066-i*.017),(.044,.010,.008),VOID) for i in range(3)]
+        for s in(1,-1): tube(F,(s*.050,-.108,-.082),(s*.074,-.148,-.096),.024,.022,d*1.7,8); tube(F,(s*.074,-.148,-.096),(s*.075,-.150,-.0965),.015,.015,VOID,6); cut([F((s*x,y,z)) for x,y,z in((.088,-.105,-.050),(.112,-.060,-.045),(.098,-.02,-.095),(.066,-.092,-.105),(.080,-.03,-.100),(.106,-.02,-.040))],m*.9,.006)
+        cut(P([(x,y,z) for x in(.104,.136) for y in(-.075,.020) for z in(.040,.080)]),d*1.6); tube(F,(.121,-.075,.060),(.121,-.098,.060),.021,.024,tr,8); tube(F,(.121,-.098,.060),(.121,-.101,.060),.019,.019,(1,.95,.8),8,1)
+    if who=='green': # a bunker: two narrow slits one over the other, a jaw like a digger's
+        cut(X([(.112,-.095,.070),(.100,-.142,.066),(.112,-.095,.020),(.104,-.148,.022),(.080,-.12,.112),(.060,-.10,.120)]),m*1.05,.008); shell(F,[(-.030,.116,.140,-160,-20),(.026,.118,.142,-162,-18)],.012,VOID,8,VOID)
+        lum(F,[(-.084,.000),(.084,.000),(.090,.022),(-.090,.022)],-.105,-.146,eye*.85); lum(F,[(-.048,-.024),(.048,-.024),(.054,-.010),(-.054,-.010)],-.110,-.146,eye*.75); cut(P([(x,y,z) for x in(-.008,.008) for y,z in((-.13,-.03),(-.154,-.024),(-.154,.028),(-.13,.05))]),m,.004)
+        cut(X([(.112,-.080,-.028),(.098,-.158,-.036),(.110,-.050,-.070),(.080,-.166,-.082),(.070,-.140,-.118),(.086,-.04,-.110)]),d*1.7,.010); [cut(P([(x-.012,-.160,-.046),(x+.012,-.160,-.046),(x-.010,-.158,-.080),(x+.010,-.158,-.080),(x,-.182,-.050)]),STL,.003) for x in(-.066,-.022,.022,.066)]
+        for s in(1,-1): cut([F((s*x,y,z)) for x,y,z in((.100,-.055,-.060),(.100,.050,-.050),(.100,.050,.060),(.100,-.055,.050),(.142,-.035,-.035),(.142,.034,-.030),(.142,.034,.040),(.142,-.035,.034))],tr,.009)
+        ridge(.030,bd)
+    if who=='white': # one tall, narrow glass from brow to chin, a cowl swept back, a crown of antennae
+        shell(F,[(-.100,.082,.108,-168,-12),(-.030,.112,.142,-176,-4),(.060,.110,.140,-174,-6),(.120,.076,.104,-165,-15)],.012,m*1.08,10); visor(F,[(-.088,.086,.122,-112,-68),(-.045,.108,.148,-126,-54),(.030,.114,.152,-130,-50),(.082,.100,.138,-118,-62),(.104,.086,.120,-104,-76)],.012,eye*1.15,7); lum(F,[(-.022,-.030),(-.012,-.034),(-.010,.060),(-.022,.052)],-.130,-.157,np.minimum(eye*.9+.5,1.4))
+        for s in(1,-1): cut([F((s*x,y,z)) for x,y,z in((.066,-.128,-.060),(.100,-.095,-.030),(.104,-.085,.050),(.074,-.130,.050),(.090,-.105,-.010),(.080,-.136,.0),(.060,-.112,-.095))],tr,.005); cut([F((s*x,y,z)) for x,y,z in((.092,.0,.070),(.110,.030,.030),(.070,.02,.120),(.098,.150,.105),(.076,.170,.130),(.090,.10,.050))],m*.95,.006)
+        for i in range(5): a=math.radians(-56+i*28); o=np.array([math.sin(a),0,math.cos(a)]); t=np.array([math.cos(a),0,-math.sin(a)]); hull([F(o*.112+t*.009*k+[0,y,0]) for k in(-1,1) for y in(.040,.062)]+[F(o*(.215 if i%2 else .178)+[0,.095,0])],tr)
+    if who=='purple': # a blade: keel, a visor folded in a V, fins swept back
+        for s in(1,-1):
+            for z0,z1,k in((-.036,-.012,.10),(-.012,.018,.55)): hull([F((s*x,y,z)) for x,y,z in((.004,-.168,z0),(.004,-.172,z1-.004),(.106,-.066,z0+.052),(.108,-.066,z1+.050),(.004,-.10,z0),(.09,-.05,z0+.05))],eye*k,1)
+            hull([F((s*x,y,z)) for x,y,z in((.030,-.158,.004),(.030,-.156,.011),(.080,-.106,.036),(.080,-.104,.043))],np.minimum(eye*.8+.5,1.4),1)
+            cut([F((s*x,y,z)) for x,y,z in((.0,-.184,.020),(.112,-.072,.072),(.0,-.155,.074),(.104,-.050,.100),(.0,-.10,.10))],m*1.1,.006); cut([F((s*x,y,z)) for x,y,z in((.0,-.178,-.044),(.104,-.066,.008),(.0,-.140,-.115),(.066,-.070,-.108),(.098,-.03,-.055),(.0,-.08,-.10))],m*.8,.006)
+            cut([F((s*x,y,z)) for x,y,z in((.100,-.045,.040),(.112,.030,.045),(.100,.0,-.030),(.142,.165,.125),(.128,.150,.100),(.118,.04,.075))],d*2,.004,bd)
+        cut(P([(0,-.186,.030),(-.012,-.10,.105),(.012,-.10,.105),(0,.020,.205),(0,.135,.215),(-.010,.090,.100),(.010,.090,.100)]),tr,.004)
+    if who=='gold':  # a king's mask, cracked down one side, under a visor band
+        plate(F,[(-.048,-.120),(.048,-.120),(.096,-.040),(.100,.050),(.066,.118),(-.066,.118),(-.100,.050),(-.096,-.040)],-.06,-.152,tr*1.08,.26,.008); cut(P([(-.012,-.148,.070),(.012,-.148,.070),(0,-.178,.030),(-.018,-.148,-.040),(.018,-.148,-.040),(0,-.182,-.030)]),tr*.85,.004)
+        for s in(1,-1):
+            lum(F,[(s*.020,.004),(s*.084,.026),(s*.084,.044),(s*.020,.030)],-.12,-.153,VOID*2); lum(F,[(s*.028,.011),(s*.076,.028),(s*.076,.037),(s*.028,.024)],-.12,-.158,eye); plate(F,[(s*.010,.036),(s*.094,.052),(s*.090,.070),(s*.010,.056)],-.12,-.166,tr*.92,.1,.004); cut([F((s*x,y,z)) for x,y,z in((.070,-.128,-.045),(.108,-.060,-.030),(.100,-.05,.045),(.090,-.105,.030),(.060,-.095,-.105),(.080,-.03,-.095))],d*1.9,.006)
+        plate(F,[(-.030,-.080),(.030,-.080),(.026,-.070),(-.026,-.070)],-.12,-.154,VOID,.0,.002)
+        for k,(a,b) in enumerate((((.052,.112),(.036,.074)),((.040,-.002),(.064,-.046)),((.064,-.046),(.044,-.086)))): plate(F,[a,b,(b[0]+.009,b[1]+.002),(a[0]+.010,a[1])],-.10,-.156+.010*k,VOID,.0,.001)
+        cut(P([(-.096,-.03,.078),(.096,-.03,.078),(-.078,.10,.062),(.078,.10,.062),(0,-.07,.146),(0,.075,.140)]),d*1.7,.008); chain(F,[(-.108,-.02,.046),(-.074,-.085,.118),(0,-.110,.142),(.074,-.085,.118),(.108,-.02,.046)],[.013]*5,tr*.85,5)
+        for i in range(5): a=math.radians(-50+i*25); o=np.array([math.sin(a),0,math.cos(a)]); hull([F(o*.128+[0,-.10+.02*abs(i-2),0]+np.array([math.cos(a),0,-math.sin(a)])*.012*k) for k in(-1,1)]+[F(o*.128+[0,-.07,0]),F(o*(.200 if i==2 else .168)+[0,-.085,0])],tr)
 def katana(K):                                                # a katana: long wrapped handle, round guard, one curved edge (down)
     WR=G(.13,.10,.18); BL=G(.78,.80,.88)
     box(K,(0,.09,0),(.036,.36,.050),G(.62,.58,.50),.35)     # ray skin, under the wrap
@@ -167,22 +213,3 @@ def katana(K):                                                # a katana: long w
         hull([K((sx,y,z+w)) for sx in(-.0085,.0085) for y,z,w in c]+[K((sx,y,z-w*.15)) for sx in(-.0105,.0105) for y,z,w in c]+[K((sx,y,z-w*.62)) for sx in(-.006,.006) for y,z,w in c],BL)
         hull([K((sx,y,z-w*.60)) for sx in(-.0062,.0062) for y,z,w in c]+[K((0,y,z-w)) for y,z,w in c],(.62,.16,1),1)
     y,z=pts[-1]; w=h(N-1); hull([K((sx,y,z+w)) for sx in(-.0085,.0085)]+[K((sx,y,z-w*.62)) for sx in(-.006,.006)]+[K((0,y,z-w)),K((0,y-.075,z+w*1.45)),K((0,y-.045,z+w*.1))],BL*1.1)
-def tools(who,q,HF,T):
-    (R,rd),(L,ld)=HF[-1],HF[1]; d,m,eye=q['dark'],q['main'],q['eye']; ST=G(.40,.41,.45); g=d*1.5+.01
-    if who in('red','green'):
-        ax=norm(L-R); hand(R,rd,np.cross(ax,rd),g,d); hand(L,ld,-np.cross(ax,ld),g,d)
-    if who=='red':
-        K=look(R+rd*.09,(L+ld*.09)-(R+rd*.09)); box(K,(0,-.10,.05),(.10,.46,.13),ST*.6,.15); box(K,(0,-.08,.125),(.06,.34,.03),d,.2); [tube(K,(sx*.028,-.32,.065),(sx*.028,-.86,.065),.027,.025,ST,8) for sx in(-1,1)]; box(K,(0,-.50,.030),(.115,.22,.085),WOOD*1.1,.2); box(K,(0,-.84,.065),(.13,.06,.075),ST*.5,.2); box(K,(0,.22,.02),(.075,.24,.125),WOOD,.2); box(K,(0,.36,.01),(.08,.05,.15),BLACK*2,.2); box(K,(0,.02,-.05),(.05,.07,.13),un_); [tube(K,(.062,-.02-i*.045,.04),(.062,-.02-i*.045,.105),.016,.016,(.65,.06,.03),6) for i in range(5)]; box(K,(-.054,-.12,.06),(.008,.16,.025),eye,.1,1)
-        B=Fr(T((.0,0,0)),T.R); tube(B,(-.25,.02,-.02),(-.25,.02,-.27),.030,.030,ST,6); box(B,(-.25,.02,-.30),(.05,.11,.08),ST*.8)
-    if who=='green':
-        K=look(R+rd*.09,(L+ld*.09)-(R+rd*.09)); OR=G(.78,.24,.08); box(K,(0,-.26,.0),(.24,.40,.25),OR,.2); box(K,(0,-.26,.14),(.16,.26,.05),OR*.6,.2); box(K,(.13,-.26,.0),(.04,.22,.16),ST*.6,.2); box(K,(0,-.03,.0),(.08,.14,.10),un_); [tube(K,(-.13,-.18-i*.06,.05),(-.17,-.18-i*.06,.09),.020,.022,ST,6) for i in range(3)]
-        P=[(sx,y,z) for sx in(-.018,.018) for y,z in((-.44,-.085),(-.44,.085),(-1.22,.085),(-1.31,.035),(-1.31,-.035),(-1.22,-.085))]; hull([K(a) for a in P],ST_*1.1); slab(Fr(K.o,K.R@rot(0,90,0)),[(-.012,0),(.012,0),(.012,.01),(-.012,.01)],-.5,-1.1,BLACK)
-        for i in range(12):
-            for sz in(-1,1): y=-.48-i*.064; hull([K((0,y,sz*.08)),K((.018,y-.035,sz*.08)),K((-.018,y-.035,sz*.08)),K((0,y-.008,sz*.125))],BLOOD if i>5 else ST*.6)
-    if who=='white':
-        hand(R,rd,(0,0,1),g,d); K=look(R+rd*.10,(-.10,-1,.12)); box(K,(0,-.10,.07),(.13,.36,.13),m*.8,.2); tube(K,(0,-.28,.07),(0,-.46,.07),.055,.075,d*1.3,9); tube(K,(0,-.46,.07),(0,-.468,.07),.055,.055,eye,9,1); [box(K,(0,-.02-i*.075,.142),(.085,.040,.016),eye,.1,1) for i in range(3)]
-        hand(L,ld,(0,0,-1),g,d); M=Fr(L+ld*.05+[0,0,.10]); loft(M,[(0,.14,.14),(.035,.165,.165),(.065,.10,.10)],[d*1.3,m*.8],10,2); ball(M,(0,0,.075),(.055,.055,.035),eye,1); [hull([M((.13*math.cos(a+k),.13*math.sin(a+k),z)) for k in(-.14,.14) for z in(.02,.045)]+[M((.215*math.cos(a),.215*math.sin(a),.01))],ST) for a in(.5,2.07,3.64,5.21)]
-    if who=='purple':
-        K=look(R+rd*.09,q['blade']); hand(R,rd,np.cross(K.R@np.array([0,-1,0]),rd),g,d); hand(L,ld,(1,0,0),g,d); katana(K)
-        robe([(T((.05,.24,.60)),.24,.05),(T((.10,.36,.30)),.27,.06),(T((.14,.46,-.10)),.31,.07),(T((.17,.60,-.52)),.34,.08)],q['main']*.45,14,4,.18,.14,seed=4)
-un_=G(.13,.13,.15)

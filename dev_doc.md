@@ -1028,7 +1028,7 @@ tools/                 map checks and plans, sounds, menu pictures, automated st
 
 ## Regenerating the art and sounds
 
-The heroes, their tools and the monsters are low-poly scenes in `assets/models` (flat colours, no textures), cut into parts that `scripts/view/actor.gd` (monsters) and `scripts/view/hero3d.gd` (heroes) move by code. They're made by the Python scripts of `tools/models` ([how to change one](tools/models/README.md)); the human bodies come from [MakeHuman](https://github.com/makehumancommunity/mpfb2)'s public domain (CC0) base. Furniture and a few machines are code: `scripts/view/props3d.gd` and `scripts/view/models.gd`.
+The heroes, their tools and the monsters are low-poly scenes in `assets/models` (flat colours, no textures), cut into parts that `scripts/view/actor.gd` (monsters) and `scripts/view/hero3d.gd` (heroes) move by code. They're made by the Python scripts of `tools/models` ([how to change one](tools/models/README.md)); the heroes wear light, layered armour, each with his own helmet and visor, around 7,500 triangles; the human bodies come from [MakeHuman](https://github.com/makehumancommunity/mpfb2)'s public domain (CC0) base. Furniture and a few machines are code: `scripts/view/props3d.gd` and `scripts/view/models.gd`.
 
 ```
 godot --path . res://tools/render_icons.tscn   # pictures of the menus and the HUD, from the models -> assets/icons, icon.png (the metro of the title screen)

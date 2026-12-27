@@ -1,4 +1,4 @@
-<p align="center"><img src="docs/images/squad.jpg" alt="The four survivors in a corridor" width="100%"></p>
+<p align="center"><img src="docs/images/squad.jpg" alt="Four of the survivors, on their way to the Prison" width="100%"></p>
 
 <h1 align="center">Dead Signal</h1>
 
