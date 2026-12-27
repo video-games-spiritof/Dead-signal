@@ -804,7 +804,7 @@ func _c_item(what: String, kind: String, tool_i: int) -> void:
 func _item(p: Player, what: String, kind: String, tool_i: int) -> void:
 	if p == null or not Game.valid_kind(kind):
 		return
-	if what == "bought":  # even if he just went down: it's paid
+	if what == "bought" and Game.SOLD_AS.has(kind):  # even if he just went down: it's paid
 		Game.add_item(p.peer_id, kind, Game.sold_count(kind))
 		if Game.save_area != "":
 			Game.save_run(Game.save_area)

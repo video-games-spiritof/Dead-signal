@@ -340,16 +340,14 @@ The **drug dispenser** is in the Asylum's pharmacy, the **ammo dispenser** on th
 |---|---|---|
 | **Medkit** | 50 credits | Gives back 40% of your max health |
 | **Shield** | 100 credits | Absorbs 30 damage, one active at a time |
-| **Protective / Creatine / Energizing medkit** | 250 credits | A medkit that also gives: a shield of 10 HP / +8 damage for 10 s / +20% speed for 10 s |
 
 | Ammo dispenser | Price for 10 | |
 |---|---|---|
 | **Ammo** | 50 credits | For any weapon |
-| **Explosive / Crippling / Poisonous ammo** | 250 credits | Each attack also: makes a blast of 4 damage / slows by 20% / poisons |
 
-The special ones are those of [Gold's side-grades](#side-grades), for anybody, at 5 times the price of the plain one (`Game.SPECIAL_PRICE`).
+Neither sells Gold's special medkits and ammo: only [he](#side-grades) makes them.
 
-They go straight into your inventory. In co-op everyone pays with their own credits. A run saved by a computer is saved again after each purchase, so nothing paid is lost. A green cross (drugs) or an amber cartridge (ammo) marks them on the minimap once explored. The list is `Game.SOLD`, the prices of the plain ones are in `Game.PRICES` and in the Stats menu's shop entry; the code is `scripts/dispenser.gd` and `scripts/dispenser_menu.gd`.
+They go straight into your inventory. In co-op everyone pays with their own credits. A run saved by a computer is saved again after each purchase, so nothing paid is lost. A green cross (drugs) or an amber cartridge (ammo) marks them on the minimap once explored. The list is `Game.SOLD`, the prices are in `Game.PRICES` and in the Stats menu's shop entry; the code is `scripts/dispenser.gd` and `scripts/dispenser_menu.gd`.
 
 ## Minimap
 

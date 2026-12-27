@@ -5,7 +5,7 @@ extends Control
 
 const WHAT := {"medkit": "Gives back 40% of your max health.", "shield": "Absorbs 30 damage. One active at a time.",
 	"ammo": "For any weapon."}
-const CARD := Vector2(120, 178)
+const CARD := Vector2(180, 178)
 const GOLD := Color(1.0, 0.85, 0.4)
 const GREY := Color(0.65, 0.7, 0.76)
 
@@ -26,10 +26,10 @@ func _ready() -> void:
 	_label(self, Dispenser.NAMES[sells], Rect2(0, 40, 640, 26), 20, Dispenser.GLOWS[sells])
 	_money = _label(self, "", Rect2(0, 70, 640, 18), 13, GOLD)
 	var kinds: Array = Game.SOLD[sells]
-	var x := 320.0 - (kinds.size() * (CARD.x + 5) - 5) / 2.0
+	var x := 320.0 - (kinds.size() * (CARD.x + 20) - 20) / 2.0
 	for kind: String in kinds:
 		_card(kind, x)
-		x += CARD.x + 5
+		x += CARD.x + 20
 	var back := Button.new()
 	back.text = "Close"
 	back.position = Vector2(270, 300)
@@ -44,7 +44,6 @@ func _ready() -> void:
 
 
 func _card(kind: String, x: float) -> void:
-	var base := Game.base_kind(kind)
 	var box := Panel.new()
 	box.position = Vector2(x, 104)
 	box.size = CARD
@@ -60,14 +59,12 @@ func _card(kind: String, x: float) -> void:
 	tr.position = Vector2(CARD.x / 2 - 22, 6)
 	tr.size = Vector2(44, 44)
 	box.add_child(tr)
-	var special := ":" in kind
-	_label(box, Game.kind_name(kind), Rect2(4, 50, CARD.x - 8, 30), 11, DroppedItem.tint(kind) if special else Color.WHITE)
-	var does := Game.mix_text(Game.mix_of(kind))
-	_label(box, WHAT[base] if not special else ("Heals, and: %s." % does if base == "medkit" else "Each attack: %s." % does), Rect2(6, 81, CARD.x - 12, 40), 9, GREY)
-	_have[kind] = _label(box, "", Rect2(0, 126, CARD.x, 14), 9, GREY)
+	_label(box, Game.kind_name(kind), Rect2(0, 56, CARD.x, 20), 14, Color.WHITE)
+	_label(box, WHAT[kind], Rect2(8, 80, CARD.x - 16, 40), 10, GREY)
+	_have[kind] = _label(box, "", Rect2(0, 124, CARD.x, 14), 10, GREY)
 	var b := Button.new()
-	b.position = Vector2(8, 144)
-	b.size = Vector2(CARD.x - 16, 24)
+	b.position = Vector2(20, 144)
+	b.size = Vector2(CARD.x - 40, 24)
 	b.add_theme_font_size_override("font_size", 10)
 	b.pressed.connect(_pay.bind(kind))
 	box.add_child(b)

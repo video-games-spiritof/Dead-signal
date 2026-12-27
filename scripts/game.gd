@@ -758,12 +758,11 @@ const GIFT_CREDITS := 500  ## instead of each item, once there's nothing left to
 var gift_day := 0  ## the day the last one was opened (see today)
 var gift_streak := 0  ## days in a row, that one included
 ## what the dispensers sell, straight into the inventory: the drugs in the Asylum, the ammo at the extraction site.
-## Gold's special ones (MIXES) cost SPECIAL_PRICE times the plain one
+## Never Gold's special ones (MIXES): those are what he is for
 const SOLD: Dictionary = {
-	"drugs": ["medkit", "shield", "medkit:p", "medkit:c", "medkit:e"],
-	"ammo": ["ammo", "ammo:x", "ammo:s", "ammo:t"],
+	"drugs": ["medkit", "shield"],
+	"ammo": ["ammo"],
 }
-const SPECIAL_PRICE := 5
 const SOLD_AS: Dictionary = {"medkit": "drug_medkit", "shield": "drug_shield", "ammo": "ammo_pack"}  ## its PRICES key
 const SHIELD_HP := 30.0
 const MAX_STACK := 99  ## of one item in the inventory
@@ -1978,11 +1977,11 @@ func item_count(peer: int, kind: String) -> int:
 
 ## how many a dispenser gives at once, and for how much
 static func sold_count(kind: String) -> int:
-	return AMMO_FOUND if base_kind(kind) == "ammo" else 1
+	return AMMO_FOUND if kind == "ammo" else 1
 
 
 static func sold_price(kind: String) -> int:
-	return Balance.price(SOLD_AS[base_kind(kind)]) * (SPECIAL_PRICE if ":" in kind else 1)
+	return Balance.price(SOLD_AS[kind])
 
 
 func room_for(peer: int, kind: String) -> bool:
