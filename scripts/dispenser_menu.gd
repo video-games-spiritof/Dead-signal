@@ -4,7 +4,7 @@ extends Control
 ## in your inventory. The game goes on meanwhile.
 
 const WHAT := {"medkit": "Gives back 40% of your max health.", "shield": "Absorbs 30 damage. One active at a time.",
-	"ammo": "For any weapon."}
+	"overcharge": "+25% damage for 20 s. One active at a time.", "ammo": "For any weapon."}
 const CARD := Vector2(180, 178)
 const GOLD := Color(1.0, 0.85, 0.4)
 const GREY := Color(0.65, 0.7, 0.76)

@@ -5,7 +5,7 @@ extends Control
 ## Pauses the game while open (solo).
 
 const ITEMS := preload("res://assets/icons/items.png")  ## one 64x64 picture per ITEM_ORDER (tools/render_icons.gd)
-const ITEM_ORDER: Array[String] = ["medkit", "slots", "chip", "laboratory", "cantina", "junkyard", "bridge", "shield", "ammo", "tape"]
+const ITEM_ORDER: Array[String] = ["medkit", "slots", "chip", "laboratory", "cantina", "junkyard", "bridge", "shield", "ammo", "tape", "overcharge"]
 const KEY_ICON := preload("res://assets/icons/key.png")
 const HALVES := preload("res://assets/icons/key_halves.png")  ## green shop, green found, white shop, white found
 const MASK_ICON := preload("res://assets/icons/mask_piece.png")
@@ -21,6 +21,7 @@ var _heal: Button
 var _picked := {"medkit": "medkit", "ammo": "ammo"}  ## which kind each card shows: the plain one, or one of Gold's
 var _loads: Array[Button] = []  ## one for each weapon that runs on ammo
 var _shield: Button  ## null while there is none
+var _over: Button
 var _slot: Button  ## null until the machine is found
 var _back: Button
 var _y := 0.0  ## next row of the column being drawn
@@ -64,7 +65,7 @@ func _process(_delta: float) -> void:
 	elif _state() != _shown:
 		var on := get_viewport().gui_get_focus_owner()
 		var which := on.name if on and (on.name.begins_with("drop_") or on.name.begins_with("load_") or on.name.begins_with("kind_")) else &""
-		var use := [_heal, _shield, _slot].find(on) if on else -1
+		var use := [_heal, _shield, _over, _slot].find(on) if on else -1
 		_draw_page()
 		var next: Button = null
 		if which != &"":
@@ -72,7 +73,7 @@ func _process(_delta: float) -> void:
 			if next == null:  # that was the last one
 				next = _heal
 		elif use >= 0:
-			next = [_heal, _shield, _slot][use]
+			next = [_heal, _shield, _over, _slot][use]
 		if next:
 			next.grab_focus()
 
@@ -84,7 +85,7 @@ func _me() -> Player:
 
 func _state() -> String:
 	var me := Net.my_id
-	return str([Game.special.get(me, {}), _me().mixes, Game.medkits_of(me), Game.item_count(me, "ammo"), Game.level, _me().stock, _me().ammo, _me().gadgets, _me().funds(), Game.item_count(me, "shield"), _me().armor, _me().hp >= _me().max_hp, Game.chips_of(me), Game.spins.get(me, 0), Game.picks_left(me),
+	return str([Game.special.get(me, {}), _me().mixes, Game.medkits_of(me), Game.item_count(me, "ammo"), Game.level, _me().stock, _me().ammo, _me().gadgets, _me().funds(), Game.item_count(me, "shield"), _me().armor, Game.item_count(me, "overcharge"), ceili(_me().over_t), _me().hp >= _me().max_hp, Game.chips_of(me), Game.spins.get(me, 0), Game.picks_left(me),
 		Game.has_slots, Game.keys, Game.relics.size(), Game.cells, Game.mask_this_run, Game.deals.get(me, [])])
 
 
@@ -130,6 +131,15 @@ func _left() -> void:
 		_shield.text = "Active" if p.armor > 0.0 else "Use"
 		_shield.disabled = spare <= 0 or p.armor > 0.0
 		_shield.pressed.connect(Net.request_item.bind("use", "shield"))
+
+	_over = null
+	var cells := Game.item_count(me, "overcharge")
+	if cells > 0 or p.over_t > 0.0:
+		_over = _card("overcharge", "OVERCHARGE CELL  x%d" % cells, DroppedItem.COLORS["overcharge"],
+			"Active: %d s left" % ceili(p.over_t) if p.over_t > 0.0 else "+%d%% damage for %d s. One at a time." % [roundi(Game.OVERCHARGE * 100), int(Game.OVERCHARGE_TIME)])
+		_over.text = "Active" if p.over_t > 0.0 else "Use"
+		_over.disabled = cells <= 0 or p.over_t > 0.0
+		_over.pressed.connect(Net.request_item.bind("use", "overcharge"))
 
 	_slot = null
 	if Game.has_slots:

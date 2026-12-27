@@ -193,7 +193,7 @@ func _player(delta: float, p: Player, mine: bool) -> void:
 	if p.muzzle_t > 0.0:
 		view.fx.puff(tip, .1 + p.muzzle_t * 1.6, Color(1, .85, .4, .95))
 	_cheer = move_toward(_cheer, 1.0 if p.cheer_t > .15 else 0.0, delta * 8.0)
-	var tint := Color(.8, 1.4, .8) if p.stim_t > 0.0 else (Color(1.35, 1.2, .7) if p.boost_t > 0.0 else Color.WHITE)
+	var tint := Color(.8, 1.4, .8) if p.stim_t > 0.0 else (Color(1.35, 1.2, .7) if p.boost_t > 0.0 else (Color(1.45, .95, .65) if p.over_t > 0.0 else Color.WHITE))
 	_dress("ghost" if p.invisible else "", tint)
 	body.visible = true
 	var blink := p.iframes <= 0.0 or int(p.iframes * 20.0) % 2 == 0 or p.dead

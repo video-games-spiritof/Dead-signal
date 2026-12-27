@@ -202,6 +202,8 @@ func _items() -> void:
 				n.mesh = Props3D.shield()
 			"ammo":
 				n.mesh = Props3D.ammo()
+			"overcharge":
+				n.mesh = Props3D.overcharge()
 			"tape":
 				n.mesh = Props3D.tape()
 			_:

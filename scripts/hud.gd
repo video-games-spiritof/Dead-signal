@@ -215,6 +215,8 @@ func _process(delta: float) -> void:
 			_weapon.text += "  %s %d" % [Game.kind_name("ammo:" + str(next[0])).trim_suffix(" AMMO"), next[1]]
 		if p.creatine_t > 0.0:
 			_weapon.text += "  CREATINE %ds" % ceili(p.creatine_t)
+		if p.over_t > 0.0:
+			_weapon.text += "  OVERCHARGE %ds" % ceili(p.over_t)
 		if p.energy_t > 0.0:
 			_weapon.text += "  ENERGY %ds" % ceili(p.energy_t)
 	for i in _weapon_icons.size():

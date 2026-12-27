@@ -487,7 +487,7 @@ func deal_flag(peer: int, flag: String) -> bool:
 
 ## damage dealt to monsters by this player (0 = nobody in particular)
 func deal_damage(peer: int, to_boss: bool) -> float:
-	var m := float(rage.get(peer, 1.0)) * (1.0 + float(chained.get(peer, 0.0)))
+	var m := float(rage.get(peer, 1.0)) * (1.0 + float(chained.get(peer, 0.0)) + (OVERCHARGE if overcharged.has(peer) else 0.0))
 	if not deals.has(peer):
 		return m
 	return m * deal_mult(peer, "dmg") * (deal_mult(peer, "boss_dmg") if to_boss else 1.0)
@@ -719,7 +719,7 @@ const RIVALS: Dictionary = {
 }
 ## prices in the shop (the Stats menu can override them: Balance.price)
 const PRICES: Dictionary = {"half": 400, "side": 1000, "chest": 2000, "reroll": 1000, "discount": 3000,
-	"loyal": 2000, "reoffer": 1000, "card4": 1600, "deal": 600, "tape": 600, "kit": 4000, "drug_medkit": 50, "drug_shield": 100, "ammo_pack": 50,
+	"loyal": 2000, "reoffer": 1000, "card4": 1600, "deal": 600, "tape": 600, "kit": 4000, "drug_medkit": 50, "drug_shield": 100, "ammo_pack": 50, "overcharge": 100,
 	"memorial": 100000}
 const KIT: Dictionary = {"medkit": 2, "ammo": 30}  ## the Soldier kit (its text in PERKS says it too)
 ## permanent things that change every run: what you start with, the slot machine, the devil deals, the tapes
@@ -761,10 +761,12 @@ var gift_streak := 0  ## days in a row, that one included
 ## Never Gold's special ones (MIXES): those are what he is for
 const SOLD: Dictionary = {
 	"drugs": ["medkit", "shield"],
-	"ammo": ["ammo"],
+	"ammo": ["ammo", "overcharge"],
 }
-const SOLD_AS: Dictionary = {"medkit": "drug_medkit", "shield": "drug_shield", "ammo": "ammo_pack"}  ## its PRICES key
+const SOLD_AS: Dictionary = {"medkit": "drug_medkit", "shield": "drug_shield", "ammo": "ammo_pack", "overcharge": "overcharge"}  ## its PRICES key
 const SHIELD_HP := 30.0
+const OVERCHARGE := .25  ## damage added by an overcharge cell
+const OVERCHARGE_TIME := 20.0  ## seconds
 const MAX_STACK := 99  ## of one item in the inventory
 const AMMO_FOUND := 10  ## units of ammo in one find
 ## what a player has of a rival (bit flags, `rivals`)
@@ -865,6 +867,7 @@ var relics: Dictionary = {}  ## area id -> true once its relic is taken (host-ow
 var redraws: Dictionary = {}  ## peer -> areas whose merchant they asked for other deals (host-owned, synced)
 var deals: Dictionary = {}  ## peer -> Array of {"id", "area", "on" (bonus time), "until" (run time when the malus ends), "n" (charges / count)} (host-owned, synced)
 var medkits: Dictionary = {}  ## peer -> medkits carried (host-owned, synced)
+var cells_of: Dictionary = {}  ## peer -> overcharge cells carried (host-owned, synced)
 var shields: Dictionary = {}  ## peer -> dispenser shields carried (host-owned, synced)
 var boxes: Dictionary = {}  ## peer -> units of ammo carried (host-owned, synced)
 var special: Dictionary = {}  ## peer -> {kind: how many} of Gold's special medkits and ammo (see MIXES)
@@ -889,6 +892,7 @@ var gold_paid_in := 0  ## the run (its seed) in which the last one was offered: 
 var gold_here := false  ## he stands at the memorial in this run: somebody has paid, and hasn't met him yet (synced)
 var marks: Dictionary = {}  ## host: peer -> what they did this run that some achievements forbid ("hurt", "tools")
 var gold_kills: Dictionary = {}  ## peer -> monsters that died in the room Gold was in: 1 credit each, shown at the end
+var overcharged: Dictionary = {}  ## peers whose overcharge cell is running (Player.over_t; host)
 var chained: Dictionary = {}  ## peer -> damage bonus from Gold's chain (0.2 = +20%)
 var purple_won := false  ## Purple was beaten this run (synced: every player unlocks him)
 var mask_this_run := false  ## the team took this run's rider's piece (kept only if the run is won)
@@ -950,6 +954,7 @@ func reset_run() -> void:
 	redraws = {}
 	medkits = {}
 	shields = {}
+	cells_of = {}
 	boxes = {}
 	loot = {}
 	searched = {}
@@ -962,6 +967,7 @@ func reset_run() -> void:
 	marks = {}
 	special = {}
 	chained = {}
+	overcharged = {}
 	halves_found = {}
 	rivals_beaten = {}
 	bosses_killed = {}
@@ -1568,11 +1574,11 @@ func save_run(area: String) -> void:
 		var p: Player = w.player_by_peer(peer) if w else null
 		var st := {}
 		if p:
-			st = {"gadgets": p.gadgets.duplicate(true), "armor": p.armor, "hp": p.own_hp(), "mhp": p.max_hp, "ammo": p.ammo.duplicate(), "stock": p.stock.duplicate(), "mixes": p.mixes.duplicate(true), "weapon": p.weapon}
+			st = {"gadgets": p.gadgets.duplicate(true), "armor": p.armor, "over": p.over_t, "hp": p.own_hp(), "mhp": p.max_hp, "ammo": p.ammo.duplicate(), "stock": p.stock.duplicate(), "mixes": p.mixes.duplicate(true), "weapon": p.weapon}
 		people[_save_key(peer)] = {"char": Net.char_of(peer), "state": st,
 			"ups": upgrades.get(peer, []), "picks": picks.get(peer, 0),
 			"chips": chips_of(peer), "spins": spins.get(peer, 0), "rerolls": rerolls.get(peer, 0), "mastery": mastery.get(peer, {}), "special": special.get(peer, {}), "gold": gold_kills.get(peer, 0), "marks": marks.get(peer, {}),
-			"deals": deals.get(peer, []), "medkits": medkits_of(peer), "shields": item_count(peer, "shield"), "boxes": item_count(peer, "ammo"), "redraws": redraws.get(peer, [])}
+			"deals": deals.get(peer, []), "medkits": medkits_of(peer), "shields": item_count(peer, "shield"), "overcharges": item_count(peer, "overcharge"), "boxes": item_count(peer, "ammo"), "redraws": redraws.get(peer, [])}
 	var data := {"seed": run_seed, "area": area, "xp": xp, "kills": kills, "time": run_time,
 		"online": terminals_online.keys(), "relics": relics.keys(), "vault": vault_open,
 		"mask": mask_this_run, "pw": purple_won, "hf": halves_found.keys(), "rb": rivals_beaten.keys(), "rs": res_stone_used, "slots": has_slots,
@@ -1644,6 +1650,7 @@ func _apply_save(s: Dictionary) -> void:
 		marks[peer] = (who.get("marks", {}) as Dictionary).duplicate()
 		medkits[peer] = int(who.get("medkits", 0))
 		shields[peer] = int(who.get("shields", 0))
+		cells_of[peer] = int(who.get("overcharges", 0))
 		boxes[peer] = int(who.get("boxes", 0))
 		redraws[peer] = (who.get("redraws", []) as Array).duplicate()
 		if not (who.get("deals", []) as Array).is_empty():
@@ -1926,6 +1933,8 @@ static func mix_of(kind: String) -> String:
 
 
 static func kind_name(kind: String) -> String:
+	if kind == "overcharge":
+		return "OVERCHARGE CELL"
 	var names: Array[String] = []
 	for k in mix_of(kind):
 		names.append(MIXES[k]["name"])
@@ -1957,7 +1966,7 @@ func specials(peer: int, base: String) -> Array:
 	return mine
 
 
-## how many of an item ("medkit", "ammo", "shield", "chip" or "key") a player carries; the keys are the team's
+## how many of an item ("medkit", "ammo", "shield", "overcharge", "chip" or "key") a player carries; the keys are the team's
 func item_count(peer: int, kind: String) -> int:
 	if ":" in kind:
 		return int((special.get(peer, {}) as Dictionary).get(kind, 0))
@@ -1966,6 +1975,8 @@ func item_count(peer: int, kind: String) -> int:
 			return medkits_of(peer)
 		"shield":
 			return int(shields.get(peer, 0))
+		"overcharge":
+			return int(cells_of.get(peer, 0))
 		"ammo":
 			return int(boxes.get(peer, 0))
 		"chip":
@@ -2002,6 +2013,8 @@ func add_item(peer: int, kind: String, n: int) -> void:
 			medkits[peer] = now
 		"shield":
 			shields[peer] = now
+		"overcharge":
+			cells_of[peer] = now
 		"ammo":
 			boxes[peer] = now
 		"chip":

@@ -197,6 +197,8 @@ func _on_peer_disconnected(id: int) -> void:
 		dict.erase(id)
 	Game.medkits.erase(id)
 	Game.shields.erase(id)
+	Game.cells_of.erase(id)
+	Game.overcharged.erase(id)
 	Game.boxes.erase(id)
 	Game.special.erase(id)
 	Game.mastery.erase(id)
@@ -593,7 +595,7 @@ func _send_global() -> void:
 	var all := {"xp": Game.xp, "kills": Game.kills, "time": roundf(Game.run_time),
 		"online": Game.terminals_online, "players": rows, "hp": health, "ups": Game.upgrades, "picks": Game.picks, "chips": Game.chips, "spins": Game.spins, "rr": Game.rerolls,
 		"relics": Game.relics, "mask": Game.mask_this_run, "vault": Game.vault_open, "pw": Game.purple_won, "gh": Game.gold_here, "gk": Game.gold_kills,
-		"rs": Game.res_stone_used, "bosses": Game.bosses_killed, "deals": Game.deals, "med": Game.medkits, "shl": Game.shields, "amb": Game.boxes, "spc": Game.special, "mst": Game.mastery, "loot": Game.loot, "srch": Game.searched, "drops": Game.drops, "slots": Game.has_slots, "rd": Game.redraws,
+		"rs": Game.res_stone_used, "bosses": Game.bosses_killed, "deals": Game.deals, "med": Game.medkits, "shl": Game.shields, "ovc": Game.cells_of, "amb": Game.boxes, "spc": Game.special, "mst": Game.mastery, "loot": Game.loot, "srch": Game.searched, "drops": Game.drops, "slots": Game.has_slots, "rd": Game.redraws,
 		"keys": Game.keys, "kt": Game.keys_taken, "do": Game.doors_open, "safes": Game.safes_open,
 		"cells": Game.cells, "hf": Game.halves_found, "rb": Game.rivals_beaten,
 		"tape": [Game.tape_found, roundf(Game.tape_left), Game.tape_credits]}
@@ -734,6 +736,7 @@ func _h_global(news: Dictionary) -> void:
 	Game.gold_kills = d["gk"]
 	Game.medkits = d["med"]
 	Game.shields = d["shl"]
+	Game.cells_of = d["ovc"]
 	Game.boxes = d["amb"]
 	Game.special = d["spc"]
 	if d["mst"] != Game.mastery:
@@ -815,6 +818,8 @@ func _item(p: Player, what: String, kind: String, tool_i: int) -> void:
 		p.world.sfx_from(p, "drag", -12.0, 0.5)
 	elif what == "use" and kind == "shield":
 		p.use_shield()
+	elif what == "use" and kind == "overcharge":
+		p.use_overcharge()
 	elif what == "use" and Game.base_kind(kind) == "ammo":
 		p.use_ammo(tool_i, kind)
 	elif what == "use" and Game.base_kind(kind) == "medkit":

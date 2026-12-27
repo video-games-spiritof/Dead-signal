@@ -5,7 +5,7 @@ extends Node2D
 
 const REACH := 14.0
 const COLORS := {"medkit": Color(1.0, 0.3, 0.3), "shield": Color(0.4, 0.75, 1.0), "chip": Color(1.0, 0.45, 0.8),
-	"key": Color(1.0, 0.8, 0.3), "ammo": Color(0.72, 0.85, 0.4)}
+	"key": Color(1.0, 0.8, 0.3), "ammo": Color(0.72, 0.85, 0.4), "overcharge": Color(1.0, 0.55, 0.15)}
 
 var world: World
 var id := 0

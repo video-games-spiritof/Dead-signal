@@ -46,6 +46,7 @@ var shield := 0.0  ## absorbs damage before health (upgraded stim / fountain), n
 var boost_t := 0.0  ## upgraded grapple / mirror: speed and attack speed x boost_mult
 var boost_mult := 1.0
 var energy_t := 0.0  ## energizing medkit: ENERGY speed and attack speed while > 0
+var over_t := 0.0  ## overcharge cell: Game.OVERCHARGE more damage while > 0
 var creatine_t := 0.0  ## creatine medkit: CREATINE damage more per attack while > 0
 var medic_at := -100.0  ## when a medic turret last healed him (Game.run_time)
 var mixes: Array = []  ## for each tool, the special uses loaded in it, the first to go first: [[letters of Game.MIXES, how many]]
@@ -193,7 +194,7 @@ func export_state() -> Dictionary:
 	invisible = false
 	_rage(1.0)  # the stim stays behind
 	_drop_chain()
-	return {"gadgets": gadgets.duplicate(true), "armor": armor, "hp": hp, "mhp": max_hp, "ammo": ammo.duplicate(), "stock": stock.duplicate(), "mixes": mixes.duplicate(true), "weapon": weapon}
+	return {"gadgets": gadgets.duplicate(true), "armor": armor, "over": over_t, "hp": hp, "mhp": max_hp, "ammo": ammo.duplicate(), "stock": stock.duplicate(), "mixes": mixes.duplicate(true), "weapon": weapon}
 
 
 func import_state(s: Dictionary) -> void:
@@ -201,6 +202,7 @@ func import_state(s: Dictionary) -> void:
 	if hp > 0.0:  # max health changed on the way (a relic, a deal): same rule as _sync_relics
 		hp = minf(hp + maxf(0.0, max_hp - float(s.get("mhp", max_hp))), max_hp)
 	armor = float(s.get("armor", 0.0))
+	_overcharge(float(s.get("over", 0.0)))
 	gadgets = (s.get("gadgets", {}) as Dictionary).duplicate(true)
 	var a: Array = s.get("ammo", [])
 	for i in mini(a.size(), ammo.size()):
@@ -691,6 +693,10 @@ func _step(delta: float, real: float) -> void:
 	energy_t = maxf(0.0, energy_t - delta)
 	cheer_t = maxf(0.0, cheer_t - delta)
 	creatine_t = maxf(0.0, creatine_t - delta)
+	if over_t > 0.0:
+		_overcharge(over_t - delta)
+		if over_t <= 0.0:
+			world.say_to(self, "OVERCHARGE OVER", Color(0.7, 0.7, 0.7))
 	_tick_chain(delta)
 	_tick_drone(delta)
 	if reloading > 0.0:
@@ -2154,6 +2160,26 @@ func use_shield() -> void:
 	world.say_to(self, "SHIELD  +%d" % int(armor), DroppedItem.COLORS["shield"])
 
 
+## an overcharge cell from the inventory: one at a time
+func use_overcharge() -> void:
+	if over_t > 0.0 or Game.item_count(peer_id, "overcharge") <= 0:
+		_sfx("denied", -6.0, 0.0)
+		return
+	Game.add_item(peer_id, "overcharge", -1)
+	_overcharge(Game.OVERCHARGE_TIME)
+	world.sfx_from(self, "levelup", -4.0, -0.2)
+	world.say_to(self, "OVERCHARGE  +%d%% DAMAGE" % roundi(Game.OVERCHARGE * 100), DroppedItem.COLORS["overcharge"])
+
+
+## `left`: seconds of it (0 = none)
+func _overcharge(left: float) -> void:
+	over_t = maxf(0.0, left)
+	if over_t > 0.0:
+		Game.overcharged[peer_id] = true
+	else:
+		Game.overcharged.erase(peer_id)
+
+
 ## ammo from the inventory, into a tool: the one picked there, or the one in hand
 func use_ammo(i: int = weapon, kind: String = "ammo") -> void:
 	if i >= GADGET:
@@ -2241,6 +2267,7 @@ func _die() -> void:
 	if _second_heart() or _undying():
 		return
 	_rage(1.0)
+	_overcharge(0.0)
 	_purple_clear()
 	_drop_chain()
 	invisible = false
@@ -2345,7 +2372,7 @@ func net_state() -> Dictionary:
 		hook_pos = _hook.ground
 	return {"gd": gadgets, "ci": craft_i, "ce": chain_ends, "cp": chain_head, "cb": chain_bonus, "id": peer_id, "c": char_id, "at": position.snappedf(0.0625), "a": aim.snappedf(0.0078125), "mv": _last_move.snappedf(0.0625),
 		"w": weapon, "hp": ceilf(hp * 16.0) / 16.0, "dd": dead, "st": _round(stim_t), "if": _round(iframes),
-		"sw": snappedf(_saw_t, 0.03125), "bd": building, "bp": snappedf(build_progress, 0.03125), "bx": _build_pos, "am": ammo, "sk": stock, "mx": mixes, "en": _round(energy_t), "co": _round(cheer_t), "cr": _round(creatine_t),
+		"sw": snappedf(_saw_t, 0.03125), "bd": building, "bp": snappedf(build_progress, 0.03125), "bx": _build_pos, "am": ammo, "sk": stock, "mx": mixes, "en": _round(energy_t), "co": _round(cheer_t), "cr": _round(creatine_t), "ov": _round(over_t),
 		"rl": _round(reloading), "rlt": reload_total, "cd": tool_cd.map(_round), "cdt": tool_cd_total,
 		"hk": hook_pos, "hf": _round(hurt_flash), "wf": wolf_count(),
 		"sh": snappedf(shield, 0.0625), "ar": snappedf(armor, 0.0625), "bt": _round(boost_t), "rv": snappedf(revive_progress, 0.03125), "iv": invisible, "ab": aboard, "bn": body_no, "ch": snappedf(chan, 0.03125)}
@@ -2398,6 +2425,7 @@ func apply_net_state(d: Dictionary) -> void:
 	energy_t = float(d["en"])
 	cheer_t = float(d["co"])
 	creatine_t = float(d["cr"])
+	over_t = float(d["ov"])
 	reloading = float(d["rl"])
 	reload_total = float(d["rlt"])
 	var cd: Array = d["cd"]

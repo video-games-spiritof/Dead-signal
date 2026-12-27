@@ -23,7 +23,7 @@ func _process(_delta: float) -> void:
 
 func _state() -> String:
 	var me := Net.my_id
-	return str([world.stashes.contents(id), Game.medkits_of(me), Game.item_count(me, "ammo"), Game.item_count(me, "shield"), Game.keys])
+	return str([world.stashes.contents(id), Game.medkits_of(me), Game.item_count(me, "ammo"), Game.item_count(me, "shield"), Game.item_count(me, "overcharge"), Game.keys])
 
 
 func _focus() -> void:
@@ -82,7 +82,7 @@ func _right() -> void:
 	_label(_page, "YOU CARRY", Rect2(336, 50, 260, 14), 10, DIM)
 	_y = 66.0
 	var me := Net.my_id
-	for row: Array in [["medkit", "MEDKIT", GREEN], ["ammo", "AMMO", DroppedItem.COLORS["ammo"]], ["shield", "SHIELD", BLUE]]:
+	for row: Array in [["medkit", "MEDKIT", GREEN], ["ammo", "AMMO", DroppedItem.COLORS["ammo"]], ["shield", "SHIELD", BLUE], ["overcharge", "OVERCHARGE CELL", DroppedItem.COLORS["overcharge"]]]:
 		if Game.item_count(me, row[0]) > 0:
 			_row(ITEMS, region(row[0]), "%s  x%d" % [row[1], Game.item_count(me, row[0])], "", row[2])
 	for kind: String in Game.specials(me, "medkit") + Game.specials(me, "ammo"):

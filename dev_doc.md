@@ -281,12 +281,13 @@ Every area except the Dormitory holds one relic in its own themed room (see [Han
 
 Press **I** (controller: **R3**, click the right stick) to open it; the same key, Esc or B closes it. The game goes on meanwhile, solo too: pick your moment.
 
-- **Dropping:** medkits, ammo, shields, chips and keys have a **Drop** button that puts one (ammo: 10) on the ground, for a teammate or for later. Walk over it to take it back (step away first if you dropped it). It stays there for the whole run, resumed or not (`Game.drops`, `scripts/dropped_item.gd`). What belongs to the whole team and gives a bonus (slot machine, disks, relics, cell keys) can't be dropped.
+- **Dropping:** medkits, ammo, shields, overcharge cells, chips and keys have a **Drop** button that puts one (ammo: 10) on the ground, for a teammate or for later. Walk over it to take it back (step away first if you dropped it). It stays there for the whole run, resumed or not (`Game.drops`, `scripts/dropped_item.gd`). What belongs to the whole team and gives a bonus (slot machine, disks, relics, cell keys) can't be dropped.
 - **99 of an item at most** (`Game.MAX_STACK`): beyond that, it stays on the ground.
 - **Gold's special medkits and ammo** share the card of the plain ones: a button on it (1 / 2, 2 / 2...) shows the next kind you carry.
 - **Medkits:** use one from the menu, or with **H** (controller: **LT**) without opening it. It isn't spent if you're at full health or if nothing can heal you (a special one is, for what it gives). The button takes the plain ones first. When your health is low, the HUD reminds you that you have one.
 - **Ammo:** one button for each tool that runs on it, with what the tool has left, what a load adds and what it costs. Pick any of them, in your hands or not. Reload (R / X) loads the one in your hands once it has nothing left. See [Ammo](#ammo).
 - **Shields:** bought from the [drug dispenser](#the-dispensers). Each absorbs 30 damage, and only one can be active at a time: a pale bar left of your health.
+- **Overcharge cells:** bought from the [ammo dispenser](#the-dispensers). Each gives +25% to all your damage for 20 s (your turrets, mines and wolves too), one at a time: the time left shows next to your weapon's name. It adds up with the chain of an allied Gold (`Game.OVERCHARGE`, `Player.over_t`).
 - **Slot machine:** nothing shows until someone has taken it from the Cantina; then spin it from here (see [Skill upgrades](#skill-upgrades)).
 - **Collected:** door keys, chips, halves of the cell keys, floppy disks, the mask piece and relics, with what each one does.
 - **Devil deals:** your malus and bonuses.
@@ -341,9 +342,10 @@ The **drug dispenser** is in the Asylum's pharmacy, the **ammo dispenser** on th
 | **Medkit** | 50 credits | Gives back 40% of your max health |
 | **Shield** | 100 credits | Absorbs 30 damage, one active at a time |
 
-| Ammo dispenser | Price for 10 | |
+| Ammo dispenser | Price | |
 |---|---|---|
-| **Ammo** | 50 credits | For any weapon |
+| **Ammo** | 50 credits for 10 | For any weapon |
+| **Overcharge cell** | 100 credits | +25% damage for 20 s, one active at a time |
 
 Neither sells Gold's special medkits and ammo: only [he](#side-grades) makes them.
 

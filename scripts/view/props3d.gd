@@ -1259,6 +1259,8 @@ static func dropped(kind: String) -> ArrayMesh:
 			return chip()
 		"ammo":
 			return ammo()
+		"overcharge":
+			return overcharge()
 	return shield()
 
 
@@ -1284,6 +1286,27 @@ static func shield() -> ArrayMesh:
 	for a in 4:
 		var d := Vector3(cos(TAU * a / 4 + .4), 0, sin(TAU * a / 4 + .4)) * .155
 		b.box(Vector3(.035, .36, .035), steel, d)
+	return b.mesh()
+
+
+## the ammo dispenser's overcharge cell: a squat battery, its core glowing orange between two coils
+static func overcharge() -> ArrayMesh:
+	var b := Bake.new()
+	var dark := Color(.16, .16, .17)
+	var core := Color(1.0, .50, .12)
+	b.stuff = Bake.STEEL
+	for x in [-.17, .17]:
+		b.cyl(.13, .13, .10, dark.lightened(.12), Vector3(x, -.17, 0), Vector3.ZERO, 8)
+		b.cyl(.13, .13, .08, dark.lightened(.12), Vector3(x, .17, 0), Vector3.ZERO, 8)
+		b.cyl(.085, .085, .30, core, Vector3(x, 0, 0), Vector3.ZERO, 8, true)
+		for i in 3:
+			b.cyl(.108, .108, .03, Color(.52, .30, .12), Vector3(x, -.08 + i * .08, 0), Vector3.ZERO, 8)
+		b.cyl(.045, .045, .06, Color(.62, .60, .55), Vector3(x, .235, 0), Vector3.ZERO, 7)
+	b.stuff = Bake.PAINT
+	b.box(Vector3(.62, .07, .30), Color(.62, .44, .08), Vector3(0, -.23, 0))
+	b.box(Vector3(.10, .36, .16), dark, Vector3(0, 0, 0))
+	b.stuff = Bake.RUBBER
+	b.limb(Vector3(-.17, .27, 0), Vector3(.17, .27, 0), .022, .022, Color(.05, .05, .055), 6)
 	return b.mesh()
 
 
