@@ -43,14 +43,14 @@ def assemble(name,joints,scale=1.,ground=True,yaw=0.,dz=0.):
             if m.any(): put_(n if n in acc else 'body',tri[m],c[m],gl)
     allv=np.concatenate([x for a in acc.values() for x in a['v']]); z0=(allv[...,2][allv[...,2]>-5].min() if ground=='hero' else allv[...,2].min()) if ground else 0.
     def G3(v): v=(np.asarray(v,float)-[0,0,z0-dz])*scale; return np.stack([v[...,0],v[...,2],-v[...,1]],-1)
-    D=dict(name=name,parts=[],meta=GAME.get('meta',{})); nt=0; piv={}
+    D=dict(name=name,parts=[],meta=GAME.get('meta',{}),smooth=GAME.get('smooth',0)); nt=0; piv={}
     for k,(par,at) in joints.items():
         P=G3(at); piv[k]=P; e=dict(n=k,p=par,at=(P-(piv[par] if par else 0)).round(4).tolist(),s=[])
         if acc[k]['v']:
             V=G3(np.concatenate(acc[k]['v']))-P; c=np.concatenate(acc[k]['c']); g=np.concatenate(acc[k]['g'])
-            for gl in(0,1):
+            for gl in(0,1,2):
                 m=g==gl
-                if m.any(): q=c[m]*(1. if gl else GAME.get('dim',.74)); e['s'].append(dict(g=gl,v=V[m][:,::-1].round(4).ravel().tolist(),c=(np.clip(q,0,1)**(1/2.2)).round(3).ravel().tolist())); nt+=int(m.sum())
+                if m.any(): q=c[m]*(1. if gl==1 else GAME.get('dim',.74)); q=q.reshape(-1,3,3)[:,::-1] if q.shape[1]==9 else q; e['s'].append(dict(g=gl,v=V[m][:,::-1].round(4).ravel().tolist(),c=(np.clip(q,0,1)**(1/2.2)).round(3).ravel().tolist())); nt+=int(m.sum())
         D['parts'].append(e)
     h=G3(allv); json.dump(D,open(f'{OUT}/{name}.json','w')); print('GAME',name,'tris',nt,'size',(h.reshape(-1,3).max(0)-h.reshape(-1,3).min(0)).round(2),{k:sum(len(x) for x in a['v']) for k,a in acc.items()})
 def biped(name,scale,arms=True,legs=True,extra=None,head='neck02'):
@@ -162,7 +162,7 @@ def hero(who):
             meta['len_'+k]=float(np.linalg.norm(b-a)*S); jo[k]=('top',(0,0,-50))
         for s in 'lr': meta['sh_'+s]=((J['upper_'+s][0]-hip)[[0,2,1]]*[1,1,-1]*S).round(4).tolist()
         GAME['meta']=meta; assemble('hero_'+who,jo,S,ground='hero')
-    go(lambda:marine.marine(who),who,sv,dim=.80)
+    go(lambda:marine.marine(who),who,sv,dim=.80,smooth=34)
 for w_ in('red','green','white','purple','gold'): KIND['hero_'+w_]=lambda w_=w_:hero(w_)
 if __name__=='__main__':
     import traceback

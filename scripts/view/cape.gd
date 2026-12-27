@@ -3,8 +3,8 @@ extends MeshInstance3D
 ## Gold's torn cape: real cloth (Verlet points sewn to his shoulders) that hangs, sways, and floats behind him when
 ## he moves. It comes from the main character of Cloud Haven, with fewer points.
 
-const RED := Color(.50, .11, .15)
-const DEEP := Color(.24, .05, .09)
+const RED := Color(.40, .10, .12)
+const DEEP := Color(.17, .045, .07)
 const COLS := 7  ## across the shoulders
 const ROWS := 7  ## down the back
 const DROP := .205  ## length of cloth between two rows

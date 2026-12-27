@@ -80,6 +80,8 @@ static func _load(id: String) -> Node3D:
 	for m: MeshInstance3D in r.find_children("*", "MeshInstance3D", true, false):
 		var mesh := m.mesh as ArrayMesh
 		for i in mesh.get_surface_count():
+			if id.begins_with("tool_") and mesh.surface_get_name(i) == "thing":
+				mesh.surface_set_name(i, "steel")
 			mesh.surface_set_material(i, Bake.mat(mesh.surface_get_name(i)))
 	return r
 

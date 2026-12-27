@@ -14,7 +14,17 @@ uniform vec2 map;
 uniform float lit = 0.0;  // the lights are on: what he can't see is dim instead of black
 uniform vec3 tint = vec3(1.0);
 varying vec2 at;
+varying vec3 spot;
+float hash(vec3 p) { p = fract(p * 0.3183 + 0.1); p *= 17.0; return fract(p.x * p.y * p.z * (p.x + p.y + p.z)); }
+float grain(vec3 x) {  // smooth noise, 0 to 1
+	vec3 i = floor(x);
+	vec3 f = fract(x);
+	f = f * f * (3.0 - 2.0 * f);
+	return mix(mix(mix(hash(i), hash(i + vec3(1, 0, 0)), f.x), mix(hash(i + vec3(0, 1, 0)), hash(i + vec3(1, 1, 0)), f.x), f.y),
+		mix(mix(hash(i + vec3(0, 0, 1)), hash(i + vec3(1, 0, 1)), f.x), mix(hash(i + vec3(0, 1, 1)), hash(i + vec3(1, 1, 1)), f.x), f.y), f.z);
+}
 void vertex() {
+	spot = VERTEX;
 	vec3 w = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
 	vec3 n = mat3(MODEL_MATRIX) * NORMAL;
 	at = w.xz;
@@ -31,6 +41,16 @@ const KINDS := {
 	"ground": ["diffuse_lambert, specular_disabled", "ROUGHNESS = 1.0;"],
 	"thing": ["diffuse_lambert_wrap, specular_disabled, shadows_disabled", "ROUGHNESS = 0.45;  // how far the light wraps around"],
 	"glow": ["unshaded", ""],
+	"armour": ["diffuse_lambert_wrap, specular_schlick_ggx, shadows_disabled",  # painted steel: stains, scratches, and it shines
+		"float worn = grain(spot * 17.0) * 0.45 + grain(spot * 70.0) * 0.55;
+	float scratch = smoothstep(0.80, 0.90, grain(spot * vec3(38.0, 150.0, 38.0) + 7.0)) * smoothstep(0.45, 0.6, grain(spot * 9.0));
+	ALBEDO *= 0.80 + 0.36 * worn;
+	ALBEDO = mix(ALBEDO, vec3(0.30, 0.30, 0.31) * seen, scratch * 0.55);
+	METALLIC = 0.35 + 0.4 * scratch;
+	SPECULAR = 0.6 * seen;
+	ROUGHNESS = 0.34 + 0.34 * worn;"],
+	"steel": ["diffuse_lambert_wrap, specular_schlick_ggx, shadows_disabled",  # their tools: the same, better kept
+		"ALBEDO *= 0.88 + 0.22 * grain(spot * 14.0); METALLIC = 0.35; SPECULAR = 0.4 * seen; ROUGHNESS = 0.42;"],
 	"aglow": ["diffuse_lambert_wrap, specular_disabled, shadows_disabled",  # a faint light of its own, still only where the player can see
 		"ROUGHNESS = 0.45; EMISSION = (COLOR.rgb * 0.13 + vec3(0.01, 0.045, 0.025)) * tint * seen;"],
 	"flash": ["unshaded", "ALBEDO = vec3(1.7) * seen;"],  # just hurt
@@ -259,10 +279,14 @@ static func dress(meshes: Array, look: String, tint: Color) -> void:
 		if look == "flash" or m.mesh == null:
 			continue
 		for i in m.mesh.get_surface_count():
-			var kind := "glow" if m.mesh.surface_get_material(i) == mat("glow") else "thing"
+			var own := m.mesh.surface_get_material(i)
+			var kind := "thing"
+			for k in ["glow", "armour", "steel"]:
+				if own == mat(k):
+					kind = k
 			if look == "ghost":
-				m.set_surface_override_material(i, mat("ghost_" + kind, tint))
-			elif look == "aglow" and kind == "thing":
+				m.set_surface_override_material(i, mat("ghost_glow" if kind == "glow" else "ghost_thing", tint))
+			elif look == "aglow" and kind != "glow":
 				m.set_surface_override_material(i, mat("aglow", tint))
 			else:
 				m.set_surface_override_material(i, null if tint == Color.WHITE or kind == "glow" else mat(kind, tint))

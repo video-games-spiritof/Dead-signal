@@ -26,23 +26,28 @@ func _make(d: Dictionary) -> void:
 		n.owner = root
 		nodes[p["n"]] = n
 		if n is MeshInstance3D:
-			(n as MeshInstance3D).mesh = _mesh(p["s"])
+			(n as MeshInstance3D).mesh = _mesh(p["s"], cos(deg_to_rad(float(d.get("smooth", 0.0)))))
 	var s := PackedScene.new()
 	s.pack(root)
 	ResourceSaver.save(s, "res://assets/models/%s.scn" % d["name"], ResourceSaver.FLAG_COMPRESS)
 	root.free()
 
 
-## flat faces: one normal and one colour for the three corners of each
-func _mesh(surfaces: Array) -> ArrayMesh:
+## one colour a face, or one a corner. `crease`: faces whose directions are closer than that (cosine) share their
+## light, so that a round shape looks round; 1 keeps every face flat
+func _mesh(surfaces: Array, crease: float) -> ArrayMesh:
 	var mesh := ArrayMesh.new()
 	for s: Dictionary in surfaces:
+		var pv: Array = s["v"]
+		var pc: Array = s["c"]
+		var each := pc.size() == pv.size()
+		var tris := []
+		var faces := PackedVector3Array()  # as long as their area
 		var v := PackedVector3Array()
 		var n := PackedVector3Array()
 		var c := PackedColorArray()
-		var pv: Array = s["v"]
-		var pc: Array = s["c"]
-		for f in pc.size() / 3:
+		var around := {}  # corner -> the faces that meet there
+		for f in pv.size() / 9:
 			var t := []
 			for i in 3:
 				t.append(Vector3(pv[f * 9 + i * 3], pv[f * 9 + i * 3 + 1], pv[f * 9 + i * 3 + 2]))
@@ -50,14 +55,28 @@ func _mesh(surfaces: Array) -> ArrayMesh:
 			if flat.length_squared() < 1e-14:
 				continue
 			for i in 3:
-				v.append(t[i])
-				n.append(flat.normalized())
-				c.append(Color(pc[f * 3], pc[f * 3 + 1], pc[f * 3 + 2]))
+				var at := Vector3i(((t[i] as Vector3) * 2500.0).round())
+				if not around.has(at):
+					around[at] = []
+				around[at].append(tris.size())
+				var k := f * 9 + i * 3 if each else f * 3
+				c.append(Color(pc[k], pc[k + 1], pc[k + 2]))
+			tris.append(t)
+			faces.append(flat)
+		for f in tris.size():
+			for corner: Vector3 in tris[f]:
+				var sum := faces[f]
+				if crease < 1.0:
+					for o: int in around[Vector3i((corner * 2500.0).round())]:
+						if o != f and faces[o].normalized().dot(faces[f].normalized()) > crease:
+							sum += faces[o]
+				v.append(corner)
+				n.append(sum.normalized())
 		var a := []
 		a.resize(Mesh.ARRAY_MAX)
 		a[Mesh.ARRAY_VERTEX] = v
 		a[Mesh.ARRAY_NORMAL] = n
 		a[Mesh.ARRAY_COLOR] = c
 		mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, a)
-		mesh.surface_set_name(mesh.get_surface_count() - 1, "glow" if int(s["g"]) == 1 else "thing")
+		mesh.surface_set_name(mesh.get_surface_count() - 1, ["thing", "glow", "armour"][int(s["g"])])
 	return mesh

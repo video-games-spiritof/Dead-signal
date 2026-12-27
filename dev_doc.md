@@ -777,7 +777,7 @@ The game targets old integrated GPUs (Intel Macs):
 - **Few draw calls:** floors, walls and furniture are merged into 14×14-tile meshes; blood, chunks, sparks, flames and smoke are one draw call each; every ring, warning and beam is one mesh.
 - **Graphics levels:** what each one changes is `Graphics.LEVELS` (`scripts/graphics.gd`). Smooth edges cost the most: about half of the drawing time, measured without a graphics card.
 - **Welded monsters:** the parts of a monster are one mesh (`scripts/view/welded.gd`), whose pieces the graphics card moves. In a crowded room, that's about 60% fewer draw calls for the whole picture (301 to 106 in the Cantina). Bosses, and anything see-through, are still drawn part by part.
-- **Few materials:** the whole game uses one small shader in a few variants, with flat colours and no textures.
+- **Few materials:** the whole game uses one small shader in a few variants, with flat colours and no textures (the survivors' armour adds a little noise computed on the spot).
 - **Lighting:** only your own flashlight casts shadows. Lamps don't.
 - **Loading:** three moments, so that nothing is prepared in the middle of a fight:
   - in the menus, every model is built in the background, one per frame (`scripts/loading.gd`, `View3D.warm_step`);
@@ -1028,7 +1028,7 @@ tools/                 map checks and plans, sounds, menu pictures, automated st
 
 ## Regenerating the art and sounds
 
-The heroes, their tools and the monsters are low-poly scenes in `assets/models` (flat colours, no textures), cut into parts that `scripts/view/actor.gd` (monsters) and `scripts/view/hero3d.gd` (heroes) move by code. They're made by the Python scripts of `tools/models` ([how to change one](tools/models/README.md)); the heroes wear light, layered armour, each with his own helmet and visor, around 7,500 triangles; the human bodies come from [MakeHuman](https://github.com/makehumancommunity/mpfb2)'s public domain (CC0) base. Furniture and a few machines are code: `scripts/view/props3d.gd` and `scripts/view/models.gd`.
+The heroes, their tools and the monsters are low-poly scenes in `assets/models` (flat colours, no textures), cut into parts that `scripts/view/actor.gd` (monsters) and `scripts/view/hero3d.gd` (heroes) move by code. They're made by the Python scripts of `tools/models` ([how to change one](tools/models/README.md)); the heroes wear layered armour over a dark suit, each with his own helmet, around 18,000 triangles. The shadows between the plates, the worn edges and the dirt are painted in their colours, one per corner (`finish` in `marine.py`); their armour and tools have two materials of their own that shine and show scratches (`armour` and `steel` in `Bake.KINDS`); the human bodies come from [MakeHuman](https://github.com/makehumancommunity/mpfb2)'s public domain (CC0) base. Furniture and a few machines are code: `scripts/view/props3d.gd` and `scripts/view/models.gd`.
 
 ```
 godot --path . res://tools/render_icons.tscn   # pictures of the menus and the HUD, from the models -> assets/icons, icon.png (the metro of the title screen)
