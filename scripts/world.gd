@@ -586,11 +586,15 @@ func _spawn_doors() -> void:
 
 
 func _set_door_solid(d: LockedDoor, on: bool) -> void:
+	_door_cells(d, on)
+	forget_widths()
+
+
+func _door_cells(d: LockedDoor, on: bool) -> void:
 	var r: Rect2i = gen.doors[d.index]["rect"]
 	for y in range(r.position.y, r.end.y):
 		for x in range(r.position.x, r.end.x):
 			astar.set_point_solid(Vector2i(x, y), on)
-	forget_widths()
 
 
 ## every machine: a door just opened. The host lets out what was waiting behind it.
@@ -802,14 +806,16 @@ func _update_door_shutters(delta: float) -> void:
 func _spawn_relic(room: int) -> void:
 	var st := gen.stamp_of("relic", room)
 	var spot: Vector2i
-	if st.is_empty():
+	if gen.infos[room].has("at"):
+		spot = Vector2i(RoomLayouts.spot(gen.rooms[room], gen.infos[room]["at"]).floor())
+	elif st.is_empty():
 		spot = _wall_spot(room)
 	else:
 		spot = Vector2i(st["origin"]) + RoomTemplates.cells({"rows": st["rows"]}, "R")[0]
 	_keep_clear.append(spot)
 	relic = Relic.new()
 	relic.world = self
-	relic.position = cell_center(spot) + Vector2(0, 6)
+	relic.position = cell_center(spot) + Vector2(3 if gen.is_wall(spot.x - 1, spot.y) else 0, 6)  # clear of the wall
 	entities.add_child(relic)
 
 
@@ -973,10 +979,29 @@ func _lay_out() -> void:
 				add_child(warm)
 				_own_light.append(i)
 				continue
+			if what == "glow":
+				var green := Lamp.make(Color(0.4, 1.0, 0.55), 3.6, 0.8)
+				green.position = at
+				add_child(green)
+				continue
 			if what == "target_down":
 				var t := _prop(what, at)
 				t.turn = q[2]
 				t.variant = q[3]
+				continue
+			if what == "queue":  # a rope between posts
+				var tips := str(q[1]).split("-")
+				_solid_prop(what, at, Vector2((RoomLayouts.spot(r, tips[1]) - RoomLayouts.spot(r, tips[0])).x * TILE, 5), true).placed = true
+				continue
+			if what == "op_lamp":
+				var white := Lamp.make(Color(0.88, 0.96, 1.0), 6.5, 1.5)
+				white.position = at
+				add_child(white)
+				_own_light.append(i)
+				_prop(what, at)
+				continue
+			if what in ["drawing", "black_blood", "number_board"]:
+				_prop(what, at).variant = q[2]
 				continue
 			if what == "meat_rail":
 				var ends := str(q[1]).split("-")
@@ -2933,7 +2958,12 @@ func show_locator() -> void:
 		target = terminals[0].global_position + Vector2(0, 10)
 	elif extraction and Game.all_online():
 		target = extraction.global_position + Vector2(0, 24)
+	var shut := locked_doors.filter(func(d: LockedDoor) -> bool: return d.key == "free" and not d.is_open())
+	for d in shut:  # the way goes through the doors anyone can open
+		_door_cells(d, false)
 	var path := find_path(player.global_position, target)
+	for d in shut:
+		_door_cells(d, true)
 	if path.is_empty():
 		return
 	Sfx.play("beep", -4.0, 0.0)

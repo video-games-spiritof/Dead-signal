@@ -12,6 +12,7 @@ extends RefCounted
 ##   "has"    monsters: {kind: count}. 3 "dog" make a pack; "mutant" is the red hound
 ##   "heal"   medkits, in its lockers (Stashes), like the key and the half    "stone"  the resurrection stone stands here too
 ##   "rounds" finds of ammo that always lie in its lockers
+##   "at"     where its relic stands (RoomLayouts), when no layout says so
 ##   "slot"   where the slot machine stands (RoomLayouts)          "drugs"  the drug dispenser is on its wall
 ##   "ammo"   (a metro) the ammo dispenser is on its platform
 ##   "stamps" layouts from RoomTemplates: "set" / "relic", or ["set", dx, dy] (default: centred).
@@ -40,6 +41,7 @@ const NAMES := {
 		"reliquary": "Reliquary", "cemetery": "Cemetery", "market": "Supermarket", "police": "Police station", "park": "Park",
 		"diner": "Diner", "hospital": "Hospital", "pod": "Landing pad", "memorial": "Memorial",
 	},
+	"laboratory": {"key": "Operation room", "serum": "Innovation room", "boss": "Kindergarten"},
 	"cantina": {"kitchen": "Cool room", "pantry": "Smokers room", "key": "Poker room"},
 	"dormitory": {
 		"start": "Trainees' room", "key": "Sergeant's room", "bunks": "Storage", "computer": "Lounge A", "merchant": "Lounge B",
@@ -146,11 +148,11 @@ const MAPS: Dictionary = {
 	"laboratory": {
 		"rooms": {
 			"metro": {"r": [44, 2, 18, 10], "tag": "metro"},
-			"hall": {"r": [30, 18, 47, 15], "has": {"baby": 8, "zombie": 4}, "stamps": [["set", 5, 3], ["set", 32, 3]]},
+			"hall": {"r": [30, 18, 47, 15], "has": {"baby": 8, "zombie": 4}},
 			"computer": {"r": [48, 46, 11, 8], "item": "computer", "has": {"baby": 4}},
 			"key": {"r": [66, 46, 11, 8], "item": "key", "has": {"mutant": 2}, "heal": 1},
-			"serum": {"r": [35, 58, 25, 12], "item": "relic", "has": {"baby": 6, "mutant": 2}, "stamps": ["relic"]},
-			"boss": {"r": [68, 56, 23, 18], "tag": "boss"},
+			"serum": {"r": [35, 58, 25, 12], "item": "relic", "at": "A1", "has": {"baby": 6, "mutant": 2}},
+			"boss": {"r": [68, 58, 23, 18], "tag": "boss"},
 			"white": {"r": [5, 50, 14, 11], "tag": "cell", "has": {"zombie": 2, "baby": 3}, "heal": 1},
 		},
 		"halls": [
@@ -164,7 +166,8 @@ const MAPS: Dictionary = {
 			{"r": [19, 55, 8, 3]},
 			{"r": [60, 62, 8, 3]},
 		],
-		"doors": [{"r": [19, 55, 1, 3], "key": "white"}],
+		"doors": [{"r": [19, 55, 1, 3], "key": "white"},
+			{"r": [38, 33, 3, 1], "key": "free"}, {"r": [52, 33, 3, 1], "key": "free"}, {"r": [70, 33, 3, 1], "key": "free"}],
 		"vents": [
 			{"r": [38, 38, 3, 2], "delay": 2.0},
 			{"r": [38, 54, 3, 2], "delay": 0.0, "n": 3},

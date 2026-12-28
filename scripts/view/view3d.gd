@@ -979,7 +979,7 @@ func _adopt(n: Node) -> void:
 		add_child(m)
 		_things[n] = m
 	elif n is LockedDoor:
-		_door(n, (n as LockedDoor).size, {"city": "wall", "free": "cold"}.get((n as LockedDoor).key, "lock"), LockedDoor.COLORS[(n as LockedDoor).key], Vector2.ZERO)
+		_door(n, (n as LockedDoor).size, {"city": "wall", "free": "cold" if world.area == "cantina" else "office"}.get((n as LockedDoor).key, "lock"), LockedDoor.COLORS[(n as LockedDoor).key], Vector2.ZERO)
 	elif n is BossDoor:
 		_door(n, (n as BossDoor).size, "shutter", Color.RED, Vector2.ZERO)
 	elif n is VaultDoor:

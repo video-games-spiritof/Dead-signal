@@ -113,7 +113,7 @@ def draw(area, m):
         # only the vents set off by a key always do the same: the others are dealt again every run
         o.append(text(x + vw / 2, y + vh / 2 + 5, str(v.get("n", 1)) if "after" in v else "?", 13, "#14161b", "bold"))
     x, y = M, h - 26
-    for color, name in [(DOORS["free"], "door, no key")] * (area == "cantina") + [(DOORS["normal"], "locked door (any key)"), (DOORS["boss"], "opens when the boss dies"),
+    for color, name in [(DOORS["free"], "door, no key")] * any(d["key"] == "free" for d in m["doors"]) + [(DOORS["normal"], "locked door (any key)"), (DOORS["boss"], "opens when the boss dies"),
                         (DOORS["green"], "Green's key"), (DOORS["white"], "White's key"), ("#e8703a", "vent: hounds, or nothing")] \
             if area != "city" else [(DOORS["city"], "the wall: goes down once all 8 computers are online")]:
         o.append(rect(x, y - 11, 14, 14, color, "#14161b", 7 if "vent" in name else 1, 1))
