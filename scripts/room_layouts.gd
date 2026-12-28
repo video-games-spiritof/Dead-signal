@@ -151,7 +151,7 @@ const ROOMS := {
 	},
 	"prison": {
 		"metro": [["long_bench", "C10-D10", "north"], ["long_bench", "M10-N10", "north"], ["vent", "F6"]],
-		"hub": [["bars", "A0-M0"], ["desk", "B1-C1"], ["chair", "C2"], ["long_bench", "B13-C13", "north"], ["long_bench", "J13-K13", "north"], ["vent", "G7"]],
+		"hub": [["bars", "A0-I0"], ["bars", "L0-M0"], ["neon", "J1-K1"], ["desk", "B1-C1"], ["chair", "C2"], ["long_bench", "B13-C13", "north"], ["long_bench", "J13-K13", "north"], ["vent", "G7"]],
 		"disk": [
 			["bookshelf", "A1"], ["bookshelf", "B1"], ["bookshelf", "L1"], ["bookshelf", "M1"], ["vent", "L11"],
 			["long_table", "F6-G6"], ["mess_chair", "E5-F5", "north"], ["mess_chair", "G5-H5", "north"], ["mess_chair", "E7-F7"], ["mess_chair", "G7-H7"],
