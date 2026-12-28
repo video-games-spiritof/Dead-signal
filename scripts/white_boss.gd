@@ -1,7 +1,7 @@
 class_name WhiteBoss
 extends Rival
 ## White, the Occultist: fragile, keeps his distance and lets his creations kill you.
-## - Cyber wolves: one at a time.
+## - Cyber wolves: one at a time (three below 50%).
 ## - Turret: stands still for 1.2 s to build it (one, two below 50%). Shoot it, or stay out of its sight.
 ## - Mines: drops them as he walks (up to 6). They blink before they blow (3, and half speed for 2 s).
 ## - Mirror: get close and he steps through one, somewhere else around you.
@@ -34,7 +34,8 @@ func _init() -> void:
 
 func on_enraged() -> void:
 	speed = 64.0
-	world.say("THE OCCULTIST IS ENRAGED", color)
+	_wolf_cd = 0.0
+	world.say("THE OCCULTIST CALLS THE PACK", color)
 
 
 func on_show() -> void:
@@ -113,9 +114,10 @@ func fight(delta: float, to_p: Vector2, d: float) -> void:
 			world.sfx_at("place", global_position, -6.0, 0.3)
 	if not ready_to_attack():
 		return
-	if _wolf_cd <= 0.0 and _count("rogue_wolf") < 1:
+	if _wolf_cd <= 0.0 and _count("rogue_wolf") < (3 if mad else 1):
 		_wolf_cd = 10.0
-		_call("rogue_wolf", 1, 22.0)
+		for k in (3 if mad else 1):
+			_call("rogue_wolf", 3 if mad else 1, 22.0)
 		world.sfx_at("summon", global_position, 2.0, 0.0)
 		attack_done()
 	elif _turret_cd <= 0.0 and _count("rogue_turret") < (2 if mad else 1) and d > 70.0 and can_see_target():

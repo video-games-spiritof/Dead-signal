@@ -583,7 +583,7 @@ Green (the Bruiser) and White (the Occultist) start locked away. Each has a cell
 | Rival | HP | Attacks | Below 50% |
 |---|---|---|---|
 | **The Bruiser** | 500 | **Chainsaw:** cuts whatever stays in front of him (2). **Stim:** ×1.7 speed for 3.5 s, heals a little. **Shock burst:** a green ring closes in, then a blast (4) throws you back. **Aspiration:** a wide ring closes in for 1 s, then drags everyone inside to him, dazed. | Faster, attacks come back sooner, the aspiration leaves flames |
-| **The Occultist** | 380 | Keeps his distance and lets his creations fight: a **cyber wolf** (2, one at a time), a **turret** (1.5 a shot), **mines** (3, and half speed for 2 s). Get close and he steps through a **mirror**. They can all be destroyed, and die with him. | Two turrets, more mines |
+| **The Occultist** | 380 | Keeps his distance and lets his creations fight: a **cyber wolf** (2, one at a time), a **turret** (1.5 a shot), **mines** (3, and half speed for 2 s). Get close and he steps through a **mirror**. They can all be destroyed, and die with him. | Three wolves, two turrets, more mines |
 
 - The shared code is `scripts/rival.gd`, the prices and places are in `Game.RIVALS`, and each player's halves and unlocks are in `user://progress.cfg`.
 
