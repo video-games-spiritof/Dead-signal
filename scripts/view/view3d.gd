@@ -28,7 +28,6 @@ const FLOORS := {
 const FLOOR_OF := {"plate": Bake.PAINT, "grate": Bake.TREAD, "hazard": Bake.PAINT, "checker": Bake.GLAZE, "slab": Bake.STONE, "tile": Bake.GLAZE, "platform": Bake.STONE,
 	"dirt": Bake.EARTH, "resin": Bake.PAINT, "cracked": Bake.GLAZE, "oilstain": Bake.EARTH, "oil": Bake.GLAZE, "track": Bake.EARTH, "rails": Bake.EARTH,
 	"road": Bake.ASPHALT, "paving": Bake.STONE, "dash_h": Bake.ASPHALT, "dash_v": Bake.ASPHALT, "crossing": Bake.ASPHALT, "pad": Bake.STONE, "planks": Bake.WOOD}
-const DAMP := ["prison", "junkyard", "bridge", "crypt"]  ## areas with puddles
 ## what is made of something else than its colours suggest (Bake.guess): Prop.what -> material
 const PROP_OF := {"pillar": Bake.STONE, "sarcophagus": Bake.STONE, "tomb": Bake.STONE, "grave": Bake.EARTH, "open_grave": Bake.EARTH, "mausoleum": Bake.STONE, "fountain": Bake.STONE,
 	"barrier": Bake.STONE, "pew": Bake.WOOD, "dead_tree": Bake.WOOD, "palm": Bake.WOOD, "tires": Bake.RUBBER, "rug": Bake.CLOTH, "candles": Bake.GLAZE, "bus": Bake.PAINT, "car": Bake.PAINT,
@@ -101,7 +100,7 @@ func _ready() -> void:
 	_air()
 	add_child(_sight)
 	Bake.set_sight(_sight.get_texture(), Vector2(MapGen.W, MapGen.H))
-	Bake.set_shade(_shade, world.area in DAMP and not RoomLayouts.ROOMS.has(world.area), RoomLayouts.GRIME.get(world.area, 1.0))
+	Bake.set_shade(_shade, false, RoomLayouts.GRIME.get(world.area, 1.0))
 	fx = Fx3D.new()
 	fx.view = self
 	fx.world = world
@@ -125,7 +124,7 @@ func _ready() -> void:
 func _enter_tree() -> void:
 	if _built:  # back on screen: this area's map of what's seen is the one to use again
 		Bake.set_sight(_sight.get_texture(), Vector2(MapGen.W, MapGen.H))
-		Bake.set_shade(_shade, world.area in DAMP and not RoomLayouts.ROOMS.has(world.area), RoomLayouts.GRIME.get(world.area, 1.0))
+		Bake.set_shade(_shade, false, RoomLayouts.GRIME.get(world.area, 1.0))
 		cam.make_current()
 		_sight.redraw()
 		_look = Vector2.INF
@@ -236,9 +235,6 @@ func _build_row(y: int) -> void:
 			_floor(_bake(_chunks, x, y, true), x, y, t)
 			if world.area == "city":
 				_sand(_bake(_chunks, x, y, true), x, y)
-			if _rng.randf() < .045 and not RoomLayouts.ROOMS.has(world.area):
-				var c: Color = (FLOORS[t][1] as Color).darkened(.4)
-				_bake(_solids, x, y, false).box(Vector3(.12, .08, .16), c, Vector3(x + _rng.randf(), .03, y + _rng.randf()), Vector3(0, _rng.randf() * 90, 20))
 	# what stops the light: the walls at their full height, whatever the camera is shown
 	var from := -1
 	for x in MapGen.W + 1:
@@ -287,8 +283,9 @@ func _build_things() -> void:
 			ground.stuff = -1
 			ground.top = INF
 			if world.is_street(Vector2i(p.floor())) and n.what != "corpse":
-				solid.dust(from, SAND)
-				if n.size != Vector2.ZERO and n.what != "fountain":  # it piles up around everything
+				if n.what != "army_truck" and not (n.what == "car" and n.placed):  # they came later
+					solid.dust(from, SAND)
+				if n.size != Vector2.ZERO and n.what not in ["fountain", "swing", "roundabout", "spring_horse", "slide", "sandbags", "army_truck"]:  # it piles up around everything
 					var s: Vector2 = n.size * S
 					solid.ball(1.0, SAND.darkened(.06), Vector3(p.x + .12, -.03, p.y + .06), Vector3(s.x * .56 + .22, .17, s.y * .56 + .26), 9)
 	var st := gen.rooms[gen.start_room]
@@ -321,12 +318,12 @@ func _put(m: Mesh, at: Vector3, parent: Node3D = null) -> MeshInstance3D:
 func _floor(b: Bake, x: int, y: int, t: int) -> void:
 	var look: String = FLOORS[t][0]
 	var c: Color = (FLOORS[t][1] as Color).lightened(snappedf(_rng.randf_range(0, .09), .03))
-	if RoomLayouts.ROOMS.has(world.area) and look in ["plate", "platform"]:  # one colour (just enough apart for each to have its own scratches)
+	if look in ["plate", "platform"]:  # one colour (just enough apart for each to have its own scratches)
 		c = (FLOORS[0][1] as Color).lightened(.04 + _rng.randf() * .012)
-	elif RoomLayouts.ROOMS.has(world.area) and look in ["checker", "tile", "slab", "resin", "cracked"]:
+	elif look in ["checker", "tile", "slab", "resin", "cracked"]:
 		c = (FLOORS[t][1] as Color).lightened(.04 + _rng.randf() * .012)
 	var low := -snappedf(_rng.randf() * .03, .01)
-	b.stuff = FLOOR_OF[look if look != "platform" or not RoomLayouts.ROOMS.has(world.area) else "plate"]
+	b.stuff = FLOOR_OF[look if look != "platform" else "plate"]
 	if look in ["dirt", "track", "oilstain", "oil", "rails"]:
 		c = FLOORS[t][1]  # all of one piece
 	b.seamless = true
@@ -390,9 +387,9 @@ func _floor_top(b: Bake, x: int, y: int, t: int, look: String, c: Color, low: fl
 			for i in 4:
 				var h := i % 2
 				var v := i / 2
-				var k := c.darkened(_rng.randf() * (.10 if look == "tile" or RoomLayouts.ROOMS.has(world.area) else .3))
+				var k := c.darkened(_rng.randf() * .10)
 				b.quad(x + h * .5 + .012, y + v * .5 + .012, x + h * .5 + .488, y + v * .5 + .488, low * .4, k)
-			if look == "cracked" and _rng.randf() < (.03 if RoomLayouts.ROOMS.has(world.area) else .3):
+			if look == "cracked" and _rng.randf() < .03:
 				b.box(Vector3(.6, .006, .02), c.darkened(.7), Vector3(x + .5, .004, y + .5), Vector3(0, _rng.randf() * 180, 0))
 			return
 		"planks":
@@ -403,21 +400,12 @@ func _floor_top(b: Bake, x: int, y: int, t: int, look: String, c: Color, low: fl
 		"slab":
 			if (x + y * 2) % 3 == 0:
 				b.quad(x + .015, y + .015, x + .985, y + .49, low, c)
-				b.quad(x + .015, y + .51, x + .985, y + .985, low * .5, c if RoomLayouts.ROOMS.has(world.area) else c.darkened(.1))
+				b.quad(x + .015, y + .51, x + .985, y + .985, low * .5, c)
 			else:
 				b.quad(x + .015, y + .015, x + .985, y + .985, low, c)
 			return
-	if RoomLayouts.ROOMS.has(world.area) and Vector2i(x, y) in world.grates:
+	if Vector2i(x, y) in world.grates:
 		return  # Props3D's "vent"
-	if look == "plate" and not RoomLayouts.ROOMS.has(world.area) and _rng.randf() < .07:  # a grid over the pipes
-		b.stuff = Bake.STEEL
-		for i in 7:
-			b.box(Vector3(.05, .05, .94), c.lightened(.1), Vector3(x + .08 + i * .14, -.03, y + .5))
-		for z in [.05, .5, .95]:
-			b.box(Vector3(.96, .05, .05), c.lightened(.05), Vector3(x + .5, -.025, y + z))
-		return
-	if look == "plate" and not RoomLayouts.ROOMS.has(world.area) and hash(Vector2i(x / 2, y / 3)) % 5 == 0:
-		b.stuff = Bake.TREAD
 	b.quad(x + .015, y + .015, x + .985, y + .985, low, c)
 	if look in ["plate", "resin", "platform"] and (x + y) % 2 == 0:  # screwed down
 		b.stuff = Bake.STEEL
@@ -431,7 +419,7 @@ func _floor_top(b: Bake, x: int, y: int, t: int, look: String, c: Color, low: fl
 			if y == world.gen.rooms[world.gen.start_room].position.y + 1:
 				b.quad(x, y + .06, x + 1, y + .2, .006, Color(.72, .55, .14))
 		"resin":
-			if _rng.randf() < (.02 if RoomLayouts.ROOMS.has(world.area) else .14):
+			if _rng.randf() < .02:
 				b.stuff = Bake.RESIN
 				b.ball(_rng.randf_range(.12, .34), Color(.26, .13, .36), Vector3(x + _rng.randf(), -.03, y + _rng.randf()), Vector3(1, .3, 1), 7)
 
@@ -503,7 +491,7 @@ func _wall(x: int, y: int) -> void:
 	var h := _wall_top(x, y)
 	b.wall = true
 	b.top = h.y
-	b.stuff = Bake.STONE if facade or world.area == "city" else int(WALL_OF[style[2]])
+	b.stuff = Bake.STONE if facade else (Bake.PAINT if world.area == "city" else int(WALL_OF[style[2]]))
 	var corner := not (gen.is_floor(x - 1, y) or gen.is_floor(x + 1, y) or gen.is_floor(x, y - 1) or gen.is_floor(x, y + 1))
 	# not the faces nobody sees: behind, against the next wall, or turned to the outside of the facility (a corner's too)
 	if _wall_top(x, y + 1).x < h.y and (gen.is_floor(x, y + 1) or gen.is_wall(x, y + 1) and not corner):
@@ -649,7 +637,7 @@ func _wall_front(b: Bake, x: int, y: int, c: Color, trim: Color, look: String) -
 			b.stuff = Bake.WOOD
 			b.box(Vector3(1, .2, .06), trim, Vector3(at, .1, f + .02))
 			b.box(Vector3(1, .08, .06), trim.lightened(.08), Vector3(at, 1.1, f + .02))
-			if _rng.randf() < .16:  # where it came off, the bricks show
+			if _rng.randf() < .06:  # where it came off, the bricks show
 				b.stuff = Bake.BLOCKS
 				b.box(Vector3(_rng.randf_range(.4, .9), _rng.randf_range(.3, .8), .012), Color(.34, .17, .11), Vector3(at, _rng.randf_range(1.5, 2.0), f + .004), Vector3(0, 0, _rng.randf_range(-12, 12)))
 		"sheet":
@@ -675,7 +663,7 @@ func _wall_front(b: Bake, x: int, y: int, c: Color, trim: Color, look: String) -
 				b.box(Vector3(.2, WALL_H, .16), Color(.10, .12, .20), Vector3(at, WALL_H / 2, f + .06))
 				b.box(Vector3(.08, WALL_H, .22), Color(.15, .18, .29), Vector3(at, WALL_H / 2, f + .08))
 			b.stuff = Bake.RESIN
-			if _rng.randf() < (.07 if RoomLayouts.ROOMS.has(world.area) else .34):
+			if _rng.randf() < .07:
 				var up := _rng.randf_range(.3, 1.7)
 				var from := Vector3(x + _rng.randf(), up, f + .02)
 				b.ball(_rng.randf_range(.2, .42), trim.darkened(.25), from, Vector3(1, 1.3, .4), 7)
@@ -726,12 +714,6 @@ func _wall_thing(b: Bake, x: int, y: int, f: float) -> void:
 		b.box(Vector3(.26, .06, .01), Color(.42, .10, .08), at + Vector3(-.1, .17, -.014))
 		for i in 3:
 			b.box(Vector3(.26, .02, .01), Color(.20, .19, .17), at + Vector3(-.1, .06 - i * .07, -.014))
-	elif pick < 18 and world.area in ["prison", "asylum"] and not RoomLayouts.ROOMS.has(world.area):  # blood, run down the wall
-		b.stuff = Bake.RUBBER
-		for i in 4:
-			var long := _rng.randf_range(.2, .8)
-			b.box(Vector3(.04, long, .008), Color(.22, .02, .02), at + Vector3(-.15 + i * .1, -.2 - long / 2, -.02))
-		b.box(Vector3(.42, .18, .008), Color(.22, .02, .02), at + Vector3(0, -.2, -.02), Vector3(0, 0, _rng.randf_range(-14, 14)))
 
 
 ## how deep the sand is at a corner of the half tiles (none below 0), and how high it piles up against the walls
@@ -749,7 +731,12 @@ func _sand_at(i: int, j: int) -> Vector2:
 			out = true
 	var n := _wind.get_noise_2d(i, j * 1.5)
 	var park := world.gen.rooms[world.gen.room_with("tag", "park")].grow(1).has_point(Vector2i(i / 2, j / 2))
-	var deep := n * 1.5 + (.02 if out else -.3) + (.45 if park else 0.0) + (.5 if wall and out else (.15 if wall else 0.0))
+	var deep := n * 1.5 + (.02 if out else -.55) + (.45 if park else 0.0) + (.5 if wall and out else (.12 if wall else 0.0))
+	var room := world.gen.names.find("hospital")
+	if Rect2(world.gen.rooms[room]).grow(.01).has_point(Vector2(i, j) / 2.0):
+		deep = -1.0  # swept
+	elif Rect2(world.gen.rooms[world.gen.names.find("diner")]).grow(.01).has_point(Vector2(i, j) / 2.0):
+		deep -= .16 * (world.gen.rooms[world.gen.names.find("diner")].end.x - i / 2.0)  # only by its door
 	var at := Vector2(deep, clampf(.16 + n * .5, .04, .34) if wall and out else 0.0)
 	_drifts[k] = at
 	return at
@@ -1012,6 +999,12 @@ func _adopt(n: Node) -> void:
 		_thing(n, "safe")
 	elif n is StoneAngel:
 		_thing(n, "angel")
+	elif n is Swing:
+		_thing(n, "swing")
+		for x: float in [-.78, .78]:
+			_put(Props3D.swing_seat(), Vector3(x, Props3D.SWING_H, 0), _things[n])
+	elif n is Jukebox:
+		_thing(n, "jukebox")
 	elif n is LootSafe:
 		_thing(n, "loot_safe")
 	elif n is Extraction:
@@ -1118,6 +1111,10 @@ func _lamp(l: Lamp, h: float, owner_node: Node) -> void:
 	o.light_energy = 0.0
 	add_child(o)
 	_lamps.append([l, o, h, owner_node])
+	if l.has_meta("inside"):  # on the ceiling of the last train
+		var under := Fx3D.flat(l.get_meta("inside"), 1.60) + Vector3(0, 0, .1)
+		_put(Props3D.neon(false), under)
+		_tubes.append([l, _put(Props3D.neon(true), under)])
 	if l is Flicker and (l as Flicker).tube != Vector2.INF:
 		var at := Fx3D.flat((l as Flicker).tube, 1.66) + Vector3(0, 0, .05)
 		_put(Props3D.neon(false), at)
@@ -1292,6 +1289,9 @@ func _tick_thing(n: Node2D, r: Node3D) -> void:
 		"angel":
 			state = str((n as StoneAngel).watching)
 			r.rotation.y = (n as StoneAngel).rotation_to
+		"swing":
+			(r.get_child(1) as Node3D).rotation.x = (n as Swing).angle
+			state = "-"
 		"loot_safe":
 			state = str((n as LootSafe).is_open())
 		"stone":
@@ -1316,6 +1316,10 @@ func _tick_thing(n: Node2D, r: Node3D) -> void:
 			m.mesh = Props3D.safe(state == "true")
 		"angel":
 			m.mesh = Props3D.stone_angel(state == "true")
+		"swing":
+			m.mesh = Props3D.swing()
+		"jukebox":
+			m.mesh = Props3D.jukebox()
 		"slot":
 			m.mesh = Props3D.slot_machine()
 		"dispenser":
@@ -1337,6 +1341,11 @@ func _tick_pod(x: Extraction, r: Node3D) -> void:
 	if state != r.get_meta("state"):
 		r.set_meta("state", state)
 		m.mesh = Props3D.pod(state)
+		if not r.has_meta("ring"):  # the lamps around the pad: they stay there when it goes
+			r.set_meta("ring", _put(null, r.position))
+		(r.get_meta("ring") as MeshInstance3D).mesh = Props3D.pad_lights(x.state in [Extraction.READY, Extraction.AWAY])
+	var ring := r.get_meta("ring") as MeshInstance3D  # they blink during the countdown
+	ring.visible = near(x.global_position, FAR + 12.0) and (x.state != Extraction.COUNT or fmod(x.left, 1.0) > .35)
 	r.visible = near(x.global_position, FAR + 8.0)
 	if not r.visible:
 		return

@@ -80,6 +80,7 @@ var merchant: Merchant = null  ## the devil deal merchant (3 areas per run, Game
 var merchant_room := -1
 var vault_room := -1  ## the Dormitory vault (RoomTemplates.VAULTS), sealed until the disks open it
 var vault_door: VaultDoor = null
+var jail := Rect2()  ## the police station's cell, px (the city)
 var dark := false  ## the pale rider put the lights out (synced): only flashlights are left
 var active_boss: Enemy = null
 ## the boss of this area's boss room and the shutters on that room's entrances (BossDoor): they
@@ -137,15 +138,11 @@ func _ready() -> void:
 	_spawn_merchant()
 	_spawn_extraction()
 	_spawn_memorial()
-	if not RoomLayouts.ROOMS.has(area):  # there, the furniture goes round them
-		_plan_vents()
 	for n: Node in [station, relic, safe, slots, dispenser, res_stone, merchant] + terminals:
 		_block_body(n)
 	_set_up_kitchen()
 	_lay_out()
-	if RoomLayouts.ROOMS.has(area):  # here, they go round the furniture
-		_plan_vents()
-	stashes.furnish()
+	_plan_vents()
 	_dress_rooms()
 	stashes.fill()
 	_light_cells()
@@ -473,7 +470,20 @@ func _spawn_station() -> void:
 		set_tile(Vector2i(x, r.position.y + 1), T_PLATFORM)
 	var car := Prop.make("train", cell_center(Vector2i(r.get_center().x, r.position.y)) + Vector2(0, -1))
 	entities.add_child(car)
-	_add_body(car, Vector2.ZERO, Vector2(54, 14), false)
+	if area == "city":  # the last train: it never left, and its doors are open
+		car.variant = 1
+		_add_body(car, Vector2.ZERO, Vector2(130, 14), false)
+		for x: float in [-2.7, 0.0, 2.7]:
+			var tube := Flicker.new()
+			tube.color = Color(.80, .92, 1.0)
+			tube.reach = 5.0
+			tube.energy = 1.9
+			tube.nerves = 1.4 if x != 0.0 else 3.0
+			tube.position = car.position + Vector2(x * TILE, 9)
+			tube.set_meta("inside", car.position + Vector2(x * TILE, 0))
+			add_child(tube)
+	else:
+		_add_body(car, Vector2.ZERO, Vector2(54, 14), false)
 	station = Station.new()
 	station.world = self
 	station.position = cell_center(Vector2i(r.position.x + 1, r.position.y + 1)) + Vector2(0, 6)
@@ -488,17 +498,15 @@ func _spawn_station() -> void:
 		dispenser.world = self
 		dispenser.position = cell_center(at) + Vector2(0, 5)
 		entities.add_child(dispenser)
-	var l := Lamp.make(Color(0.6, 0.8, 1.0), 6.4, 0.8)
-	l.position = car.position + Vector2(0, 12)
-	add_child(l)
+	if area != "city":
+		var l := Lamp.make(Color(0.6, 0.8, 1.0), 6.4, 0.8)
+		l.position = car.position + Vector2(0, 12)
+		add_child(l)
 
 
 ## The computer against the north wall of its room. Never locked, and never in the boss room.
 func _spawn_terminal(room: int) -> void:
 	var c := _wall_spot(room, Vector2i(RoomLayouts.spot(gen.rooms[room], gen.infos[room]["console"]).floor()).x if gen.infos[room].has("console") else -1)
-	for dx in range(-1, 2) if not RoomLayouts.ROOMS.has(area) else []:  # hazard floor around the console
-		for dy in range(0, 2):
-			set_tile(c + Vector2i(dx, dy), T_HAZARD)
 	var t := Terminal.new()
 	t.world = self
 	if Game.terminals_online.has(area):  # a resumed run: already rebooted
@@ -866,6 +874,11 @@ func _fill_zone(i: int, r: Rect2i, opened: bool = false) -> void:
 			dog.leader = dog
 			if opened:
 				dog.ambush()
+	if info.has("inmate"):
+		var cell := _cell_rect(r, info["inmate"])
+		var e := spawn_enemy(cell.get_center() + Vector2(8, 6), "inmate")
+		if e:
+			e.jailed = true
 	for kind: String in info.get("has", {}):
 		var pack: Array[Dog] = []
 		for k in int(info["has"][kind]):
@@ -944,23 +957,56 @@ func _fill_cell(id: String, r: Rect2i, info: Dictionary) -> void:
 				boss.add_victim(e)
 
 
-## rooms that get random furniture: not the station, boss, vault, merchant or cells, nor the small
-## ones a layout already fills
-func _free_rooms() -> Array[int]:
-	var out: Array[int] = []
-	for i in gen.rooms.size():
-		var small := gen.rooms[i].get_area() < 200
-		if (gen.infos[i].has("stamps") and small) or str(gen.infos[i].get("tag", "")) in ["metro", "boss", "vault", "cell", "cemetery", "pod", "park", "memorial"] \
-				or i == merchant_room:
-			continue
-		out.append(i)
-	return out
-
-
 ## what stands in the rooms laid out by hand
+## whoever a grapple dragged into the cell isn't left locked up in there
+func _let_go() -> void:
+	if not jail.has_area():
+		return
+	for p in alive_players():
+		if jail.has_point(p.global_position) and not p.pulling:
+			p.global_position.y = jail.end.y + 10.0
+
+
+## the police station's cell, px, from its two corners
+func _cell_rect(r: Rect2i, corners: String) -> Rect2:
+	var q := corners.split("-")
+	var from := RoomLayouts.spot(r, q[0]) - Vector2(.5, .5)
+	return Rect2(from * TILE, (RoomLayouts.spot(r, q[1]) + Vector2(.5, .5) - from) * TILE)
+
+
 func _lay_out() -> void:
 	for q: Array in RoomLayouts.TRAILS.get(area, []):
 		var points: Array = q[1]
+		if q[0] == "lockers":
+			for c: Vector2i in points:
+				for i in gen.halls.size():
+					if gen.halls[i].has_point(c):
+						stashes.stand(gen.rooms.size() + i, cell_center(c) + Vector2(0, -2))
+						break
+			continue
+		if q[0] == "street":
+			for o: Array in points:
+				if o[0] == "beacon":  # on top of a barrier
+					var amber := Flicker.new()
+					amber.color = Color(1.0, 0.55, 0.15)
+					amber.reach = 5.5
+					amber.energy = 1.1
+					amber.nerves = 1.2
+					amber.position = o[1] * TILE
+					add_child(amber)
+					_prop("beacon", o[1] * TILE)
+					continue
+				var face: float = o[2] if o.size() > 2 and o[2] is float else RoomLayouts.FACING[o[2] if o.size() > 2 else "south"]
+				var it: Prop
+				if RoomLayouts.SOLID.has(o[0]):
+					var size: Vector2 = RoomLayouts.SOLID[o[0]][0]
+					it = _solid_prop(o[0], o[1] * TILE, size if absf(cos(deg_to_rad(face))) > .7 else Vector2(size.y, size.x), RoomLayouts.SOLID[o[0]][1])
+				else:
+					it = _prop(o[0], o[1] * TILE)
+				it.face = face
+				it.placed = true
+				it.variant = o[3] if o.size() > 3 else 0
+			continue
 		var trail := _prop(q[0], points[-1] * TILE)
 		trail.path.assign(points)
 	for i in gen.rooms.size():
@@ -1023,6 +1069,14 @@ func _lay_out() -> void:
 					if gen.is_wall(x, from.y):
 						_prop(what, cell_center(Vector2i(x, from.y)))
 				continue
+			if what == "holding_cell":
+				var cell := _cell_rect(r, q[1])
+				var front := _solid_prop("cell_bars", Vector2(cell.get_center().x, cell.end.y), Vector2(cell.size.x, 4), true)
+				front.variant = 1  # with its gate
+				_solid_prop("cell_bars", Vector2(cell.position.x, cell.get_center().y), Vector2(4, cell.size.y), true)
+				jail = cell
+				_block(cell.grow(-7.0))  # nobody else ends up in there
+				continue
 			if what == "queue":  # a rope between posts
 				var tips := str(q[1]).split("-")
 				_solid_prop(what, at, Vector2((RoomLayouts.spot(r, tips[1]) - RoomLayouts.spot(r, tips[0])).x * TILE, 5), true).placed = true
@@ -1061,6 +1115,7 @@ func _lay_out() -> void:
 				var s := _prop(what, at)
 				s.face = face
 				s.placed = true
+				s.variant = q[3] if q.size() > 3 else 0
 				continue
 			at -= Vector2.DOWN.rotated(-deg_to_rad(face)) * RoomLayouts.BACK
 			if what == "locker":
@@ -1071,6 +1126,11 @@ func _lay_out() -> void:
 				angel.world = self
 				angel.position = at
 				entities.add_child(angel)
+			if what in ["swing", "jukebox"]:
+				var toy: Node2D = Swing.new() if what == "swing" else Jukebox.new()
+				toy.set("world", self)
+				toy.position = at
+				entities.add_child(toy)
 			if what == "loot_safe":
 				stashes.stand_safe(i, at, RoomLayouts.SOLID[what][0], q[3])
 				continue
@@ -1085,67 +1145,11 @@ func _lay_out() -> void:
 
 
 func _dress_rooms() -> void:
-	if RoomLayouts.ROOMS.has(area):
-		for i in gen.rooms.size():
-			if str(gen.infos[i].get("tag", "")) == "cemetery":
-				_cemetery_dressing(i)
-		return
+	for i in gen.rooms.size():
+		if str(gen.infos[i].get("tag", "")) == "cemetery":
+			_cemetery_dressing(i)
 	if area == "city":
 		_city_dressing()
-	if area == "prison":
-		for i in gen.rooms.size():
-			_prison_dressing(i)
-	for i in _free_rooms():
-		match area:
-			"laboratory":
-				_lab_dressing(i)
-			"junkyard":
-				_junkyard_dressing(i)
-			"bridge":
-				_bridge_dressing(i)
-			"asylum":
-				_asylum_dressing(i)
-			"crypt":
-				_crypt_dressing(i)
-			"city":
-				_shop_dressing(i)
-
-
-## Laboratory: tanks, operating tables, green glow.
-func _lab_dressing(i: int) -> void:
-	var r := gen.rooms[i]
-	for k in rng.randi_range(2, 4):  # tanks against the north wall
-		var x := rng.randi_range(r.position.x + 1, r.end.x - 2)
-		var at := cell_center(Vector2i(x, r.position.y)) + Vector2(0, 4)
-		if not _fits(Rect2(at - Vector2(7, 4), Vector2(14, 8)), true):
-			continue
-		var tank := _solid_prop("tank", at, Vector2(14, 8))
-		tank.variant = 1 if rng.randf() < 0.4 else 0
-		if tank.variant == 1:  # shattered: glass and fluid on the floor
-			var g := _prop("glass", tank.position + Vector2(rng.randf_range(-6, 6), rng.randf_range(8, 14)))
-			spawn_blood_decal(g.position, true)
-		if k == 0:  # eerie green glow
-			var l := Lamp.make(Color(0.4, 1.0, 0.55), 3.6, 0.8)
-			l.position = tank.position + Vector2(0, 10)
-			add_child(l)
-	for k in rng.randi_range(0, 2):
-		var t := _place_prop("optable", i, 2, Vector2(24, 8), false, Vector2(50, 10))
-		if t == null:
-			continue
-		var side := 1.0 if rng.randf() < 0.5 else -1.0
-		_solid_prop("tray", t.position + Vector2(20.0 * side, 2), Vector2(8, 8), true)
-		for n in 2:
-			spawn_blood_decal(t.position + Vector2(rng.randf_range(-12, 12), rng.randf_range(2, 10)), false)
-
-
-## Prison: bars and shackles.
-func _prison_dressing(i: int) -> void:
-	var r := gen.rooms[i]
-	for x in range(r.position.x, r.end.x):
-		if gen.is_wall(x, r.position.y - 1) and gen.is_floor(x, r.position.y):
-			_prop("bars", cell_center(Vector2i(x, r.position.y - 1)))
-	for k in rng.randi_range(0, 2):
-		_prop("shackles", cell_center(random_cell_in_room(i)))
 
 
 ## Cantina: the kitchen takes the hall's north-east corner. What cooks stands along the wall, the serving
@@ -1175,65 +1179,6 @@ func _set_up_kitchen() -> void:
 		var l := Lamp.make(Color(1.0, 0.82, 0.55), lamp[2], lamp[3])
 		l.position = Vector2(right - float(lamp[0]) * TILE, (kitchen.position.y + float(lamp[1])) * TILE)
 		add_child(l)
-
-
-## Junkyard: car wrecks, stacks of crushed cars, tyre piles, scrap heaps and rusty drums behind
-## sheet-metal fences.
-func _junkyard_dressing(i: int) -> void:
-	var r := gen.rooms[i]
-	for k in rng.randi_range(1, 2):
-		_place_prop("junk_car", i, 2, Vector2(34, 8))
-	for k in rng.randi_range(0, 2):  # stacks of crushed cars against the north fence
-		var x := rng.randi_range(r.position.x + 1, r.end.x - 2)
-		var at := cell_center(Vector2i(x, r.position.y)) + Vector2(0, 6)
-		if _fits(Rect2(at - Vector2(14, 4), Vector2(28, 8)), true):
-			_solid_prop("car_stack", at, Vector2(28, 8))
-	for k in rng.randi_range(0, 2):
-		_place_prop("scrap_heap", i, 2, Vector2(22, 6))
-	for k in rng.randi_range(0, 2):
-		_place_prop("tires", i, 1, Vector2(14, 6))
-	for k in rng.randi_range(0, 2):
-		_place_prop("rust_drum", i, 1, Vector2(9, 5))
-	if rng.randf() < 0.3:
-		spawn_blood_decal(cell_center(random_cell_in_room(i, 1)), false)
-
-
-## Bridge: consoles, office chairs and supply crates (some of the crates around are mimics).
-func _bridge_dressing(i: int) -> void:
-	var r := gen.rooms[i]
-	for k in rng.randi_range(1, 3):  # consoles against the north wall
-		var x := rng.randi_range(r.position.x + 1, r.end.x - 2)
-		var at := cell_center(Vector2i(x, r.position.y)) + Vector2(0, 2)
-		var chair := rng.randf() < 0.6
-		if not _fits(Rect2(at - Vector2(10, 3), Vector2(20, 26 if chair else 6)), true):
-			continue
-		_solid_prop("console", at, Vector2(20, 6))
-		if chair:
-			_solid_prop("chair", cell_center(Vector2i(x, r.position.y + 1)) + Vector2(0, 4), Vector2(10, 10), true)
-	for k in rng.randi_range(0, 2):
-		spawn_blood_decal(cell_center(random_cell_in_room(i, 1)), true)
-	for k in rng.randi_range(1, 3) + int((gen.infos[i].get("has", {}) as Dictionary).get("mimic", 0)):
-		_place_prop("crate", i, 1, Vector2(18, 8))
-
-
-## Asylum: restraint beds, wheelchairs, blood.
-func _asylum_dressing(i: int) -> void:
-	for k in rng.randi_range(0, 2):
-		_place_prop("hbed", i, 1, Vector2(24, 6), true)
-	if rng.randf() < 0.5:
-		_place_prop("wheelchair", i, 1, Vector2(12, 12), true)
-	for k in rng.randi_range(0, 2):
-		spawn_blood_decal(cell_center(random_cell_in_room(i, 1)), false)
-
-
-## Crypt: sarcophagi, candles and old bones.
-func _crypt_dressing(i: int) -> void:
-	for k in rng.randi_range(1, 2):
-		_place_prop("sarcophagus", i, 2, Vector2(22, 8))
-	for k in rng.randi_range(1, 3):
-		_place_prop("candles", i, 1, Vector2(10, 10), true)
-	for k in rng.randi_range(0, 2):
-		_prop("bones", cell_center(random_cell_in_room(i, 1)))
 
 
 ## The Crypt's cemetery: rows of graves on earth, some of them open, on both sides of a paved way that
@@ -1354,8 +1299,8 @@ func _spawn_memorial() -> void:
 	for side in [-1, 1]:
 		for k in 3:
 			_solid_prop("candles", Vector2(x + side * 34, memorial.position.y + 44 + k * 30), Vector2(7, 7), true)
-		_solid_prop("bench", Vector2(x + side * 76, memorial.position.y + 78), Vector2(22, 7))
-		_solid_prop("bench", Vector2(x + side * 76, memorial.position.y + 118), Vector2(22, 7))
+		_solid_prop("bench", Vector2(x + side * 76, memorial.position.y + 78), Vector2(22, 7)).face = 180.0  # facing it
+		_solid_prop("bench", Vector2(x + side * 76, memorial.position.y + 118), Vector2(22, 7)).face = 180.0
 
 
 ## everyone builds him once the host says he's here
@@ -1382,8 +1327,10 @@ func _street_prop(what: String, at: Vector2, size: Vector2, low: bool = false) -
 	return _solid_prop(what, at, size, low)
 
 
-## Wrecks, buses across the road, dumpsters, barriers, street lamps (some still work); trees and a fountain in the park.
+## Wrecks, buses across the road, dumpsters, barriers, street lamps (some still work); a fountain in the park.
 func _city_dressing() -> void:
+	var dice := RandomNumberGenerator.new()  # the same streets every run
+	dice.seed = 11
 	for d in locked_doors:  # nothing in front of the wall
 		var r: Rect2i = gen.doors[d.index]["rect"]
 		for y in range(r.position.y, r.end.y):
@@ -1401,31 +1348,31 @@ func _city_dressing() -> void:
 		var at := func(k: float, across: float) -> Vector2:  # tiles along the street, and from its middle
 			var mid := Vector2(h.position) + Vector2(h.size) / 2.0
 			return (Vector2(h.position.x + k, mid.y + across) if along else Vector2(mid.x + across, h.position.y + k)) * TILE
-		var k := 3.0 + rng.randf() * 3.0
+		var k := 3.0 + dice.randf() * 3.0
 		var side := 1.0
 		while k < long - 2:  # lamps, on one pavement then the other
 			var lamp := _street_prop("streetlamp", at.call(k, 2.9 * side), Vector2(5, 5), true)
 			if lamp:
 				lamp.turned = side > 0.0
-				if rng.randf() < 0.6:
-					var l := Flicker.new() if rng.randf() < 0.3 else Lamp.new()
+				if dice.randf() < 0.6:
+					var l := Flicker.new() if dice.randf() < 0.3 else Lamp.new()
 					l.reach = 6.5
 					l.color = Color(1.0, 0.8, 0.5)
 					l.energy = 1.2
 					l.position = lamp.position + Vector2(0, -10 * side)
 					add_child(l)
-			k += 9.0 + rng.randf() * 4.0
+			k += 9.0 + dice.randf() * 4.0
 			side = -side
-		k = 6.0 + rng.randf() * 4.0
+		k = 6.0 + dice.randf() * 4.0
 		while k < long - 5:
-			var lane := 1.3 if rng.randf() < 0.5 else -1.3
-			match rng.randi() % 9:
+			var lane := 1.3 if dice.randf() < 0.5 else -1.3
+			match dice.randi() % 9:
 				0:
 					_street_prop("bus", at.call(k, lane * 0.7), Vector2(92, 26))
 				1, 2, 3, 4:
 					var car := _street_prop("car", at.call(k, lane), Vector2(38, 14))
 					if car:
-						car.variant = rng.randi() % 5
+						car.variant = dice.randi() % 5
 				5, 6:
 					_street_prop("barrier", at.call(k, lane), Vector2(28, 7))
 					_street_prop("barrier", at.call(k + (0.0 if along else 2.6), -lane), Vector2(28, 7))
@@ -1433,16 +1380,13 @@ func _city_dressing() -> void:
 					_street_prop("dumpster", at.call(k, -2.0) if along else at.call(k, lane), Vector2(24, 12))
 				8:
 					_street_prop("kiosk", at.call(k, -2.0) if along else at.call(k, lane), Vector2(20, 12))
-			if rng.randf() < 0.35:
+			if dice.randf() < 0.2:
 				var body := _prop("corpse", at.call(k + 2.5, -lane))
-				spawn_blood_decal(body.position, false)
-			k += 6.0 + rng.randf() * 4.0
+				body.placed = true
+				body.face = [0.0, 90.0, 180.0, 270.0][dice.randi() % 4]
+			k += 6.0 + dice.randf() * 4.0
 	var park := gen.rooms[gen.room_with("tag", "park")]
 	_solid_prop("fountain", cell_center(park.get_center()), Vector2(40, 34))
-	for n in 14:
-		_street_prop("palm" if n % 2 == 0 else "dead_tree", cell_center(random_cell_in_room(gen.room_with("tag", "park"), 1)), Vector2(9, 9))
-	for n in 5:
-		_street_prop("bench", cell_center(random_cell_in_room(gen.room_with("tag", "park"), 1)), Vector2(22, 7))
 	var sq := gen.rooms[extraction.room]
 	for x in [sq.position.x + 2, sq.end.x - 3]:
 		for y in [sq.position.y + 2, sq.end.y - 3]:
@@ -1451,35 +1395,6 @@ func _city_dressing() -> void:
 			var l := Lamp.make(Color(0.8, 0.9, 1.0), 10.0, 1.3)
 			l.position = c.lerp(extraction.position, 0.25)
 			add_child(l)
-	for n in 5:
-		_street_prop("dumpster" if n < 2 else "barrier", cell_center(random_cell_in_room(extraction.room, 1)), Vector2(24, 12) if n < 2 else Vector2(28, 7))
-
-
-## The buildings one can walk into: what they were.
-func _shop_dressing(i: int) -> void:
-	var r := gen.rooms[i]
-	match gen.names[i]:
-		"market":  # rows of shelves, and tills
-			for y in [r.position.y + 3, r.position.y + 6]:
-				for x in range(r.position.x + 3, r.end.x - 4, 4):
-					var at := cell_center(Vector2i(x, y)) + Vector2(8, 0)
-					if _fits(Rect2(at - Vector2(18, 4), Vector2(36, 8)), false):
-						_solid_prop("shelf", at, Vector2(36, 8))
-			for k in 2:
-				_place_prop("counter", i, 2, Vector2(18, 10))
-		"police":
-			for k in 3:
-				_place_prop("desk", i, 2, Vector2(26, 9))
-		"diner":
-			for k in 6:
-				_place_prop("table", i, 2, Vector2(22, 8))
-			for k in 2:
-				_place_prop("counter", i, 1, Vector2(18, 10))
-		"hospital":
-			for k in 6:
-				_place_prop("hbed", i, 1, Vector2(24, 6), true)
-			for k in 3:
-				_place_prop("wheelchair", i, 1, Vector2(12, 12), true)
 
 
 ## host: a monster nobody saw goes away without a trace
@@ -1995,18 +1910,6 @@ func _add_body(to: Node2D, at: Vector2, size: Vector2, low: bool) -> void:
 	_block(Rect2(to.position + at - size / 2.0, size))
 
 
-## the same prop somewhere in a room, with a clear way all around it (null if there's no room left).
-## `reserve`: a bigger area to keep for it, when something goes with it
-func _place_prop(what: String, room: int, margin: int, size: Vector2, low: bool = false,
-		reserve: Vector2 = Vector2.ZERO) -> Prop:
-	var need := size.max(reserve)
-	for k in 12:
-		var at := cell_center(random_cell_in_room(room, margin))
-		if _fits(Rect2(at - need / 2.0, need), false):
-			return _solid_prop(what, at, size, low)
-	return null
-
-
 ## the cells whose middle nobody can stand on with something solid over `rect`
 func _covered(rect: Rect2) -> Array[Vector2i]:
 	var out: Array[Vector2i] = []
@@ -2034,25 +1937,6 @@ func _block_body(n: Node) -> void:
 		for cs in body.get_children():
 			if cs is CollisionShape2D and cs.shape is RectangleShape2D:
 				_block(Rect2(cs.global_position - cs.shape.size / 2.0, cs.shape.size))
-
-
-## can a prop stand there? Every cell around it must stay free, so nothing can ever be walled in;
-## `at_wall`: except behind it, against the north wall
-func _fits(rect: Rect2, at_wall: bool, in_street: bool = false) -> bool:
-	var cells := _covered(rect)
-	var top := cells[0].y
-	for c in cells:
-		if _kept_clear(c) or (not in_street and _by_corridor(c, 2)):
-			return false
-		for dy in range(-1, 2):
-			for dx in range(-1, 2):
-				var n := c + Vector2i(dx, dy)
-				if at_wall and n.y < top:
-					if gen.is_floor(n.x, n.y):
-						return false
-				elif not is_open(n):
-					return false
-	return true
 
 
 ## within `d` cells of a corridor: a prop there would be in its mouth
@@ -2104,6 +1988,8 @@ static func create_enemy(kind: String) -> Enemy:
 			var pr := Prisoner.new()
 			pr.make_boss()
 			e = pr
+		"inmate":
+			e = Zombie.new()
 		"dog":
 			e = Dog.new()
 		"mutant":
@@ -2195,21 +2081,10 @@ func add_enemy(e: Enemy, id: int = 0) -> void:
 
 
 func _spawn_props() -> void:
-	# the dead & lamps
 	var lamps: Array = data["lamps"]
 	for i in gen.rooms.size():
 		if i == merchant_room:  # he keeps his room tidy, and has his own light
 			continue
-		if i != gen.start_room and not RoomLayouts.ROOMS.has(area) and rng.randf() < 0.35:
-			var at := cell_center(random_cell_in_room(i, 1))
-			for k in 8:  # room to lie down, if there is any
-				if _fits(Rect2(at - Vector2(13, 13), Vector2(26, 26)), false):
-					break
-				at = cell_center(random_cell_in_room(i, 1))
-			var s := _prop("corpse", at)
-			s.variant = {"laboratory": 1, "asylum": 2, "crypt": 3}.get(area, 0)
-			for b in 3:
-				spawn_blood_decal(s.position + Vector2(rng.randf_range(-10, 10), rng.randf_range(-6, 6)), false)
 		if rng.randf() < 0.6 and i not in _own_light:
 			_spawn_lamp(i, lamps[rng.randi() % lamps.size()])
 
@@ -3233,6 +3108,7 @@ func _process(delta: float) -> void:
 	if not puppet and _built and state == "play":
 		_sync_death()
 		_tick_boss_regen(delta)
+		_let_go()
 		_tick_boss_doors(delta)
 		if Net.online:
 			_tick_revives(delta)

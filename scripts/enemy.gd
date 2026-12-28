@@ -49,6 +49,7 @@ var home := Rect2()  ## when leashed, the monster never leaves this rect (e.g. c
 var post := Rect2()  ## where it stands guard: it stays inside until it's after someone
 var home_room := -1  ## room index: the leash breaks once the player has walked into it
 var leashed := false
+var jailed := false  ## behind bars: nothing makes it leap over them
 
 var dead := false
 var buried := false  ## one of the cemetery's
@@ -214,7 +215,7 @@ func _physics_process(delta: float) -> void:
 		desired *= WEAKENED
 	if is_boss and collision_mask & 1 and desired.length() > 4.0 and desired.length() < speed * 1.5 * speed_mult and knock.length() < 20.0:
 		_go_round(delta)
-	if collision_mask & 1:  # lunges and charges leap over chairs and candles
+	if collision_mask & 1 and not jailed:  # lunges and charges leap over chairs and candles
 		var leap := desired.length() > speed * 1.5 * speed_mult
 		collision_mask = collision_mask & ~World.LAYER_LOW if leap else collision_mask | World.LAYER_LOW
 	var thrown_by := knock

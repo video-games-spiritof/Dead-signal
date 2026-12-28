@@ -297,8 +297,8 @@ Press **I** (controller: **R3**, click the right stick) to open it; the same key
 
 Everything there is to find is in **lockers**: tall, bright blue, the same in every area, the city included. **Only lockers can be searched, and every locker can.** Drawers, desks, shelves, sarcophagi, wrecked cars and the rest are scenery. Stand next to one and press Interact. What it holds opens like the inventory: take things one by one, or press Interact again to take everything, then once more to close. The game goes on meanwhile; online, the first to take something has it.
 
-- **Nine in each area, 15 in the city**, 6 of them out in the streets, against the buildings (`Stashes.MOST_IN_ALL`, `MOST_IN_CITY`, `IN_STREETS`). **Three at most in the same room** or street (`Stashes.MOST`), except in the Dormitory: there are 11: **8 stand together in the storage**, 2 in the trainees' room, and the last, in the sergeant's room, always holds **the key and 10 ammo**.
-- **Where they stand** is drawn again for each run (but in the Dormitory and the Cantina), always against a wall that faces the camera when there's room.
+- **Nine in each area, 15 in the city**, 6 of them out in the streets, against the buildings. The Dormitory has 11: **8 stand together in the storage**, 2 in the trainees' room, and the last, in the sergeant's room, always holds **the key and 10 ammo**.
+- **Where they stand** is fixed, by hand, on every map (`scripts/room_layouts.gd`).
 - **Some are empty:** 4 to 7 of the 9 hold something. In the city, they all do.
 - **Fixed finds:** medkits, keys and the halves of the cell keys are always in the same rooms, which always have a locker. The [music tape](#the-music-tape) has one of its own to be in.
 - **Ammo** can be in any of them, anywhere in the area (but Green's and White's cells).
@@ -409,7 +409,7 @@ Open Options from the title screen or the pause menu:
   | Lamps lit at once (nearest first) | 3 | 6 | all |
   | Film grain | no | yes | yes |
   | Stains and scratches on characters | no | yes | yes |
-  | Relief, shine and puddles on the maps | no | yes | yes |
+  | Relief and shine on the maps | no | yes | yes |
   | Blood and debris | a quarter | half | all |
 
 - **Fullscreen** (ON / OFF).
@@ -864,9 +864,9 @@ The 9 maps are fixed: same rooms, corridors, doors, keys and monsters every run.
 
 1. `scripts/mapgen.gd` turns an area's data into a 116×84-tile grid: rooms and corridors, then the hand-designed layouts, whose pillars become real walls. Round columns (the Barracks) also carry a "bullet cover" shape a little south of their base, so a shot that looks like it hits the column does.
 2. `scripts/world.gd` places the station, computer, boss, doors and relic, `scripts/stashes.gd` the lockers and what's in them, then every room you can reach gets its monsters. The rest is filled when its door opens.
-3. Furniture, corpses and lamps are still scattered at random, from the run seed (`Game.run_seed`). The Dormitory, the Cantina, the Laboratory, the Prison, the Junkyard, the Bridge, the Asylum and the Crypt are the exceptions: everything in their rooms is placed by hand and never changes (`scripts/room_layouts.gd`: a letter and a number for each place, as on a chessboard), and they're kept much cleaner than the rest, the Dormitory's floors all of one colour (a room can have its own floor and walls: `RoomLayouts.FLOORS`, `WALLS`). In the Cantina, the lockers stand together in the hall (3) and in the storeroom (5); the last one is in the poker room, with the key. In the Laboratory: 4 in the hall, 3 in the operation room (key and medkit), 2 in White's cell. In the Prison: 3 in the infirmary (2 medkits), 2 in the interrogation room (the key), 2 in the rest room, 2 in Green's cell. In the Junkyard: 3 in the yard, 2 in the drone nest (medkit), 2 in the pollution zone (the key), 2 in the workshop (half of White's key, medkit). On the Bridge: 2 in the crate store (medkit), 2 in the command room, 2 in the research room (the key), 1 in the commander's quarters, 2 in the safe room (medkit). In the Asylum: 3 in the reception, 1 in cell 2 (the key), 3 in the pharmacy (2 medkits), 2 in the day room. In the Crypt: 2 in the nave, 1 in the ossuary (the key), 2 in the chapel (medkit), 2 in the treasury (half of Green's key, medkit), 2 in the cemetery (2 medkits).
+3. Everything in the rooms is placed by hand and never changes (`scripts/room_layouts.gd`: a letter and a number for each place, as on a chessboard). A room can have its own floor and walls (`RoomLayouts.FLOORS`, `WALLS`). What stands outside of the rooms is in `RoomLayouts.TRAILS`; the city's wrecks and street lamps come from dice that always fall the same way (`World._city_dressing`). In the Cantina, the lockers stand together in the hall (3) and in the storeroom (5); the last one is in the poker room, with the key. In the Laboratory: 4 in the hall, 3 in the operation room (key and medkit), 2 in White's cell. In the Prison: 3 in the infirmary (2 medkits), 2 in the interrogation room (the key), 2 in the rest room, 2 in Green's cell. In the Junkyard: 3 in the yard, 2 in the drone nest (medkit), 2 in the pollution zone (the key), 2 in the workshop (half of White's key, medkit). On the Bridge: 2 in the crate store (medkit), 2 in the command room, 2 in the research room (the key), 1 in the commander's quarters, 2 in the safe room (medkit). In the Asylum: 3 in the reception, 1 in cell 2 (the key), 3 in the pharmacy (2 medkits), 2 in the day room. In the Crypt: 2 in the nave, 1 in the ossuary (the key), 2 in the chapel (medkit), 2 in the treasury (half of Green's key, medkit), 2 in the cemetery (2 medkits). In the city: 3 in the supermarket, 2 in the police station, 1 in the diner, 3 in the hospital, and three pairs in the streets.
 
-**Every object is solid** (`World._solid_prop`): players and monsters walk around it. Tall ones (lockers, tables, tanks, crates, cars, the subway car...) also stop shots and block sight; low ones (beds, chairs, the Cantina's long tables and counter, wheelchairs, candle stands, instrument trays, sofas, low tables, televisions, the storage's big table) don't: shots, shockwaves, chains and blows pass over them, both ways, and a lunging or charging monster leaps over them. What lies flat on the floor (corpses, bones, blood, glass, shackles) isn't in the way. Random furniture always keeps a clear way around it and stays out of corridor mouths, so nothing can be walled in, and monsters' paths go around it. **Bosses** are wider than a corridor's cell: they have maps of their own, one per size, of where their whole body fits (`World.find_wide_path`), and slide around whatever still stands in their way (`Enemy._go_round`).
+**Every object is solid** (`World._solid_prop`): players and monsters walk around it. Tall ones (lockers, tables, tanks, crates, cars, the subway car...) also stop shots and block sight; low ones (beds, chairs, the Cantina's long tables and counter, wheelchairs, candle stands, instrument trays, sofas, low tables, televisions, the storage's big table) don't: shots, shockwaves, chains and blows pass over them, both ways, and a lunging or charging monster leaps over them. What lies flat on the floor (corpses, bones, blood, glass, shackles) isn't in the way. Monsters' paths go around all of it. **Bosses** are wider than a corridor's cell: they have maps of their own, one per size, of where their whole body fits (`World.find_wide_path`), and slide around whatever still stands in their way (`Enemy._go_round`).
 
 A new run starts in the Dormitory's trainees' room, not at the subway.
 
@@ -932,6 +932,12 @@ The computer is reached through the ossuary (and its key), or through the boss. 
 
 Streets 7 tiles wide around blocks of buildings. The landing pad can be reached from the north, the west and the south, and the waves come from there.
 
+- **Station:** the last train, its doors open, never left.
+- **Police station:** somebody was left in the cell, handcuffed (the monster `inmate`, a zombie; `"inmate"` in `ShipMaps`). He can't get out (`Enemy.jailed`) but hits whoever stands against the bars, and shots go through them. A player dragged in there by a grapple is put back outside (`World._let_go`).
+- **Park:** a swing moves with nobody on it, and stops when a player comes within 60 px (`scripts/swing.gd`). **Diner:** a jukebox plays an old record, louder as you come near (`scripts/jukebox.gd`); the music tape covers it. Each player has his own of both: nothing is sent.
+- **Landing pad:** 16 lamps around it, red, blinking during the countdown, green once the pod is ready (`Props3D.pad_lights`).
+- **North street:** the army's checkpoint, and "COLONY'S DEAD" painted on its burnt truck. **South street:** a car that spun across the road.
+
 ![Plan of the extraction site](docs/maps/city.svg)
 
 ## Project layout
@@ -961,7 +967,7 @@ scripts/
   locked_door.gd safe.gd loot_safe.gd   locked doors, safes, the commander's safe
   memorial.gd memorial_menu.gd gold_npc.gd   the city's memorial, what's offered to it, and Gold in front of it
   extraction.gd        the extraction pod: circle, countdown, waves, take-off
-  room_layouts.gd      the rooms furnished by hand (all the areas but the city)
+  room_layouts.gd      the rooms furnished by hand (every area)
   stashes.gd stash_menu.gd   the lockers and what they hold, their menu
   dispenser.gd dispenser_menu.gd   the drug (Asylum) and ammo (extraction site) dispensers and their menu
   dropped_item.gd      what players put on the ground
@@ -983,6 +989,7 @@ scripts/
   relic.gd             hidden relic: hold Interact for a permanent team bonus (or a vault key)
   merchant.gd deal_menu.gd   the devil deal merchants, their menu
   stone_angel.gd       the Crypt's statues, that turn when nobody looks
+  swing.gd jukebox.gd  the park's swing and the diner's jukebox, in the city
   res_stone.gd         the Crypt's resurrection stone (one use)
   boss_door.gd         boss room shutters
   cleave_wave.gd thrown_cleaver.gd   the Prisoner's waves and his thrown cleaver
@@ -1053,9 +1060,10 @@ The heroes, their tools and the monsters are low-poly scenes in `assets/models` 
 godot --path . res://tools/render_icons.tscn   # pictures of the menus and the HUD, from the models -> assets/icons, icon.png (the metro of the title screen)
 cd tools && python3 gen_sfx.py ..               # sounds -> assets/sfx (Python 3 with NumPy)
 cd tools && python3 gen_casino.py ..            # the music and sounds of a safe being opened (NumPy and ffmpeg)
+cd tools && python3 gen_jukebox.py ..           # the diner's song and the swing's creak (NumPy and ffmpeg)
 ```
 
-**The maps** are drawn by code (`props3d.gd`, `view3d.gd`), and every face is made of something: painted metal, steel, wood, stone, cloth, tiles, earth, resin, asphalt, tread plate, blocks or rubber. `Bake.guess` picks it from the colour; set `b.stuff = Bake.WOOD` to choose (`PROP_OF`, `FLOOR_OF` and `WALL_OF` in `view3d.gd` do it by piece of furniture, floor and wall). The sheet gives each material its stains, relief and wear; the shader (`MADE_OF` in `bake.gd`) adds rubbed and rounded edges, rust, dirt, puddles (areas in `DAMP`), and a shadow at the foot of what stands on the floor (`View3D._build_shade`). `python3 tools/make_surfaces.py` makes the sheet again.
+**The maps** are drawn by code (`props3d.gd`, `view3d.gd`), and every face is made of something: painted metal, steel, wood, stone, cloth, tiles, earth, resin, asphalt, tread plate, blocks or rubber. `Bake.guess` picks it from the colour; set `b.stuff = Bake.WOOD` to choose (`PROP_OF`, `FLOOR_OF` and `WALL_OF` in `view3d.gd` do it by piece of furniture, floor and wall). The sheet gives each material its stains, relief and wear; the shader (`MADE_OF` in `bake.gd`) adds rubbed and rounded edges, rust, dirt, puddles (title screen only), and a shadow at the foot of what stands on the floor (`View3D._build_shade`). `python3 tools/make_surfaces.py` makes the sheet again.
 
 Red's pistol, Eagle and reload (`red_pistol`, `sniper`, `red_reload`), the zombies, dogs, aliens, Banshee, chainsaw, the hits you take and the lockers you open are recordings supplied by hand, trimmed and levelled: `zombie_*`, `dog_growl`, `hound_growl` (the same, lower), `alien*`, `banshee_*`, `chainsaw`, `player_hit`, `cheer` and `container_open`. `Sfx.VOICES` limits how many of each long one can be heard at once, so a horde doesn't cover the rest.
 

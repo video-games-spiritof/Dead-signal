@@ -7,7 +7,7 @@ const NAMES: Array[String] = [
 	"levelup", "heal", "denied", "step", "ambient",
 	"swing", "thud", "place", "snap", "bat", "summon",
 	"chainsaw", "neigh", "zip", "clank", "stim", "vacuum", "portal", "ping", "channel",
-	"scream", "drag", "laser", "servo", "screech", "splat", "wail", "bow", "rattle", "sniper", "gasp", "tension", "player_hit", "container_open", "cheer", "siren", "thruster", "reel_tick", "reel_stop", "jackpot",
+	"scream", "drag", "laser", "servo", "screech", "splat", "wail", "bow", "rattle", "sniper", "gasp", "tension", "player_hit", "container_open", "cheer", "siren", "thruster", "reel_tick", "reel_stop", "jackpot", "creak",
 	"zombie_growl", "zombie_moan", "dog_growl", "hound_growl", "alien", "alien_boss", "banshee_wail", "banshee_cry", "banshee_net",
 ]
 const POOL_SIZE := 20
@@ -112,6 +112,11 @@ func play_tape(id: String, at: float) -> void:
 	_tape.play(at)
 	_ambient.volume_db = -60.0
 	_mute_tension(true)
+
+
+## the tape covers whatever else plays music (Jukebox)
+func tape_playing() -> bool:
+	return _tape_on
 
 
 func stop_tape() -> void:

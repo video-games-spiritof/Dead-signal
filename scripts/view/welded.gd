@@ -4,7 +4,7 @@ extends MeshInstance3D
 ## is one or two draw calls instead of about ten. The parts themselves stay in the tree, not drawn: Actor turns them,
 ## and Fx3D.scatter takes them from there when the body comes apart.
 
-static var _made: Dictionary = {}  ## first part's mesh -> the welded one
+static var _made: Dictionary = {}  ## first part's mesh, and how many parts -> the welded one
 
 var _nodes: Array[Node3D] = []  ## every joint and part, parents first
 var _up := PackedInt32Array()  ## each one's parent among them (-1: the body)
@@ -58,7 +58,7 @@ func _reach(parts: Array) -> AABB:
 
 ## the welded mesh of these parts, made the first time (while loading: View3D.warm_step)
 static func of(parts: Array) -> ArrayMesh:
-	var key: Mesh = (parts[0] as MeshInstance3D).mesh
+	var key: Array = [(parts[0] as MeshInstance3D).mesh, parts.size()]
 	if not _made.has(key):
 		_made[key] = _weld(parts)
 	return _made[key]

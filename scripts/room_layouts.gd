@@ -10,17 +10,21 @@ extends RefCounted
 ## - "neon": a tube on the north wall that keeps failing. - "lamp": a warm one, above. - "wall_screen": 0 = the rocket, 1 = its engines. - "sparks": a violet one that keeps failing. - "loot_safe": searched like a locker, with what's in it.
 ## - "glow": a green one ("blue": under the screens), for the tanks ("tank", 1 = shattered). - "meat_rail": from one place to the other, under the ceiling. - "poster": Gold's, on the north wall.
 ## - "bars": along the north wall (row 0), from one place to the other.
+## - "holding_cell": bars around it, against the north wall (who's in there: ShipMaps, "inmate"). - "body_bag": 1 = open and empty, 2 = a hand out of it.
 ## - "queue": a rope from one place to the other. - "op_lamp": over the table, with its light. - "number_board": what it shows.
 ## - "drawing": which of the children's, on the wall. - "black_blood": how big, 0 to 2.
 ## - "chairs_round": the poker room's, how many, and how far from there, in tiles.
 ## - "target_down": an angle, and how many lie under it.
 ## - "corpse": the side is where the head points; blood under it, none around.
-## Rules: drawers go next to a bed, lockers together (Stashes.MOST_IN_ALL an area). Dormitory: beds only in the rooms called
+## Rules: drawers go next to a bed, lockers together (nine an area, 15 in the city). Dormitory: beds only in the rooms called
 ## one ("... room"), every locker in the storage but the sergeant's and the trainees'.
 
 const FACING := {"south": 0.0, "east": 90.0, "north": 180.0, "west": 270.0}
 ## solid part of each, px, and whether everything but feet passes over it; no entry: not solid
 const SOLID := {
+	"checkout": [Vector2(46, 12), true], "pub_counter": [Vector2(142, 13), true], "car": [Vector2(38, 14), false],
+	"cart": [Vector2(18, 11), true], "cart_down": [Vector2(18, 14), true], "slide": [Vector2(12, 34), true], "roundabout": [Vector2(26, 26), true], "spring_horse": [Vector2(12, 8), true], "swing": [Vector2(50, 8), true],
+	"jukebox": [Vector2(18, 10), false], "ward_screen": [Vector2(30, 5), false], "army_truck": [Vector2(88, 27), false], "sandbags": [Vector2(38, 11), true],
 	"bunk": [Vector2(14, 24), true], "locker": [Vector2(12, 8), false], "drawers": [Vector2(16, 8), false],
 	"desk": [Vector2(26, 9), false], "chair": [Vector2(10, 10), true], "bench": [Vector2(22, 7), true], "candles": [Vector2(7, 7), true],
 	"shelf": [Vector2(44, 9), false], "crates": [Vector2(40, 11), false], "bookshelf": [Vector2(16, 8), false],
@@ -38,13 +42,13 @@ const SOLID := {
 	"iv_stand": [Vector2(6, 6), true], "hbed": [Vector2(28, 12), true], "cradle": [Vector2(13, 20), true],
 	"research_computer": [Vector2(84, 33), false], "lab_table": [Vector2(32, 15), true], "launch_row": [Vector2(88, 9), false], "launch_desk": [Vector2(31, 10), true],
 	"officer_bed": [Vector2(17, 28), true], "coffee_bar": [Vector2(30, 9), true], "loot_safe": [Vector2(22, 10), false], "officer_table": [Vector2(30, 18), true], "portal": [Vector2(48, 40), false],
-	"wheelchair": [Vector2(12, 12), true], "sarcophagus": [Vector2(24, 13), false], "pew": [Vector2(48, 9), true], "stone_angel": [Vector2(12, 11), false], "candelabra": [Vector2(6, 6), true], "tall_clock": [Vector2(13, 8), false], "throne": [Vector2(26, 24), false], "treasure": [Vector2(16, 11), true], "restraint_chair": [Vector2(13, 14), false], "bathtub": [Vector2(29, 13), true], "specimen_shelf": [Vector2(44, 8), false], "ward_table": [Vector2(32, 17), true], "gramophone": [Vector2(11, 11), true],
+	"wheelchair": [Vector2(12, 12), true], "sarcophagus": [Vector2(24, 13), false], "pew": [Vector2(48, 9), true], "counter": [Vector2(18, 10), false], "palm": [Vector2(9, 9), true], "dead_tree": [Vector2(9, 9), true], "barrier": [Vector2(28, 7), true], "dumpster": [Vector2(24, 12), false], "stone_angel": [Vector2(12, 11), false], "candelabra": [Vector2(6, 6), true], "tall_clock": [Vector2(13, 8), false], "throne": [Vector2(26, 24), false], "treasure": [Vector2(16, 11), true], "restraint_chair": [Vector2(13, 14), false], "bathtub": [Vector2(29, 13), true], "specimen_shelf": [Vector2(44, 8), false], "ward_table": [Vector2(32, 17), true], "gramophone": [Vector2(11, 11), true],
 	 "poker_table": [Vector2(34, 28), true], "poker_chair": [Vector2(10, 10), true], "paper_table": [Vector2(62, 28), true], "meat_table": [Vector2(40, 13), true],
 }
 ## how far from the wall behind it something stands, px off the middle of its cell
 const BACK := 2.0
 ## what is left of the stains and the rust on the walls, floors and furniture of these areas (1 = as everywhere else)
-const GRIME := {"dormitory": 0.1, "cantina": 0.1, "laboratory": 0.1, "prison": 0.1, "junkyard": 0.1, "bridge": 0.1, "asylum": 0.1, "crypt": 0.1}
+const GRIME := {"dormitory": 0.1, "cantina": 0.1, "laboratory": 0.1, "prison": 0.1, "junkyard": 0.1, "bridge": 0.1, "asylum": 0.1, "crypt": 0.1, "city": 0.25}
 
 ## the floor of the rooms that don't have their area's: a View3D.FLOORS tile
 const FLOORS := {"cantina": {"kitchen": 30, "metro": 0}, "junkyard": {"computer": 31, "half": 12}}
@@ -54,6 +58,14 @@ const WALLS := {"junkyard": {"computer": [Color(.23, .14, .075), Color(.15, .09,
 
 ## what runs across the floor from a room to the next, outside of ROOMS: [what, its points in tiles]
 const TRAILS := {
+	# pairs of lockers in the streets, against the fronts of the buildings: their cells
+	"city": [["lockers", [Vector2i(74, 7), Vector2i(75, 7), Vector2i(55, 38), Vector2i(56, 38), Vector2i(48, 67), Vector2i(49, 67)]],
+		# the army's checkpoint across the north street: what, where in tiles, side it faces
+		["street", [["army_truck", Vector2(58.2, 8.9)], ["barrier", Vector2(54.0, 12.6), "east"], ["barrier", Vector2(62.4, 12.6), "east"], ["barrier", Vector2(63.2, 8.8), "east"], ["sandbags", Vector2(57.4, 13.2)], ["sandbags", Vector2(60.0, 13.2)],
+			["corpse", Vector2(59.0, 11.7), "west"], ["corpse", Vector2(64.6, 10.4), "east"], ["beacon", Vector2(63.2, 8.8)]]],
+		# south street: somebody lost control of his car, coming from the east
+		["skid_marks", [Vector2(67.4, 71.9), Vector2(65.6, 71.8), Vector2(64.0, 71.2), Vector2(62.6, 70.6), Vector2(61.2, 70.5)]],
+		["street", [["car", Vector2(61.0, 70.5), 74.0, 0]]]],
 	# out of cell 2 and along the corridor, to whoever it was
 	"asylum": [["blood_trail", [Vector2(40.4, 18.6), Vector2(41.3, 20.4), Vector2(41.3, 22.6), Vector2(41.9, 24.8), Vector2(43.6, 26.4), Vector2(46.2, 27.2), Vector2(49.0, 26.5), Vector2(51.4, 26.4), Vector2(54.4, 27.0)]]],
 }
@@ -196,6 +208,37 @@ const ROOMS := {
 			["locker", "A1"], ["locker", "B1"], ["workbench", "D1-E1"], ["tool_wall", "D1-E1"], ["tool_chest", "K1"], ["shelf", "M1-O1"],
 			["garage_car", "H6"], ["engine_hoist", "D6"], ["loose_wheel", "K7"], ["tool_tray", "J8"], ["lamp", "H7"], ["lamp", "D3"],
 		],
+	},
+	# its streets are World's (_city_dressing), the lockers there in TRAILS
+	"city": {
+		"metro": [["long_bench", "C10-D10", "north"], ["long_bench", "H10-I10", "north"], ["long_bench", "M10-N10", "north"]],
+		"market": [
+			["locker", "A1"], ["locker", "B1"], ["locker", "C1"], ["neon", "F1-G1"], ["crates", "M1-O1"], ["crates", "P1-R1"],
+			["shelf", "B4-D4"], ["shelf", "F4-H4"], ["shelf", "L4-N4"], ["shelf", "P4-R4"], ["shelf", "B7-D7"], ["shelf", "F7-H7"], ["shelf", "L7-N7"], ["shelf", "P7-R7"],
+			["counter", "D10"], ["counter", "M10"], ["counter", "P10"],
+			# what's left of their barricade at the north door
+			["cart", "I2-I3", "north"], ["cart_down", "L2-L3"], ["checkout", "F10-H10"],
+		],
+		"police": [
+			["locker", "A1"], ["locker", "B1"], ["bookshelf", "D1"], ["bookshelf", "E1"], ["holding_cell", "K1-N3"], ["long_bench", "K1-M1"],
+			["counter_desk", "F4-I4", "south", 2], ["desk", "B4-C4"], ["chair", "B5-C5"], ["desk", "B7-C7"], ["chair", "B8-C8"], ["desk", "F8-G8"], ["chair", "F9-G9"],
+		],
+		"park": [
+			["palm", "D3"], ["palm", "Q3"], ["palm", "Q16"], ["dead_tree", "G6"], ["dead_tree", "N6"], ["dead_tree", "B9"],
+			["swing", "C13-D13"], ["slide", "G13-G15"], ["roundabout", "D16-E16"], ["spring_horse", "B15"], ["dead_tree", "N13"], ["dead_tree", "S14"], ["bench", "L17", "north"], ["bench", "N17", "north"], ["bench", "P17", "north"],
+		],
+		"diner": [
+			["locker", "A1"], ["jukebox", "N1"], ["pub_counter", "C2-K2"], ["poster", "L1-M1"], ["mess_chair", "G3"], ["mess_chair", "C3"], ["mess_chair", "D3"], ["mess_chair", "E3"], ["mess_chair", "F3"], ["mess_chair", "H3"], ["mess_chair", "I3"], ["mess_chair", "J3"], ["mess_chair", "K3"],
+			["hall_table", "C5-D5", "south", 1], ["mess_chair", "C4", "north"], ["mess_chair", "D4", "north"], ["mess_chair", "C6"], ["mess_chair", "D6"], ["hall_table", "C9-D9", "south", 2], ["mess_chair", "C8", "north"], ["mess_chair", "D8", "north"], ["mess_chair", "C10"], ["mess_chair", "D10"],
+			["hall_table", "G5-H5", "south", 3], ["mess_chair", "G4", "north"], ["mess_chair", "H4", "north"], ["mess_chair", "G6"], ["mess_chair", "H6"], ["hall_table", "G9-H9", "south", 4], ["mess_chair", "G8", "north"], ["mess_chair", "H8", "north"], ["mess_chair", "G10"], ["mess_chair", "H10"],
+			["hall_table", "K5-L5", "south", 1], ["mess_chair", "K4", "north"], ["mess_chair", "L4", "north"], ["mess_chair", "K6"], ["mess_chair", "L6"], ["hall_table", "K9-L9", "south", 2], ["mess_chair", "K8", "north"], ["mess_chair", "L8", "north"], ["mess_chair", "K10"], ["mess_chair", "L10"],
+		],
+		"hospital": [
+			["locker", "F1"], ["locker", "G1"], ["locker", "H1"], ["med_cabinet", "N1-O1"], ["med_cabinet", "P1-Q1"], ["xray", "S1"],
+			["hbed", "C3"], ["hbed", "C6"], ["hbed", "C9"], ["drawers", "A3"], ["drawers", "A6"], ["drawers", "A9"], ["iv_stand", "E3"], ["iv_stand", "E6"], ["iv_stand", "E9"], ["hbed", "P4"], ["hbed", "P10"], ["drawers", "R4"], ["drawers", "R10"], ["heart_monitor", "N4"], ["heart_monitor", "N10"], ["med_cart", "J5"], ["wheelchair", "H8"], ["wheelchair", "M11"], ["wait_seats", "I11-J11"],
+			["body_bag", "A11-A12", "south", 0], ["body_bag", "B11-B12", "south", 0], ["body_bag", "C11-C12", "south", 2], ["body_bag", "D11-D12", "south", 0], ["body_bag", "E11-E12", "south", 0], ["body_bag", "F11-F12", "south", 1], ["ward_screen", "G11-G12", "east"],
+		],
+		"pod": [["barrier", "C7"], ["barrier", "AB7"], ["barrier", "C20"], ["barrier", "AB20"], ["barrier", "I2"], ["barrier", "S2"], ["dumpster", "F1"], ["dumpster", "Y1"]],
 	},
 	# a cathedral under the city, and what stands in it: StoneAngel
 	"crypt": {

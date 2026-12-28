@@ -37,7 +37,7 @@ var _light: Lamp
 
 
 func _ready() -> void:
-	_light = Lamp.make(GREEN, 9.0, 1.1)
+	_light = Lamp.make(RED, 9.0, 1.1)
 	_light.position = Vector2(0, 10)
 	add_child(_light)
 
@@ -63,7 +63,7 @@ func crew() -> Vector2i:
 
 
 func _process(delta: float) -> void:
-	_light.color = GREEN if state != COUNT or held else RED
+	_light.color = GREEN if state in [READY, AWAY] else RED  # as the lamps around the pad (View3D)
 	_light.energy = 0.9 + 0.3 * sin(Time.get_ticks_msec() / 250.0)
 	if state == AWAY:
 		flight += delta

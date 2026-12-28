@@ -4,16 +4,8 @@ extends Node
 ## Only lockers can be searched, every locker can, and they look the same everywhere: the rest of the furniture is
 ## scenery. Every machine puts them in the same places; the host decides what's inside (Game.loot) and who takes it.
 
-const MOST := 3  ## in a room, or a street (but where RoomLayouts says otherwise)
-const MOST_IN_ALL := 9  ## in an area
-const MOST_IN_CITY := 15
-const IN_STREETS := 6  ## of those 15
 const REACH := 15.0  ## px from the locker
 const SIZE := Vector2(12, 8)  ## its footprint, px
-const SCENERY := {"drawers": Vector2(16, 8), "desk": Vector2(26, 9)}  ## what else stands against the walls
-const KINDS := {"laboratory": ["drawers", "desk"], "prison": ["desk"], 
-	"junkyard": ["drawers"], "bridge": ["desk", "drawers"], "asylum": ["drawers", "desk"], "crypt": ["drawers"],
-	"city": ["drawers", "desk"]}
 const CITY := {"ammo": 14, "medkit": 9}  ## in the city, where the run ends: far more of both (a third more for each teammate)
 const AMMO := Vector2i(2, 3)  ## finds of Game.AMMO_FOUND in an area (one more for each teammate)
 
@@ -28,43 +20,6 @@ func in_room(i: int) -> Array[Dictionary]:
 	return list.filter(func(s: Dictionary) -> bool: return s["room"] == i)
 
 
-## The lockers, then drawers and desks around them. One locker wherever something always lies, one for the music tape,
-## and the others in rooms drawn at random
-func furnish() -> void:
-	if RoomLayouts.ROOMS.has(world.area):  # laid out by hand
-		return
-	_dice.seed = hash("stashes%d%s" % [Game.run_seed, world.area])
-	var most := MOST_IN_CITY if world.area == "city" else MOST_IN_ALL
-	var free: Array[int] = []
-	for i in world.gen.rooms.size():
-		var tag := _tag(i)
-		if _hides(world.gen.infos[i]) or tag == "cell":
-			_locker(i, true)
-		if tag not in ["metro", "boss", "vault", "cell", "cemetery", "pod", "park", "memorial"] and i != world.merchant_room:
-			free.append(i)
-	for i in _shuffled(_quiet_rooms().filter(func(i: int) -> bool: return i in free)):
-		if _locker(i, false):
-			break
-	if world.area == "city":
-		var streets := _shuffled(range(world.gen.rooms.size(), world.gen.zones().size()))
-		for i: int in _shuffled(streets + streets + streets):
-			if list.size() >= IN_STREETS:
-				break
-			_street_locker(i)
-	for i: int in _shuffled(free + free + free):
-		if list.size() >= most:
-			break
-		if in_room(i).size() < MOST:
-			_locker(i, false)
-	for i in free:
-		for k in 2 + int(world.gen.rooms[i].get_area() >= 110) - in_room(i).size():
-			var kinds: Array = KINDS[world.area]
-			var what: String = kinds[_dice.randi() % kinds.size()]
-			var at := _wall_spot(i, SCENERY[what])
-			if at != Vector2.INF:
-				world._solid_prop(what, at, SCENERY[what]).variant = {"crypt": 1, "junkyard": 2}.get(world.area, 0)
-
-
 func _tag(i: int) -> String:
 	return str(world.gen.infos[i].get("tag", ""))
 
@@ -76,26 +31,6 @@ func _shuffled(a: Array) -> Array:
 		a[j] = a[k]
 		a[k] = x
 	return a
-
-
-## does something always lie in that room?
-func _hides(info: Dictionary) -> bool:
-	return str(info.get("item", "")) in ["key", "half"] or int(info.get("heal", 0)) > 0
-
-
-func _locker(i: int, needed: bool) -> bool:
-	var at := _wall_spot(i, SIZE)
-	if at == Vector2.INF and needed:  # no wall free: in the room, as close to it as can be
-		var r := world.gen.rooms[i]
-		for c in r.get_area():
-			var to := world.cell_center(r.position + Vector2i(c % r.size.x, c / r.size.x))
-			if world._fits(Rect2(to - SIZE / 2.0, SIZE), false):
-				at = to
-				break
-	if at == Vector2.INF:
-		return false
-	stand(i, at)
-	return true
 
 
 func stand(i: int, at: Vector2, face: float = 0.0) -> void:
@@ -125,30 +60,6 @@ func is_safe(id: int) -> bool:
 	return by_id.has(id) and (by_id[id] as Dictionary).has("holds")
 
 
-## somewhere against the north wall of a room (INF: no space left)
-func _wall_spot(i: int, size: Vector2) -> Vector2:
-	var r := world.gen.rooms[i]
-	for x: int in _shuffled(range(r.position.x + 1, r.end.x - 1)):
-		if world.kitchen.grow(1).has_point(Vector2i(x, r.position.y)):
-			continue
-		var at := world.cell_center(Vector2i(x, r.position.y)) + Vector2(0, -2)
-		if world._fits(Rect2(at - size / 2.0, size), true):
-			return at
-	return Vector2.INF
-
-
-## on the pavement, against the front of a building
-func _street_locker(i: int) -> void:
-	var r: Rect2i = world.gen.zones()[i]
-	if r.size.x < 12 or r.size.y < 7 or in_room(i).size() >= MOST:
-		return
-	for k in 12:
-		var at := world.cell_center(Vector2i(_dice.randi_range(r.position.x + 1, r.end.x - 2), r.position.y)) + Vector2(0, -2)
-		if world._fits(Rect2(at - SIZE / 2.0, SIZE), true, true):
-			stand(i, at)
-			return
-
-
 # ------------------------------------------------------------------ what's inside
 ## host: hides everything, the first time this area is built in the run
 func fill() -> void:
@@ -157,6 +68,7 @@ func fill() -> void:
 	if Game.loot.has(world.area):  # a resumed run
 		_rehouse(Game.loot[world.area])
 		return
+	_dice.seed = hash("stashes%d%s" % [Game.run_seed, world.area])
 	Game.loot[world.area] = {}
 	Game.searched[world.area] = {}
 	for s in list:

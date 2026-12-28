@@ -18,7 +18,7 @@ const STEEL := Color(.58, .58, .60)
 ## how each kind moves: "walk" (two legs), "run" (four or more), "float", "ride" (a horse), "still".
 ## size: scale; aim: it faces whoever it fights rather than where it goes
 const KINDS := {
-	"zombie": {"move": "walk"}, "prisoner": {"move": "walk", "size": 1.35}, "robot": {"move": "walk", "aim": true},
+	"zombie": {"move": "walk"}, "inmate": {"move": "walk"}, "prisoner": {"move": "walk", "size": 1.35}, "robot": {"move": "walk", "aim": true},
 	"boss": {"move": "walk", "aim": true}, "foreman": {"move": "walk", "aim": true}, "patient": {"move": "walk"},
 	"screamer": {"move": "walk", "aim": true}, "doctor": {"move": "walk", "aim": true, "size": 1.3},
 	"skeleton": {"move": "walk", "aim": true}, "skeleton_mage": {"move": "float", "aim": true},
@@ -41,6 +41,7 @@ const ZOMBIES := ["zombie", "zombie_big", "zombie_medic"]
 ## what keeps the hands on it.
 const POSES := {
 	"zombie": {4: {"arm_r": Vector3(-1.6, 0, -.15), "arm_l": Vector3(-.5, 0, 0), "top": Vector3(-.22, 0, 0), "head": Vector3(-.2, 0, 0)}},
+	"inmate": {"rest": {"arm_r": Vector3(-.42, .42, 0), "arm_l": Vector3(.02, -.36, 0)}, 4: {"arm_r": Vector3(-.7, 0, 0), "arm_l": Vector3(-.7, 0, 0), "top": Vector3(.18, 0, 0), "head": Vector3(-.25, 0, 0)}},
 	"prisoner": {4: {"arm_r": Vector3(-2.1, 0, -.1), "top": Vector3(-.2, -.5, 0)}, 5: {"arm_r": Vector3(.3, 0, .35), "top": Vector3(.4, .6, 0)}},
 	"robot": {4: {"arm_r": Vector3(-.3, 0, 0)}, 5: {"arm_r": Vector3(-.45, 0, 0), "top": Vector3(-.1, 0, 0)}},
 	"boss": {4: {"arm_l": Vector3(.3, 0, .4), "arm_r": Vector3(.3, 0, -.4), "top": Vector3(-.12, 0, 0)}, 5: {"arm_l": Vector3(-1.9, 0, .3), "arm_r": Vector3(-1.9, 0, -.3)}},
@@ -118,6 +119,15 @@ static func make(kind: String) -> Node3D:
 	match id:
 		"zombie":
 			r = _load(ZOMBIES[randi() % ZOMBIES.size()])
+		"inmate":  # both hands in his cuffs
+			r = _load("zombie")
+			for side: String in ["l", "r"]:
+				var arm := r.find_child("arm_" + side, true, false) as Node3D
+				var k := 1.0 if side == "l" else -1.0
+				_part(arm, "inmate", "cuff_" + side, Vector3(0, -.10, .40) if side == "l" else Vector3(0, -.24, .34), func(b: Bake) -> void:
+					b.stuff = Bake.STEEL
+					b.hoop(.070, .022, Color(.36, .37, .39), Vector3.ZERO, Vector2.ONE, 10)
+					b.limb(Vector3(-k * .06, 0, 0), Vector3(-k * .15, -.03, .02), .018, .018, Color(.50, .52, .55), 5))
 		"mimic":
 			r = _load("mimic")
 			var lid := r.find_child("lid", true, false) as MeshInstance3D

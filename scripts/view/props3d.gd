@@ -804,6 +804,8 @@ static func _build(b: Bake, floor_b: Bake, prop: Prop, p: Vector3) -> void:
 			b.limb(p + Vector3(-w * .12, .845, .16), p + Vector3(w * .06, .845, .04), .017, .014, Color(.42, .43, .45), 5)
 			b.box(Vector3(.07, .03, .05), Color(.42, .43, .45), p + Vector3(w * .07, .85, .035), Vector3(0, 30, 0))
 			b.stuff = -1
+		"train" when prop.variant == 1:
+			_last_train(b, p)
 		"train":
 			var steel := Color(.32, .36, .43)
 			b.box(Vector3(3.4, 1.5, 1.0), steel, p + Vector3(0, .95, 0))
@@ -814,6 +816,39 @@ static func _build(b: Bake, floor_b: Bake, prop: Prop, p: Vector3) -> void:
 				b.box(Vector3(.4, .45, .04), Color(.12, .32, .38), p + Vector3(x, 1.25, .5), Vector3.ZERO, true)
 			for x in [-.26, .26]:
 				b.box(Vector3(.48, 1.35, .05), steel.darkened(.25), p + Vector3(x, .92, .5))
+		"checkout":
+			_checkout(b, p)
+		"pub_counter":
+			_pub_counter(b, p, 9.0)
+		"skid_marks":
+			_skid_marks(floor_b, prop.path)
+		"cart":
+			_cart_big(b, p, Basis.IDENTITY)
+		"cart_down":  # on its side
+			_cart_big(b, p + Vector3(0, .36, .55), Basis.from_euler(Vector3(deg_to_rad(-96), deg_to_rad(r(-18, 18)), 0)))
+		"cell_bars":
+			_cell_bars(b, p, prop.size / 16.0, prop.variant == 1)
+		"slide":
+			_slide(b, p)
+		"roundabout":
+			_roundabout(b, p)
+		"spring_horse":
+			_spring_horse(b, p)
+		"body_bag":
+			_body_bag(b, p, prop.variant)
+		"ward_screen":
+			_ward_screen(b, p)
+		"army_truck":
+			_army_truck(b, p)
+		"sandbags":
+			_sandbags(b, p)
+		"beacon":  # on a barrier
+			b.stuff = Bake.STEEL
+			b.cyl(.09, .11, .08, IRON.darkened(.3), p + Vector3(0, .69, 0), Vector3.ZERO, 9)
+			b.ball(.095, Color(1.0, .50, .10), p + Vector3(0, .77, 0), Vector3(1, 1.15, 1), 8, true)
+			b.stuff = -1
+		"swing", "jukebox":  # they move, or shine: View3D's things
+			pass
 		"rug":
 			floor_b.quad(p.x - 3.0, p.z - 2.0, p.x + 3.0, p.z + 2.0, .007, Color(.26, .05, .07))
 			floor_b.quad(p.x - 2.7, p.z - 1.7, p.x + 2.7, p.z + 1.7, .010, Color(.42, .30, .12))
@@ -3325,7 +3360,60 @@ static func memorial() -> ArrayMesh:
 		b.limb(at, at + Vector3(r(-.1, .1), .04, .34), .015, .01, Color(.20, .28, .14), 4)
 		b.ball(.07, [Color(.55, .10, .12), Color(.70, .62, .50)][i % 2], at + Vector3(0, .06, .36), Vector3(1, .7, 1), 6)
 	b.ball(.2, Color(.27, .29, .22), Vector3(1.75, .44, .66), Vector3(1, .75, 1.15), 8)
+	_left_there(b)
 	return b.mesh()
+
+
+## at the foot of the steps: the photos of those they lost, flowers, candles, a child's bear
+static func _left_there(b: Bake) -> void:
+	for i in 9:
+		var at := Vector3(-2.25 + i * .56 + r(-.05, .05), 0, .98 + (.22 if i % 2 else 0.0))
+		var w := r(.24, .32)
+		var tall := w * 1.28
+		var frame := Bake.new()
+		frame.stuff = Bake.WOOD
+		frame.box(Vector3(w + .06, tall + .06, .035), [Color(.30, .16, .07), Color(.10, .09, .085), Color(.50, .38, .15)][i % 3], Vector3(0, tall / 2 + .03, 0))
+		frame.stuff = Bake.GLAZE
+		var paper: Color = [Color(.62, .56, .44), Color(.50, .52, .52), Color(.60, .50, .38)][_rng.randi() % 3]
+		frame.box(Vector3(w, tall, .006), paper, Vector3(0, tall / 2 + .03, .020))
+		var skin: Color = [Color(.55, .38, .27), Color(.36, .23, .15), Color(.66, .50, .38)][_rng.randi() % 3]
+		var hair: Color = [Color(.10, .07, .05), Color(.30, .18, .08), Color(.42, .40, .38)][_rng.randi() % 3]
+		var both := i % 4 == 2  # two of them on this one
+		var heads: Array[int] = []
+		heads.assign([-1, 1] if both else [0])
+		for k in heads:
+			var x := k * w * .22
+			var size := w * (.17 if both else .22)
+			frame.ball(size, Color(.16, .20, .27).lerp(Color(.34, .12, .10), _rng.randf()), Vector3(x, tall * .20 + .03, .022), Vector3(1.55, 1.05, .05), 9)
+			frame.ball(size, hair, Vector3(x, tall * .62 + .03, .022), Vector3(.92, 1.12, .05), 9)
+			frame.ball(size * .80, skin, Vector3(x, tall * .58 + .03, .025), Vector3(.86, 1.05, .05), 9)
+		b.merge(frame, Transform3D(Basis.from_euler(Vector3(deg_to_rad(-20), deg_to_rad(r(-16, 16)), 0)), at))
+	for i in 11:  # bunches of flowers, in paper
+		var at := Vector3(-2.45 + i * .49 + r(-.08, .08), .03, 1.42 + r(-.12, .16))
+		var way := Vector3(r(-.4, .4), 0, 1).normalized()
+		b.stuff = Bake.CLOTH
+		b.limb(at + way * .22, at - way * .10 + Vector3(0, .05, 0), .03, .10, [Color(.62, .60, .54), Color(.40, .30, .18), Color(.55, .44, .46)][i % 3], 7)
+		var c: Color = [Color(.62, .06, .07), Color(.80, .76, .66), Color(.70, .48, .10), Color(.44, .16, .42)][_rng.randi() % 4]
+		for k in 6:
+			b.ball(.052, c.darkened(r(0, .25)), at - way * r(.12, .22) + Vector3(r(-.10, .10), r(.05, .13), 0), Vector3(1, .8, 1), 6)
+		for k in 3:
+			b.limb(at - way * .10 + Vector3(0, .06, 0), at - way * .26 + Vector3(r(-.14, .14), r(.03, .10), 0), .012, .004, Color(.13, .22, .09), 4)
+	for q in [[-1.95, 1.72], [-.62, 1.66], [.86, 1.74], [2.12, 1.62]]:
+		var h := r(.10, .18)
+		b.stuff = Bake.GLAZE
+		b.cyl(.055, .055, h, Color(.62, .10, .08), Vector3(q[0], h / 2, q[1]), Vector3.ZERO, 8)
+		b.ball(.03, Color(1, .74, .32), Vector3(q[0], h + .04, q[1]), Vector3(.8, 1.7, .8), 5, true)
+	b.stuff = Bake.CLOTH  # the bear
+	var fur := Color(.34, .20, .10)
+	var sat := Vector3(1.42, 0, 1.70)
+	b.ball(.13, fur, sat + Vector3(0, .13, 0), Vector3(1, 1.1, .9), 9)
+	b.ball(.10, fur.lightened(.04), sat + Vector3(.02, .32, .01), Vector3.ONE, 9)
+	for k in [-1, 1]:
+		b.ball(.040, fur.darkened(.1), sat + Vector3(.02 + k * .08, .40, 0), Vector3.ONE, 6)
+		b.limb(sat + Vector3(k * .08, .06, .03), sat + Vector3(k * .13, .05, .20), .05, .045, fur, 6)
+		b.limb(sat + Vector3(k * .11, .20, 0), sat + Vector3(k * .19, .09, .08), .042, .035, fur, 6)
+		b.ball(.012, Color(.01, .01, .01), sat + Vector3(.02 + k * .035, .34, .095), Vector3.ONE, 5)
+	b.stuff = -1
 
 
 ## the tiny drone Gold makes: brass and amber
@@ -4567,6 +4655,15 @@ static func _gramophone(b: Bake, p: Vector3) -> void:
 
 ## capitals as a finger draws them: the points of each stroke, in a box of 1 by 1
 const FINGER := {
+	"Y": [[Vector2(.08, 1), Vector2(.50, .50)], [Vector2(.92, .98), Vector2(.50, .50), Vector2(.48, 0)]],
+	"I": [[Vector2(.50, 1), Vector2(.48, 0)]],
+	"'": [[Vector2(.46, 1.06), Vector2(.36, .74)]],
+	"T": [[Vector2(.04, .97), Vector2(.96, 1)], [Vector2(.50, .98), Vector2(.48, 0)]],
+	"R": [[Vector2(.12, 0), Vector2(.13, 1), Vector2(.60, .98), Vector2(.86, .76), Vector2(.58, .50), Vector2(.14, .48)], [Vector2(.46, .48), Vector2(.92, -.02)]],
+	"N": [[Vector2(.10, 0), Vector2(.12, 1), Vector2(.86, .02), Vector2(.88, 1)]],
+	"B": [[Vector2(.12, 0), Vector2(.13, 1), Vector2(.60, .98), Vector2(.80, .76), Vector2(.54, .53), Vector2(.14, .52)], [Vector2(.54, .53), Vector2(.90, .27), Vector2(.58, .02), Vector2(.12, 0)]],
+	"C": [[Vector2(.88, .84), Vector2(.54, 1), Vector2(.18, .78), Vector2(.10, .45), Vector2(.26, .10), Vector2(.58, 0), Vector2(.90, .16)]],
+	"K": [[Vector2(.13, 1), Vector2(.11, 0)], [Vector2(.86, .99), Vector2(.14, .44)], [Vector2(.34, .60), Vector2(.92, 0)]],
 	"H": [[Vector2(.12, 1), Vector2(.10, 0)], [Vector2(.88, .96), Vector2(.86, -.04)], [Vector2(.10, .50), Vector2(.88, .55)]],
 	"E": [[Vector2(.14, 1), Vector2(.12, .02)], [Vector2(.14, .97), Vector2(.86, 1)], [Vector2(.13, .52), Vector2(.72, .55)], [Vector2(.12, .03), Vector2(.88, .0)]],
 	"D": [[Vector2(.14, 1), Vector2(.12, 0)], [Vector2(.10, .98), Vector2(.55, .94), Vector2(.86, .68), Vector2(.86, .32), Vector2(.52, .04), Vector2(.10, .02)]],
@@ -4916,4 +5013,512 @@ static func _treasure(b: Bake, p: Vector3) -> void:
 		b.ball(.042, q[3], p + Vector3(q[0], q[1], q[2]), Vector3(1, .8, 1), 6)
 	b.stuff = Bake.STEEL  # a cup
 	b.cyl(.075, .035, .11, OLD_GOLD.lightened(.1), p + Vector3(-.28, .60, -.08), Vector3(0, 0, 24), 10)
+	b.stuff = -1
+
+
+# ------------------------------------------------------------------ the city
+
+const RAIL := Color(.56, .58, .61)
+const OLIVE := Color(.17, .19, .11)
+const CHAR := Color(.045, .040, .036)
+
+
+## the train nobody left in: three cars' worth of side, two of its doors wide open, seats and what's on them inside
+static func _last_train(b: Bake, p: Vector3) -> void:
+	var steel := Color(.32, .36, .43)
+	var band := Color(.72, .52, .14)
+	var half := 4.05
+	b.stuff = Bake.STEEL
+	b.box(Vector3(half * 2 - .1, .25, .9), Color(.06, .06, .08), p + Vector3(0, .12, 0))
+	b.box(Vector3(half * 2, .06, 1.0), Color(.15, .155, .165), p + Vector3(0, .26, 0))  # its floor
+	b.box(Vector3(half * 2, 1.45, .06), Color(.25, .27, .29), p + Vector3(0, .98, -.47))
+	b.box(Vector3(half * 2, .08, 1.0), steel.lightened(.05), p + Vector3(0, 1.74, 0))
+	b.box(Vector3(half * 2 - .2, .12, .84), steel.lightened(.1), p + Vector3(0, 1.83, 0))
+	for x in [-half, half]:
+		b.box(Vector3(.08, 1.5, 1.0), steel, p + Vector3(x, .98, 0))
+	for x in [-1.35, 1.35]:  # between two cars
+		b.box(Vector3(.10, 1.56, .98), Color(.07, .07, .075), p + Vector3(x, .98, 0))
+		for i in 4:
+			b.box(Vector3(.13, 1.52, .03), Color(.10, .10, .105), p + Vector3(x, .98, .50 - i * .03))
+	var side := func(from: float, to: float) -> void:  # a stretch of the side with its windows
+		var w := to - from
+		var mid := (from + to) / 2
+		b.stuff = Bake.PAINT
+		b.box(Vector3(w, .70, .06), steel, p + Vector3(mid, .62, .47))
+		b.box(Vector3(w, .15, .075), band, p + Vector3(mid, .66, .47))
+		b.box(Vector3(w, .20, .06), steel, p + Vector3(mid, 1.62, .47))
+		var n := maxi(1, roundi(w / .62))
+		for i in n + 1:
+			b.box(Vector3(.09, .58, .06), steel, p + Vector3(from + .045 + (w - .09) * i / n, 1.25, .47))
+	for car: float in [-2.70, 0.0, 2.70]:
+		side.call(car - 1.30, car - .46)
+		side.call(car + .46, car + 1.30)
+		b.stuff = Bake.STEEL
+		b.box(Vector3(.98, .10, .09), steel.darkened(.3), p + Vector3(car, 1.67, .47))
+		b.box(Vector3(.92, .03, .14), band, p + Vector3(car, .285, .50))
+		for k in [-1, 1]:  # its two leaves, pushed back over the side; the last car's got stuck half way
+			var gone := .62 if car < 2.0 else (.62 if k < 0 else .30)
+			b.box(Vector3(.40, 1.36, .035), steel.darkened(.22), p + Vector3(car + k * gone, .96, .525))
+			b.stuff = Bake.GLAZE
+			b.box(Vector3(.24, .46, .04), Color(.06, .09, .10), p + Vector3(car + k * gone, 1.22, .528))
+			b.stuff = Bake.STEEL
+		for k in [-1, 1]:  # seats along the back, a pole
+			b.stuff = Bake.PAINT
+			b.box(Vector3(.78, .07, .30), Color(.42, .13, .09), p + Vector3(car + k * .80, .56, -.26))
+			b.box(Vector3(.78, .36, .06), Color(.42, .13, .09).darkened(.1), p + Vector3(car + k * .80, .78, -.42), Vector3(-8, 0, 0))
+			b.stuff = Bake.STEEL
+			b.limb(p + Vector3(car + k * .34, .28, -.05), p + Vector3(car + k * .34, 1.70, -.05), .018, .018, Color(.70, .62, .30), 6)
+	b.stuff = Bake.CLOTH  # what they dropped
+	b.box(Vector3(.34, .22, .20), Color(.13, .16, .22), p + Vector3(-2.52, .40, .12), Vector3(0, 24, 0))
+	b.box(Vector3(.40, .30, .18), Color(.26, .15, .07), p + Vector3(.12, .43, -.02), Vector3(0, -14, 0))
+	b.stuff = -1
+	for q in [[Vector3(.80, .57, -.20), 0.0], [Vector3(-3.42, .57, -.20), 8.0]]:  # and two who are still waiting
+		var who := Models.figure("zombie_medic" if q[1] else "zombie", {"leg_l": Vector3(-82, 0, 6), "leg_r": Vector3(-80, 0, -6), "shin_l": Vector3(78, 0, 0), "shin_r": Vector3(74, 0, 0),
+			"arm_l": Vector3(40, 0, 10), "arm_r": Vector3(20, 0, -8), "head": Vector3(38, 0, q[1] * 2), "top": Vector3(10, 0, 0)}, Color(.62, .62, .64))
+		b.merge(who, Transform3D(Basis.from_scale(Vector3(.72, .72, .72)), p + q[0] + Vector3(0, -.62, 0)))
+
+
+static func _cart_big(b: Bake, p: Vector3, turn: Basis) -> void:
+	var q := Bake.new()
+	_cart(q, Vector3.ZERO)
+	b.merge(q, Transform3D(turn * Basis.from_scale(Vector3.ONE * 1.3), p))
+
+
+static func _cart(b: Bake, p: Vector3) -> void:
+	b.stuff = Bake.STEEL
+	var wire := RAIL.darkened(r(.05, .25))
+	var red := Color(.50, .07, .05)
+	var corner := func(k: float, h: float, z: float) -> Vector3:  # the basket: wider at the top, deeper by the handle
+		return p + Vector3(lerpf(-.40, .46, k) + (.05 if k > .5 else -.03) * h, lerpf(lerpf(.34, .46, k), .86, h), z * lerpf(.20, .27, h))
+	for h: float in [0.0, .33, .66, 1.0]:
+		var thick := .020 if h in [0.0, 1.0] else .010
+		for z in [-1, 1]:
+			b.limb(corner.call(0.0, h, z), corner.call(1.0, h, z), thick, thick, wire, 4)
+		for k in [0.0, 1.0]:
+			b.limb(corner.call(k, h, -1), corner.call(k, h, 1), thick, thick, wire, 4)
+	for i in 9:
+		for z in [-1, 1]:
+			b.limb(corner.call(i / 8.0, 0.0, z), corner.call(i / 8.0, 1.0, z), .008, .008, wire, 3)
+		b.limb(corner.call(i / 8.0, 0.0, -1), corner.call(i / 8.0, 0.0, 1), .008, .008, wire, 3)
+	for i in 5:
+		for k in [0.0, 1.0]:
+			b.limb(corner.call(k, 0.0, -1 + i * .5), corner.call(k, 1.0, -1 + i * .5), .008, .008, wire, 3)
+	for z in [-1, 1]:  # its frame, its handle, its wheels
+		b.limb(p + Vector3(-.50, .98, z * .24), p + Vector3(-.36, .14, z * .20), .020, .020, wire.darkened(.1), 5)
+		b.limb(p + Vector3(-.36, .14, z * .20), p + Vector3(.42, .14, z * .17), .020, .020, wire.darkened(.1), 5)
+		b.limb(p + Vector3(.42, .14, z * .17), p + Vector3(.36, .46, z * .18), .016, .016, wire.darkened(.1), 5)
+	b.stuff = Bake.PAINT
+	b.limb(p + Vector3(-.50, .98, -.27), p + Vector3(-.50, .98, .27), .034, .034, red, 7)
+	b.stuff = Bake.RUBBER
+	for x in [-.34, .40]:
+		for z in [-.19, .19]:
+			b.cyl(.065, .065, .04, Color(.05, .05, .052), p + Vector3(x, .065, z), Vector3(90, 0, 0), 9)
+	b.stuff = -1
+	if _rng.randf() < .7:  # what they had piled in it
+		b.stuff = Bake.PAINT
+		for i in 6:
+			var c: Color = [Color(.52, .10, .07), Color(.16, .30, .14), Color(.60, .50, .20), Color(.18, .24, .40), Color(.55, .53, .48)][_rng.randi() % 5]
+			b.box(Vector3(r(.13, .24), r(.12, .22), r(.12, .18)), c.darkened(r(0, .25)), p + Vector3(r(-.24, .30), .52 + i * .035, r(-.10, .10)), Vector3(r(-14, 14), r(0, 90), r(-14, 14)))
+		b.stuff = -1
+
+
+## one side of the cell, along its longest way; the front one has a gate and its lock
+static func _cell_bars(b: Bake, p: Vector3, s: Vector2, gate: bool) -> void:
+	var long := maxf(s.x, s.y)
+	var along := Vector3(1, 0, 0) if s.x > s.y else Vector3(0, 0, 1)
+	var iron := IRON.lightened(.10)
+	var tall := 2.1
+	b.stuff = Bake.STEEL
+	for i in roundi(long / .2) + 1:
+		b.limb(p + along * (-long / 2 + i * .2), p + along * (-long / 2 + i * .2) + Vector3(0, tall, 0), .024, .024, iron, 5)
+	for y: float in [.10, 1.05, tall]:
+		b.box(along * long + (Vector3.ONE - along) * Vector3(.06, .07, .06), iron.darkened(.15), p + Vector3(0, y, 0))
+	for k in [-1, 1]:
+		b.box(Vector3(.12, tall + .06, .12), iron.darkened(.25), p + along * k * long / 2 + Vector3(0, tall / 2, 0))
+	if gate:
+		for x in [.55, 1.55]:
+			b.box(Vector3(.08, tall, .10), iron.darkened(.25), p + Vector3(x, tall / 2, 0))
+		b.box(Vector3(.26, .34, .12), Color(.20, .205, .21), p + Vector3(.66, 1.05, .03))
+		b.box(Vector3(.05, .10, .02), Color(.02, .02, .02), p + Vector3(.66, 1.03, .095))
+		b.stuff = Bake.PAINT
+		b.box(Vector3(.52, .24, .02), Color(.60, .58, .50), p + Vector3(-.9, 1.52, .05), Vector3(0, 0, -3))  # who's in there
+		for i in 3:
+			b.box(Vector3(.36 - i * .07, .022, .006), Color(.10, .10, .11), p + Vector3(-.92, 1.58 - i * .055, .063), Vector3(0, 0, -3))
+	b.stuff = -1
+
+
+const SWING_H := 1.86
+
+
+## its frame: the seats are apart (swing_seat), they move
+static func swing() -> ArrayMesh:
+	var b := Bake.new()
+	b.stuff = Bake.PAINT
+	var c := Color(.40, .13, .08)
+	b.limb(Vector3(-1.62, SWING_H + .02, 0), Vector3(1.62, SWING_H + .02, 0), .05, .05, c, 8)
+	for x in [-1.55, 1.55]:
+		for z in [-1, 1]:
+			b.limb(Vector3(x, SWING_H + .02, 0), Vector3(x * 1.04, 0, z * .52), .045, .045, c.darkened(.12), 7)
+		b.limb(Vector3(x * 1.02, .85, -.28), Vector3(x * 1.02, .85, .28), .03, .03, c.darkened(.2), 6)
+	return b.mesh()
+
+
+static func swing_seat() -> ArrayMesh:
+	var b := Bake.new()
+	b.stuff = Bake.STEEL
+	for x in [-.23, .23]:
+		b.hoop(.05, .012, RAIL, Vector3(x, -.02, 0), Vector2.ONE, 7)
+		for i in 12:  # a chain
+			b.limb(Vector3(x, -.05 - i * .113, 0), Vector3(x, -.15 - i * .113, 0), .016 if i % 2 else .010, .010 if i % 2 else .016, RAIL.darkened(.2), 4)
+	b.stuff = Bake.WOOD
+	b.box(Vector3(.56, .05, .22), WOOD.darkened(.05), Vector3(0, -1.42, 0))
+	return b.mesh()
+
+
+static func _slide(b: Bake, p: Vector3) -> void:  # its ladder to the north
+	var c := Color(.13, .25, .34)
+	var top := 1.5
+	b.stuff = Bake.STEEL
+	for x in [-.24, .24]:
+		b.limb(p + Vector3(x, 0, -1.10), p + Vector3(x, top + .42, -.72), .028, .028, RAIL.darkened(.3), 6)
+		b.limb(p + Vector3(x, 0, -.36), p + Vector3(x, top, -.44), .028, .028, RAIL.darkened(.3), 6)
+		b.limb(p + Vector3(x, top + .42, -.72), p + Vector3(x, top + .10, -.30), .024, .024, RAIL.darkened(.3), 6)
+	for i in 6:
+		b.box(Vector3(.50, .035, .09), RAIL.darkened(.35), p + Vector3(0, .22 + i * .24, -1.05 + i * .055))
+	b.box(Vector3(.50, .04, .36), RAIL.darkened(.2), p + Vector3(0, top, -.56))
+	b.stuff = Bake.PAINT
+	var points := [Vector2(-.40, top), Vector2(-.05, 1.20), Vector2(.35, .72), Vector2(.72, .34), Vector2(1.10, .22)]
+	for i in 4:
+		var a: Vector2 = points[i]
+		var e: Vector2 = points[i + 1]
+		var tilt := rad_to_deg(atan2(a.y - e.y, e.x - a.x))
+		var mid := p + Vector3(0, (a.y + e.y) / 2, (a.x + e.x) / 2)
+		b.box(Vector3(.50, .035, a.distance_to(e) + .03), RAIL.darkened(.05), mid, Vector3(tilt, 0, 0))
+		for x in [-.26, .26]:
+			b.box(Vector3(.04, .17, a.distance_to(e) + .05), c, mid + Vector3(x, .06, 0), Vector3(tilt, 0, 0))
+	b.box(Vector3(.40, .22, .05), c.darkened(.2), p + Vector3(0, .11, 1.0))
+	b.stuff = -1
+
+
+static func _roundabout(b: Bake, p: Vector3) -> void:
+	b.stuff = Bake.PAINT
+	b.cyl(.80, .80, .07, Color(.46, .35, .10), p + Vector3(0, .24, 0), Vector3.ZERO, 16)
+	b.cyl(.82, .82, .035, Color(.32, .10, .07), p + Vector3(0, .21, 0), Vector3.ZERO, 16)
+	b.stuff = Bake.STEEL
+	b.cyl(.10, .16, .22, IRON.darkened(.2), p + Vector3(0, .11, 0), Vector3.ZERO, 9)
+	b.cyl(.05, .05, .80, RAIL.darkened(.2), p + Vector3(0, .62, 0), Vector3.ZERO, 8)
+	for i in 4:
+		var way := Vector3(cos(i * PI / 2 + .4), 0, sin(i * PI / 2 + .4))
+		b.limb(p + Vector3(0, .98, 0), p + way * .66 + Vector3(0, .84, 0), .026, .026, RAIL.darkened(.15), 6)
+		b.limb(p + way * .66 + Vector3(0, .84, 0), p + way * .74 + Vector3(0, .26, 0), .026, .026, RAIL.darkened(.15), 6)
+	b.stuff = -1
+
+
+static func _spring_horse(b: Bake, p: Vector3) -> void:
+	b.stuff = Bake.STEEL
+	for i in 14:
+		var a := i * .9
+		b.limb(p + Vector3(cos(a) * .12, .05 + i * .022, sin(a) * .12), p + Vector3(cos(a + .9) * .12, .07 + i * .022, sin(a + .9) * .12), .018, .018, IRON.darkened(.1), 4)
+	b.stuff = Bake.PAINT
+	var c := Color(.56, .50, .40)
+	b.box(Vector3(.62, .26, .12), c, p + Vector3(0, .52, 0), Vector3(0, 0, 4))
+	b.box(Vector3(.17, .40, .11), c, p + Vector3(.30, .78, 0), Vector3(0, 0, -24))
+	b.box(Vector3(.30, .15, .10), c.lightened(.04), p + Vector3(.46, .94, 0), Vector3(0, 0, -14))
+	b.box(Vector3(.09, .38, .115), Color(.30, .10, .06), p + Vector3(.21, .82, 0), Vector3(0, 0, -24))
+	b.box(Vector3(.08, .30, .10), Color(.30, .10, .06), p + Vector3(-.34, .48, 0), Vector3(0, 0, -20))
+	b.box(Vector3(.26, .06, .24), Color(.32, .08, .06), p + Vector3(-.06, .68, 0))
+	b.ball(.022, Color(.02, .02, .02), p + Vector3(.48, .97, .055), Vector3.ONE, 5)
+	b.stuff = Bake.STEEL
+	b.limb(p + Vector3(.26, .80, -.17), p + Vector3(.26, .80, .17), .016, .016, RAIL, 5)
+	b.stuff = -1
+
+
+## black plastic, its zip and a tag. `which`: 0 = shut, 1 = open, with nobody in it, 2 = a hand out of it
+static func _body_bag(b: Bake, p: Vector3, which: int) -> void:
+	var c := Color(.105, .115, .120).lightened(r(0, .03))
+	var q := Bake.new()
+	q.stuff = Bake.GLAZE
+	if which == 1:  # flat, folded back on both sides
+		q.box(Vector3(.66, .03, 1.80), c, Vector3(0, .02, 0))
+		q.box(Vector3(.50, .012, 1.50), Color(.09, .075, .07), Vector3(0, .042, 0))
+		for k in [-1, 1]:
+			for i in 5:
+				q.ball(.17, c.lightened(.02), Vector3(k * r(.29, .34), .07, -.70 + i * .35), Vector3(.62, .42, 1.25), 7)
+		q.stuff = Bake.RUBBER
+		q.ball(.20, Color(.16, .012, .010), Vector3(.02, .05, -.40), Vector3(1, .05, 1.3), 9)
+	else:
+		var form := Bake.new()  # head, shoulders, hips, knees, feet: one smooth shape, then flattened
+		form.stuff = Bake.GLAZE
+		var points := [[-.92, .10], [-.78, .20], [-.60, .24], [-.42, .36], [-.05, .34], [.30, .29], [.58, .22], [.74, .25], [.88, .13]]
+		for k in points.size() - 1:
+			form.limb(Vector3(0, 0, points[k][0]), Vector3(0, 0, points[k + 1][0]), points[k][1], points[k + 1][1], c, 12)
+		for k in points.size():
+			form.ball(points[k][1], c, Vector3(0, 0, points[k][0]), Vector3(1, 1, .5), 12)
+		q.merge(form, Transform3D(Basis.from_scale(Vector3(1, .66, 1)), Vector3(0, .19, 0)))
+		q.box(Vector3(.74, .05, 1.86), c.darkened(.15), Vector3(0, .025, 0))
+		q.stuff = Bake.STEEL
+		for i in 10:
+			var z := -.76 + i * .168
+			q.box(Vector3(.018, .012, .172), RAIL.darkened(.45), Vector3(0, .440 - absf(z + .12) * .17, z), Vector3(7 if z > 0 else -7, 0, 0))
+		q.stuff = Bake.CLOTH
+		q.box(Vector3(.13, .008, .20), Color(.66, .62, .48), Vector3(.08, .375, .76), Vector3(14, r(-30, 30), -20))
+		if which == 2:
+			q.stuff = Bake.RUBBER
+			var skin := Color(.36, .37, .31)
+			q.limb(Vector3(-.26, .28, -.22), Vector3(-.50, .10, -.06), .052, .040, skin, 7)
+			q.limb(Vector3(-.50, .10, -.06), Vector3(-.60, .045, .02), .046, .040, skin, 7)
+			for k in 4:
+				q.limb(Vector3(-.60, .045, .02) + Vector3(k * .014 - .02, 0, k * .022 - .02), Vector3(-.69, .020, .03 + k * .034), .015, .011, skin.darkened(.1), 5)
+	b.merge(q, Transform3D(Basis(Vector3.UP, deg_to_rad(r(-5, 5))), p - Vector3(0, 0, .12)))
+
+
+## a folding screen on wheels, stained
+static func _ward_screen(b: Bake, p: Vector3) -> void:
+	for i in 3:
+		var turn: float = [14.0, -12.0, 13.0][i]
+		var at := p + Vector3(-.64 + i * .64, 0, 0)
+		var way := Basis(Vector3.UP, deg_to_rad(turn)) * Vector3(.31, 0, 0)
+		b.stuff = Bake.STEEL
+		for k in [-1, 1]:
+			b.limb(at + way * k + Vector3(0, .05, 0), at + way * k + Vector3(0, 1.62, 0), .018, .018, RAIL, 6)
+		for y in [.28, 1.60]:
+			b.limb(at - way + Vector3(0, y, 0), at + way + Vector3(0, y, 0), .014, .014, RAIL, 5)
+		b.stuff = Bake.CLOTH
+		b.box(Vector3(.58, 1.28, .015), Color(.40, .50, .47).darkened(r(0, .12)), at + Vector3(0, .94, 0), Vector3(0, turn, 0))
+		if i == 1:
+			b.ball(.16, Color(.22, .018, .014), at + Vector3(.05, .80, 0), Vector3(1, 1.5, .09), 9)
+	b.stuff = -1
+
+
+## Its canvas burnt off its hoops, its cab black, and what somebody painted on its side since
+static func _army_truck(b: Bake, p: Vector3) -> void:
+	var burnt := OLIVE.lerp(CHAR, .40).lightened(.03)
+	b.stuff = Bake.STEEL
+	b.box(Vector3(5.2, .16, .62), CHAR, p + Vector3(-.05, .58, 0))
+	for x in [-2.0, -1.15, 1.75]:  # on its rims: the tyres are gone
+		for z in [-.66, .66]:
+			b.cyl(.30, .30, .20, Color(.16, .11, .08), p + Vector3(x, .30, z), Vector3(90, 0, 0), 12)
+			b.cyl(.14, .14, .22, CHAR, p + Vector3(x, .30, z), Vector3(90, 0, 0), 8)
+	b.stuff = Bake.PAINT  # the bed: its two sides are one board each
+	b.box(Vector3(3.55, .08, 1.56), burnt.darkened(.3), p + Vector3(-.95, .80, 0))
+	for z in [-.80, .80]:
+		b.box(Vector3(3.60, .92, .07), OLIVE.lerp(CHAR, .10).lightened(.04), p + Vector3(-.95, 1.22, z))
+		b.box(Vector3(3.64, .07, .10), burnt, p + Vector3(-.95, 1.69, z))
+	for x in [-2.72, .82]:
+		b.box(Vector3(.07, .92, 1.60), burnt, p + Vector3(x, 1.22, 0))
+	b.stuff = Bake.STEEL
+	for i in 5:  # its hoops, one of them down
+		var x := -2.62 + i * .84
+		var last := p + Vector3(x, 1.68, -.78)
+		for q in [[2.25, -.74], [2.50, -.42], [2.56, 0.0], [2.50, .42], [2.25, .74], [1.68, .78]]:
+			var next := p + Vector3(x + (q[0] - 1.68) * (.55 if i == 3 else 0.0), q[0] - (.22 if i == 3 else 0.0) * (q[0] - 1.68), q[1])
+			b.limb(last, next, .026, .026, Color(.15, .10, .075), 5)
+			last = next
+	b.stuff = Bake.CLOTH
+	for q in [[-2.2, 2.16, -.60, 20], [-1.35, 2.36, -.36, 38], [.45, 2.1, -.70, 14]]:  # rags of canvas
+		b.box(Vector3(.70, .02, .46), CHAR.lightened(.03), p + Vector3(q[0], q[1], q[2]), Vector3(-q[3] - 30, 0, r(-8, 8)))
+	b.stuff = Bake.PAINT  # the cab, its bonnet up
+	b.box(Vector3(.92, .72, 1.46), burnt, p + Vector3(1.38, 1.02, 0))
+	b.box(Vector3(.10, .62, 1.40), burnt.darkened(.2), p + Vector3(.98, 1.68, 0))
+	b.box(Vector3(.90, .06, 1.42), burnt.darkened(.1), p + Vector3(1.36, 2.00, 0), Vector3(0, 0, -3))
+	for z in [-.68, .68]:
+		b.limb(p + Vector3(1.80, 1.36, z), p + Vector3(1.72, 1.98, z), .035, .035, burnt, 5)
+		b.box(Vector3(1.00, .10, .30), burnt.darkened(.25), p + Vector3(1.86, .72, z))
+		b.box(Vector3(.06, .20, .20), Color(.10, .10, .10), p + Vector3(2.62, .88, z * .82))
+	b.box(Vector3(.80, .50, 1.10), burnt.darkened(.15), p + Vector3(2.20, .92, 0))
+	b.box(Vector3(.76, .05, 1.12), burnt, p + Vector3(2.10, 1.42, 0), Vector3(0, 0, 38))
+	b.box(Vector3(.50, .30, .70), Color(.13, .08, .055), p + Vector3(2.26, 1.20, 0))
+	b.stuff = Bake.STEEL
+	b.box(Vector3(.10, .18, 1.56), CHAR.lightened(.04), p + Vector3(2.70, .60, 0))
+	for i in 5:
+		b.box(Vector3(.04, .34, .07), CHAR.lightened(.05), p + Vector3(2.62, .92, -.36 + i * .18))
+	_painted(b, p + Vector3(-1.02, 0, .843), "COLONY'S", 1.25, .37, .42, Color(.78, .76, .70))  # in a hurry
+	_painted(b, p + Vector3(-.62, 0, .843), "DEAD", .80, .39, .46, Color(.78, .76, .70))
+	b.stuff = -1
+
+
+## by hand, on something that faces south. `low`: where the letters stand, `tall`, `step`: from one to the next
+static func _painted(b: Bake, p: Vector3, text: String, low: float, tall: float, step: float, c: Color) -> void:
+	var q := Bake.new()
+	q.stuff = Bake.PAINT
+	var x := -(text.length() - 1) * step / 2 - step * .4
+	for letter in text:
+		var from := Vector2(x, low + r(-.02, .02))
+		for stroke: Array in FINGER.get(letter, []):
+			for i in stroke.size() - 1:
+				var a: Vector2 = stroke[i]
+				var e: Vector2 = stroke[i + 1]
+				_stroke(q, from + a * Vector2(step * .78, tall), from + e * Vector2(step * .78, tall), r(0, .004), .062, c.darkened(r(0, .08)))
+		if FINGER.has(letter) and _rng.randf() < .5:  # it ran
+			var at := from + Vector2(step * r(.1, .6), 0)
+			_stroke(q, at, at - Vector2(0, r(.06, .20)), .002, .016, c.darkened(.05))
+		x += step
+	b.merge(q, Transform3D(Basis.IDENTITY, p))
+
+
+static func _sandbags(b: Bake, p: Vector3) -> void:
+	b.stuff = Bake.CLOTH
+	for row in 3:
+		var n := 5 - row
+		for i in n:
+			b.ball(1.0, Color(.36, .31, .21).darkened(r(0, .22)), p + Vector3((i - (n - 1) / 2.0) * .46 + r(-.03, .03), .11 + row * .185, r(-.04, .04)), Vector3(.265, .115, .19), 8)
+	b.stuff = -1
+
+
+## around the pad, one every 22 degrees: red until the pod is ready
+static func pad_lights(go: bool) -> ArrayMesh:
+	var b := Bake.new()
+	var far := Extraction.RADIUS / 16.0 + .75
+	for i in 16:
+		var at := Vector3(cos((i + .5) * TAU / 16), 0, sin((i + .5) * TAU / 16)) * far
+		b.stuff = Bake.STEEL
+		b.cyl(.17, .21, .09, Color(.13, .135, .14), at + Vector3(0, .045, 0), Vector3.ZERO, 9)
+		b.ball(.125, Color(.25, 1.0, .50) if go else Color(1.0, .12, .07), at + Vector3(0, .10, 0), Vector3(1, .8, 1), 8, true)
+	return b.mesh()
+
+
+## a box with a round top, tubes of light around it, records behind the glass
+static func jukebox() -> ArrayMesh:
+	var b := Bake.new()
+	var wood := Color(.27, .10, .045)
+	b.stuff = Bake.WOOD
+	b.box(Vector3(1.04, 1.10, .56), wood, Vector3(0, .55, 0))
+	b.cyl(.52, .52, .56, wood, Vector3(0, 1.10, 0), Vector3(90, 0, 0), 18)
+	b.stuff = Bake.STEEL
+	b.box(Vector3(1.10, .10, .62), Color(.55, .56, .58), Vector3(0, .05, 0))
+	b.box(Vector3(.74, .36, .03), Color(.12, .10, .09), Vector3(0, .34, .285))  # its loudspeaker
+	for i in 7:
+		b.box(Vector3(.022, .36, .02), Color(.62, .54, .34), Vector3(-.30 + i * .10, .34, .305))
+	b.box(Vector3(.78, .03, .10), Color(.60, .61, .63), Vector3(0, .80, .33))
+	for i in 10:  # its buttons, on a slope
+		b.box(Vector3(.05, .022, .035), Color(.78, .72, .58) if i % 5 else Color(.75, .12, .08), Vector3(-.315 + i * .07, .73, .315), Vector3(-30, 0, 0))
+	b.stuff = Bake.GLAZE
+	b.cyl(.37, .37, .02, Color(.035, .030, .040), Vector3(0, 1.12, .285), Vector3(90, 0, 0), 18)
+	b.box(Vector3(.74, .26, .02), Color(.035, .030, .040), Vector3(0, .98, .285))
+	b.cyl(.23, .23, .016, Color(.015, .015, .017), Vector3(.02, 1.12, .300), Vector3(90, 0, 0), 18)  # the record on
+	b.cyl(.075, .075, .018, Color(.62, .14, .09), Vector3(.02, 1.12, .303), Vector3(90, 0, 0), 12)
+	b.stuff = Bake.STEEL
+	b.limb(Vector3(.30, 1.30, .31), Vector3(.12, 1.16, .32), .012, .010, Color(.66, .67, .70), 5)
+	var tube := func(x: float, c: Color) -> void:  # up one side, round the top
+		var last := Vector3(-x, .16, .29)
+		for i in 13:
+			var a := PI - i * PI / 12
+			var next := Vector3(cos(a) * x, 1.10 + sin(a) * x, .29)
+			b.limb(last, next, .026, .026, c, 6, true)
+			last = next
+		b.limb(last, Vector3(x, .16, .29), .026, .026, c, 6, true)
+	tube.call(.465, Color(1.0, .36, .16))
+	tube.call(.405, Color(.95, .74, .30))
+	return b.mesh()
+
+
+## a supermarket's till: its belt, what was left on it, the scanner, the register and the lane's number
+static func _checkout(b: Bake, p: Vector3) -> void:
+	var grey := Color(.52, .54, .55)
+	b.stuff = Bake.PAINT
+	b.box(Vector3(2.86, .74, .62), grey, p + Vector3(0, .37, 0))
+	b.box(Vector3(2.90, .12, .66), Color(.52, .08, .06), p + Vector3(0, .62, 0))
+	b.box(Vector3(2.90, .10, .66), Color(.12, .125, .13), p + Vector3(0, .05, 0))
+	b.stuff = Bake.STEEL
+	b.box(Vector3(2.92, .05, .70), RAIL, p + Vector3(0, .77, 0))
+	b.stuff = Bake.RUBBER
+	b.box(Vector3(1.55, .02, .48), Color(.045, .045, .05), p + Vector3(-.58, .802, 0))  # the belt
+	for i in 9:
+		b.box(Vector3(.012, .004, .48), Color(.09, .09, .095), p + Vector3(-1.28 + i * .175, .813, 0))
+	b.stuff = Bake.STEEL
+	b.box(Vector3(.05, .05, .50), Color(.62, .12, .08), p + Vector3(-.34, .835, 0))  # "next customer"
+	for q in [[-1.12, Color(.60, .50, .18), .15, .20], [-.92, Color(.16, .30, .46), .11, .17], [-.70, Color(.50, .12, .09), .16, .11], [-.10, Color(.56, .54, .48), .14, .19]]:
+		b.stuff = Bake.PAINT
+		b.box(Vector3(q[2], q[3], .12), q[1], p + Vector3(q[0], .81 + q[3] / 2, r(-.12, .12)), Vector3(0, r(-35, 35), 0))
+	b.stuff = Bake.GLAZE
+	b.box(Vector3(.30, .012, .30), Color(.03, .035, .04), p + Vector3(.40, .80, .02))  # the scanner
+	b.box(Vector3(.20, .014, .018), Color(1.0, .10, .06), p + Vector3(.40, .802, .02), Vector3.ZERO, true)
+	b.stuff = Bake.PAINT
+	b.box(Vector3(.42, .16, .40), Color(.14, .145, .15), p + Vector3(.98, .88, -.06))  # the register, its drawer open
+	b.box(Vector3(.36, .06, .20), Color(.24, .25, .26), p + Vector3(.98, .85, .20))
+	b.box(Vector3(.34, .26, .04), Color(.10, .105, .11), p + Vector3(.98, 1.16, -.10), Vector3(-12, 0, 0))
+	b.stuff = Bake.GLAZE
+	b.box(Vector3(.28, .20, .01), Color(.04, .07, .06), p + Vector3(.98, 1.165, -.076), Vector3(-12, 0, 0))
+	b.stuff = Bake.STEEL
+	b.limb(p + Vector3(1.34, .78, -.20), p + Vector3(1.34, 1.78, -.20), .025, .025, RAIL, 6)
+	b.stuff = Bake.PAINT
+	b.box(Vector3(.30, .30, .10), Color(.84, .82, .74), p + Vector3(1.34, 1.90, -.20))
+	b.stuff = -1
+	_digits(b, "3", p + Vector3(1.34, 1.90, -.145), .20, Color(.52, .08, .06))
+
+
+## A long wooden bar, `w` tiles: its taps in the middle, and the glasses nobody will fill again
+static func _pub_counter(b: Bake, p: Vector3, w: float) -> void:
+	var wood := Color(.25, .11, .045)
+	b.stuff = Bake.WOOD
+	b.box(Vector3(w - .1, .92, .58), wood, p + Vector3(0, .46, 0))
+	b.box(Vector3(w + .06, .08, .84), wood.lightened(.10), p + Vector3(0, .96, 0))
+	b.box(Vector3(w - .02, .10, .64), wood.darkened(.35), p + Vector3(0, .05, 0))
+	var n := roundi(w / .9)
+	for i in n:  # its panels
+		var x := -w / 2 + (i + .5) * w / n
+		b.box(Vector3(w / n - .16, .56, .03), wood.lightened(.05), p + Vector3(x, .50, .295))
+		b.box(Vector3(w / n - .30, .40, .02), wood.darkened(.12), p + Vector3(x, .50, .315))
+	b.stuff = Bake.STEEL
+	var brass := Color(.58, .42, .15)
+	b.limb(p + Vector3(-w / 2 + .1, .20, .44), p + Vector3(w / 2 - .1, .20, .44), .028, .028, brass, 7)  # for the feet
+	for i in 5:
+		var x := -w / 2 + .3 + i * (w - .6) / 4
+		b.limb(p + Vector3(x, .20, .44), p + Vector3(x, .20, .28), .020, .020, brass, 5)
+	b.box(Vector3(1.0, .012, .26), Color(.34, .35, .36), p + Vector3(0, 1.006, .16))  # what drips from the taps
+	b.cyl(.055, .070, .34, brass, p + Vector3(-.32, 1.17, -.06), Vector3.ZERO, 9)
+	b.cyl(.055, .070, .34, brass, p + Vector3(.32, 1.17, -.06), Vector3.ZERO, 9)
+	b.limb(p + Vector3(-.42, 1.34, -.06), p + Vector3(.42, 1.34, -.06), .060, .060, brass, 9)
+	for i in 3:
+		var at := p + Vector3(-.28 + i * .28, 1.34, -.06)
+		b.limb(at, at + Vector3(0, -.10, .15), .020, .016, brass.lightened(.1), 6)
+		b.stuff = Bake.PAINT
+		b.limb(at + Vector3(0, .05, .02), at + Vector3(0, .27, .05), .020, .034, [Color(.50, .07, .05), Color(.10, .24, .13), Color(.70, .56, .18)][i], 7)
+		b.stuff = Bake.STEEL
+	for i in 17:
+		var x := -w / 2 + .35 + i * (w - .7) / 16 + r(-.10, .10)
+		if absf(x) < .62:
+			continue
+		_beer_glass(b, p + Vector3(x, 1.0, r(-.08, .28)), _rng.randf() < .22)
+	b.stuff = Bake.CLOTH
+	b.box(Vector3(.42, .012, .24), Color(.55, .52, .44), p + Vector3(-1.02, 1.008, -.18), Vector3(0, 18, 0))
+	b.stuff = -1
+
+
+## a mug with its handle, the foam dried on its sides
+static func _beer_glass(b: Bake, at: Vector3, fallen: bool) -> void:
+	var q := Bake.new()
+	q.stuff = Bake.GLAZE
+	var glass := Color(.50, .57, .57)
+	q.cyl(.082, .074, .21, glass, Vector3(0, .105, 0), Vector3.ZERO, 10)
+	q.cyl(.066, .066, .004, Color(.10, .10, .085), Vector3(0, .212, 0), Vector3.ZERO, 10)  # down to its bottom
+	q.cyl(.085, .084, .030, Color(.72, .68, .56), Vector3(0, .165, 0), Vector3.ZERO, 10)
+	for i in 5:
+		var a := -PI / 2 + i * PI / 5
+		q.limb(Vector3(.075 + cos(a) * .058, .11 + sin(a) * .065, 0), Vector3(.075 + cos(a + PI / 5) * .058, .11 + sin(a + PI / 5) * .065, 0), .014, .014, glass.lightened(.08), 5)
+	var turn := Basis(Vector3.UP, r(0, TAU))
+	b.merge(q, Transform3D(turn * Basis(Vector3.RIGHT, PI / 2), at + Vector3(0, .083, 0)) if fallen else Transform3D(turn, at))
+
+
+## what the tyres left on the road: two pairs of tracks, wider apart the more the car slid sideways
+static func _skid_marks(b: Bake, path: Array[Vector2]) -> void:
+	b.stuff = Bake.CLOTH
+	var curve := Curve2D.new()
+	for i in path.size():
+		var way := (path[mini(i + 1, path.size() - 1)] - path[maxi(i - 1, 0)]) * .25
+		curve.add_point(path[i], -way, way)
+	var long := curve.get_baked_length()
+	var n := int(long / .12)
+	for i in n:
+		var k := float(i) / n
+		var at := curve.sample_baked(k * long)
+		var turned := smoothstep(.15, .95, k) * deg_to_rad(-74)  # how far round the car had gone
+		var ahead := Vector2(-1, 0).rotated(turned)
+		var next := curve.sample_baked(minf(k * long + .12, long)) - at
+		for axle: float in [-.72, .72]:
+			for side: float in [-.40, .40]:
+				if _rng.randf() < .06 or (axle > 0.0 and k < .22):
+					continue
+				var q := at + ahead * axle + ahead.orthogonal() * side
+				b.box(Vector3(.19, .003, lerpf(.13, .20, k) * r(.8, 1.1)), Color(.16, .125, .085).lerp(Color(.030, .027, .024), smoothstep(0.0, .45, k)).lightened(r(0, .02)), Vector3(q.x, .024 + (i % 5) * .0004, q.y), Vector3(0, rad_to_deg(-next.angle()) + r(-3, 3), 0))
 	b.stuff = -1

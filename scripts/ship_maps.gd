@@ -9,6 +9,7 @@ extends RefCounted
 ##            | cemetery (graves; the zombies in it all rush out when its door opens)
 ##            | pod (the extraction pod's square) | park. The last two are outdoors, like the halls 5 tiles wide or more: streets
 ##   "item"   computer | key | relic | merchant | safe | half (of a cell key)
+##   "inmate" the cell somebody was left in, a zombie by now, still handcuffed
 ##   "has"    monsters: {kind: count}. 3 "dog" make a pack; "mutant" is the red hound
 ##   "heal"   medkits, in its lockers (Stashes), like the key and the half    "stone"  the resurrection stone stands here too
 ##   "rounds" finds of ammo that always lie in its lockers
@@ -309,7 +310,7 @@ const MAPS: Dictionary = {
 		"rooms": {
 			"metro": {"r": [4, 3, 18, 10], "tag": "metro", "ammo": true},
 			"market": {"r": [38, 17, 20, 11], "has": {"zombie": 6}},
-			"police": {"r": [78, 17, 14, 10], "has": {"zombie": 3}},
+			"police": {"r": [78, 17, 14, 10], "inmate": "K1-N3", "has": {"zombie": 3}},
 			"park": {"r": [3, 22, 20, 18], "tag": "park", "has": {"zombie": 5, "dog": 3}},
 			"diner": {"r": [6, 50, 16, 11], "has": {"zombie": 4}},
 			"hospital": {"r": [38, 48, 20, 12], "has": {"zombie": 6}},
