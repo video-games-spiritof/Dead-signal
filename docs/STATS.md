@@ -381,7 +381,7 @@ No room of their own: they hunt you anywhere in the area and never heal back. 4 
 
 | White, 380 HP, speed 56 (64 below 50%) | |
 |---|---|
-| Wolves | 1 at a time (3 below 50%), 5 s cooldown |
-| Turret | 1.2 s to build, 1 at a time (2 below 50%), 9 s cooldown |
-| Mines | One every 3.2 s (2.2 s below 50%), up to 6 |
-| Mirror | When you're within 52 px: reappears 95–170 px away, 7 s cooldown (5 s below 50%) |
+| Wolf | 1 at a time, 10 s cooldown |
+| Turret | 1.2 s to build, 1 at a time (2 below 50%), 18 s cooldown |
+| Mines | One every 6.4 s (4.4 s below 50%), up to 6 |
+| Mirror | When you're within 52 px: reappears 95–170 px away, 14 s cooldown (10 s below 50%) |

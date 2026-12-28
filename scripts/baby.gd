@@ -23,6 +23,7 @@ func _init() -> void:
 	xp_value = 0
 	sense_range = 400.0
 	sprite_offset = Vector2(0, -6)
+	base_tint = Color(0.80, 1.14, 0.80)  # greener than the floor
 
 
 ## enraged Banshee's brood: twice the health, speed and bite; rot when they die

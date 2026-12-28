@@ -1,7 +1,7 @@
 class_name WhiteBoss
 extends Rival
 ## White, the Occultist: fragile, keeps his distance and lets his creations kill you.
-## - Cyber wolves: one at a time (three below 50%).
+## - Cyber wolves: one at a time.
 ## - Turret: stands still for 1.2 s to build it (one, two below 50%). Shoot it, or stay out of its sight.
 ## - Mines: drops them as he walks (up to 6). They blink before they blow (3, and half speed for 2 s).
 ## - Mirror: get close and he steps through one, somewhere else around you.
@@ -13,9 +13,9 @@ const PALE := Color(0.85, 0.8, 1.0)
 var _state := "move"  # move | build
 var _t := 0.0
 var _wolf_cd := 0.0
-var _turret_cd := 3.0
-var _mine_cd := 2.0
-var _mirror_cd := 2.0
+var _turret_cd := 6.0
+var _mine_cd := 4.0
+var _mirror_cd := 4.0
 var _strafe := 1.0
 var _strafe_t := 0.0
 var _wall_t := 0.0
@@ -34,13 +34,11 @@ func _init() -> void:
 
 func on_enraged() -> void:
 	speed = 64.0
-	_wolf_cd = 0.0
-	world.say("THE OCCULTIST CALLS THE PACK", color)
+	world.say("THE OCCULTIST IS ENRAGED", color)
 
 
 func on_show() -> void:
 	_call("rogue_wolf", 1, 24.0)
-	_call("rogue_wolf", 2, 24.0)
 	_call("rogue_turret", 1, 20.0)
 
 
@@ -100,7 +98,7 @@ func fight(delta: float, to_p: Vector2, d: float) -> void:
 			_state = "move"
 			if _call("rogue_turret", 2 if mad else 1, 16.0):
 				world.sfx_at("place", global_position, 0.0, 0.0)
-			_turret_cd = 9.0
+			_turret_cd = 18.0
 			attack_done()
 		return
 	_move(delta, to_p, d)
@@ -108,17 +106,16 @@ func fight(delta: float, to_p: Vector2, d: float) -> void:
 		_step_through(to_p)
 		return
 	if _mine_cd <= 0.0 and _count("rogue_mine") < 6 and desired.length() > 4.0 and _no_mine_near():
-		_mine_cd = 2.2 if mad else 3.2
+		_mine_cd = 4.4 if mad else 6.4
 		var m := world.spawn_enemy(global_position, "rogue_mine")
 		if m:
 			_minions.append(m)
 			world.sfx_at("place", global_position, -6.0, 0.3)
 	if not ready_to_attack():
 		return
-	if _wolf_cd <= 0.0 and _count("rogue_wolf") < (3 if mad else 1):
-		_wolf_cd = 5.0
-		for k in (3 if mad else 1):
-			_call("rogue_wolf", 3 if mad else 1, 22.0)
+	if _wolf_cd <= 0.0 and _count("rogue_wolf") < 1:
+		_wolf_cd = 10.0
+		_call("rogue_wolf", 1, 22.0)
 		world.sfx_at("summon", global_position, 2.0, 0.0)
 		attack_done()
 	elif _turret_cd <= 0.0 and _count("rogue_turret") < (2 if mad else 1) and d > 70.0 and can_see_target():
@@ -165,7 +162,7 @@ func _step_through(to_p: Vector2) -> void:
 	if best == Vector2.ZERO:
 		_mirror_cd = 1.0
 		return
-	_mirror_cd = 5.0 if mad else 7.0
+	_mirror_cd = 10.0 if mad else 14.0
 	world.fx_ring(from, 18.0, 0.35, Color(0.5, 0.75, 1.0), true)
 	world.fx_ring(best, 18.0, 0.35, Color(0.5, 0.75, 1.0))
 	world.sfx_at("portal", from, 2.0, 0.0)
