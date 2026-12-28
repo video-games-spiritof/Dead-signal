@@ -329,5 +329,43 @@ roar = lowpass(own.uniform(-1, 1, len(tt)), 0.12) * 3 + 0.35 * lowpass(own.unifo
 roar += 0.7 * np.sin(2 * np.pi * 44 * tt + 2 * np.sin(2 * np.pi * 7 * tt))
 write("thruster", np.tanh(1.5 * roar) * np.clip(tt / 0.7, 0.12, 1) * np.clip((d - tt) / 2.6, 0, 1), 0.9)
 
+# chain_launch: Gold's cannon. A lock snaps, a heavy blast of air down a steel tube, and the chain runs out of its drum
+def chain_launch():
+    own = np.random.default_rng(21)
+    d = 0.72
+    tt = t(d)
+    n = len(tt)
+    x = np.zeros(n)
+
+    def add(y, at, g):
+        i = int(at * SR)
+        y = y[:n - i]
+        x[i:i + len(y)] += g * y
+
+    add(own.uniform(-1, 1, 260) * np.exp(-np.arange(260) / 40), 0.0, 0.35)  # the lock
+    u = t(0.45)
+    pitch = 62 + 150 * np.exp(-u * 24)
+    add(np.tanh(2.6 * np.sin(2 * np.pi * np.cumsum(pitch) / SR) * np.exp(-u * 20)), 0.012, 0.95)  # the blow
+    air = own.uniform(-1, 1, len(u))
+    add(lowpass(air, 0.16) * np.exp(-u * 15) * 3.0, 0.012, 0.75)
+    add((air - lowpass(air, 0.35)) * np.exp(-u * 45), 0.012, 0.45)
+    for f, g, fall in ((212, 0.30, 11), (497, 0.22, 14), (868, 0.15, 18), (1390, 0.10, 24)):  # the tube rings
+        add(np.sin(2 * np.pi * f * u + f) * np.exp(-u * fall), 0.014, g)
+    at = 0.05  # the links, one after the other, slower as it stretches
+    k = 0
+    while at < 0.52:
+        f = own.uniform(1500, 3300)
+        v = t(0.045)
+        link = sum(np.sin(2 * np.pi * f * m * v + m) * np.exp(-v * 90 * m) for m in (1.0, 1.58, 2.31))
+        add(link + 0.5 * own.uniform(-1, 1, len(v)) * np.exp(-v * 260), at, own.uniform(0.24, 0.42) * (1 - at) * min(1.0, 0.4 + k * 0.1))
+        at += 0.013 + 0.030 * (at / 0.52) ** 2 + own.uniform(0, 0.006)
+        k += 1
+    drum = lowpass(own.uniform(-1, 1, n), 0.25) * (0.5 + 0.5 * np.sign(np.sin(2 * np.pi * (75 * tt - 40 * tt ** 2))))  # the drum turning
+    x += 0.42 * drum * np.exp(-((tt - 0.16) / 0.17) ** 2)
+    return np.tanh(1.25 * x) * np.clip((d - tt) / 0.12, 0, 1)
+
+
+write("chain_launch", chain_launch(), 0.92)
+
 
 print("sfx ok ->", OUT)

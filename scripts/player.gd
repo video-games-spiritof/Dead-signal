@@ -1291,7 +1291,7 @@ func _throw_chain(w: Dictionary) -> void:
 	chain_head = muzzle_ground() if world.has_los(global_position, muzzle_ground()) else global_position
 	_chain_dir = aim
 	_chain_far = float(w["range"])
-	world.sfx_from(self, "zip", -4.0, -0.2)
+	world.sfx_from(self, "chain_launch", -2.0, 0.05)
 
 
 func _drop_chain() -> void:
