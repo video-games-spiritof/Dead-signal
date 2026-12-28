@@ -300,7 +300,7 @@ const AREAS: Dictionary = {
 		"floor": [11], "corridor": 11,
 		"lamps": [Color(1.0, 0.75, 0.45)]},
 	"junkyard": {"name": "JUNKYARD", "scene": "res://scenes/junkyard.tscn", "boss": "foreman",
-		"floor": [15, 15, 15, 15, 19], "corridor": 21,
+		"floor": [15], "corridor": 15,
 		"lamps": [Color(1.0, 0.7, 0.35), Color(0.95, 0.85, 0.6)]},
 	"bridge": {"name": "BRIDGE", "scene": "res://scenes/bridge.tscn", "boss": "queen",
 		"floor": [16],

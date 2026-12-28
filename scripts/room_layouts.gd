@@ -27,7 +27,11 @@ const SOLID := {
 	"inventory": [Vector2(50, 21), true], "sand_spill": [Vector2(15, 9), true],
 	"computer_desk": [Vector2(26, 9), false], "long_bench": [Vector2(44, 7), true], "hall_table": [Vector2(32, 17), true], "mess_chair": [Vector2(8, 8), true],
 	"coffee_table": [Vector2(54, 16), true], "mess_table": [Vector2(58, 24), true], "table": [Vector2(22, 8), false],
-	"chair_pile": [Vector2(28, 11), false], "meat": [Vector2(14, 11), false], "smoke_table": [Vector2(58, 24), true], "round_table": [Vector2(28, 24), true], "tank": [Vector2(14, 8), false], "optable": [Vector2(24, 8), false], "tray": [Vector2(8, 8), true], "wait_seats": [Vector2(54, 9), true], "long_table": [Vector2(64, 10), false], "card_table": [Vector2(32, 17), true], "interrogated": [Vector2(11, 11), true], "torture_table": [Vector2(46, 11), true],
+	"chair_pile": [Vector2(28, 11), false], "meat": [Vector2(14, 11), false], "smoke_table": [Vector2(58, 24), true], "round_table": [Vector2(28, 24), true], "tank": [Vector2(14, 8), false], "optable": [Vector2(24, 8), false], "tray": [Vector2(8, 8), true], "wait_seats": [Vector2(54, 9), true], "truck": [Vector2(204, 32), false], "trash_pile": [Vector2(44, 58), true], "wood_stove": [Vector2(11, 10), false],
+	"guard_table": [Vector2(24, 13), true], "wood_chair": [Vector2(8, 8), true], "wood_chair_pile": [Vector2(28, 12), false], "pc_pile": [Vector2(36, 18), true], "tire_mound": [Vector2(48, 34), false],
+	"spilled_drum": [Vector2(14, 10), true], "tool_chest": [Vector2(14, 9), true], "garage_car": [Vector2(56, 22), false], "engine_hoist": [Vector2(18, 14), true], "loose_wheel": [Vector2(9, 8), true],
+	"tool_tray": [Vector2(12, 8), true], "junk_car": [Vector2(34, 8), false], "car_stack": [Vector2(28, 8), false], "scrap_heap": [Vector2(22, 6), false],
+	"tires": [Vector2(14, 6), false], "rust_drum": [Vector2(9, 5), false], "workbench": [Vector2(22, 8), false], "long_table": [Vector2(64, 10), false], "card_table": [Vector2(32, 17), true], "interrogated": [Vector2(11, 11), true], "torture_table": [Vector2(46, 11), true],
 	 "counter_desk": [Vector2(64, 13), true], "ticket": [Vector2(8, 7), true], "plant": [Vector2(9, 9), true],
 	"paper_desk": [Vector2(28, 11), true], "med_cabinet": [Vector2(24, 7), false], "heart_monitor": [Vector2(8, 8), true], "med_cart": [Vector2(12, 10), true],
 	"iv_stand": [Vector2(6, 6), true], "hbed": [Vector2(28, 12), true], "cradle": [Vector2(13, 20), true],
@@ -36,13 +40,13 @@ const SOLID := {
 ## how far from the wall behind it something stands, px off the middle of its cell
 const BACK := 2.0
 ## what is left of the stains and the rust on the walls, floors and furniture of these areas (1 = as everywhere else)
-const GRIME := {"dormitory": 0.1, "cantina": 0.1, "laboratory": 0.1, "prison": 0.1}
+const GRIME := {"dormitory": 0.1, "cantina": 0.1, "laboratory": 0.1, "prison": 0.1, "junkyard": 0.1}
 
 ## the floor of the rooms that don't have their area's: a View3D.FLOORS tile
-const FLOORS := {"cantina": {"kitchen": 30, "metro": 0}}
+const FLOORS := {"cantina": {"kitchen": 30, "metro": 0}, "junkyard": {"computer": 31, "half": 12}}
 
 ## rooms whose walls aren't their area's: [colour, trim, look] (as in View3D.WALLS)
-const WALLS := {"cantina": {"kitchen": [Color(.44, .48, .50), Color(.30, .33, .35), "panels"]}}
+const WALLS := {"junkyard": {"computer": [Color(.23, .14, .075), Color(.15, .09, .05), "logs"]}, "cantina": {"kitchen": [Color(.44, .48, .50), Color(.30, .33, .35), "panels"]}}
 
 const ROOMS := {
 	"dormitory": {
@@ -155,6 +159,32 @@ const ROOMS := {
 			["card_table", "D18-E18", "south", 4], ["mess_chair", "D17", "north"], ["mess_chair", "E17", "north"], ["mess_chair", "D19"], ["mess_chair", "E19"],
 			["card_table", "J18-K18", "south", 5], ["mess_chair", "J17", "north"], ["mess_chair", "K17", "north"], ["mess_chair", "J19"], ["mess_chair", "K19"],
 			["lamp", "G12-H12"], ["long_bench", "C27-D27", "north"], ["long_bench", "K27-L27", "north"], ["vent", "G23"],
+		],
+	},
+	"junkyard": {  # no grate in its floors
+		"metro": [["long_bench", "B9-C9", "north"], ["long_bench", "K9-L9", "north"]],
+		"yard": [["locker", "A1"], ["locker", "B1"], ["locker", "C1"], ["truck", "S10-T11"], ["trash_pile", "B18-B19"],
+			["lamp", "AB10-AB11"], ["lamp", "N13-O14"], ["lamp", "U13-V14"], ["lamp", "R6-S7"], ["lamp", "E17"]],
+		# the guardian's cabin: its dog is ShipMaps' "ambush"
+		"computer": [
+			["window", "B1-C1"], ["window", "G1-H1"], ["wood_stove", "I1"], ["bookshelf", "A1"], ["guard_table", "C4-D4"], ["wood_chair", "C5-D5"], ["lamp", "C5-D5"],
+			["bunk", "A7-A8", "north"], ["drawers", "B8", "north"], ["dog_bed", "H8"],
+		],
+		"nest": [["locker", "A1"], ["locker", "B1"], ["workbench", "J1-K1"], ["pc_pile", "C11-D11"]],
+		"boss": [["tire_mound", "H6"], ["tire_mound", "P6"], ["tire_mound", "L12"]],
+		# the pollution zone
+		"maze": [
+			["locker", "A1"], ["locker", "B1"], ["glow", "E4"], ["glow", "O4"], ["glow", "E10"], ["glow", "N10"],
+			["spilled_drum", "D3"], ["spilled_drum", "F4"], ["spilled_drum", "E5"], ["spilled_drum", "G2"], ["spilled_drum", "M3"], ["spilled_drum", "O4"], ["spilled_drum", "Q3"], ["spilled_drum", "P5"],
+			["spilled_drum", "C10"], ["spilled_drum", "E9"], ["spilled_drum", "F11"], ["spilled_drum", "H10"], ["spilled_drum", "L10"], ["spilled_drum", "N9"], ["spilled_drum", "O11"], ["spilled_drum", "Q10"],
+			["rust_drum", "R12"], ["rust_drum", "Q12"],
+		],
+		# the workbenches are RoomTemplates' ("Scrapper's Shack")
+		"shack": [["wood_chair_pile", "A1-B1"]],
+		# the workshop
+		"half": [
+			["locker", "A1"], ["locker", "B1"], ["workbench", "D1-E1"], ["tool_wall", "D1-E1"], ["tool_chest", "K1"], ["shelf", "M1-O1"],
+			["garage_car", "H6"], ["engine_hoist", "D6"], ["loose_wheel", "K7"], ["tool_tray", "J8"], ["lamp", "H7"], ["lamp", "D3"],
 		],
 	},
 	"cantina": {

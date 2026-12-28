@@ -20,7 +20,6 @@ const T_PLATFORM := 14
 const T_SLAB := 18
 const T_GRAVEYARD := 23
 const T_RAILS := 22
-const T_OIL := 20  ## Junkyard: oil slick (the Oil Pits)
 ## the city, outdoors
 const T_ROAD := 24
 const T_PAVING := 25
@@ -847,10 +846,10 @@ func _spawn_reachable(door: Vector2 = Vector2.INF) -> void:
 			if door != Vector2.INF and str(gen.infos[i].get("tag", "")) == "cemetery":
 				_let_out(i, zones[i], door)
 			else:
-				_fill_zone(i, zones[i])
+				_fill_zone(i, zones[i], door != Vector2.INF)
 
 
-func _fill_zone(i: int, r: Rect2i) -> void:
+func _fill_zone(i: int, r: Rect2i, opened: bool = false) -> void:
 	var info := gen.infos[i]
 	var post := Rect2(Vector2(r.position) * TILE, Vector2(r.size) * TILE).grow(-6.0)
 	var crowd := area == "cantina" and str(info.get("item", "")) == "computer"
@@ -859,6 +858,14 @@ func _fill_zone(i: int, r: Rect2i) -> void:
 	if str(info.get("tag", "")) == "cell":
 		_fill_cell(gen.names[i], r, info)
 		return
+	if info.has("ambush"):
+		var dog := _spawn_enemy_at_cell(Vector2i(RoomLayouts.spot(r, info["ambush"]).floor()), "dog") as Dog
+		if dog:
+			dog.post = post
+			dog.pack = [dog]
+			dog.leader = dog
+			if opened:
+				dog.ambush()
 	for kind: String in info.get("has", {}):
 		var pack: Array[Dog] = []
 		for k in int(info["has"][kind]):
@@ -1706,8 +1713,6 @@ func _apply_stamps() -> void:
 			match str(t.get("hazard", "")):
 				"acid":  # alien acid that never dries: hurts players standing in it
 					_hazard_local(cell_center(at), 9.0, 1e9, 0.0, 0.0, "acid", puppet)
-				"oil":  # a black slick of oil (just the look of it)
-					set_tile(at, T_OIL)
 				_:  # warning stripes
 					set_tile(at, T_HAZARD)
 		if str(t.get("decor", "")) == "bones":

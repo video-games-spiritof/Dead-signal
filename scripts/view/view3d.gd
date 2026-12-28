@@ -22,12 +22,12 @@ const FLOORS := {
 	18: ["slab", Color(.25, .20, .15)], 19: ["oilstain", Color(.22, .185, .14)], 20: ["oil", Color(.035, .035, .045)], 21: ["track", Color(.19, .155, .115)],
 	22: ["rails", Color(.115, .11, .11)], 23: ["dirt", Color(.115, .125, .085)],
 	24: ["road", Color(.155, .14, .12)], 25: ["paving", Color(.31, .27, .21)], 26: ["dash_h", Color(.155, .14, .12)],
-	27: ["dash_v", Color(.155, .14, .12)], 28: ["crossing", Color(.155, .14, .12)], 29: ["pad", Color(.27, .25, .215)], 30: ["tile", Color(.70, .72, .72)],
+	27: ["dash_v", Color(.155, .14, .12)], 28: ["crossing", Color(.155, .14, .12)], 29: ["pad", Color(.27, .25, .215)], 30: ["tile", Color(.70, .72, .72)], 31: ["planks", Color(.21, .135, .075)],
 }
 ## what each look is made of
 const FLOOR_OF := {"plate": Bake.PAINT, "grate": Bake.TREAD, "hazard": Bake.PAINT, "checker": Bake.GLAZE, "slab": Bake.STONE, "tile": Bake.GLAZE, "platform": Bake.STONE,
 	"dirt": Bake.EARTH, "resin": Bake.PAINT, "cracked": Bake.GLAZE, "oilstain": Bake.EARTH, "oil": Bake.GLAZE, "track": Bake.EARTH, "rails": Bake.EARTH,
-	"road": Bake.ASPHALT, "paving": Bake.STONE, "dash_h": Bake.ASPHALT, "dash_v": Bake.ASPHALT, "crossing": Bake.ASPHALT, "pad": Bake.STONE}
+	"road": Bake.ASPHALT, "paving": Bake.STONE, "dash_h": Bake.ASPHALT, "dash_v": Bake.ASPHALT, "crossing": Bake.ASPHALT, "pad": Bake.STONE, "planks": Bake.WOOD}
 const DAMP := ["prison", "junkyard", "bridge", "crypt"]  ## areas with puddles
 ## what is made of something else than its colours suggest (Bake.guess): Prop.what -> material
 const PROP_OF := {"pillar": Bake.STONE, "sarcophagus": Bake.STONE, "tomb": Bake.STONE, "grave": Bake.EARTH, "open_grave": Bake.EARTH, "mausoleum": Bake.STONE, "fountain": Bake.STONE,
@@ -328,7 +328,7 @@ func _floor(b: Bake, x: int, y: int, t: int) -> void:
 		c = FLOORS[t][1]  # all of one piece
 	b.seamless = true
 	b.quad(x, y, x + 1, y + 1, -.04, c.darkened(.62))
-	b.seamless = look in ["road", "dash_h", "dash_v", "crossing", "dirt", "track", "oilstain", "oil", "rails"]
+	b.seamless = look in ["planks", "road", "dash_h", "dash_v", "crossing", "dirt", "track", "oilstain", "oil", "rails"]
 	_floor_top(b, x, y, t, look, c, low)
 	b.seamless = false
 	b.stuff = -1
@@ -391,6 +391,11 @@ func _floor_top(b: Bake, x: int, y: int, t: int, look: String, c: Color, low: fl
 				b.quad(x + h * .5 + .012, y + v * .5 + .012, x + h * .5 + .488, y + v * .5 + .488, low * .4, k)
 			if look == "cracked" and _rng.randf() < .3:
 				b.box(Vector3(.6, .006, .02), c.darkened(.7), Vector3(x + .5, .004, y + .5), Vector3(0, _rng.randf() * 180, 0))
+			return
+		"planks":
+			for i in 3:
+				var board := c.darkened((hash(Vector2i(x / 3, y * 3 + i)) % 5) * .032)
+				b.quad(x + (.012 if (x + i + y) % 3 == 0 else 0.0), y + i / 3.0 + .010, x + 1, y + (i + 1) / 3.0 - .010, low * .3, board)
 			return
 		"slab":
 			if (x + y * 2) % 3 == 0:
@@ -518,7 +523,7 @@ func _wall(x: int, y: int) -> void:
 
 
 ## what the wall is made of, where nothing covers it
-const WALL_OF := {"panels": Bake.PAINT, "pipes": Bake.PAINT, "tiles": Bake.STONE, "blocks": Bake.BLOCKS, "boards": Bake.STONE, "sheet": Bake.STEEL, "resin": Bake.PAINT, "plaster": Bake.STONE}
+const WALL_OF := {"logs": Bake.WOOD, "panels": Bake.PAINT, "pipes": Bake.PAINT, "tiles": Bake.STONE, "blocks": Bake.BLOCKS, "boards": Bake.STONE, "sheet": Bake.STEEL, "resin": Bake.PAINT, "plaster": Bake.STONE}
 
 
 ## what stands out on the front of a wall
@@ -536,6 +541,13 @@ func _wall_front(b: Bake, x: int, y: int, c: Color, trim: Color, look: String) -
 			b.stuff = Bake.PLAIN
 			for i in _rng.randi_range(2, 4):
 				b.ball(_rng.randf_range(.10, .24), Color(.62, .70, .74), Vector3(x + _rng.randf(), _rng.randf_range(.28, .5) if i % 2 else _rng.randf_range(2.5, 2.9), f + .03), Vector3(1.2, .5, .12), 7)
+		"logs":  # a cabin: trunks lying on each other
+			b.stuff = Bake.WOOD
+			for i in 9:
+				b.cyl(.172, .172, 1.0, c.lightened(.05).darkened(.10 * (hash(Vector2i(x / 3, i)) % 3)), Vector3(at, .17 + i * .335, f - .02), Vector3(0, 0, 90), 8)
+			if x % 5 == 0:
+				b.box(Vector3(.17, WALL_H, .20), trim, Vector3(at, WALL_H / 2, f + .08))
+			return
 		"pipes":
 			b.stuff = Bake.PAINT
 			b.box(Vector3(.97, 1.18, .05), c.lightened(.05), Vector3(at, .78, f + .015))
@@ -979,7 +991,7 @@ func _adopt(n: Node) -> void:
 		add_child(m)
 		_things[n] = m
 	elif n is LockedDoor:
-		_door(n, (n as LockedDoor).size, {"city": "wall", "free": "cold" if world.area == "cantina" else "office"}.get((n as LockedDoor).key, "lock"), LockedDoor.COLORS[(n as LockedDoor).key], Vector2.ZERO)
+		_door(n, (n as LockedDoor).size, {"city": "wall", "free": {"cantina": "cold", "junkyard": "wood"}.get(world.area, "office")}.get((n as LockedDoor).key, "lock"), LockedDoor.COLORS[(n as LockedDoor).key], Vector2.ZERO)
 	elif n is BossDoor:
 		_door(n, (n as BossDoor).size, "shutter", Color.RED, Vector2.ZERO)
 	elif n is VaultDoor:

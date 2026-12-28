@@ -20,6 +20,7 @@ var _leap_v := 0.0  ## > 0 while it jumps out of a vent
 var _state := "run"  # run | crouch | dash | recover
 var _t := 0.0
 var _dash_dir := Vector2.ZERO
+var _dash_t := DASH_TIME  ## how long the next one lasts
 var _hit_done := false
 var _roam_target := Vector2.ZERO
 
@@ -57,6 +58,14 @@ func on_alert() -> void:
 	for m in pack:  # the whole pack joins in
 		if is_instance_valid(m) and m != self and not m.dead:
 			m.alert()
+
+
+## it was waiting behind a door: crouched already, it goes for whoever stands there
+func ambush() -> void:
+	alert()
+	_state = "crouch"
+	_t = 0.15
+	_dash_t = 0.5  # as far as one can open it from
 
 
 ## out of a vent's hole, over the corridor, to `to`
@@ -97,7 +106,8 @@ func think(delta: float, to_p: Vector2, d: float) -> void:
 			sprite.frame = 2
 			if _t <= 0.0:
 				_state = "dash"
-				_t = DASH_TIME
+				_t = _dash_t
+				_dash_t = DASH_TIME
 				_hit_done = false
 		"dash":
 			desired = _dash_dir * dash_speed

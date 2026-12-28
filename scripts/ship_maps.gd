@@ -12,6 +12,7 @@ extends RefCounted
 ##   "has"    monsters: {kind: count}. 3 "dog" make a pack; "mutant" is the red hound
 ##   "heal"   medkits, in its lockers (Stashes), like the key and the half    "stone"  the resurrection stone stands here too
 ##   "rounds" finds of ammo that always lie in its lockers
+##   "ambush" where a hell dog waits (RoomLayouts): it jumps at whoever opens the door
 ##   "at"     where its relic stands (RoomLayouts), when no layout says so
 ##   "slot"   where the slot machine stands (RoomLayouts)          "drugs"  the drug dispenser is on its wall
 ##   "ammo"   (a metro) the ammo dispenser is on its platform
@@ -42,6 +43,7 @@ const NAMES := {
 		"diner": "Diner", "hospital": "Hospital", "pod": "Landing pad", "memorial": "Memorial",
 	},
 	"laboratory": {"key": "Operation room", "serum": "Innovation room", "boss": "Kindergarten"},
+	"junkyard": {"computer": "Guardian's cabin", "maze": "Pollution zone", "half": "Workshop"},
 	"prison": {"key": "Interrogation room", "yard": "Rest room", "boss": "Isolation room"},
 	"cantina": {"kitchen": "Cool room", "pantry": "Smokers room", "key": "Poker room"},
 	"dormitory": {
@@ -210,8 +212,8 @@ const MAPS: Dictionary = {
 	"junkyard": {
 		"rooms": {
 			"metro": {"r": [38, 2, 14, 9], "tag": "metro"},
-			"yard": {"r": [26, 16, 38, 20], "has": {"robot": 6, "drone": 4}, "stamps": [["set", 3, 6], ["set", 25, 6]]},
-			"computer": {"r": [0, 15, 14, 13], "item": "computer", "has": {"robot": 4, "drone": 2}},
+			"yard": {"r": [26, 16, 38, 20], "has": {"robot": 6, "drone": 4}},
+			"computer": {"r": [5, 17, 9, 8], "item": "computer", "ambush": "G5"},
 			"nest": {"r": [72, 17, 14, 13], "has": {"drone": 4}, "heal": 1},
 			"boss": {"r": [66, 42, 23, 17], "tag": "boss"},
 			"maze": {"r": [28, 46, 18, 12], "item": "key", "has": {"zombie": 4, "robot": 2}},
@@ -220,7 +222,7 @@ const MAPS: Dictionary = {
 		},
 		"halls": [
 			{"r": [43, 11, 3, 5]},
-			{"r": [14, 20, 12, 3]},
+			{"r": [14, 20, 12, 3], "has": {"robot": 2}},
 			{"r": [64, 22, 8, 3]},
 			{"r": [77, 30, 3, 12]},
 			{"r": [36, 36, 3, 10]},
@@ -228,7 +230,8 @@ const MAPS: Dictionary = {
 			{"r": [16, 51, 12, 3]},
 			{"r": [76, 59, 3, 6]},
 		],
-		"doors": [{"r": [16, 51, 1, 3], "key": "normal"}, {"r": [76, 64, 3, 1], "key": "boss"}],
+		"doors": [{"r": [16, 51, 1, 3], "key": "normal"}, {"r": [76, 64, 3, 1], "key": "boss"},
+			{"r": [14, 20, 1, 3], "key": "free"}],
 		"vents": [
 			{"r": [77, 33, 3, 2], "delay": 2.0, "n": 2},
 			{"r": [55, 51, 2, 3], "delay": 2.0},
