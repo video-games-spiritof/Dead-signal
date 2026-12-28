@@ -13,7 +13,7 @@ const POISON_STEP := 2.0  ## damage a second
 const POISON_MOST := 15.0
 const POISON_TIME := 5.0
 const BURN_TICK := 0.5
-const PREY_RANGE := 160.0
+const TAME_RANGE := 240.0  ## how far a chained monster looks for another to fight
 const EXPOSED_MULT := 1.3
 const SLAM_DMG := 6.0  ## breacher: thrown against a wall
 const SLAM_STUN := 1.5
@@ -64,7 +64,7 @@ var _cripple := 0.0  ## crippling ammo: speed lost so far (another slow: it does
 var _cripple_t := 0.0
 var _burns: Dictionary = {}  ## damage over time: what -> [damage per second, time left, whose]
 var _burn_t := 0.0
-var tamer: Player  ## Domination: whose chain it obeys while `_obeys` > 0
+var tamer: Player  ## Gold: whose chain it obeys while `_obeys` > 0
 var _obeys := 0.0
 var _tame_dmg := 0.0  ## what its blows deal then
 var _tame_t := 0.0
@@ -233,7 +233,11 @@ func _physics_process(delta: float) -> void:
 		_check_slam(thrown_by)
 		if dead:
 			return
-	# it can see its target through a gap it doesn't fit in: go around
+	_unstick(delta)
+
+
+## it can see its target through a gap it doesn't fit in: go around
+func _unstick(delta: float) -> void:
 	_detour_t = maxf(0.0, _detour_t - delta)
 	if desired.length() > 4.0 and get_slide_collision_count() > 0 and get_real_velocity().length() < desired.length() * 0.3:
 		_blocked_t += delta
@@ -502,9 +506,10 @@ func tick_status(delta: float) -> void:
 			return
 
 
-## Domination: Gold's chain holds it, it goes for the other monsters. False: that one can't be
-func obey(gold: Player, dmg: float) -> bool:
-	if heavy or disguised or dead:
+## Gold's chain holds it: it goes for the other monsters at once. False: this one can't be made to, or (`alone`) there's
+## nobody else for it to fight
+func obey(gold: Player, dmg: float, alone: bool = true) -> bool:
+	if heavy or disguised or dead or (not alone and _nearest_other() == null):
 		return false
 	tamer = gold
 	_tame_dmg = dmg
@@ -513,18 +518,27 @@ func obey(gold: Player, dmg: float) -> bool:
 	return true
 
 
+## the nearest monster it could fight within a chain's reach, those it can see first
+func _nearest_other() -> Enemy:
+	var best: Enemy = null
+	var near := TAME_RANGE
+	for e: Enemy in world.enemies:
+		if e == self or e.dead or e.disguised or e.jailed or e._obeys > 0.0:
+			continue
+		var d := e.global_position.distance_to(global_position)
+		if d < TAME_RANGE and not world.has_los(global_position, e.global_position):
+			d += TAME_RANGE * 0.5
+		if d < near:
+			near = d
+			best = e
+	return best
+
+
 func _obey(delta: float) -> void:
 	_tame_t -= delta
 	desired = Vector2.ZERO
 	if stun <= 0.0 and is_instance_valid(tamer):
-		_victim = null
-		var near := PREY_RANGE
-		for e: Enemy in world.enemies:
-			var d := e.global_position.distance_to(global_position)
-			if e != self and not e.dead and not e.disguised and e._obeys <= 0.0 and d < near \
-					and world.has_los(global_position, e.global_position):
-				near = d
-				_victim = e
+		_victim = _nearest_other()
 		var run := maxf(speed * 1.4, 70.0) * speed_mult
 		if _victim == null:
 			if global_position.distance_to(tamer.global_position) > 45.0:
@@ -532,7 +546,7 @@ func _obey(delta: float) -> void:
 		else:
 			var to := _victim.global_position - global_position
 			if to.length() > body_radius + _victim.hurt_radius + 6.0:
-				desired = to.normalized() * run
+				desired = chase_dir(_victim.global_position, delta) * run
 			elif _tame_t <= 0.0:
 				_tame_t = 1.0
 				world.attacker = tamer.peer_id
@@ -545,6 +559,7 @@ func _obey(delta: float) -> void:
 	velocity = desired + knock
 	knock = knock.move_toward(Vector2.ZERO, 700.0 * delta)
 	move_and_slide()
+	_unstick(delta)
 	if desired != Vector2.ZERO:
 		anim_t += delta * 8.0
 	sprite.frame = int(anim_t) % 4 if kind != "mimic" else 2 + int(anim_t) % 2  # its first two are a crate

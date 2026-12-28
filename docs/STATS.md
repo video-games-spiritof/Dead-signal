@@ -121,7 +121,7 @@ HP 20, speed 82. Tools 2 to 4 cost credits saved between runs, and he stands sti
 
 | Lv | Tool | Base | Upgrade |
 |---|---|---|---|
-| 1 | Chain | 200 px throw, 0.7 s cooldown, holds up to 260 px. Monster: 6 dmg/s (a hit every 0.25 s, no knockback). Ally: +1% dmg per second, max +20% | **Golden chain:** 12 dmg/s; +2% per second, max +30% |
+| 1 | Chain | 200 px throw, 0.7 s cooldown, holds up to 260 px. Monster: 6 dmg/s (a hit every 0.25 s, no knockback), and it hits the nearest other one within 240 px for 3 a second (not bosses). Ally: +1% dmg per second, max +20% | **Golden chain:** 12 dmg/s; +2% per second, max +30% |
 | 2 | Medkit | 10 credits, 1.5 s | **Protective medkit:** 40% of max HP, and a 10 HP shield |
 | 3 | Ammo | 10 credits, 1.5 s: 10 ammo | **Explosive ammo:** 4 dmg within 26 px, once per attack |
 | 4 | Forge | 30 credits, 2.5 s: a drone (50 bullets, 2 dmg, one every 0.35 s, 170 px) or a stasis module (3 charges, 110 px, 3 s; bosses 0.9 s) | **Bigger magazine:** 100 bullets, 6 charges |
@@ -130,7 +130,7 @@ Reloading a gadget: 10 ammo for 50 bullets, or for 1 charge.
 
 | Tool | Side-grades |
 |---|---|
-| Chain | **Domination:** the chained monster hits the others for 6 a second (12 with Golden chain), within 160 px. Not bosses. **Forked chain:** 2 more links, 95 px apart |
+| Chain | **Domination:** the chained monster hits the others for 6 a second (12 with Golden chain) and takes nothing from the chain. Not bosses. **Forked chain:** 2 more links, 95 px apart |
 | Medkit | **Creatine medkit:** +8 dmg per attack for 10 s. **Energizing medkit:** ×1.2 speed and attack speed for 10 s |
 | Ammo | **Crippling ammo:** -20% speed per attack, up to -80%, for 4 s after the last one. **Poisonous ammo:** +2 dmg/s per attack, up to 15, for 5 s after the last one |
 | Forge | **Diamond neurons:** a net every 4 s, 2 s stun; stasis: 2 dmg/s. **First principles:** 10 credits |

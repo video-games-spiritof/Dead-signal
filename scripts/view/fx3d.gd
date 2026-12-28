@@ -74,6 +74,10 @@ func _ready() -> void:
 	_embers = _multi(BoxMesh.new(), BITS, Bake.mat("glow"))
 	_licks = _multi(cone, LICKS, Bake.mat("glow"))
 	_puffs = _multi(ball, PUFFS, _smokemat)
+	_links = _multi(_link(), LINKS, Bake.mat("thing"))
+	for i in LINKS:
+		_links.multimesh.set_instance_color(i, Color.WHITE)
+	_links.multimesh.visible_instance_count = 0
 	_flash = OmniLight3D.new()
 	_flash.omni_range = 7.0
 	_flash.light_energy = 0.0  # always there: switching lights on and off makes the driver think
@@ -310,6 +314,8 @@ func tick(delta: float) -> void:
 	_ic.clear()
 	_lick_n = 0
 	_puff_n = 0
+	_link_n = 0
+	_cuff_n = 0
 	_flash_t -= delta
 	_flash.light_energy = _flash_e * clampf(_flash_t / _flash_len, 0, 1)
 	_boom_t -= delta
@@ -340,6 +346,9 @@ func tick(delta: float) -> void:
 func flush() -> void:
 	_licks.multimesh.visible_instance_count = _lick_n
 	_puffs.multimesh.visible_instance_count = _puff_n
+	_links.multimesh.visible_instance_count = _link_n
+	for i in range(_cuff_n, _cuffs.size()):
+		_cuffs[i].visible = false
 	_ink.clear_surfaces()
 	if _iv.is_empty():
 		return
@@ -586,16 +595,57 @@ func _locator(l: LocatorPath) -> void:
 		arc(l.points[n - 1], 9.0 + sin(l._t * 6.0) * 2.0, 0, TAU, 1.6, Color(.35, .9, 1, fade))
 
 
-## Gold's chain: links that hang a little, one flat, the next on edge
-func links(a: Vector3, b: Vector3, c: Color) -> void:
-	var far := a.distance_to(b)
-	var n := clampi(ceili(far / .17), 1, 90)
-	var sag := minf(.35, far * .05)
+## Gold's chain, out of his reel: real links, one flat, the next on edge, and the cuff of the weapon at the end.
+## `size`: the tool's scale, `slack`: how much it hangs
+const LINK := .155  ## from one to the next
+const LINKS := 360
+var _links: MultiMeshInstance3D
+var _link_n := 0
+var _cuffs: Array[MeshInstance3D] = []
+var _cuff_n := 0
+
+
+func chain(a: Vector3, b: Vector3, size: float, slack: float) -> void:
+	if a.distance_to(b) < .05:
+		return
+	var way := (b - a).normalized()
+	var turn := Basis.looking_at(-way, Vector3.UP)
+	if _cuff_n >= _cuffs.size():
+		var m := MeshInstance3D.new()
+		m.mesh = Models.part_of("tool_shackle", "lead")
+		m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		add_child(m)
+		_cuffs.append(m)
+	var cuff := _cuffs[_cuff_n]
+	_cuff_n += 1
+	cuff.visible = true
+	cuff.transform = Transform3D(turn.scaled(Vector3.ONE * size), b - way * .76 * size)
+	var end := b - way * .52 * size
+	var far := a.distance_to(end)
+	if (end - a).dot(way) < LINK:
+		return
+	var n := ceili(far / LINK)
+	var sag := minf(.30, far * slack)
 	for i in n:
-		var u := float(i) / n
-		var v := (i + .86) / n
-		line(a.lerp(b, u) - Vector3(0, sin(u * PI) * sag, 0), a.lerp(b, v) - Vector3(0, sin(v * PI) * sag, 0),
-			.095 if i % 2 == 0 else .042, c if i % 2 == 0 else c.darkened(.35))
+		if _link_n >= LINKS:
+			return
+		var p := a.lerp(end, float(i) / n) - Vector3(0, sin(float(i) / n * PI) * sag, 0)
+		var q := a.lerp(end, float(i + 1) / n) - Vector3(0, sin(float(i + 1) / n * PI) * sag, 0)
+		var lie := Basis.looking_at(p - q, Vector3.UP) * Basis(Vector3.BACK, PI / 2 * (i % 2))
+		_links.multimesh.set_instance_transform(_link_n, Transform3D(lie, (p + q) / 2.0))
+		_link_n += 1
+
+
+static func _link() -> ArrayMesh:
+	var b := Bake.new()
+	b.stuff = Bake.STEEL
+	var c := Color(.60, .58, .55)
+	for i in 8:
+		var at := func(k: int) -> Vector3:
+			var a := TAU * (k + .5) / 8
+			return Vector3(cos(a) * .052, 0, sin(a) * .052 + signf(sin(a)) * .048)
+		b.limb(at.call(i), at.call(i + 1), .0175, .0175, c, 5)
+	return b.mesh()
 
 
 ## the grapple's rope, from the tool's tip

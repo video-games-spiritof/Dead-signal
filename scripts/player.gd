@@ -1344,10 +1344,14 @@ func _tick_chain(delta: float) -> void:
 			p.chain_bonus = minf(float(w["most"]), p.chain_bonus + float(w["rate"]) * delta)
 			Game.chained[p.peer_id] = p.chain_bonus
 		elif hit:
-			if w.has("dominate") and (n as Enemy).obey(self, float(w["dmg"]) * _atk_mult()):
-				continue
+			var e := n as Enemy  # it turns on the others; without Domination, half as hard, and the chain still hurts it
+			if w.has("dominate"):
+				if e.obey(self, float(w["dmg"]) * _atk_mult()):
+					continue
+			else:
+				e.obey(self, float(w["dmg"]) * 0.5 * _atk_mult(), false)
 			world.strike = new_strike("", 1.0 / CHAIN_TICK)
-			(n as Enemy).take_damage(float(w["dmg"]) * CHAIN_TICK * _atk_mult(), Vector2.ZERO, 0.0)
+			e.take_damage(float(w["dmg"]) * CHAIN_TICK * _atk_mult(), Vector2.ZERO, 0.0)
 			world.strike = null
 
 

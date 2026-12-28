@@ -207,7 +207,8 @@ func _player(delta: float, p: Player, mine: bool) -> void:
 	_act(_doing(p), delta, 1.0 - p.reloading / maxf(p.reload_total, .01) if p.reloading > 0.0 else 0.0)
 	_animate(delta, p.dead, p.saw_angle, p.stance_shown(), p.building or p.pulling)
 	if _lead:  # it's at the other end
-		_lead.visible = p.rope_to == null and p.chain_head == null and p.chain_ends.is_empty()
+		_lead.visible = p.rope_to == null and _chain_tip == null and p.chain_head == null and p.chain_ends.is_empty()
+	_draw_chain(p, delta)
 	if not p.dead:
 		var k := str(tool["kind"])
 		if (k == "gun" or k == "hook") and not p.building:
@@ -217,13 +218,6 @@ func _player(delta: float, p: Player, mine: bool) -> void:
 				view.fx.line(from, Fx3D.flat(end, from.y), .035, Color(.3, .8, 1, .3) if k == "hook" else Color(1, .15, .1, .3))
 		if p.rope_to != null:
 			view.fx.rope(p, p.rope_to)
-		var end := tip
-		for q: Array in p.chain_ends:
-			var to := Fx3D.flat(q[0], .8)
-			view.fx.links(end, to, Color(1, .62, .18) if q[1] else Color(1, .85, .45))
-			end = to
-		if p.chain_head != null:
-			view.fx.links(tip, Fx3D.flat(p.chain_head, .8), Color(1, .70, .25))
 	if p.chain_bonus > 0.0:  # Gold's chain is on him: how strong he's got
 		view.fx.arc(p.global_position, 12.0, -PI / 2, -PI / 2 + TAU * minf(1.0, p.chain_bonus / .2), 2.0, Color(1, .8, .3, .7))
 	_fly_drone(p)
@@ -296,6 +290,35 @@ func _dress(look: String, tint: Color) -> void:
 		_look = look
 		_tint = tint
 		Bake.dress(_meshes, look, tint)
+
+
+## Gold's: the end of his weapon flies off on its chain, holds what it caught, and is wound back in once it lets go
+var _chain_tip = null  ## Vector3: where its cuff is
+
+
+func _draw_chain(p: Player, delta: float) -> void:
+	if _tool.get("id", "") != "shackle" and p.chain_head == null and p.chain_ends.is_empty():
+		_chain_tip = null
+		return
+	var from := _gun.global_transform * Vector3(0, .02, .24)
+	var size := _gun.global_basis.get_scale().x
+	if p.dead:
+		_chain_tip = null
+	elif p.chain_head != null:
+		_chain_tip = Fx3D.flat(p.chain_head, .8)
+		view.fx.chain(from, _chain_tip, size, .012)
+	elif not p.chain_ends.is_empty():
+		for q: Array in p.chain_ends:
+			_chain_tip = Fx3D.flat(q[0], .8)
+			view.fx.chain(from, _chain_tip, size, .045)
+			from = _chain_tip
+		_chain_tip = Fx3D.flat(p.chain_ends[0][0], .8)
+	elif _chain_tip != null:
+		_chain_tip = (_chain_tip as Vector3).move_toward(from, delta * 38.0)
+		if (_chain_tip as Vector3).distance_to(from) < .8:
+			_chain_tip = null
+		else:
+			view.fx.chain(from, _chain_tip, size, .02)
 
 
 func _hold(icon: int) -> void:

@@ -229,7 +229,7 @@ const SIDE_GRADES: Dictionary = {
 			"set": {"name": "MASTER OF VITALITY", "learn_vitality": true}},
 	],
 	"gold": [
-		{"desc": "A chained monster fights the others for you: it deals the chain's damage instead of taking it.",
+		{"desc": "A chained monster hits the others twice as hard, and takes no damage from the chain.",
 			"set": {"name": "DOMINATION", "dominate": true}},
 		{"desc": "Makes medkits that also give +8 damage per attack for 10 s.",
 			"set": {"name": "CREATINE MEDKIT", "creatine": true}},

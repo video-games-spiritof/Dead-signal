@@ -101,6 +101,14 @@ static func _part(root: Node3D, id: String, name: String, joint: Vector3, draw: 
 	return n
 
 
+## the mesh of one part of a model
+static func part_of(id: String, part: String) -> Mesh:
+	var r := _load(id)
+	var m := (r.find_child(part, true, false) as MeshInstance3D).mesh
+	r.free()
+	return m
+
+
 static func _pivot(root: Node3D, name: String, at: Vector3) -> Node3D:
 	var n := Node3D.new()
 	n.name = name

@@ -137,7 +137,7 @@ His last three tools don't run on ammo: he pays them with the **credits he has s
 
 | Level | Tool | Price | What it does |
 |---|---|---|---|
-| 1 | **Chain** | free | Flies straight (200 px) and links to the first monster or ally it meets. A **monster** takes 6 damage a second. An **ally** deals +1% damage per second, up to +20%, and loses it when the chain breaks. It holds until you throw it again, or until it's longer than 260 px or out of sight for 0.8 s. You can move and use your other tools meanwhile; held down, the button keeps the catch |
+| 1 | **Chain** | free | Flies straight (200 px) and links to the first monster or ally it meets. A **monster** takes 6 damage a second and turns at once on the nearest other monster (within 240 px, 3 damage a second, not bosses); with nobody else around, it keeps coming for you. An **ally** deals +1% damage per second, up to +20%, and loses it when the chain breaks. It holds until you throw it again, or until it's longer than 260 px or out of sight for 0.8 s. You can move and use your other tools meanwhile; held down, the button keeps the catch |
 | 2 | **Medkit** | 10 | Makes one, in 1.5 s. Drop it from the inventory for a friend |
 | 3 | **Ammo** | 10 | Makes 10, in 1.5 s |
 | 4 | **Forge** | 30 | Makes a gadget in 2.5 s, for the ally in front of him or else for himself. **Reload** (R / X) switches between the two |
@@ -221,7 +221,7 @@ A side-grade is another version of a skill upgrade: a different way to play the 
 | | Clone | **Hidden fuse:** a clone explodes when it's killed (12 damage, 40 px) | **Crossing:** switching bodies sends a shockwave in a straight line between all of them, walls or not: 8 damage to every monster on its way, once every 4 s |
 | | Vanish | **Ambush:** you can walk unseen at half speed (no sprint). The slash that breaks it does ×3 | **Dread:** when you reappear, monsters within 110 px flee for 3 s, except bosses |
 | | Vision | **Master of strength:** like Master of speed, with +1 katana damage for each kill | **Master of vitality:** like Master of speed, with +1 max health for each kill |
-| Gold | Chain | **Domination:** a chained monster (violet) attacks the others instead of you. It takes no damage from the chain: it deals it, 6 a second. Not bosses, which take the chain's damage as usual | **Forked chain:** it jumps on to 2 more monsters or allies, 95 px apart at most |
+| Gold | Chain | **Domination:** a chained monster takes no damage from the chain, hits the others twice as hard (6 a second) and never comes for you. Not bosses, which take the chain's damage as usual | **Forked chain:** it jumps on to 2 more monsters or allies, 95 px apart at most |
 | | Medkit | **Creatine medkit:** the medkit also gives +8 damage per attack for 10 s | **Energizing medkit:** the medkit also gives +20% move and attack speed for 10 s |
 | | Ammo | **Crippling ammo:** each attack also slows what it hits by 20%, up to 80%, until 4 s without a hit | **Poisonous ammo:** each attack also poisons what it hits: 2 damage a second more, up to 15, until 5 s without a hit |
 | | Forge | **Diamond neurons:** every 4 s, the drones he makes also fire a net that stuns a monster for 2 s; his stasis modules deal 2 damage a second to what they hold | **First principles:** the forge costs 10 credits instead of 30 |
@@ -830,7 +830,7 @@ Each one is a few key poses in `Moves.KEYS` (`scripts/view/moves.gd`, the format
 
 - **Guns:** recoil through the shoulders, the slide goes back, casings fly. The shotgun is pumped and the Eagle's bolt pulled after each shot. **Reloads** last as long as the game says (`reload`): magazine out, a new one from the belt, slide pulled; the drum of the machine gun comes off; the shotgun takes as many shells as are missing, one by one.
 - **Katana:** one way, then back the other, with a trail of light; a whole turn at the end of a charged dash.
-- **Gold's chain:** thrown from behind the shoulder, then held with both hands. **Grenade:** arm back while aiming, thrown over the shoulder, the next one taken from the belt and its pin pulled.
+- **Gold's chain:** thrown from behind the shoulder, then held with both hands. It's the end of his weapon that flies off, on real links out of its reel, and is wound back in after (`Hero3D._draw_chain`, `Fx3D.chain`). **Grenade:** arm back while aiming, thrown over the shoulder, the next one taken from the belt and its pin pulled.
 - **The others:** stim injected in the arm, shock burst slammed on the floor, aspiration, wolf and mirrors summoned with both hands, building, hammering at the forge, drawing a weapon.
 - **Cheering:** the fist shakes and he dances with it (`Hero3D._dance`): knees bent on each beat, swaying from one foot to the other, shoulders against hips, nodding. Walking, only his upper body does.
 - **Moving parts** (slide, pump, bolt, magazine, plunger, hook) are separate parts of the tools' models; how far each goes back is `Models.TRAVEL`.
