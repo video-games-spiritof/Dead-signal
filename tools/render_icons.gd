@@ -124,6 +124,8 @@ func _tools() -> void:
 				Models.tool_mesh(n, t)
 				n.rotation = Vector3(0, PI / 2 - .25, .12)
 				var box := (n.get_child(0).get_node("body") as MeshInstance3D).get_aabb()
+				if i == 21:  # with what comes out of it
+					box = box.merge((n.get_child(0).get_node("lead") as MeshInstance3D).get_aabb())
 				look = n.basis * box.get_center()
 				wide = maxf(1.0, maxf(box.size.z * 1.12, box.size.y * 2.3))
 			11:

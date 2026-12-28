@@ -619,8 +619,8 @@ func chain(a: Vector3, b: Vector3, size: float, slack: float) -> void:
 	var cuff := _cuffs[_cuff_n]
 	_cuff_n += 1
 	cuff.visible = true
-	cuff.transform = Transform3D(turn.scaled(Vector3.ONE * size), b - way * .76 * size)
-	var end := b - way * .52 * size
+	cuff.transform = Transform3D(turn.scaled(Vector3.ONE * size), b - way * .90 * size - turn.y * .085 * size)
+	var end := b - way * .31 * size
 	var far := a.distance_to(end)
 	if (end - a).dot(way) < LINK:
 		return

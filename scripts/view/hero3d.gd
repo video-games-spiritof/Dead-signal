@@ -300,7 +300,7 @@ func _draw_chain(p: Player, delta: float) -> void:
 	if _tool.get("id", "") != "shackle" and p.chain_head == null and p.chain_ends.is_empty():
 		_chain_tip = null
 		return
-	var from := _gun.global_transform * Vector3(0, .02, .24)
+	var from := _gun.global_transform * Vector3(0, .085, .60)
 	var size := _gun.global_basis.get_scale().x
 	if p.dead:
 		_chain_tip = null

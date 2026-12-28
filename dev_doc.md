@@ -831,7 +831,7 @@ Each one is a few key poses in `Moves.KEYS` (`scripts/view/moves.gd`, the format
 
 - **Guns:** recoil through the shoulders, the slide goes back, casings fly. The shotgun is pumped and the Eagle's bolt pulled after each shot. **Reloads** last as long as the game says (`reload`): magazine out, a new one from the belt, slide pulled; the drum of the machine gun comes off; the shotgun takes as many shells as are missing, one by one.
 - **Katana:** one way, then back the other, with a trail of light; a whole turn at the end of a charged dash.
-- **Gold's chain:** thrown from behind the shoulder, then held with both hands. It's the end of his weapon that flies off, on real links out of its reel, and is wound back in after (`Hero3D._draw_chain`, `Fx3D.chain`). **Grenade:** arm back while aiming, thrown over the shoulder, the next one taken from the belt and its pin pulled.
+- **Gold's chain:** thrown from behind the shoulder, then held with both hands. It's the claw at the end of his chain cannon that flies off, on real links rolled around its barrel, and is wound back in after (`Hero3D._draw_chain`, `Fx3D.chain`). **Grenade:** arm back while aiming, thrown over the shoulder, the next one taken from the belt and its pin pulled.
 - **The others:** stim injected in the arm, shock burst slammed on the floor, aspiration, wolf and mirrors summoned with both hands, building, hammering at the forge, drawing a weapon.
 - **Cheering:** the fist shakes and he dances with it (`Hero3D._dance`): knees bent on each beat, swaying from one foot to the other, shoulders against hips, nodding. Walking, only his upper body does.
 - **Moving parts** (slide, pump, bolt, magazine, plunger, hook) are separate parts of the tools' models; how far each goes back is `Models.TRAVEL`.

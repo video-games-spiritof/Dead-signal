@@ -122,16 +122,29 @@ def net():                                                    # a rolled-up net 
 def link(c,t,up,l,w,r,col):
     """one oval link of a chain"""
     s=np.cross(t,up); chain(W0,[c+t*(math.copysign(max(l/2-w/2,0),math.cos(a))+w/2*math.cos(a))+s*w/2*math.sin(a) for a in np.arange(9)*2*math.pi/8+.393],[r]*9,col,4)
-def shackle():                                                # Gold's chain: forged links on a bronze reel, its barbed cuff ready to go
-    prof([(-.090,.010),(.170,.006),(.200,.040),(.150,.070),(-.080,.070)],.040,GUN*1.2,.008); axle(-.078,.078,.100,.070,.075,GUN*.8,n=18)
-    for s in(-1,1): axle(s*.080,s*.092,.100,.070,.150,BRONZE,.146,n=22); axle(s*.092,s*.097,.100,.070,.118,BRONZE*.6,n=22); axle(s*.092,s*.112,.100,.070,.030,BRONZE*1.2,.022,n=12); [axle(s*.092,s*.098,.100+math.cos(a)*.133,.070+math.sin(a)*.133,.008,BRONZE*1.3,n=6) for a in np.arange(10)*.628]; [hull([V(s*.0985+i*.002,.100+math.cos(a)*r+math.sin(a)*k*.007,.070+math.sin(a)*r-math.cos(a)*k*.007) for i in(-1,1) for r in(.03,.116) for k in(-1,1)],BRONZE) for a in np.arange(5)*1.257]
-    for q,x in enumerate(np.linspace(-.054,.054,4)):
-        for i in range(14): a=i*2*math.pi/14+q*.2; t=V(0,-math.sin(a),math.cos(a)); o=V(0,math.cos(a),math.sin(a)); link(V(x,.100,.070)+o*.112,t,o if i%2 else V(1,0,0),.066,.036,.0082,STEEL_*(.75 if i%2 else .55))
-    slot(0,.100,.2225,.020,.050,.004,(1,.45,.08),1); prof([(.030,.010),(-.038,.012),(-.070,-.126),(-.058,-.144),(-.008,-.144),(.004,-.090)],.021,WALNUT*.6,.007); guard(.104,.028,.006,-.044)
-    with part('lead'):
-        for i in range(6): link(V(0,.262+i*.047,.120-.011*i),norm(V(0,.047,-.011)),V(1,0,0) if i%2 else V(0,.2,1),.066,.038,.0088,STEEL_*.8)
-        rod(.530,.560,.060,.026,BRONZE,n=12); rod(.560,.610,.060,.046,BRONZE,.062,n=16); rod(.610,.622,.060,.066,BRONZE*1.2,n=16)
-        for a in(.52,2.62,4.71): c,s=math.cos(a),math.sin(a); R=lambda f,r:V(c*r,f,.060+s*r); chain(K,[R(.600,.050),R(.650,.098),R(.700,.110),R(.752,.086),R(.790,.040)],[.019,.017,.015,.011,.0015],STEEL_*.95,8); [ball(K,R(*p),.0155,STEEL_*.8) for p in((.650,.098),(.700,.110))]; hull([R(.716,.108),R(.742,.092),R(.728,.140),R(.735,.105)],STEEL_*1.2)
+AMBER=(1,.45,.08)
+def claw(f,z):                                                # the end of the chain: a bronze collar, three barbed fingers
+    rod(f-.055,f-.030,z,.026,BRONZE,n=12); rod(f-.030,f+.020,z,.040,BRONZE,.056,n=16); rod(f+.020,f+.032,z,.060,BRONZE*1.2,n=16)
+    for a in(.52,2.62,4.71): c,s=math.cos(a),math.sin(a); R=lambda g,r:V(c*r,f+g,z+s*r); chain(K,[R(.010,.046),R(.060,.088),R(.110,.098),R(.160,.076),R(.198,.032)],[.019,.017,.015,.011,.0015],STEEL_*.95,8); [ball(K,R(*p),.0155,STEEL_*.8) for p in((.060,.088),(.110,.098))]; hull([R(.126,.096),R(.150,.080),R(.138,.126),R(.144,.094)],STEEL_*1.2)
+def links(f0,f1,z0,z1=None,x=0.,r=.0078,w=.034):
+    z1=z0 if z1 is None else z1; n=max(1,round((f1-f0)/.044))
+    for i in range(n+1): t=i/n; link(V(x,f0+(f1-f0)*t,z0+(z1-z0)*t),norm(V(0,f1-f0,z1-z0)),V(1,0,0) if i%2 else V(0,0,1),.062,w,r,STEEL_*.85)
+def grip(col=POLY,z=0.): prof([(.034,.014),(-.038,.016),(-.074,-.128),(-.062,-.146),(-.010,-.146),(.004,-.090)],.021,col,.007); [slot(s*.0212,-.026-i*.006,-.036-i*.020,.0015,.044,.006,col*.45) for s in(-1,1) for i in range(5)]
+def wound(f,z,r,x0,x1,rows,n=14):                             # chain rolled on a drum across the weapon
+    for q,x in enumerate(np.linspace(x0,x1,rows)):
+        for i in range(n): a=i*2*math.pi/n+q*.2; t=V(0,-math.sin(a),math.cos(a)); o=V(0,math.cos(a),math.sin(a)); link(V(x,f,z)+o*r,t,o if i%2 else V(1,0,0),2*math.pi*r/n*1.35,.032,.0076,STEEL_*(.78 if i%2 else .56))
+def shackle():                                                # Gold's chain cannon. Short, heavy, a cylinder of chain turning around the barrel
+    prof([(-.070,.020),(.020,.010),(.150,.004),(.170,.030),(.170,.150),(.140,.170),(-.050,.170),(-.085,.140)],.050,GUN*1.1,.012); [slot(s*.0505,-.030+i*.022,.092,.0015,.010,.070) for s in(-1,1) for i in range(5)]; slot(-.0508,.110,.120,.0015,.040,.022,AMBER,1); screws([(-.050,.045),(.140,.030),(.140,.145)],.050,.007)
+    for f in(.170,.392): rod(f,f+.026,.085,.108,BRONZE,n=26); rod(f+.004,f+.022,.085,.112,BRONZE*1.15,n=26)
+    rod(.190,.400,.085,.072,GUN*.7,n=22)
+    for q,f in enumerate(np.linspace(.222,.366,5)):
+        for i in range(13): a=i*2*math.pi/13+q*.24; t=V(-math.sin(a),0,math.cos(a)); o=V(math.cos(a),0,math.sin(a)); link(V(0,f,.085)+o*.082,t,o if i%2 else V(0,1,0),.054,.032,.0080,STEEL_*(.8 if i%2 else .58))
+    [tube(K,V(math.cos(a)*.104,.196,.085+math.sin(a)*.104),V(math.cos(a)*.104,.392,.085+math.sin(a)*.104),.0085,.0085,GUN*1.4,8) for a in np.arange(6)*1.047+.52]
+    rod(.418,.560,.085,.052,GUN*1.25,n=20); [rod(f,f+.012,.085,.058,GUN*.9,n=20) for f in(.440,.470,.500)]; rod(.560,.610,.085,.056,BRONZE,.074,n=22); rod(.610,.624,.085,.077,BRONZE*1.2,n=22); muzzle(.624,.085,.062)
+    path([(0,-.020,.165),(0,.010,.225),(0,.060,.246),(0,.250,.246),(0,.300,.225),(0,.330,.196)],.012,GUN*1.3,10); rod(.080,.230,.246,.0165,RUB*1.4,n=12)
+    prof([(.440,.034),(.560,.034),(.552,.012),(.530,-.004),(.522,-.090),(.506,-.104),(.476,-.104),(.462,-.090),(.462,-.004),(.446,.012)],.020,WALNUT*.8,.008)
+    prof([(-.080,.140),(-.080,.050),(-.180,.030),(-.300,.016),(-.300,.150)],.030,GUN*.95,.010); prof([(-.300,.004),(-.330,.000),(-.334,.156),(-.300,.160)],.036,RUB,.007); slot(0,-.190,.088,.062,.090,.045,VOID); grip(); guard(.106,.030,.010,-.044)
+    with part('lead'): links(.628,.650,.085); claw(.705,.085)
 def forge():                                                  # his hammer: ash haft bound in leather, a head that never cools down
     L=[(-.150,.024),(-.120,.027),(.100,.023),(.360,.021)]; loft(Fr(K.o,rot(90,0,0)),[(f,r,r*1.15) for f,r in L],WALNUT*.9,10,2.3); [rod(f,f+.014,0,.0305 if i%2 else .0290,G(.17,.10,.06)*(1.2 if i%2 else .9),n=10) for i,f in enumerate(np.arange(-.100,.095,.0145))]; rod(-.172,-.150,0,.034,BRONZE,.030,n=12); rod(.330,.352,0,.036,BRONZE,n=12)
     H=GUN*1.4; cut([V(x,.420+f,z) for x,f,z in [(a*.058,b*.058,c) for a in(-1,1) for b in(-1,1) for c in(-.110,.110)]],H,.016); [cut([V(a*w,.420+b*w,s*z) for a in(-1,1) for b in(-1,1) for w,z in((.048,.105),(.076,.138),(.076,.182))],H*1.15,.014) for s in(-1,1)]; [cut([V(a*.0805,.420+b*.0805,s*z) for a in(-1,1) for b in(-1,1) for z in(.138,.152)],BRONZE,.006) for s in(-1,1)]

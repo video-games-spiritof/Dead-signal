@@ -264,7 +264,7 @@ static func tool(icon: int) -> Dictionary:
 		15:
 			return {"id": "saber", "l": Vector3(.03, 0, -.12), "tip": 1.15}
 		21:
-			return {"id": "shackle", "l": Vector3(.05, -.03, .20), "tip": .76}
+			return {"id": "shackle", "l": Vector3(.03, -.05, .47), "tip": .90}
 		22:
 			return {"id": "medkit", "l": Vector3(.40, 0, .02), "tip": .3}
 		23:
