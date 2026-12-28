@@ -63,7 +63,7 @@ func _process(delta: float) -> void:
 	# prompt for whoever this machine is watching
 	var v := world.player
 	var v_near := v != null and is_instance_valid(v) and not v.dead and world.state == "play" \
-		and v.global_position.distance_to(global_position) < RANGE
+		and _reaches(v)
 	if v_near:
 		world.hud.prompt = "COMPUTER ONLINE" if state == ONLINE else "HOLD %s TO REBOOT" % Game.btn_for("interact")
 	if not world.puppet and state != ONLINE:
@@ -73,11 +73,17 @@ func _process(delta: float) -> void:
 	_ring.progress = progress
 
 
+## the slot machine stands next to the Cantina's: the nearest of the two answers
+func _reaches(p: Player) -> bool:
+	var d := p.global_position.distance_to(global_position)
+	return d < RANGE and (world.slots == null or d <= p.global_position.distance_to(world.slots.global_position))
+
+
 ## host: any living player holding Interact next to it reboots it
 func _tick_reboot(delta: float) -> void:
 	var holding := false
 	for p in world.alive_players():
-		if p.inp.interact and p.global_position.distance_to(global_position) < RANGE:
+		if p.inp.interact and _reaches(p):
 			holding = true
 			break
 	if not holding or world.state != "play":

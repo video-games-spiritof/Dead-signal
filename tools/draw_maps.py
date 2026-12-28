@@ -26,7 +26,7 @@ LOOK = {"": ("#2a2f3a", "#5b6475"), "metro": ("#12414a", "#35c4d8"), "start": ("
         "boss": ("#4a1b1f", "#e2555c"), "vault": ("#3a2150", "#b27be8"), "cell": ("#3b3420", "#d8b84a"),
         "computer": ("#1c3560", "#5b9bff"), "cemetery": ("#26301f", "#8fa86a"), "park": ("#26301f", "#8fa86a"), "pod": ("#12402f", "#66ffb3"),
         "memorial": ("#3b3420", "#ffc24a")}
-DOORS = {"normal": "#ffb02e", "boss": "#ff4d4d", "green": "#55e06a", "white": "#ffffff", "city": "#c9c9c4"}
+DOORS = {"free": "#7fd0f5", "normal": "#ffb02e", "boss": "#ff4d4d", "green": "#55e06a", "white": "#ffffff", "city": "#c9c9c4"}
 ITEM_COLOR = {"computer": "#8fbcff", "key": "#ffb02e", "relic": "#ffd94a", "merchant": "#ff8a8a", "safe": "#7fe0b0", "half": "#ffd94a"}
 
 
@@ -113,7 +113,7 @@ def draw(area, m):
         # only the vents set off by a key always do the same: the others are dealt again every run
         o.append(text(x + vw / 2, y + vh / 2 + 5, str(v.get("n", 1)) if "after" in v else "?", 13, "#14161b", "bold"))
     x, y = M, h - 26
-    for color, name in [(DOORS["normal"], "locked door (any key)"), (DOORS["boss"], "opens when the boss dies"),
+    for color, name in [(DOORS["free"], "door, no key")] * (area == "cantina") + [(DOORS["normal"], "locked door (any key)"), (DOORS["boss"], "opens when the boss dies"),
                         (DOORS["green"], "Green's key"), (DOORS["white"], "White's key"), ("#e8703a", "vent: hounds, or nothing")] \
             if area != "city" else [(DOORS["city"], "the wall: goes down once all 8 computers are online")]:
         o.append(rect(x, y - 11, 14, 14, color, "#14161b", 7 if "vent" in name else 1, 1))

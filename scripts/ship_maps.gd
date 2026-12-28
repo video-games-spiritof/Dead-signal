@@ -12,12 +12,12 @@ extends RefCounted
 ##   "has"    monsters: {kind: count}. 3 "dog" make a pack; "mutant" is the red hound
 ##   "heal"   medkits, in its lockers (Stashes), like the key and the half    "stone"  the resurrection stone stands here too
 ##   "rounds" finds of ammo that always lie in its lockers
-##   "slot"   the slot machine stands in the middle          "drugs"  the drug dispenser is on its wall
+##   "slot"   where the slot machine stands (RoomLayouts)          "drugs"  the drug dispenser is on its wall
 ##   "ammo"   (a metro) the ammo dispenser is on its platform
 ##   "stamps" layouts from RoomTemplates: "set" / "relic", or ["set", dx, dy] (default: centred).
 ##            Boss rooms, the vault and merchants get theirs by themselves
 ## halls: corridors ("r", "has"). Each one touches exactly the two or more places it joins.
-## doors: "r" the tiles it fills (in a corridor), "key": normal (any key opens any of them) | green |
+## doors: "r" the tiles it fills (in a corridor), "key": free (just shut: no key) | normal (any key opens any of them) | green |
 ##        white | boss (opens by itself once this area's boss is dead) | city (the wall: comes down once every
 ##        computer is online). Monsters behind a shut door only
 ##        spawn once it opens.
@@ -40,6 +40,7 @@ const NAMES := {
 		"reliquary": "Reliquary", "cemetery": "Cemetery", "market": "Supermarket", "police": "Police station", "park": "Park",
 		"diner": "Diner", "hospital": "Hospital", "pod": "Landing pad", "memorial": "Memorial",
 	},
+	"cantina": {"kitchen": "Cool room", "pantry": "Smokers room", "key": "Poker room"},
 	"dormitory": {
 		"start": "Trainees' room", "key": "Sergeant's room", "bunks": "Storage", "computer": "Lounge A", "merchant": "Lounge B",
 		"vault": "Vault", "hub": "Main hall", "boss": "Training range", "metro": "Metro", "guard": "Guard room",
@@ -83,8 +84,8 @@ const MAPS: Dictionary = {
 	"cantina": {
 		"rooms": {
 			"metro": {"r": [3, 2, 18, 10], "tag": "metro"},
-			"hall": {"r": [2, 18, 30, 22], "item": "computer", "slot": true, "has": {"zombie": 20, "mutant": 4}},
-			"kitchen": {"r": [45, 6, 20, 11], "has": {"zombie": 3, "mutant": 2}, "stamps": ["set"]},
+			"hall": {"r": [2, 18, 30, 22], "item": "computer", "slot": "R1", "has": {"zombie": 20, "mutant": 4}},
+			"kitchen": {"r": [45, 6, 20, 11], "has": {"zombie": 3, "mutant": 2}},
 			"key": {"r": [55, 24, 11, 9], "item": "key"},
 			"pantry": {"r": [74, 24, 11, 9], "has": {"zombie": 3}},
 			"store": {"r": [92, 24, 14, 9], "has": {"mutant": 2}, "heal": 1},
@@ -102,7 +103,8 @@ const MAPS: Dictionary = {
 			{"r": [78, 15, 3, 9]},
 			{"r": [85, 27, 7, 3]},
 		],
-		"doors": [{"r": [78, 15, 3, 1], "key": "normal"}, {"r": [92, 42, 1, 3], "key": "normal"}],
+		"doors": [{"r": [78, 15, 3, 1], "key": "normal"}, {"r": [92, 42, 1, 3], "key": "normal"},
+			{"r": [45, 17, 3, 1], "key": "free"}, {"r": [59, 17, 3, 1], "key": "free"}],
 		"vents": [
 			{"r": [36, 28, 2, 3], "delay": 2.0},
 			{"r": [53, 42, 2, 3], "delay": 2.0},

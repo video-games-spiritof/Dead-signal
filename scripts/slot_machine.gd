@@ -1,78 +1,59 @@
 class_name SlotMachine
 extends Node2D
-## The slot machine, shining in the middle of the Cantina's hall and its zombies. Hold Interact to take it: the
-## whole team can then use it from the inventory (InventoryMenu), anywhere, for as long as the run lasts.
+## The slot machine of the Cantina's hall. Interact next to it to pay a spin with your chips: its reels open at once
+## (UpgradeMenu). It stays where it is, so one comes back to it with the chips of the next computers.
 
 const RANGE := 28.0
-const HOLD_TIME := 1.0
 const COLORS: Array[Color] = [Color(1.0, 0.45, 0.8), Color(1.0, 0.8, 0.35)]
 
 var world: World
-var progress := 0.0
 var _light: Lamp
-var _ring: Ring
-var _solid: CollisionShape2D
 var _t := 0.0
 
 
 func _ready() -> void:
 	_light = Lamp.new()
 	_light.reach = 11.0
-	_light.position = Vector2(0, -20)
+	_light.position = Vector2(0, 14)
 	add_child(_light)
 	var body := StaticBody2D.new()
 	body.collision_layer = 1
-	_solid = CollisionShape2D.new()
+	var shape := CollisionShape2D.new()
 	var rect := RectangleShape2D.new()
-	rect.size = Vector2(26, 10)
-	_solid.shape = rect
-	_solid.position = Vector2(0, -2)
-	body.add_child(_solid)
+	rect.size = Vector2(26, 11)
+	shape.shape = rect
+	shape.position = Vector2(0, -2)
+	body.add_child(shape)
 	add_child(body)
-	_ring = Ring.new()
-	_ring.radius = 14.0
-	_ring.color = COLORS[0]
-	_ring.manual = true
-	_ring.visible = false
-	world.glow.add_child(_ring)
 
 
 func _process(delta: float) -> void:
-	visible = not Game.has_slots
-	_solid.disabled = Game.has_slots
-	if Game.has_slots:
-		_ring.visible = false
-		return
 	_t += delta
 	_light.color = COLORS[int(_t * 1.5) % 2]
 	_light.energy = 2.0 + 0.4 * sin(_t * 6.0)
-	# prompt for whoever this machine is watching
-	var v := world.player
-	if is_instance_valid(v) and not v.dead and world.state == "play" \
-			and v.global_position.distance_to(global_position) < RANGE:
-		world.hud.prompt = "HOLD %s: TAKE THE SLOT MACHINE" % Game.btn_for("interact")
-	if not world.puppet:
-		_tick_take(delta)
-	_ring.visible = progress > 0.0
-	_ring.hover(global_position, 34.0)
-	_ring.progress = progress
-
-
-## host: any living player holding Interact next to it takes it
-func _tick_take(delta: float) -> void:
-	var holding := world.state == "play" and world.alive_players().any(func(p: Player) -> bool:
-		return p.inp.interact and p.global_position.distance_to(global_position) < RANGE)
-	progress = clampf(progress + (delta / HOLD_TIME if holding else -delta), 0.0, 1.0)
-	if progress >= 1.0:
-		Game.has_slots = true
-		Net.mark_global_dirty()
-		if Game.save_area != "":
-			Game.save_run(Game.save_area)
-		world.sfx_at("levelup", global_position, 0.0, 0.0)
-		world.shake_area(1.5)
-		Net.global_say("SLOT MACHINE TAKEN  ·  USE IT FROM THE INVENTORY", COLORS[1])
-
-
-func _notification(what: int) -> void:
-	if what == NOTIFICATION_PREDELETE and is_instance_valid(_ring):
-		_ring.queue_free()
+	# only the person at this machine plays here (the reels are local)
+	var p := world.player
+	if not is_instance_valid(p) or p.dead or not p.is_local() or world.state != "play":
+		return
+	var d := p.global_position.distance_to(global_position)
+	if d > RANGE or world.terminals.any(func(t: Terminal) -> bool: return p.global_position.distance_to(t.global_position) <= d):
+		return
+	var key := Game.btn_for("interact")
+	var chips := Game.chips_of(p.peer_id)
+	var price := Game.spin_price(p.peer_id, "discount" in Game.perks)
+	var ready := Game.picks_left(p.peer_id) > 0
+	if ready:
+		world.hud.prompt = "%s CHOOSE YOUR UPGRADE" % key
+	elif Game.upgrade_offers(p.peer_id, p.char_id).is_empty():
+		world.hud.prompt = "SLOT MACHINE: NOTHING LEFT TO WIN"
+		return
+	elif chips < price:
+		world.hud.prompt = "SLOT MACHINE: %d CHIP%s A SPIN, YOU HAVE %d" % [price, "" if price == 1 else "S", chips]
+		return
+	else:
+		world.hud.prompt = "%s SPIN: %s" % [key, "FREE" if price == 0 else "%d CHIP%s (YOU HAVE %d)" % [price, "" if price == 1 else "S", chips]]
+	if Input.is_action_just_pressed("interact"):
+		if not ready:
+			Sfx.play("clank", -2.0, 0.0)
+			Net.request_spin("discount" in Game.perks)
+		world.hud.spin_now = true  # the reels open as soon as the host has taken the chips

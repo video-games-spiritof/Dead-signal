@@ -22,7 +22,7 @@ const FLOORS := {
 	18: ["slab", Color(.25, .20, .15)], 19: ["oilstain", Color(.22, .185, .14)], 20: ["oil", Color(.035, .035, .045)], 21: ["track", Color(.19, .155, .115)],
 	22: ["rails", Color(.115, .11, .11)], 23: ["dirt", Color(.115, .125, .085)],
 	24: ["road", Color(.155, .14, .12)], 25: ["paving", Color(.31, .27, .21)], 26: ["dash_h", Color(.155, .14, .12)],
-	27: ["dash_v", Color(.155, .14, .12)], 28: ["crossing", Color(.155, .14, .12)], 29: ["pad", Color(.27, .25, .215)],
+	27: ["dash_v", Color(.155, .14, .12)], 28: ["crossing", Color(.155, .14, .12)], 29: ["pad", Color(.27, .25, .215)], 30: ["tile", Color(.70, .72, .72)],
 }
 ## what each look is made of
 const FLOOR_OF := {"plate": Bake.PAINT, "grate": Bake.TREAD, "hazard": Bake.PAINT, "checker": Bake.GLAZE, "slab": Bake.STONE, "tile": Bake.GLAZE, "platform": Bake.STONE,
@@ -320,6 +320,8 @@ func _floor(b: Bake, x: int, y: int, t: int) -> void:
 	var c: Color = (FLOORS[t][1] as Color).lightened(snappedf(_rng.randf_range(0, .09), .03))
 	if RoomLayouts.ROOMS.has(world.area) and look in ["plate", "platform"]:  # one colour (just enough apart for each to have its own scratches)
 		c = (FLOORS[0][1] as Color).lightened(.04 + _rng.randf() * .012)
+	elif RoomLayouts.ROOMS.has(world.area) and look in ["checker", "tile"]:
+		c = (FLOORS[t][1] as Color).lightened(.04 + _rng.randf() * .012)
 	var low := -snappedf(_rng.randf() * .03, .01)
 	b.stuff = FLOOR_OF[look if look != "platform" or not RoomLayouts.ROOMS.has(world.area) else "plate"]
 	if look in ["dirt", "track", "oilstain", "oil", "rails"]:
@@ -467,10 +469,21 @@ func _slope(x: int, y: int) -> Vector2:
 	return Vector2(clampf((behind - 1) * up, low, WALL_H), clampf(behind * up, low, WALL_H))
 
 
+## a room of its own look (RoomLayouts.WALLS) lends it to the walls around it
+func _wall_style(x: int, y: int) -> Array:
+	var own: Dictionary = RoomLayouts.WALLS.get(world.area, {})
+	if not own.is_empty():
+		for d: Vector2i in [Vector2i(0, 1), Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, -1), Vector2i(1, 1), Vector2i(-1, 1)]:
+			var i := world.gen.room_at(Vector2i(x, y) + d)
+			if i >= 0 and own.has(world.gen.names[i]):
+				return own[world.gen.names[i]]
+	return WALLS[world.area]
+
+
 func _wall(x: int, y: int) -> void:
 	var gen := world.gen
 	var b := _bake(_chunks, x, y, true)
-	var style: Array = WALLS[world.area]
+	var style: Array = _wall_style(x, y)
 	var c: Color = (style[0] as Color).lightened(.03 * (hash(Vector2i(x / 4, y)) % 2))
 	var trim: Color = style[1]
 	var top := Color(.012, .014, .018)  # black on top
@@ -505,7 +518,7 @@ func _wall(x: int, y: int) -> void:
 
 
 ## what the wall is made of, where nothing covers it
-const WALL_OF := {"pipes": Bake.PAINT, "tiles": Bake.STONE, "blocks": Bake.BLOCKS, "boards": Bake.STONE, "sheet": Bake.STEEL, "resin": Bake.PAINT, "plaster": Bake.STONE}
+const WALL_OF := {"panels": Bake.PAINT, "pipes": Bake.PAINT, "tiles": Bake.STONE, "blocks": Bake.BLOCKS, "boards": Bake.STONE, "sheet": Bake.STEEL, "resin": Bake.PAINT, "plaster": Bake.STONE}
 
 
 ## what stands out on the front of a wall
@@ -514,6 +527,15 @@ func _wall_front(b: Bake, x: int, y: int, c: Color, trim: Color, look: String) -
 	var f := y + 1.0
 	var at := x + .5
 	match look:
+		"panels":  # a cold room: insulated panels, frost where the cold falls
+			b.stuff = Bake.PAINT
+			b.box(Vector3(.975, WALL_H - .28, .05), c.darkened(_rng.randf() * .03), Vector3(at, WALL_H / 2 + .14, f + .015))
+			b.stuff = Bake.STEEL
+			b.box(Vector3(1, .26, .08), trim, Vector3(at, .13, f + .03))
+			b.box(Vector3(1, .07, .10), trim.lightened(.1), Vector3(at, .92, f + .04))
+			b.stuff = Bake.PLAIN
+			for i in _rng.randi_range(2, 4):
+				b.ball(_rng.randf_range(.10, .24), Color(.62, .70, .74), Vector3(x + _rng.randf(), _rng.randf_range(.28, .5) if i % 2 else _rng.randf_range(2.5, 2.9), f + .03), Vector3(1.2, .5, .12), 7)
 		"pipes":
 			b.stuff = Bake.PAINT
 			b.box(Vector3(.97, 1.18, .05), c.lightened(.05), Vector3(at, .78, f + .015))
@@ -652,7 +674,7 @@ func _wall_thing(b: Bake, x: int, y: int, f: float) -> void:
 		b.box(Vector3(.26, .06, .01), Color(.42, .10, .08), at + Vector3(-.1, .17, -.014))
 		for i in 3:
 			b.box(Vector3(.26, .02, .01), Color(.20, .19, .17), at + Vector3(-.1, .06 - i * .07, -.014))
-	elif pick < 18 and world.area in ["prison", "asylum", "cantina"]:  # blood, run down the wall
+	elif pick < 18 and world.area in ["prison", "asylum"]:  # blood, run down the wall
 		b.stuff = Bake.RUBBER
 		for i in 4:
 			var long := _rng.randf_range(.2, .8)
@@ -957,7 +979,7 @@ func _adopt(n: Node) -> void:
 		add_child(m)
 		_things[n] = m
 	elif n is LockedDoor:
-		_door(n, (n as LockedDoor).size, "lock" if (n as LockedDoor).key != "city" else "wall", LockedDoor.COLORS[(n as LockedDoor).key], Vector2.ZERO)
+		_door(n, (n as LockedDoor).size, {"city": "wall", "free": "cold"}.get((n as LockedDoor).key, "lock"), LockedDoor.COLORS[(n as LockedDoor).key], Vector2.ZERO)
 	elif n is BossDoor:
 		_door(n, (n as BossDoor).size, "shutter", Color.RED, Vector2.ZERO)
 	elif n is VaultDoor:

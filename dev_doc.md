@@ -149,7 +149,7 @@ His last three tools don't run on ammo: he pays them with the **credits he has s
 
 ## Skill upgrades
 
-Upgrades come from the **slot machine** that shines in the middle of the **Cantina's hall**, with the whole zombie mass around it. Hold Interact for 1 s to take it: from then on, the whole team can use it from the [inventory](#inventory), anywhere, until the end of the run. Each computer brought online gives **every player one chip**; the machine takes chips and shows **3 upgrades drawn at random**, from the list below and the [side-grades](#side-grades) you own. You keep one.
+Upgrades come from the **slot machine** that shines against the north wall of the **Cantina's hall**, next to its computer. It stays there: stand by it and press Interact to pay a spin, so you come back to the Cantina with the chips you've earned. Each player spins with their own chips, and several can play at once. Each computer brought online gives **every player one chip**; the machine takes chips and shows **3 upgrades drawn at random**, from the list below and the [side-grades](#side-grades) you own. You keep one.
 
 | Spin | 1st | 2nd | 3rd | 4th |
 |---|---|---|---|---|
@@ -281,24 +281,24 @@ Every area except the Dormitory holds one relic in its own themed room (see [Han
 
 Press **I** (controller: **R3**, click the right stick) to open it; the same key, Esc or B closes it. The game goes on meanwhile, solo too: pick your moment.
 
-- **Dropping:** medkits, ammo, shields, overcharge cells, chips and keys have a **Drop** button that puts one (ammo: 10) on the ground, for a teammate or for later. Walk over it to take it back (step away first if you dropped it). It stays there for the whole run, resumed or not (`Game.drops`, `scripts/dropped_item.gd`). What belongs to the whole team and gives a bonus (slot machine, disks, relics, cell keys) can't be dropped.
+- **Dropping:** medkits, ammo, shields, overcharge cells, chips and keys have a **Drop** button that puts one (ammo: 10) on the ground, for a teammate or for later. Walk over it to take it back (step away first if you dropped it). It stays there for the whole run, resumed or not (`Game.drops`, `scripts/dropped_item.gd`). What belongs to the whole team and gives a bonus (music tape, disks, relics, cell keys) can't be dropped.
 - **99 of an item at most** (`Game.MAX_STACK`): beyond that, it stays on the ground.
 - **Gold's special medkits and ammo** share the card of the plain ones: a button on it (1 / 2, 2 / 2...) shows the next kind you carry.
 - **Medkits:** use one from the menu, or with **H** (controller: **LT**) without opening it. It isn't spent if you're at full health or if nothing can heal you (a special one is, for what it gives). The button takes the plain ones first. When your health is low, the HUD reminds you that you have one.
 - **Ammo:** one button for each tool that runs on it, with what the tool has left, what a load adds and what it costs. Pick any of them, in your hands or not. Reload (R / X) loads the one in your hands once it has nothing left. See [Ammo](#ammo).
 - **Shields:** bought from the [drug dispenser](#the-dispensers). Each absorbs 30 damage, and only one can be active at a time: a pale bar left of your health.
 - **Overcharge cells:** bought from the [ammo dispenser](#the-dispensers). Each gives +25% to all your damage for 20 s (your turrets, mines and wolves too), one at a time: the time left shows next to your weapon's name. It adds up with the chain of an allied Gold (`Game.OVERCHARGE`, `Player.over_t`).
-- **Slot machine:** nothing shows until someone has taken it from the Cantina; then spin it from here (see [Skill upgrades](#skill-upgrades)).
+- **Music tape:** once someone has found it, anyone in the team can start it from here with **Play** (see [The music tape](#the-music-tape)).
 - **Collected:** door keys, chips, halves of the cell keys, floppy disks, the mask piece and relics, with what each one does.
 - **Devil deals:** your malus and bonuses.
-- Medkits, ammo and chips are your own; the machine, keys, disks and relics are the team's. All of it is kept in the autosave. The code is `scripts/inventory_menu.gd`.
+- Medkits, ammo and chips are your own; the music tape, keys, disks and relics are the team's. All of it is kept in the autosave. The code is `scripts/inventory_menu.gd`.
 
 ### Lockers
 
 Everything there is to find is in **lockers**: tall, bright blue, the same in every area, the city included. **Only lockers can be searched, and every locker can.** Drawers, desks, shelves, sarcophagi, wrecked cars and the rest are scenery. Stand next to one and press Interact. What it holds opens like the inventory: take things one by one, or press Interact again to take everything, then once more to close. The game goes on meanwhile; online, the first to take something has it.
 
 - **Nine in each area, 15 in the city**, 6 of them out in the streets, against the buildings (`Stashes.MOST_IN_ALL`, `MOST_IN_CITY`, `IN_STREETS`). **Three at most in the same room** or street (`Stashes.MOST`), except in the Dormitory: there are 11: **8 stand together in the storage**, 2 in the trainees' room, and the last, in the sergeant's room, always holds **the key and 10 ammo**.
-- **Where they stand** is drawn again for each run (but in the Dormitory), always against a wall that faces the camera when there's room.
+- **Where they stand** is drawn again for each run (but in the Dormitory and the Cantina), always against a wall that faces the camera when there's room.
 - **Some are empty:** 4 to 7 of the 9 hold something. In the city, they all do.
 - **Fixed finds:** medkits, keys and the halves of the cell keys are always in the same rooms, which always have a locker. The [music tape](#the-music-tape) has one of its own to be in.
 - **Ammo** can be in any of them, anywhere in the area (but Green's and White's cells).
@@ -361,10 +361,10 @@ A round minimap sits in the top-left corner:
 - You're the blue arrow. Mines are small green boxes, wolves small cyan boxes, and turrets and mirrors have their own colours.
 - Monsters are red dots, shown only while you can see them (your light plus line of sight) or for 5 s after a mine hits them or they destroy one of White's creations.
 - Pings flash when a mine goes off (green) or one of White's creations gets destroyed (red).
-- The slot machine (a pink square with a gold rim) shows once you've explored its spot, until it's taken.
+- The slot machine (a pink square with a gold rim) shows once you've explored its spot.
 - A merchant (a red coin with a gold rim) shows once you've explored the spot where he stands.
 - The Dormitory vault door (a purple bar) shows once you've explored it, brighter once it's open.
-- Locked doors show as bars once explored (gold: any key; green / white: the cells; red: opens when the boss dies).
+- Locked doors show as bars once explored (gold: any key; light blue: no key needed; green / white: the cells; red: opens when the boss dies).
 - [Lockers](#lockers) you've seen but not searched shows as a blue dot, gold if you left something in it.
 - **Full-screen map:** press **M** (controller: **Back**) to show the whole explored area with the same markers, in solo or online; press again (or Esc / Start) to close. The game keeps running.
 
@@ -397,7 +397,7 @@ On AZERTY and other layouts, keys are bound by **position**: WASD is ZQSD on an 
 Open Options from the title screen or the pause menu:
 
 - **Auto-aim** (ON / OFF, off at first): a helping hand: when the red line passes within 20 px of a monster, your weapon turns to it (`Player.AUTO_NEAR`). It has to be in the light of your flashlight, within 230 px and in your line of sight. If there are several, the one closest to the line is picked. Point with the mouse or the right stick (or walk, on a controller): the beam stays where you point. You still pull the trigger. The Eagle and the grenades go for the same target. It keeps its target until another one is clearly closer to the line, ignores the Reaper and disguised Mimics, and otherwise you aim by hand. Online, everyone has their own setting.
-- **Music tape:** the track that plays when you find [the music tape](#the-music-tape), among those you own. Press to switch.
+- **Music tape:** the track that [the music tape](#the-music-tape) plays, among those you own. Press to switch.
 - **Graphics** (LOW / MEDIUM / HIGH, medium at first): takes effect at once, even in the middle of a run. Text and menus are always sharp, and nobody sees further than the others: line of sight is the same on every setting.
 
   | | Low | Medium | High |
@@ -489,7 +489,7 @@ The facility has 8 areas, and the subway ends in a city: the [extraction site](#
 | **Dormitory** (start) | metal plates, bunk beds, lockers, warm and red lamps, a sealed vault | zombies, 1 dog pack | **Meat-bag guardian** (and a rider of the apocalypse in the vault) |
 | **Laboratory** | clinical white tiles, green-glowing specimen tanks (some shattered), operating tables, green tint | undead babies, mutated hounds, a few zombies, White in his cell | **The Banshee** (180 HP) |
 | **Prison** | stone floors, many small cells with bars, shackles, cold blue tint | inmates (zombies), 1 dog pack, 3 mutated hounds on the key, Green in his cell | **The Prisoner** (300 HP) |
-| **Cantina** | one huge checkered hall: rows of long tables around the slot machine, and a kitchen in its north-east corner (fridge, sink, stoves, serving counter) that can be walked into from the west; small side rooms, warm tint | 20 zombies and 4 mutated hounds in the hall, more in the side rooms | **The Ravener** (120 HP), which roams the whole area |
+| **Cantina** | one huge checkered hall: a "Welcome" carpet at the way in, two rows of long tables, the slot machine and the computer against the north wall, and a kitchen in its north-east corner (fridge, sink, stoves, serving counter) that can be walked into from the west; a white cool room where wrapped carcasses hang from ropes, a smokers room, a poker room; the same checkered floor everywhere but in the cool room and the metro, warm tint | 20 zombies and 4 mutated hounds in the hall, more in the side rooms | **The Ravener** (120 HP), which roams the whole area |
 | **Junkyard** | packed dirt and gravel with oil puddles, rusty sheet-metal fences, dirt-track corridors, car wrecks on blocks, stacks of crushed cars, tyre piles, scrap heaps, rusty drums, sodium-orange floodlights | sentry robots, pairs of turret drones, a few zombies | **The Foreman** (300 HP) |
 | **Bridge** | dark blue plates crusted with alien resin, consoles, office chairs, supply crates, blue and violet lamps | spitters, mimics hiding among the crates, a few zombies | **The Brood Queen** (320 HP) |
 | **Asylum** | the [drug dispenser](#the-dispensers); cracked, grimy white tiles, many small padded cells, restraint beds, wheelchairs, sickly green lamps | straitjacket patients, screamers | **The Head Doctor** (310 HP) |
@@ -546,7 +546,8 @@ A quiet room south-west of the city, open, with no monster in it: a black stone,
 
 - **Keys** are in the [lockers](#lockers) of fixed rooms. Once taken, a key joins the team's keys (see the [inventory](#inventory)). **Any key opens any locked door**, in any area, and is used up. There are 8 keys for 8 doors, but not always in the same area: the Cantina has 1 key for 2 doors, the Laboratory 1 key and no door.
 - **To open a door:** hold Interact next to it for 1 s. It stays open for the rest of the run.
-- **Behind a locked door**, monsters only appear when it opens, so they cost nothing until then.
+- **Doors without a key:** the two of the Cantina's cool room are only shut. Press Interact to open one; it stays open too (`"key": "free"` in `ShipMaps`, light blue on the minimap and the plans).
+- **Behind a locked door**, or one of those, monsters only appear when it opens, so they cost nothing until then.
 - **Sealed doors** (red lock: Bridge, Junkyard, Crypt) take no key: they open when the area's boss dies.
 - **The green cell** (Prison) and **the white cell** (Laboratory) need their own two-part keys: see [Green and White](#green-and-white).
 - **Safes:** one behind a locked door in the Cantina, one in the Bridge's sealed room, behind the boss. Hold Interact for 3 s to crack one: **100 credits** each at the end of the run.
@@ -646,15 +647,15 @@ The clock (`Game.run_time`) stops when the pod takes off, so the city and its 2 
 
 Each run hides **one music tape** in a random room of a random area: always a room you can walk to without a key, never one that already holds something. It's in a [locker](#lockers).
 
-Take it and its track plays, for **4 minutes**. Until it ends:
+Taking it starts nothing: it waits in the team's [inventory](#inventory). Press **Play** there when the moment is right and its track plays, for **4 minutes**. Until it ends:
 
 - **every monster killed pays 10 credits**, kept in full at the end of the run, won or lost;
 - **+20% move, attack and reload speed**.
 
 - **The track** is the one picked in the [options](#options-menu). *Blood Rain* is there from the start; *Bone Saw*, *Black Plague*, *Night Shift*, *Last Train Out* and *Afterglow* are in [the shop](#the-shop).
-- **Multiplayer:** whoever finds it, the whole team gets the bonuses and the credits, and each player hears their own track.
+- **Multiplayer:** anyone can press Play, the whole team gets the bonuses and the credits, and each player hears their own track.
 - The time left and the credits earned show under the computers, top right. It goes on during subway rides. When the game is paused (solo), the music plays on but the time left waits; if the track ends first, it starts again. The track is loud on purpose (`Sfx.TAPE_DB`): the hum of the area stops, and a limiter on the output keeps shots and music from crackling together. The Death's own music stays silent meanwhile (you still hear the gasp).
-- It's kept in the autosave, time left and credits included.
+- It's kept in the autosave, played or not, time left and credits included.
 - Code: `Stashes._hide_tape`, `Game.TAPES` / `TAPE_*`, `Sfx.play_tape`. The tracks are `assets/music/<id>.ogg` (`metal_2` Blood Rain, `metal_1` Bone Saw, `phonk_1` Black Plague, `phonk_2` Night Shift, `synthwave_1` Last Train Out, `synthwave_2` Afterglow), all exactly 4 minutes: free tracks supplied by hand, cleared of their vocals, slowed down a touch and extended. **Their authors and licences still have to be written down here.**
 
 ## The shop
@@ -844,7 +845,7 @@ Each area's map uses rooms drawn in detail (`scripts/room_templates.gd`):
 | Dormitory | **The Barracks:** four round stone pillars that stop the Meat-bag's bile | — | — |
 | Laboratory | **Specimen Hall:** pillars that break the Banshee's line of sight | **Cryo Vault:** rows of cryo pods | **Serum Store:** shelves and lab benches |
 | Prison | **The Yard:** four thick pillars to lead the slow Prisoner around | **Solitary Wing:** a corridor of tiny cells | **Warden's Office:** shelves and a desk |
-| Cantina | — (the Ravener roams) | **The Kitchen:** long counters | **Staff Room:** tables |
+| Cantina | — (the Ravener roams) | — | **Staff Room:** tables |
 | Junkyard | **The Crusher Yard:** stacks of crushed cars and pillars against the Foreman's sweeps | **Oil Pits:** black oil slicks between tyre piles | **Scrapper's Shack:** workbenches and rusty drums |
 | Bridge | **The Hatchery:** egg pillars to make the Queen's charge slam into, ringed with acid that hurts | **Command Room:** a ring of consoles around the commander's chair | **Commander's Quarters:** consoles and a bunk |
 | Asylum | **Operating Theatre:** a ring of pillars around the Head Doctor's table | **Padded Cells:** four tiny cells | **Pharmacy:** shelves and wheelchairs |
@@ -863,7 +864,7 @@ The 9 maps are fixed: same rooms, corridors, doors, keys and monsters every run.
 
 1. `scripts/mapgen.gd` turns an area's data into a 116×84-tile grid: rooms and corridors, then the hand-designed layouts, whose pillars become real walls. Round columns (the Barracks) also carry a "bullet cover" shape a little south of their base, so a shot that looks like it hits the column does.
 2. `scripts/world.gd` places the station, computer, boss, doors and relic, `scripts/stashes.gd` the lockers and what's in them, then every room you can reach gets its monsters. The rest is filled when its door opens.
-3. Furniture, corpses and lamps are still scattered at random, from the run seed (`Game.run_seed`). The Dormitory is the exception: everything in its rooms is placed by hand and never changes (`scripts/room_layouts.gd`: a letter and a number for each place, as on a chessboard), and it's kept much cleaner than the rest, its floor all of one colour.
+3. Furniture, corpses and lamps are still scattered at random, from the run seed (`Game.run_seed`). The Dormitory and the Cantina are the exceptions: everything in their rooms is placed by hand and never changes (`scripts/room_layouts.gd`: a letter and a number for each place, as on a chessboard), and they're kept much cleaner than the rest, the Dormitory's floors all of one colour (a room can have its own floor and walls: `RoomLayouts.FLOORS`, `WALLS`). In the Cantina, the lockers stand together in the hall (3) and in the storeroom (5); the last one is in the poker room, with the key.
 
 **Every object is solid** (`World._solid_prop`): players and monsters walk around it. Tall ones (lockers, tables, tanks, crates, cars, the subway car...) also stop shots and block sight; low ones (beds, chairs, the Cantina's long tables and counter, wheelchairs, candle stands, instrument trays, sofas, low tables, televisions, the storage's big table) don't: shots, shockwaves, chains and blows pass over them, both ways, and a lunging or charging monster leaps over them. What lies flat on the floor (corpses, bones, blood, glass, shackles) isn't in the way. Random furniture always keeps a clear way around it and stays out of corridor mouths, so nothing can be walled in, and monsters' paths go around it. **Bosses** are wider than a corridor's cell: they have maps of their own, one per size, of where their whole body fits (`World.find_wide_path`), and slide around whatever still stands in their way (`Enemy._go_round`).
 
@@ -958,12 +959,12 @@ scripts/
   locked_door.gd safe.gd   locked doors, safes
   memorial.gd memorial_menu.gd gold_npc.gd   the city's memorial, what's offered to it, and Gold in front of it
   extraction.gd        the extraction pod: circle, countdown, waves, take-off
-  room_layouts.gd      the rooms furnished by hand (the Dormitory's)
+  room_layouts.gd      the rooms furnished by hand (the Dormitory's and the Cantina's)
   stashes.gd stash_menu.gd   the lockers and what they hold, their menu
   dispenser.gd dispenser_menu.gd   the drug (Asylum) and ammo (extraction site) dispensers and their menu
   dropped_item.gd      what players put on the ground
-  slot_machine.gd      the slot machine in the Cantina's hall, until someone takes it
-  inventory_menu.gd    inventory: medkits, ammo, slot machine, chips, keys, disks, relics, deals
+  slot_machine.gd      the slot machine in the Cantina's hall: Interact pays a spin
+  inventory_menu.gd    inventory: medkits, ammo, music tape, chips, keys, disks, relics, deals
   room_templates.gd    hand-designed rooms: boss arenas, set pieces, relic rooms
   world.gd             one area: floor plan, lamps, A* grid, station, computer, boss, fauna, effects. It simulates, it draws nothing
   player.gd            twin-stick movement, aim, guns / melee / summons, abilities, flashlight

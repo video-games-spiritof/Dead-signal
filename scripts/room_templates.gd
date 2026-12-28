@@ -2,7 +2,7 @@ class_name RoomTemplates
 extends RefCounted
 ## Hand-designed layouts stamped into the rooms of ShipMaps (MapGen.stamps, World._apply_stamps):
 ## - ARENAS: the boss room's layout (21 x 16), centred in it.
-## - SET_PIECES: one landmark per area but the dormitory (10 x 8).
+## - SET_PIECES: one landmark per area but the dormitory and the cantina (10 x 8).
 ## - RELIC_ROOMS: where each area's hidden relic stands (10 x 8).
 ## - MERCHANT_ROOM: the devil deal merchant's room (11 x 8).
 ## Legend:  . floor   # pillar / wall (solid, casts shadows)   o p  themed props (solid cover, see
@@ -162,16 +162,6 @@ const SET_PIECES: Dictionary = {
 		"..........",
 		".#.#.#.#..",
 		".#.#.#.#..",
-		"..........",
-		"..........",
-	]},
-	"cantina": {"name": "The Kitchen", "props": {"o": "counter"}, "rows": [
-		"..........",
-		".oooooo...",
-		"..........",
-		"..........",
-		"...oooooo.",
-		"..........",
 		"..........",
 		"..........",
 	]},

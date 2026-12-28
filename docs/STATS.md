@@ -8,14 +8,14 @@ Damage is in player health points. Speeds are in px/s. Cooldowns are in seconds.
 
 ## Music tape
 
-One per run. For 240 s: 10 credits per kill (paid in full, won or lost), move, attack and reload speed ×1.2, for the whole team. Extra tracks: 600 credits each.
+One per run, started from the inventory. For 240 s: 10 credits per kill (paid in full, won or lost), move, attack and reload speed ×1.2, for the whole team. Extra tracks: 600 credits each.
 
 ## 1. Characters
 
 All characters use the same XP levels: **0 / 8 / 24 / 50 XP** unlock tools 1 to 4.
 Medkits heal 40% of max health. The Asylum's drug dispenser sells them for 50 credits, and shields that absorb 30 damage (one active at a time) for 100. The extraction site's ammo dispenser sells 10 ammo for 50 credits, and overcharge cells (+25% damage for 20 s, one active at a time) for 100. 99 of an item at most. They're in the lockers of fixed rooms: monsters never drop any.
 Every tool but the first runs on ammo. **Cost per use / uses it comes with / uses per load (3 loads at most):** Shotgun 1 / 12 / 8, Grapple 2 / 5 / 5, Grenade 3 / 3 / 3, Stim 5 / 2 / 2, Shock burst 2 / 4 / 4, Aspiration 3 / 3 / 3, Mine 3 / 3 / 3, Turret 5 / 2 / 2, Mirror 4 / 2 / 2, Clone 5 / 2 / 2, Vanish 3 / 3 / 3, Vision 5 / 2 / 2. Each area hides 2 or 3 finds of 10 ammo, one more for each teammate. The Soldier kit (shop, 4,000 credits) gives 2 medkits and 30 ammo at the start of every run.
-Each computer brought online gives one chip. The slot machine (Cantina, then in the inventory) sells upgrades, one chosen among 3 drawn at random: 1 chip for the first spin of a run, then 2, 3... (1 less each with the Loaded machine). A tool takes two upgrades at most, which add up.
+Each computer brought online gives one chip. The slot machine (in the Cantina's hall) sells upgrades, one chosen among 3 drawn at random: 1 chip for the first spin of a run, then 2, 3... (1 less each with the Loaded machine). A tool takes two upgrades at most, which add up.
 Everyone can sprint (hold Shift / L3): ×1.5 speed, no stamina. Keys 1–4 (D-pad) pick a tool directly.
 
 | | Red: Engineer | Green: Bruiser | White: Occultist | Purple (unlockable) |

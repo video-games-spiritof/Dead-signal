@@ -138,11 +138,14 @@ func _ready() -> void:
 	_spawn_merchant()
 	_spawn_extraction()
 	_spawn_memorial()
-	_plan_vents()
+	if not RoomLayouts.ROOMS.has(area):  # there, the furniture goes round them
+		_plan_vents()
 	for n: Node in [station, relic, safe, slots, dispenser, res_stone, merchant] + terminals:
 		_block_body(n)
 	_set_up_kitchen()
 	_lay_out()
+	if RoomLayouts.ROOMS.has(area):  # here, they go round the furniture
+		_plan_vents()
 	stashes.furnish()
 	_dress_rooms()
 	stashes.fill()
@@ -392,16 +395,13 @@ func _build_tiles() -> void:
 				set_tile(c, corridor)
 			elif wall:
 				set_tile(c, T_WALL)
-	# the cantina's side rooms (kitchens, storage) keep metal plates; only the hall is checkered
-	if area == "cantina":
-		for i in gen.rooms.size():
-			if i == gen.room_with("item", "computer"):
-				continue
+	var own: Dictionary = RoomLayouts.FLOORS.get(area, {})
+	for i in gen.rooms.size():
+		if own.has(gen.names[i]):
 			var r := gen.rooms[i]
 			for y in range(r.position.y, r.end.y):
 				for x in range(r.position.x, r.end.x):
-					if gen.cell(x, y) == MapGen.ROOM:
-						set_tile(Vector2i(x, y), rng.randi() % 3)
+					set_tile(Vector2i(x, y), own[gen.names[i]])
 
 
 ## random spot in a random room: where dog packs with no post wander to
@@ -531,9 +531,9 @@ func _spawn_items() -> void:
 	for i in gen.rooms.size():
 		if gen.infos[i].get("stone", false):
 			_spawn_res_stone(i)
-		if gen.infos[i].get("slot", false):  # in the middle of the room, for all to see
-			var sc := _open_spot(gen.rooms[i])
-			for y in range(-1, 3):
+		if gen.infos[i].has("slot"):
+			var sc := Vector2i(RoomLayouts.spot(gen.rooms[i], gen.infos[i]["slot"]).floor())
+			for y in range(0, 3):
 				for x in range(-1, 2):
 					_keep_clear.append(sc + Vector2i(x, y))
 			slots = SlotMachine.new()
@@ -967,10 +967,27 @@ func _lay_out() -> void:
 				add_child(l)
 				_own_light.append(i)
 				continue
+			if what == "lamp":
+				var warm := Lamp.make(Color(1.0, 0.72, 0.42), 6.0, 0.75)
+				warm.position = at
+				add_child(warm)
+				_own_light.append(i)
+				continue
 			if what == "target_down":
 				var t := _prop(what, at)
 				t.turn = q[2]
 				t.variant = q[3]
+				continue
+			if what == "meat_rail":
+				var ends := str(q[1]).split("-")
+				_prop(what, at).size = Vector2((RoomLayouts.spot(r, ends[1]) - RoomLayouts.spot(r, ends[0])).x * TILE, 0)
+				continue
+			if what == "chairs_round":  # with their backs to the outside
+				for k in int(q[2]):
+					var out := Vector2.DOWN.rotated((k + 0.5) * TAU / int(q[2]))
+					var seat := _solid_prop("poker_chair", at + out * float(q[3]) * TILE, RoomLayouts.SOLID["poker_chair"][0], true)
+					seat.face = -rad_to_deg(Vector2.DOWN.angle_to(out))
+					seat.placed = true
 				continue
 			var face: float = RoomLayouts.FACING[q[2] if q.size() > 2 else "south"]
 			if not RoomLayouts.SOLID.has(what):
@@ -1007,8 +1024,6 @@ func _dress_rooms() -> void:
 		match area:
 			"laboratory":
 				_lab_dressing(i)
-			"cantina":
-				_cantina_dressing(i)
 			"junkyard":
 				_junkyard_dressing(i)
 			"bridge":
@@ -1056,33 +1071,6 @@ func _prison_dressing(i: int) -> void:
 			_prop("bars", cell_center(Vector2i(x, r.position.y - 1)))
 	for k in rng.randi_range(0, 2):
 		_prop("shackles", cell_center(random_cell_in_room(i)))
-
-
-## Cantina: long tables and their benches, in straight rows in the great hall.
-func _cantina_dressing(i: int) -> void:
-	var r := gen.rooms[i]
-	if not kitchen.has_area() or not r.encloses(kitchen):
-		var n := rng.randi_range(0, 2)
-		var row := cell_center(r.get_center())
-		for k in n:
-			var at := row + Vector2((k - (n - 1) / 2.0) * 5.0 * TILE, 0)
-			if _fits(Rect2(at - Vector2(11, 4), Vector2(22, 8)), false):
-				_solid_prop("table", at, Vector2(22, 8))
-		return
-	var columns := (r.size.x - 2) / 7
-	var left := r.position.x + (r.size.x - (columns * 7 - 3)) / 2.0 + 2.0
-	for y in range(r.position.y + kitchen.size.y + 2, r.end.y - 2, 5):
-		for k in columns:
-			var at := Vector2(left + k * 7, y + 0.5) * TILE
-			if _fits(Rect2(at - MESS / 2.0, MESS), false):
-				_solid_prop("mess_table", at, MESS, true)
-	for x in [left, left + (columns - 1) * 7]:  # two lamps still burn over them
-		var l := Lamp.make(Color(1.0, 0.72, 0.42), 6.0, 0.75)
-		l.position = Vector2(x, r.position.y + kitchen.size.y + 7.0) * TILE
-		add_child(l)
-
-
-const MESS := Vector2(58, 24)  ## a long table with a bench on each side
 
 
 ## Cantina: the kitchen takes the hall's north-east corner. What cooks stands along the wall, the serving

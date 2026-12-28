@@ -1,6 +1,6 @@
 class_name InventoryMenu
 extends Control
-## What you carry: medkits, ammo, shields and the slot machine (to use), your chips, the keys and floppy disks, the
+## What you carry: medkits, ammo, shields and the music tape (to use), your chips, the keys and floppy disks, the
 ## relics and the bonuses of your deals. Medkits, ammo, shields, chips and keys can be put on the ground (DroppedItem).
 ## Pauses the game while open (solo).
 
@@ -22,7 +22,7 @@ var _picked := {"medkit": "medkit", "ammo": "ammo"}  ## which kind each card sho
 var _loads: Array[Button] = []  ## one for each weapon that runs on ammo
 var _shield: Button  ## null while there is none
 var _over: Button
-var _slot: Button  ## null until the machine is found
+var _tape: Button  ## null while there is none to play
 var _back: Button
 var _y := 0.0  ## next row of the column being drawn
 
@@ -51,7 +51,7 @@ func _title() -> String:
 
 
 func _focus() -> void:
-	for b: Button in [_heal] + _loads + [_shield, _slot, _back]:
+	for b: Button in [_heal] + _loads + [_shield, _tape, _back]:
 		if b and not b.disabled:
 			b.grab_focus()
 			return
@@ -65,7 +65,7 @@ func _process(_delta: float) -> void:
 	elif _state() != _shown:
 		var on := get_viewport().gui_get_focus_owner()
 		var which := on.name if on and (on.name.begins_with("drop_") or on.name.begins_with("load_") or on.name.begins_with("kind_")) else &""
-		var use := [_heal, _shield, _over, _slot].find(on) if on else -1
+		var use := [_heal, _shield, _over, _tape].find(on) if on else -1
 		_draw_page()
 		var next: Button = null
 		if which != &"":
@@ -73,7 +73,7 @@ func _process(_delta: float) -> void:
 			if next == null:  # that was the last one
 				next = _heal
 		elif use >= 0:
-			next = [_heal, _shield, _over, _slot][use]
+			next = [_heal, _shield, _over, _tape][use]
 		if next:
 			next.grab_focus()
 
@@ -86,7 +86,7 @@ func _me() -> Player:
 func _state() -> String:
 	var me := Net.my_id
 	return str([Game.special.get(me, {}), _me().mixes, Game.medkits_of(me), Game.item_count(me, "ammo"), Game.level, _me().stock, _me().ammo, _me().gadgets, _me().funds(), Game.item_count(me, "shield"), _me().armor, Game.item_count(me, "overcharge"), ceili(_me().over_t), _me().hp >= _me().max_hp, Game.chips_of(me), Game.spins.get(me, 0), Game.picks_left(me),
-		Game.has_slots, Game.keys, Game.relics.size(), Game.cells, Game.mask_this_run, Game.deals.get(me, [])])
+		Game.tape_ready, Game.keys, Game.relics.size(), Game.cells, Game.mask_this_run, Game.deals.get(me, [])])
 
 
 func _draw_page() -> void:
@@ -141,21 +141,11 @@ func _left() -> void:
 		_over.disabled = cells <= 0 or p.over_t > 0.0
 		_over.pressed.connect(Net.request_item.bind("use", "overcharge"))
 
-	_slot = null
-	if Game.has_slots:
-		var chips := Game.chips_of(me)
-		var price := Game.spin_price(me, "discount" in Game.perks)
-		_slot = _card("slots", "SLOT MACHINE", PINK, "3 random upgrades, keep one. You have %d chip%s." % [chips, "" if chips == 1 else "s"])
-		_slot.disabled = true
-		if Game.picks_left(me) > 0:
-			_slot.text = "Choose"
-			_slot.disabled = false
-		elif Game.upgrade_offers(me, p.char_id).is_empty():
-			_slot.text = "Nothing left"
-		else:
-			_slot.text = "Spin: free" if price == 0 else "Spin: %d chip%s" % [price, "" if price == 1 else "s"]
-			_slot.disabled = chips < price
-		_slot.pressed.connect(_spin)
+	_tape = null
+	if Game.tape_ready:
+		_tape = _card("tape", "MUSIC TAPE", Game.TAPE_COLOR, "4 minutes: +20%% speed, %d credits a kill (team)." % Game.TAPE_CREDITS)
+		_tape.text = "Play"
+		_tape.pressed.connect(Net.request_item.bind("play", "tape"))
 
 	var mine: Array = Game.deals.get(me, [])
 	if not mine.is_empty():
@@ -331,15 +321,6 @@ func _drop_button(to: Control, kind: String, at: Rect2) -> void:
 	b.pressed.connect(Net.request_item.bind("drop", kind))
 
 
-func _spin() -> void:
-	var hud := _me().world.hud
-	if Game.picks_left(Net.my_id) <= 0:
-		Sfx.play("clank", -2.0, 0.0)
-		Net.request_spin("discount" in Game.perks)
-	hud.spin_now = true  # the reels open as soon as this closes
-	close()
-
-
 # ------------------------------------------------------------------ found
 func _right() -> void:
 	_label(_page, "COLLECTED", Rect2(336, 50, 260, 14), 10, DIM)
@@ -349,7 +330,7 @@ func _right() -> void:
 		_row(KEY_ICON, Rect2(0, 0, 64, 40), "KEY  x%d" % Game.keys, "Opens any locked door", GOLD)
 	if Game.chips_of(Net.my_id) > 0:
 		_drop_button(_page, "chip", Rect2(552, _y + 2, 50, 18))
-		_row(ITEMS, region("chip"), "CHIP  x%d" % Game.chips_of(Net.my_id), "One for each computer rebooted", PINK)
+		_row(ITEMS, region("chip"), "CHIP  x%d" % Game.chips_of(Net.my_id), "For the Cantina's slot machine", PINK)
 	for id: String in Game.RIVALS:
 		var flags := int(Game.rivals.get(id, 0))
 		if flags == 0 or flags & Game.BEATEN:

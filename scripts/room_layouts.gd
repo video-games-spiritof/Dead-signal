@@ -4,10 +4,11 @@ extends RefCounted
 ## An area listed here gets nothing at random any more: no furniture, bodies, debris or floor grates but what's written.
 ##
 ## Places read like a chessboard: a letter for the column (A = against the west wall), a number for the row
-## (1 = against the north wall). "S10-S11" is the middle of the two. Each entry is [what, where, side it faces]:
+## (1 = against the north wall, 0 = in the corridor beyond it); after Z comes AA. "S10-S11" is the middle of the two. Each entry is [what, where, side it faces]:
 ## "south" (the default), "east", "north" or "west". A bed's side is where its foot is, a chair's where its back is.
 ## - "vent": a grate in the floor, one a room at most.
-## - "neon": a tube on the north wall that keeps failing. - "poster": Gold's, on the north wall.
+## - "neon": a tube on the north wall that keeps failing. - "lamp": a warm one, above. - "meat_rail": from one place to the other, under the ceiling. - "poster": Gold's, on the north wall.
+## - "chairs_round": the poker room's, how many, and how far from there, in tiles.
 ## - "target_down": an angle, and how many lie under it.
 ## - "corpse": the side is where the head points; blood under it, none around.
 ## Rules: drawers go next to a bed, lockers together (Stashes.MOST_IN_ALL an area). Dormitory: beds only in the rooms called
@@ -22,12 +23,19 @@ const SOLID := {
 	"sofa": [Vector2(37, 11), true], "low_table": [Vector2(20, 10), true], "tv": [Vector2(24, 9), true],
 	"inventory": [Vector2(50, 21), true], "sand_spill": [Vector2(15, 9), true],
 	"computer_desk": [Vector2(26, 9), false], "long_bench": [Vector2(44, 7), true], "hall_table": [Vector2(32, 17), true], "mess_chair": [Vector2(8, 8), true],
-	"coffee_table": [Vector2(54, 16), true],
+	"coffee_table": [Vector2(54, 16), true], "mess_table": [Vector2(58, 24), true], "table": [Vector2(22, 8), false],
+	"chair_pile": [Vector2(28, 11), false], "meat": [Vector2(14, 11), false], "smoke_table": [Vector2(58, 24), true], "round_table": [Vector2(28, 24), true], "poker_table": [Vector2(34, 28), true], "poker_chair": [Vector2(10, 10), true], "paper_table": [Vector2(62, 28), true], "meat_table": [Vector2(40, 13), true],
 }
 ## how far from the wall behind it something stands, px off the middle of its cell
 const BACK := 2.0
 ## what is left of the stains and the rust on the walls, floors and furniture of these areas (1 = as everywhere else)
-const GRIME := {"dormitory": 0.1}
+const GRIME := {"dormitory": 0.1, "cantina": 0.1}
+
+## the floor of the rooms that don't have their area's: a View3D.FLOORS tile
+const FLOORS := {"cantina": {"kitchen": 30, "metro": 0}}
+
+## rooms whose walls aren't their area's: [colour, trim, look] (as in View3D.WALLS)
+const WALLS := {"cantina": {"kitchen": [Color(.44, .48, .50), Color(.30, .33, .35), "panels"]}}
 
 const ROOMS := {
 	"dormitory": {
@@ -63,6 +71,33 @@ const ROOMS := {
 			["computer_desk", "A1-B1"], ["chair", "A2-B2"], ["poster", "G1-H1"],
 		],
 	},
+	"cantina": {
+		# the kitchen in its corner is World._set_up_kitchen's
+		"hall": [
+			["mess_table", "E15"], ["mess_table", "L15"], ["mess_table", "S15"], ["mess_table", "Z15"],
+			["mess_table", "E20"], ["mess_table", "L20"], ["mess_table", "S20"], ["mess_table", "Z20"],
+			["lamp", "H17-I18"], ["lamp", "V17-W18"], ["round_table", "C5"], ["welcome", "J0"],  # row 0: in the corridor
+			 ["locker", "B1"], ["locker", "C1"], ["locker", "D1"], ["chair_pile", "G1-H1"],
+		],
+		# the cool room
+		"kitchen": [
+			["shelf", "A1-C1"], ["meat_table", "E1-G1"], ["cooler", "I1-J1"], ["neon", "L1-M1"], ["shelf", "O1-Q1"], ["shelf", "R1-T1"],
+			["meat_rail", "D4-P4"], ["meat", "D4", "south", 0], ["meat", "H4", "south", 1], ["meat", "L4", "south", 2], ["meat", "P4", "south", 0],
+			["meat_rail", "F8-N8"], ["meat", "F8", "south", 2], ["meat", "J8", "south", 0], ["meat", "N8", "south", 1],
+			["crates", "R11-T11", "north"], ["vent", "I6"],
+		],
+		"pantry": [  # the smokers room
+			["coffee_table", "A1-D1"], ["smoke_table", "A5-D5"], ["smoke_table", "A8-D8"], ["smoke_table", "H2-K2"], ["smoke_table", "H8-K8"], ["vent", "I5"],
+		],
+		"store": [
+			["table", "F5"], ["table", "K5"], ["corpse", "J3", "west"], ["vent", "L8"], ["neon", "J1-K1"],
+			["locker", "C1"], ["locker", "D1"], ["locker", "E1"], ["locker", "F1"], ["locker", "G1"],
+		],
+		"relic": [["vent", "L10"]],
+		"safe": [["paper_table", "G6-H6"], ["vent", "D9"]],
+		"key": [["locker", "J1"], ["poker_table", "F5"], ["chairs_round", "F5", 6, 1.78]],  # the poker room
+		"metro": [["long_bench", "C10-D10", "north"], ["long_bench", "M10-N10", "north"], ["vent", "F6"]],
+	},
 }
 
 
@@ -76,5 +111,6 @@ static func spot(r: Rect2i, at: String) -> Vector2:
 	var sum := Vector2.ZERO
 	var ends := at.split("-")
 	for q in ends:
-		sum += Vector2(r.position) + Vector2(q.unicode_at(0) - 65, int(q.substr(1)) - 1) + Vector2(.5, .5)
+		var wide := q.unicode_at(1) >= 65  # past Z: AA, AB...
+		sum += Vector2(r.position) + Vector2(q.unicode_at(1) - 39 if wide else q.unicode_at(0) - 65, int(q.substr(2 if wide else 1)) - 1) + Vector2(.5, .5)
 	return sum / ends.size()

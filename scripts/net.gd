@@ -595,10 +595,10 @@ func _send_global() -> void:
 	var all := {"xp": Game.xp, "kills": Game.kills, "time": roundf(Game.run_time),
 		"online": Game.terminals_online, "players": rows, "hp": health, "ups": Game.upgrades, "picks": Game.picks, "chips": Game.chips, "spins": Game.spins, "rr": Game.rerolls,
 		"relics": Game.relics, "mask": Game.mask_this_run, "vault": Game.vault_open, "pw": Game.purple_won, "gh": Game.gold_here, "gk": Game.gold_kills,
-		"rs": Game.res_stone_used, "bosses": Game.bosses_killed, "deals": Game.deals, "med": Game.medkits, "shl": Game.shields, "ovc": Game.cells_of, "amb": Game.boxes, "spc": Game.special, "mst": Game.mastery, "loot": Game.loot, "srch": Game.searched, "drops": Game.drops, "slots": Game.has_slots, "rd": Game.redraws,
+		"rs": Game.res_stone_used, "bosses": Game.bosses_killed, "deals": Game.deals, "med": Game.medkits, "shl": Game.shields, "ovc": Game.cells_of, "amb": Game.boxes, "spc": Game.special, "mst": Game.mastery, "loot": Game.loot, "srch": Game.searched, "drops": Game.drops, "rd": Game.redraws,
 		"keys": Game.keys, "kt": Game.keys_taken, "do": Game.doors_open, "safes": Game.safes_open,
 		"cells": Game.cells, "hf": Game.halves_found, "rb": Game.rivals_beaten,
-		"tape": [Game.tape_found, roundf(Game.tape_left), Game.tape_credits]}
+		"tape": [Game.tape_found, roundf(Game.tape_left), Game.tape_credits, Game.tape_ready]}
 	var marks := {}
 	for k: String in all:
 		marks[k] = hash(all[k])
@@ -745,10 +745,10 @@ func _h_global(news: Dictionary) -> void:
 	Game.loot = d["loot"]
 	Game.searched = d["srch"]
 	Game.drops = d["drops"]
-	Game.has_slots = bool(d["slots"])
 	var tape: Array = d["tape"]
 	Game.tape_found = tape[0]
 	Game.tape_credits = tape[2]
+	Game.tape_ready = tape[3]
 	if float(tape[1]) <= 0.0 or absf(float(tape[1]) - Game.tape_left) > 0.6:  # else ours runs on, without jolts
 		Game.tape_left = tape[1]
 	Game.redraws = d["rd"]
@@ -805,6 +805,10 @@ func _c_item(what: String, kind: String, tool_i: int) -> void:
 
 
 func _item(p: Player, what: String, kind: String, tool_i: int) -> void:
+	if what == "play" and p != null and not p.dead and p.world.state == "play" and Game.tape_ready:
+		Game.start_tape()
+		global_say("MUSIC TAPE  ·  +20%% SPEED  ·  %d CREDITS A KILL" % Game.TAPE_CREDITS, Game.TAPE_COLOR)
+		return
 	if p == null or not Game.valid_kind(kind):
 		return
 	if what == "bought" and Game.SOLD_AS.has(kind):  # even if he just went down: it's paid
@@ -848,7 +852,7 @@ func _loot(p: Player, id: int, kind: String) -> void:
 ## the local player pays the slot machine, or draws again
 func request_spin(discount: bool) -> void:
 	if is_host():
-		Game.spin(my_id, discount)
+		_spin(my_id, discount)
 	else:
 		_c_spin.rpc_id(1, discount)
 
@@ -856,7 +860,15 @@ func request_spin(discount: bool) -> void:
 @rpc("any_peer", "reliable")
 func _c_spin(discount: bool) -> void:
 	if is_host():
-		Game.spin(multiplayer.get_remote_sender_id(), discount)
+		_spin(multiplayer.get_remote_sender_id(), discount)
+
+
+## only next to the machine
+func _spin(peer: int, discount: bool) -> void:
+	var w := Game.areas.get(Game.current_area) as World
+	var p := w.player_by_peer(peer) if w else null
+	if p and not p.dead and w.slots and p.global_position.distance_to(w.slots.global_position) < SlotMachine.RANGE + 24.0:
+		Game.spin(peer, discount)
 
 
 func request_reroll() -> void:

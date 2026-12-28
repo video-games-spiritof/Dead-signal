@@ -258,7 +258,7 @@ func _process(delta: float) -> void:
 		_full_map.queue_redraw()
 
 
-## A spin just paid from the inventory (spin_now): open the picker there and then. Otherwise (a run resumed with a
+## A spin just paid at the slot machine (spin_now): open the picker there and then. Otherwise (a run resumed with a
 ## pick still to make), once nothing has been close for a moment, so it never pops up in the middle of a fight.
 var spin_now := false
 
@@ -279,7 +279,7 @@ func _tick_upgrade(delta: float) -> void:
 	_calm_t = 0.0 if danger else _calm_t + delta
 	if _calm_t < 2.0 and not spin_now:
 		if prompt == "":
-			prompt = "UPGRADE READY — get somewhere safe, or %s" % Game.btn_for("inventory")
+			prompt = "UPGRADE READY: GET SOMEWHERE SAFE TO CHOOSE"
 		return
 	if _panel_kind != "" or is_instance_valid(_subway):
 		return

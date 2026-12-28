@@ -297,7 +297,7 @@ const AREAS: Dictionary = {
 		"floor": [12],
 		"lamps": [Color(0.7, 0.8, 1.0), Color(1.0, 0.25, 0.2)]},
 	"cantina": {"name": "CANTINA", "scene": "res://scenes/cantina.tscn", "boss": "ravener",
-		"floor": [11],
+		"floor": [11], "corridor": 11,
 		"lamps": [Color(1.0, 0.75, 0.45)]},
 	"junkyard": {"name": "JUNKYARD", "scene": "res://scenes/junkyard.tscn", "boss": "foreman",
 		"floor": [15, 15, 15, 15, 19], "corridor": 21,
@@ -733,11 +733,11 @@ const PERKS: Dictionary = {
 	"card4": {"name": "FOURTH CARD", "for": "deal", "desc": "Merchants show 4 deals instead of 3."},
 	"deal:cannon": {"name": "CONTRACT: GLASS CANNON", "for": "deal", "desc": "New deal: -50% max health, then +30% damage."},
 	"deal:blood": {"name": "CONTRACT: BLOOD MONEY", "for": "deal", "desc": "New deal: you take +25% damage, then +50% credits if you win the run."},
-	"tape:metal_1": {"name": "TAPE: BONE SAW", "for": "tape", "desc": "Pick it in the options: it plays when you find the music tape."},
-	"tape:phonk_1": {"name": "TAPE: BLACK PLAGUE", "for": "tape", "desc": "Pick it in the options: it plays when you find the music tape."},
-	"tape:phonk_2": {"name": "TAPE: NIGHT SHIFT", "for": "tape", "desc": "Pick it in the options: it plays when you find the music tape."},
-	"tape:synthwave_1": {"name": "TAPE: LAST TRAIN OUT", "for": "tape", "desc": "Pick it in the options: it plays when you find the music tape."},
-	"tape:synthwave_2": {"name": "TAPE: AFTERGLOW", "for": "tape", "desc": "Pick it in the options: it plays when you find the music tape."},
+	"tape:metal_1": {"name": "TAPE: BONE SAW", "for": "tape", "desc": "Pick it in the options: it's what the music tape plays."},
+	"tape:phonk_1": {"name": "TAPE: BLACK PLAGUE", "for": "tape", "desc": "Pick it in the options: it's what the music tape plays."},
+	"tape:phonk_2": {"name": "TAPE: NIGHT SHIFT", "for": "tape", "desc": "Pick it in the options: it's what the music tape plays."},
+	"tape:synthwave_1": {"name": "TAPE: LAST TRAIN OUT", "for": "tape", "desc": "Pick it in the options: it's what the music tape plays."},
+	"tape:synthwave_2": {"name": "TAPE: AFTERGLOW", "for": "tape", "desc": "Pick it in the options: it's what the music tape plays."},
 }
 ## the music tape: id (assets/music/<id>.ogg) -> name. The first is everyone's, the others are PERKS ("tape:<id>")
 const TAPES: Dictionary = {"metal_2": "BLOOD RAIN", "metal_1": "BONE SAW", "phonk_1": "BLACK PLAGUE", "phonk_2": "NIGHT SHIFT",
@@ -875,7 +875,6 @@ var special: Dictionary = {}  ## peer -> {kind: how many} of Gold's special medk
 var loot: Dictionary = {}  ## (both host-owned, synced; an area is filled when it's first built)
 var searched: Dictionary = {}
 var drops: Dictionary = {}  ## id -> [area, kind, place, peer, how many]: items put down from the inventory (host-owned, synced)
-var has_slots := false  ## the team carries the slot machine (synced)
 var relics_version := 0  ## bumped on every change (players rebuild their max health / speed)
 var mask_pieces := 0  ## pieces of the purple mask saved by won runs (this machine's progress)
 var purple_unlocked := false  ## Purple beaten in the vault: playable (this machine's progress)
@@ -911,9 +910,10 @@ var save_area := ""  ## host: where this run's save resumes ("" = not saved yet)
 var mastery: Dictionary = {}  ## peer -> what Purple learned this run in his Visions: {"speed", "strength", "vitality"}, one more for each kill
 var using_mouse := false
 var auto_aim := false  ## options menu: weapons aim at the nearest monster by themselves
-var tape := FIRST_TAPE  ## options menu: what plays when the music tape is found (this machine)
+var tape := FIRST_TAPE  ## options menu: what the music tape plays (this machine)
 var sprinting := false  ## his sprint is on (this machine, from one area to the next)
 var tape_found := false  ## the run's music tape was picked up (host-owned, synced)
+var tape_ready := false  ## it waits in the inventory: anyone in the team can play it
 var tape_left := 0.0  ## seconds of it still to play: the whole team's bonuses last as long
 var tape_credits := 0  ## credits its kills have brought, for each player
 
@@ -959,7 +959,6 @@ func reset_run() -> void:
 	loot = {}
 	searched = {}
 	drops = {}
-	has_slots = false
 	relics_version += 1
 	mask_this_run = false
 	purple_won = false
@@ -982,6 +981,7 @@ func reset_run() -> void:
 	mastery = {}
 	sprinting = false
 	tape_found = false
+	tape_ready = false
 	tape_left = 0.0
 	tape_credits = 0
 	death_suspended = false
@@ -1015,8 +1015,15 @@ func tape_dice() -> RandomNumberGenerator:
 
 
 ## host: someone found it
-func start_tape() -> void:
+func find_tape() -> void:
 	tape_found = true
+	tape_ready = true
+	Net.mark_global_dirty()
+
+
+## host: someone plays it, from the inventory
+func start_tape() -> void:
+	tape_ready = false
 	tape_left = TAPE_TIME
 	Net.mark_global_dirty()
 
@@ -1581,9 +1588,9 @@ func save_run(area: String) -> void:
 			"deals": deals.get(peer, []), "medkits": medkits_of(peer), "shields": item_count(peer, "shield"), "overcharges": item_count(peer, "overcharge"), "boxes": item_count(peer, "ammo"), "redraws": redraws.get(peer, [])}
 	var data := {"seed": run_seed, "area": area, "xp": xp, "kills": kills, "time": run_time,
 		"online": terminals_online.keys(), "relics": relics.keys(), "vault": vault_open,
-		"mask": mask_this_run, "pw": purple_won, "hf": halves_found.keys(), "rb": rivals_beaten.keys(), "rs": res_stone_used, "slots": has_slots,
+		"mask": mask_this_run, "pw": purple_won, "hf": halves_found.keys(), "rb": rivals_beaten.keys(), "rs": res_stone_used,
 		"keys": keys, "kt": keys_taken.keys(), "do": doors_open.keys(), "safes": safes_open.keys(), "drops": drops.values(), "loot": loot, "searched": searched,
-		"tape": [tape_found, tape_left, tape_credits],
+		"tape": [tape_found, tape_left, tape_credits, tape_ready],
 		"bosses": bosses_killed.keys(), "death": [death_area, death_prev, death_t], "people": people}
 	var cfg := ConfigFile.new()
 	cfg.set_value("run", "data", data)
@@ -1607,7 +1614,6 @@ func _apply_save(s: Dictionary) -> void:
 	mask_this_run = bool(s.get("mask", false))
 	purple_won = bool(s.get("pw", false))
 	res_stone_used = bool(s.get("rs", false))
-	has_slots = bool(s.get("slots", false))
 	for a in s.get("hf", []):
 		halves_found[str(a)] = true
 	for a in s.get("rb", []):
@@ -1616,6 +1622,7 @@ func _apply_save(s: Dictionary) -> void:
 	tape_found = bool(t[0])
 	tape_left = float(t[1])
 	tape_credits = int(t[2])
+	tape_ready = t.size() > 3 and bool(t[3])
 	keys = int(s.get("keys", 0))
 	for a in s.get("kt", []):
 		keys_taken[str(a)] = true
@@ -1894,8 +1901,7 @@ func picks_left(peer: int) -> int:
 
 
 ## ------------------------------------------------------------------ the slot machine
-## It stands in the Cantina's hall until someone takes it (SlotMachine): the whole team can then use it from
-## the inventory, anywhere.
+## It stands in the Cantina's hall (SlotMachine) and is only played there.
 ## Each computer brought online gives every player a chip. The machine takes chips and gives a pick among
 ## UPGRADE_CHOICES random upgrades: 1 chip for the first spin of the run, 2 for the second, and so on.
 const UPGRADE_CHOICES := 3
@@ -2109,7 +2115,7 @@ func grant_chips() -> void:
 ## host: `peer` pays for a spin
 func spin(peer: int, discount: bool) -> void:
 	var price := spin_price(peer, discount)
-	if not has_slots or chips_of(peer) < price or picks_left(peer) > 0:
+	if chips_of(peer) < price or picks_left(peer) > 0:
 		return
 	chips[peer] = chips_of(peer) - price
 	spins[peer] = int(spins.get(peer, 0)) + 1

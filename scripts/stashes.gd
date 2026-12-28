@@ -11,7 +11,7 @@ const IN_STREETS := 6  ## of those 15
 const REACH := 15.0  ## px from the locker
 const SIZE := Vector2(12, 8)  ## its footprint, px
 const SCENERY := {"drawers": Vector2(16, 8), "desk": Vector2(26, 9)}  ## what else stands against the walls
-const KINDS := {"laboratory": ["drawers", "desk"], "prison": ["desk"], "cantina": ["drawers"],
+const KINDS := {"laboratory": ["drawers", "desk"], "prison": ["desk"], 
 	"junkyard": ["drawers"], "bridge": ["desk", "drawers"], "asylum": ["drawers", "desk"], "crypt": ["drawers"],
 	"city": ["drawers", "desk"]}
 const CITY := {"ammo": 14, "medkit": 9}  ## in the city, where the run ends: far more of both (a third more for each teammate)
@@ -304,9 +304,9 @@ func take(p: Player, id: int, kind: String) -> void:
 			world.sfx_at("levelup", p.global_position, 0.0, 0.0)
 			Net.global_say("HALF OF THE %s KEY  ·  YOURS FOR GOOD" % who.to_upper(), Game.RIVALS[who]["color"])
 		"tape":
-			Game.start_tape()
+			Game.find_tape()
 			world.sfx_at("levelup", p.global_position, -4.0, 0.0)
-			Net.global_say("MUSIC TAPE  ·  +20%% SPEED  ·  %d CREDITS A KILL" % Game.TAPE_CREDITS, Game.TAPE_COLOR)
+			Net.global_say("MUSIC TAPE FOUND  ·  PLAY IT FROM THE INVENTORY", Game.TAPE_COLOR)
 		_:
 			if not Game.room_for(p.peer_id, kind):
 				return

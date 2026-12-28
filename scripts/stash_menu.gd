@@ -69,7 +69,7 @@ func _about(kind: String) -> Array:
 		"half":
 			var who := world.stashes.half_id()
 			return ["%s CELL KEY: HALF" % who.to_upper(), "Yours for good.", Game.RIVALS[who]["color"]]
-	return ["MUSIC TAPE", "+20%% speed, and %d credits a kill." % Game.TAPE_CREDITS, Game.TAPE_COLOR]
+	return ["MUSIC TAPE", "To play: +20%% speed, %d credits a kill." % Game.TAPE_CREDITS, Game.TAPE_COLOR]
 
 
 func _art(item: String) -> Array:

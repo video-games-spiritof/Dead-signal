@@ -1,7 +1,7 @@
 class_name LockedDoor
 extends Node2D
 ## A steel door across a corridor (ShipMaps "doors"). A normal one opens with any key the team
-## carries (hold Interact, uses the key up); Green's and White's cells want their
+## carries (hold Interact, uses the key up); a "free" one (the cool room's) needs none; Green's and White's cells want their
 ## own key (two halves, Game.RIVALS), and stay open on every run once the whole team has beaten them; a "boss" one
 ## opens by itself once the area's boss is dead, and the "city" one is the wall at the Extraction Site: it sinks into
 ## the ground in front of whoever is there once every computer is online. What's behind it only spawns once it opens
@@ -9,7 +9,7 @@ extends Node2D
 
 const RANGE := 40.0
 const HOLD_TIME := 1.0
-const COLORS := {"normal": Color(1.0, 0.8, 0.3), "green": Color(0.35, 0.95, 0.4), "white": Color(0.92, 0.92, 1.0),
+const COLORS := {"free": Color(0.55, 0.85, 1.0), "normal": Color(1.0, 0.8, 0.3), "green": Color(0.35, 0.95, 0.4), "white": Color(0.92, 0.92, 1.0),
 	"boss": Color(1.0, 0.3, 0.25), "city": Color(1.0, 0.3, 0.25)}
 const WALL_WAIT := 3.0  ## s somebody has been there before the city's wall comes down
 
@@ -56,6 +56,8 @@ func is_open() -> bool:
 
 ## does the team hold what opens it?
 func _has_key() -> bool:
+	if key == "free":
+		return true
 	return Game.cells["keys"].has(key) if Game.RIVALS.has(key) else Game.keys > 0
 
 
@@ -86,6 +88,8 @@ func _near(p: Player) -> bool:
 
 func _prompt() -> String:
 	match key:
+		"free":
+			return "%s OPEN THE DOOR" % Game.btn_for("interact")
 		"boss":
 			return "SEALED  ·  opens once the boss is dead"
 		"city":
@@ -124,7 +128,7 @@ func _tick_unlock(delta: float) -> void:
 	if not holding:
 		progress = maxf(0.0, progress - delta)
 		return
-	progress += delta / HOLD_TIME
+	progress += delta / (HOLD_TIME if key != "free" else 0.1)
 	if progress >= 1.0:
 		progress = 0.0
 		if key == "normal":
