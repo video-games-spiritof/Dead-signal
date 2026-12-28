@@ -101,7 +101,7 @@ func _ready() -> void:
 	_air()
 	add_child(_sight)
 	Bake.set_sight(_sight.get_texture(), Vector2(MapGen.W, MapGen.H))
-	Bake.set_shade(_shade, world.area in DAMP, RoomLayouts.GRIME.get(world.area, 1.0))
+	Bake.set_shade(_shade, world.area in DAMP and not RoomLayouts.ROOMS.has(world.area), RoomLayouts.GRIME.get(world.area, 1.0))
 	fx = Fx3D.new()
 	fx.view = self
 	fx.world = world
@@ -125,7 +125,7 @@ func _ready() -> void:
 func _enter_tree() -> void:
 	if _built:  # back on screen: this area's map of what's seen is the one to use again
 		Bake.set_sight(_sight.get_texture(), Vector2(MapGen.W, MapGen.H))
-		Bake.set_shade(_shade, world.area in DAMP, RoomLayouts.GRIME.get(world.area, 1.0))
+		Bake.set_shade(_shade, world.area in DAMP and not RoomLayouts.ROOMS.has(world.area), RoomLayouts.GRIME.get(world.area, 1.0))
 		cam.make_current()
 		_sight.redraw()
 		_look = Vector2.INF
@@ -320,7 +320,7 @@ func _floor(b: Bake, x: int, y: int, t: int) -> void:
 	var c: Color = (FLOORS[t][1] as Color).lightened(snappedf(_rng.randf_range(0, .09), .03))
 	if RoomLayouts.ROOMS.has(world.area) and look in ["plate", "platform"]:  # one colour (just enough apart for each to have its own scratches)
 		c = (FLOORS[0][1] as Color).lightened(.04 + _rng.randf() * .012)
-	elif RoomLayouts.ROOMS.has(world.area) and look in ["checker", "tile"]:
+	elif RoomLayouts.ROOMS.has(world.area) and look in ["checker", "tile", "slab"]:
 		c = (FLOORS[t][1] as Color).lightened(.04 + _rng.randf() * .012)
 	var low := -snappedf(_rng.randf() * .03, .01)
 	b.stuff = FLOOR_OF[look if look != "platform" or not RoomLayouts.ROOMS.has(world.area) else "plate"]
@@ -395,7 +395,7 @@ func _floor_top(b: Bake, x: int, y: int, t: int, look: String, c: Color, low: fl
 		"slab":
 			if (x + y * 2) % 3 == 0:
 				b.quad(x + .015, y + .015, x + .985, y + .49, low, c)
-				b.quad(x + .015, y + .51, x + .985, y + .985, low * .5, c.darkened(.1))
+				b.quad(x + .015, y + .51, x + .985, y + .985, low * .5, c if RoomLayouts.ROOMS.has(world.area) else c.darkened(.1))
 			else:
 				b.quad(x + .015, y + .015, x + .985, y + .985, low, c)
 			return
@@ -674,7 +674,7 @@ func _wall_thing(b: Bake, x: int, y: int, f: float) -> void:
 		b.box(Vector3(.26, .06, .01), Color(.42, .10, .08), at + Vector3(-.1, .17, -.014))
 		for i in 3:
 			b.box(Vector3(.26, .02, .01), Color(.20, .19, .17), at + Vector3(-.1, .06 - i * .07, -.014))
-	elif pick < 18 and world.area in ["prison", "asylum"]:  # blood, run down the wall
+	elif pick < 18 and world.area in ["prison", "asylum"] and not RoomLayouts.ROOMS.has(world.area):  # blood, run down the wall
 		b.stuff = Bake.RUBBER
 		for i in 4:
 			var long := _rng.randf_range(.2, .8)

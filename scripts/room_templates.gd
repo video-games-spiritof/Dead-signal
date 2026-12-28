@@ -3,7 +3,7 @@ extends RefCounted
 ## Hand-designed layouts stamped into the rooms of ShipMaps (MapGen.stamps, World._apply_stamps):
 ## - ARENAS: the boss room's layout (21 x 16), centred in it.
 ## - SET_PIECES: one landmark per area but those whose rooms are furnished by hand (RoomLayouts) (10 x 8).
-## - RELIC_ROOMS: where the hidden relic stands, but in the dormitory (none) and the laboratory (ShipMaps' "at") (10 x 8).
+## - RELIC_ROOMS: where the hidden relic stands, but in the dormitory (none), the laboratory and the prison (ShipMaps' "at") (10 x 8).
 ## - MERCHANT_ROOM: the devil deal merchant's room (11 x 8).
 ## Legend:  . floor   # pillar / wall (solid, casts shadows)   o p  themed props (solid cover, see
 ##          "props")   ~ hazard floor (see "hazard")
@@ -52,20 +52,20 @@ const ARENAS: Dictionary = {
 		".....................",
 		".....................",
 	]},
-	"prison": {"name": "The Yard", "props": {}, "rows": [
+	"prison": {"name": "Isolation Room", "props": {}, "rows": [
 		".....................",
 		".....................",
 		".....................",
-		"...###........###....",
-		"...###........###....",
+		".....................",
+		".....................",
 		".....................",
 		".....................",
 		".....................",
 		".........B...........",
 		".....................",
 		".....................",
-		"...###........###....",
-		"...###........###....",
+		".....................",
+		".....................",
 		".....................",
 		".....................",
 		".....................",
@@ -150,9 +150,9 @@ const SET_PIECES: Dictionary = {
 		".#.#.#.#..",
 		".#.#.#.#..",
 		"..........",
-		".#.#.#.#..",
-		".#.#.#.#..",
 		"..........",
+		".#.#.#.#..",
+		".#.#.#.#..",
 		"..........",
 	]},
 	"junkyard": {"name": "Oil Pits", "props": {"o": "tires"}, "hazard": "oil", "rows": [
@@ -198,16 +198,6 @@ const SET_PIECES: Dictionary = {
 }
 
 const RELIC_ROOMS: Dictionary = {
-	"prison": {"name": "Warden's Office", "props": {"o": "shelf", "p": "table"}, "rows": [
-		"..........",
-		".o..R...o.",
-		"..........",
-		"...pppp...",
-		"..........",
-		".#......#.",
-		".#......#.",
-		"..........",
-	]},
 	"cantina": {"name": "Staff Room", "props": {"p": "table"}, "rows": [
 		"..........",
 		"....R.....",

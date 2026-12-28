@@ -989,6 +989,13 @@ func _lay_out() -> void:
 				t.turn = q[2]
 				t.variant = q[3]
 				continue
+			if what == "bars":
+				var side := str(q[1]).split("-")
+				var from := Vector2i(RoomLayouts.spot(r, side[0]).floor())
+				for x in range(from.x, int(RoomLayouts.spot(r, side[1]).x) + 1):
+					if gen.is_wall(x, from.y):
+						_prop(what, cell_center(Vector2i(x, from.y)))
+				continue
 			if what == "queue":  # a rope between posts
 				var tips := str(q[1]).split("-")
 				_solid_prop(what, at, Vector2((RoomLayouts.spot(r, tips[1]) - RoomLayouts.spot(r, tips[0])).x * TILE, 5), true).placed = true

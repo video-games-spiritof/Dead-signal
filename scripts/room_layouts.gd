@@ -8,6 +8,7 @@ extends RefCounted
 ## "south" (the default), "east", "north" or "west". A bed's side is where its foot is, a chair's where its back is.
 ## - "vent": a grate in the floor, one a room at most.
 ## - "neon": a tube on the north wall that keeps failing. - "lamp": a warm one, above. - "glow": a green one, for the tanks ("tank", 1 = shattered). - "meat_rail": from one place to the other, under the ceiling. - "poster": Gold's, on the north wall.
+## - "bars": along the north wall (row 0), from one place to the other.
 ## - "queue": a rope from one place to the other. - "op_lamp": over the table, with its light. - "number_board": what it shows.
 ## - "drawing": which of the children's, on the wall. - "black_blood": how big, 0 to 2.
 ## - "chairs_round": the poker room's, how many, and how far from there, in tiles.
@@ -26,7 +27,8 @@ const SOLID := {
 	"inventory": [Vector2(50, 21), true], "sand_spill": [Vector2(15, 9), true],
 	"computer_desk": [Vector2(26, 9), false], "long_bench": [Vector2(44, 7), true], "hall_table": [Vector2(32, 17), true], "mess_chair": [Vector2(8, 8), true],
 	"coffee_table": [Vector2(54, 16), true], "mess_table": [Vector2(58, 24), true], "table": [Vector2(22, 8), false],
-	"chair_pile": [Vector2(28, 11), false], "meat": [Vector2(14, 11), false], "smoke_table": [Vector2(58, 24), true], "round_table": [Vector2(28, 24), true], "tank": [Vector2(14, 8), false], "optable": [Vector2(24, 8), false], "tray": [Vector2(8, 8), true], "wait_seats": [Vector2(54, 9), true], "counter_desk": [Vector2(64, 13), true], "ticket": [Vector2(8, 7), true], "plant": [Vector2(9, 9), true],
+	"chair_pile": [Vector2(28, 11), false], "meat": [Vector2(14, 11), false], "smoke_table": [Vector2(58, 24), true], "round_table": [Vector2(28, 24), true], "tank": [Vector2(14, 8), false], "optable": [Vector2(24, 8), false], "tray": [Vector2(8, 8), true], "wait_seats": [Vector2(54, 9), true], "long_table": [Vector2(64, 10), false], "card_table": [Vector2(32, 17), true], "interrogated": [Vector2(11, 11), true], "torture_table": [Vector2(46, 11), true],
+	 "counter_desk": [Vector2(64, 13), true], "ticket": [Vector2(8, 7), true], "plant": [Vector2(9, 9), true],
 	"paper_desk": [Vector2(28, 11), true], "med_cabinet": [Vector2(24, 7), false], "heart_monitor": [Vector2(8, 8), true], "med_cart": [Vector2(12, 10), true],
 	"iv_stand": [Vector2(6, 6), true], "hbed": [Vector2(28, 12), true], "cradle": [Vector2(13, 20), true],
 	"poker_table": [Vector2(34, 28), true], "poker_chair": [Vector2(10, 10), true], "paper_table": [Vector2(62, 28), true], "meat_table": [Vector2(40, 13), true],
@@ -34,7 +36,7 @@ const SOLID := {
 ## how far from the wall behind it something stands, px off the middle of its cell
 const BACK := 2.0
 ## what is left of the stains and the rust on the walls, floors and furniture of these areas (1 = as everywhere else)
-const GRIME := {"dormitory": 0.1, "cantina": 0.1, "laboratory": 0.1}
+const GRIME := {"dormitory": 0.1, "cantina": 0.1, "laboratory": 0.1, "prison": 0.1}
 
 ## the floor of the rooms that don't have their area's: a View3D.FLOORS tile
 const FLOORS := {"cantina": {"kitchen": 30, "metro": 0}}
@@ -119,6 +121,40 @@ const ROOMS := {
 		"white": [
 			["locker", "A1"], ["locker", "B1"], ["desk", "D1-E1"], ["chair", "E2"], ["bunk", "A10-A11", "north"], ["drawers", "B11", "north"],
 			["optable", "H5"], ["tray", "I5-J5"], ["vent", "K9"],
+		],
+	},
+	"prison": {
+		"metro": [["long_bench", "C10-D10", "north"], ["long_bench", "M10-N10", "north"], ["vent", "F6"]],
+		"hub": [["bars", "A0-M0"], ["desk", "B1-C1"], ["chair", "C2"], ["long_bench", "B13-C13", "north"], ["long_bench", "J13-K13", "north"], ["vent", "G7"]],
+		"disk": [
+			["bookshelf", "A1"], ["bookshelf", "B1"], ["bookshelf", "L1"], ["bookshelf", "M1"], ["vent", "L11"],
+			["long_table", "F6-G6"], ["mess_chair", "E5-F5", "north"], ["mess_chair", "G5-H5", "north"], ["mess_chair", "E7-F7"], ["mess_chair", "G7-H7"],
+		],
+		"merchant": [["candles", "A1"], ["candles", "M1"]],
+		"green": [["bars", "A0-M0"], ["locker", "A1"], ["locker", "B1"], ["bunk", "M11-M12", "north"], ["drawers", "L12", "north"], ["table", "G6"], ["shackles", "J3"], ["vent", "D7"]],
+		# the walls between the cells are RoomTemplates' ("Solitary Wing")
+		"wing": [["bars", "A0-L0"], ["shackles", "D6"], ["shackles", "H9"], ["corpse", "J12", "west"], ["vent", "C12"]],
+		"boss": [["bars", "A0-U0"], ["neon", "K1"], ["vent", "K14"]],  # the isolation room
+		"infirmary": [
+			["med_cabinet", "A1-B1"], ["med_cabinet", "C1-D1"], ["locker", "J1"], ["locker", "K1"], ["locker", "L1"],
+			["hbed", "B4-C4"], ["iv_stand", "D4-E4"], ["hbed", "B6-C6"], ["hbed", "G4-H4"], ["iv_stand", "I4-J4"], ["hbed", "G6-H6"], ["vent", "G10"],
+		],
+		# the interrogation room
+		"key": [
+			["locker", "H1"], ["locker", "I1"], ["desk", "K1-L1"], ["chair", "K2-L2"], ["interrogated", "F6-G6"], ["lamp", "F6-G7"],
+			["crates", "A12-C12", "north"], ["torture_table", "E12-G12"], ["vent", "I10"],
+		],
+		# the rest room
+		"yard": [
+			["bars", "A0-N0"], ["locker", "B1"], ["locker", "C1"], ["coffee_table", "E1-F1", "south", 1], ["tv", "J1-K1"], ["phones", "M1-N1"],
+			["sofa", "J4-K4", "north"],
+			["card_table", "D10-E10", "south", 0], ["mess_chair", "D9", "north"], ["mess_chair", "E9", "north"], ["mess_chair", "D11"], ["mess_chair", "E11"],
+			["card_table", "J10-K10", "south", 1], ["mess_chair", "J9", "north"], ["mess_chair", "K9", "north"], ["mess_chair", "J11"], ["mess_chair", "K11"],
+			["card_table", "D14-E14", "south", 2], ["mess_chair", "D13", "north"], ["mess_chair", "E13", "north"], ["mess_chair", "D15"], ["mess_chair", "E15"],
+			["card_table", "J14-K14", "south", 3], ["mess_chair", "J13", "north"], ["mess_chair", "K13", "north"], ["mess_chair", "J15"], ["mess_chair", "K15"],
+			["card_table", "D18-E18", "south", 4], ["mess_chair", "D17", "north"], ["mess_chair", "E17", "north"], ["mess_chair", "D19"], ["mess_chair", "E19"],
+			["card_table", "J18-K18", "south", 5], ["mess_chair", "J17", "north"], ["mess_chair", "K17", "north"], ["mess_chair", "J19"], ["mess_chair", "K19"],
+			["lamp", "G12-H12"], ["long_bench", "C27-D27", "north"], ["long_bench", "K27-L27", "north"], ["vent", "G23"],
 		],
 	},
 	"cantina": {

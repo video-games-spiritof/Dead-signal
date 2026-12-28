@@ -488,7 +488,7 @@ The facility has 8 areas, and the subway ends in a city: the [extraction site](#
 |---|---|---|---|
 | **Dormitory** (start) | metal plates, bunk beds, lockers, warm and red lamps, a sealed vault | zombies, 1 dog pack | **Meat-bag guardian** (and a rider of the apocalypse in the vault) |
 | **Laboratory** | clinical white tiles: the front office of an administration (counters, waiting seats, queue ropes), an operation room, an innovation room full of green-glowing specimen tanks, and a kindergarten with a few stains of black blood | undead babies, mutated hounds, a few zombies, White in his cell | **The Banshee** (180 HP) |
-| **Prison** | stone floors, many small cells with bars, shackles, cold blue tint | inmates (zombies), 1 dog pack, 3 mutated hounds on the key, Green in his cell | **The Prisoner** (300 HP) |
+| **Prison** | stone floors, bars on the walls, a warden's office, two lines of solitary cells, an interrogation room, a rest room with its card tables, cold blue tint | inmates (zombies), 1 dog pack, 3 mutated hounds on the key, Green in his cell | **The Prisoner** (300 HP) |
 | **Cantina** | one huge checkered hall: a "Welcome" carpet at the way in, two rows of long tables, the slot machine and the computer against the north wall, and a kitchen in its north-east corner (fridge, sink, stoves, serving counter) that can be walked into from the west; a white cool room where wrapped carcasses hang from ropes, a smokers room, a poker room; the same checkered floor everywhere but in the cool room and the metro, warm tint | 20 zombies and 4 mutated hounds in the hall, more in the side rooms | **The Ravener** (120 HP), which roams the whole area |
 | **Junkyard** | packed dirt and gravel with oil puddles, rusty sheet-metal fences, dirt-track corridors, car wrecks on blocks, stacks of crushed cars, tyre piles, scrap heaps, rusty drums, sodium-orange floodlights | sentry robots, pairs of turret drones, a few zombies | **The Foreman** (300 HP) |
 | **Bridge** | dark blue plates crusted with alien resin, consoles, office chairs, supply crates, blue and violet lamps | spitters, mimics hiding among the crates, a few zombies | **The Brood Queen** (320 HP) |
@@ -844,7 +844,7 @@ Each area's map uses rooms drawn in detail (`scripts/room_templates.gd`):
 |---|---|---|---|
 | Dormitory | **The Barracks:** four round stone pillars that stop the Meat-bag's bile | — | — |
 | Laboratory | **The Kindergarten:** open floor, cradles to go around | — | — |
-| Prison | **The Yard:** four thick pillars to lead the slow Prisoner around | **Solitary Wing:** a corridor of tiny cells | **Warden's Office:** shelves and a desk |
+| Prison | **The Isolation Room:** nothing but open floor | **Solitary Wing:** two lines of cells | — |
 | Cantina | — (the Ravener roams) | — | **Staff Room:** tables |
 | Junkyard | **The Crusher Yard:** stacks of crushed cars and pillars against the Foreman's sweeps | **Oil Pits:** black oil slicks between tyre piles | **Scrapper's Shack:** workbenches and rusty drums |
 | Bridge | **The Hatchery:** egg pillars to make the Queen's charge slam into, ringed with acid that hurts | **Command Room:** a ring of consoles around the commander's chair | **Commander's Quarters:** consoles and a bunk |
@@ -864,7 +864,7 @@ The 9 maps are fixed: same rooms, corridors, doors, keys and monsters every run.
 
 1. `scripts/mapgen.gd` turns an area's data into a 116×84-tile grid: rooms and corridors, then the hand-designed layouts, whose pillars become real walls. Round columns (the Barracks) also carry a "bullet cover" shape a little south of their base, so a shot that looks like it hits the column does.
 2. `scripts/world.gd` places the station, computer, boss, doors and relic, `scripts/stashes.gd` the lockers and what's in them, then every room you can reach gets its monsters. The rest is filled when its door opens.
-3. Furniture, corpses and lamps are still scattered at random, from the run seed (`Game.run_seed`). The Dormitory, the Cantina and the Laboratory are the exceptions: everything in their rooms is placed by hand and never changes (`scripts/room_layouts.gd`: a letter and a number for each place, as on a chessboard), and they're kept much cleaner than the rest, the Dormitory's floors all of one colour (a room can have its own floor and walls: `RoomLayouts.FLOORS`, `WALLS`). In the Cantina, the lockers stand together in the hall (3) and in the storeroom (5); the last one is in the poker room, with the key. In the Laboratory: 4 in the hall, 3 in the operation room (key and medkit), 2 in White's cell.
+3. Furniture, corpses and lamps are still scattered at random, from the run seed (`Game.run_seed`). The Dormitory, the Cantina, the Laboratory and the Prison are the exceptions: everything in their rooms is placed by hand and never changes (`scripts/room_layouts.gd`: a letter and a number for each place, as on a chessboard), and they're kept much cleaner than the rest, the Dormitory's floors all of one colour (a room can have its own floor and walls: `RoomLayouts.FLOORS`, `WALLS`). In the Cantina, the lockers stand together in the hall (3) and in the storeroom (5); the last one is in the poker room, with the key. In the Laboratory: 4 in the hall, 3 in the operation room (key and medkit), 2 in White's cell. In the Prison: 3 in the infirmary (2 medkits), 2 in the interrogation room (the key), 2 in the rest room, 2 in Green's cell.
 
 **Every object is solid** (`World._solid_prop`): players and monsters walk around it. Tall ones (lockers, tables, tanks, crates, cars, the subway car...) also stop shots and block sight; low ones (beds, chairs, the Cantina's long tables and counter, wheelchairs, candle stands, instrument trays, sofas, low tables, televisions, the storage's big table) don't: shots, shockwaves, chains and blows pass over them, both ways, and a lunging or charging monster leaps over them. What lies flat on the floor (corpses, bones, blood, glass, shackles) isn't in the way. Random furniture always keeps a clear way around it and stays out of corridor mouths, so nothing can be walled in, and monsters' paths go around it. **Bosses** are wider than a corridor's cell: they have maps of their own, one per size, of where their whole body fits (`World.find_wide_path`), and slide around whatever still stands in their way (`Enemy._go_round`).
 
@@ -892,7 +892,7 @@ The computer and the [slot machine](#skill-upgrades) stand in the hall, right af
 
 #### Prison
 
-Two ways to the computer from the solitary wing: north through the infirmary (2 medkits), or south through the key room and its 3 hounds. The boss is off the northern one. The red disk is west, with the merchant behind it.
+Two ways to the computer from the solitary wing: north through the infirmary (2 medkits), or south through the interrogation room (the key) and its 3 hounds; it stands in the rest room. The boss is off the northern one. The red disk is west, with the merchant behind it.
 
 ![Plan of the Prison](docs/maps/prison.svg)
 
@@ -959,7 +959,7 @@ scripts/
   locked_door.gd safe.gd   locked doors, safes
   memorial.gd memorial_menu.gd gold_npc.gd   the city's memorial, what's offered to it, and Gold in front of it
   extraction.gd        the extraction pod: circle, countdown, waves, take-off
-  room_layouts.gd      the rooms furnished by hand (the Dormitory's, the Cantina's, the Laboratory's)
+  room_layouts.gd      the rooms furnished by hand (the Dormitory's, the Cantina's, the Laboratory's, the Prison's)
   stashes.gd stash_menu.gd   the lockers and what they hold, their menu
   dispenser.gd dispenser_menu.gd   the drug (Asylum) and ammo (extraction site) dispensers and their menu
   dropped_item.gd      what players put on the ground

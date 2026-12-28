@@ -294,7 +294,7 @@ const AREAS: Dictionary = {
 		"floor": [13], "corridor": 13,
 		"lamps": [Color(0.5, 1.0, 0.6), Color(0.85, 0.95, 1.0)]},
 	"prison": {"name": "PRISON", "scene": "res://scenes/prison.tscn", "boss": "prisoner",
-		"floor": [12],
+		"floor": [12], "corridor": 12,
 		"lamps": [Color(0.7, 0.8, 1.0), Color(1.0, 0.25, 0.2)]},
 	"cantina": {"name": "CANTINA", "scene": "res://scenes/cantina.tscn", "boss": "ravener",
 		"floor": [11], "corridor": 11,
