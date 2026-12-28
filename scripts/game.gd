@@ -303,7 +303,7 @@ const AREAS: Dictionary = {
 		"floor": [15], "corridor": 15,
 		"lamps": [Color(1.0, 0.7, 0.35), Color(0.95, 0.85, 0.6)]},
 	"bridge": {"name": "BRIDGE", "scene": "res://scenes/bridge.tscn", "boss": "queen",
-		"floor": [16],
+		"floor": [16], "corridor": 16,
 		"lamps": [Color(0.5, 0.7, 1.0), Color(0.8, 0.4, 1.0)]},
 	"asylum": {"name": "ASYLUM", "scene": "res://scenes/asylum.tscn", "boss": "doctor",
 		"floor": [17],
@@ -784,6 +784,8 @@ const CREDITS_SLOW := 30
 const CREDITS_BOSS := 20
 const CREDITS_ALL_BOSSES := 1.5
 const CREDITS_SAFE := 100  ## each safe cracked (one in the Cantina, one in the Bridge)
+const CREDITS_COMMANDER := 50  ## what the commander kept in his (LootSafe)
+const COMMANDER_SAFE := "commander"  ## that one, in safes_open
 
 const SETTINGS_PATH := "user://settings.cfg"
 
@@ -904,7 +906,7 @@ var vault_open := false  ## the Dormitory vault door has been opened this run (h
 var keys := 0  ## keys in hand: each opens any one normal door (team-wide, host-owned, synced)
 var keys_taken: Dictionary = {}  ## key_id -> true: picked up this run
 var doors_open: Dictionary = {}  ## door_id -> true: unlocked this run
-var safes_open: Dictionary = {}  ## area -> true: its safe has been cracked this run
+var safes_open: Dictionary = {}  ## area (or COMMANDER_SAFE) -> true: its safe has been cracked this run
 var res_stone_used := false  ## the Crypt's resurrection stone has been used this run (synced)
 var save_area := ""  ## host: where this run's save resumes ("" = not saved yet)
 var mastery: Dictionary = {}  ## peer -> what Purple learned this run in his Visions: {"speed", "strength", "vitality"}, one more for each kill
@@ -1434,7 +1436,9 @@ func run_credits(won: bool) -> Dictionary:
 	var for_bosses := bosses_killed.size() * CREDITS_BOSS
 	if all:
 		for_bosses = roundi(for_bosses * CREDITS_ALL_BOSSES)
-	var for_safe := CREDITS_SAFE * safes_open.size()
+	var for_safe := 0
+	for id: String in safes_open:
+		for_safe += CREDITS_COMMANDER if id == COMMANDER_SAFE else CREDITS_SAFE
 	var sum := for_time + for_bosses + for_safe
 	var for_gold := int(gold_kills.get(Net.my_id, 0))
 	var for_deal := roundi(sum * (deal_mult(Net.my_id, "credits") - 1.0)) if won else 0

@@ -7,7 +7,8 @@ extends RefCounted
 ## (1 = against the north wall, 0 = in the corridor beyond it); after Z comes AA. "S10-S11" is the middle of the two. Each entry is [what, where, side it faces]:
 ## "south" (the default), "east", "north" or "west". A bed's side is where its foot is, a chair's where its back is.
 ## - "vent": a grate in the floor, one a room at most.
-## - "neon": a tube on the north wall that keeps failing. - "lamp": a warm one, above. - "glow": a green one, for the tanks ("tank", 1 = shattered). - "meat_rail": from one place to the other, under the ceiling. - "poster": Gold's, on the north wall.
+## - "neon": a tube on the north wall that keeps failing. - "lamp": a warm one, above. - "wall_screen": 0 = the rocket, 1 = its engines. - "sparks": a violet one that keeps failing. - "loot_safe": searched like a locker, with what's in it.
+## - "glow": a green one ("blue": under the screens), for the tanks ("tank", 1 = shattered). - "meat_rail": from one place to the other, under the ceiling. - "poster": Gold's, on the north wall.
 ## - "bars": along the north wall (row 0), from one place to the other.
 ## - "queue": a rope from one place to the other. - "op_lamp": over the table, with its light. - "number_board": what it shows.
 ## - "drawing": which of the children's, on the wall. - "black_blood": how big, 0 to 2.
@@ -27,7 +28,7 @@ const SOLID := {
 	"inventory": [Vector2(50, 21), true], "sand_spill": [Vector2(15, 9), true],
 	"computer_desk": [Vector2(26, 9), false], "long_bench": [Vector2(44, 7), true], "hall_table": [Vector2(32, 17), true], "mess_chair": [Vector2(8, 8), true],
 	"coffee_table": [Vector2(54, 16), true], "mess_table": [Vector2(58, 24), true], "table": [Vector2(22, 8), false],
-	"chair_pile": [Vector2(28, 11), false], "meat": [Vector2(14, 11), false], "smoke_table": [Vector2(58, 24), true], "round_table": [Vector2(28, 24), true], "tank": [Vector2(14, 8), false], "optable": [Vector2(24, 8), false], "tray": [Vector2(8, 8), true], "wait_seats": [Vector2(54, 9), true], "truck": [Vector2(204, 32), false], "trash_pile": [Vector2(44, 58), true], "wood_stove": [Vector2(11, 10), false],
+	"chair_pile": [Vector2(28, 11), false], "meat": [Vector2(14, 11), false], "smoke_table": [Vector2(58, 24), true], "round_table": [Vector2(28, 24), true], "tank": [Vector2(14, 8), false], "optable": [Vector2(24, 8), false], "tray": [Vector2(8, 8), true], "wait_seats": [Vector2(54, 9), true], "console": [Vector2(20, 7), false], "crate": [Vector2(18, 8), false], "truck": [Vector2(204, 32), false], "trash_pile": [Vector2(44, 58), true], "wood_stove": [Vector2(11, 10), false],
 	"guard_table": [Vector2(24, 13), true], "wood_chair": [Vector2(8, 8), true], "wood_chair_pile": [Vector2(28, 12), false], "pc_pile": [Vector2(36, 18), true], "tire_mound": [Vector2(48, 34), false],
 	"spilled_drum": [Vector2(14, 10), true], "tool_chest": [Vector2(14, 9), true], "garage_car": [Vector2(56, 22), false], "engine_hoist": [Vector2(18, 14), true], "loose_wheel": [Vector2(9, 8), true],
 	"tool_tray": [Vector2(12, 8), true], "junk_car": [Vector2(34, 8), false], "car_stack": [Vector2(28, 8), false], "scrap_heap": [Vector2(22, 6), false],
@@ -35,12 +36,14 @@ const SOLID := {
 	 "counter_desk": [Vector2(64, 13), true], "ticket": [Vector2(8, 7), true], "plant": [Vector2(9, 9), true],
 	"paper_desk": [Vector2(28, 11), true], "med_cabinet": [Vector2(24, 7), false], "heart_monitor": [Vector2(8, 8), true], "med_cart": [Vector2(12, 10), true],
 	"iv_stand": [Vector2(6, 6), true], "hbed": [Vector2(28, 12), true], "cradle": [Vector2(13, 20), true],
+	"research_computer": [Vector2(84, 33), false], "lab_table": [Vector2(32, 15), true], "launch_row": [Vector2(88, 9), false], "launch_desk": [Vector2(31, 10), true],
+	"officer_bed": [Vector2(17, 28), true], "coffee_bar": [Vector2(30, 9), true], "loot_safe": [Vector2(22, 10), false], "officer_table": [Vector2(30, 18), true], "portal": [Vector2(48, 40), false],
 	"poker_table": [Vector2(34, 28), true], "poker_chair": [Vector2(10, 10), true], "paper_table": [Vector2(62, 28), true], "meat_table": [Vector2(40, 13), true],
 }
 ## how far from the wall behind it something stands, px off the middle of its cell
 const BACK := 2.0
 ## what is left of the stains and the rust on the walls, floors and furniture of these areas (1 = as everywhere else)
-const GRIME := {"dormitory": 0.1, "cantina": 0.1, "laboratory": 0.1, "prison": 0.1, "junkyard": 0.1}
+const GRIME := {"dormitory": 0.1, "cantina": 0.1, "laboratory": 0.1, "prison": 0.1, "junkyard": 0.1, "bridge": 0.1}
 
 ## the floor of the rooms that don't have their area's: a View3D.FLOORS tile
 const FLOORS := {"cantina": {"kitchen": 30, "metro": 0}, "junkyard": {"computer": 31, "half": 12}}
@@ -186,6 +189,39 @@ const ROOMS := {
 			["locker", "A1"], ["locker", "B1"], ["workbench", "D1-E1"], ["tool_wall", "D1-E1"], ["tool_chest", "K1"], ["shelf", "M1-O1"],
 			["garage_car", "H6"], ["engine_hoist", "D6"], ["loose_wheel", "K7"], ["tool_tray", "J8"], ["lamp", "H7"], ["lamp", "D3"],
 		],
+	},
+	"bridge": {
+		"metro": [["long_bench", "B9-C9", "north"], ["long_bench", "K9-L9", "north"], ["vent", "H6"]],
+		"hub": [
+			["research_computer", "G6-H7"], ["chair", "F8"], ["chair", "G8-H8"], ["chair", "I8"],
+			["console", "B1"], ["chair", "B2"], ["console", "D1"], ["chair", "D2"], ["console", "L1"], ["chair", "L2"], ["crate", "A12"], ["crate", "C12"], ["crate", "M12-N12"], ["vent", "D10"],
+		],
+		# some of what stands there moves (mimics)
+		"crates": [
+			["locker", "A1"], ["locker", "B1"], ["crate", "C4"], ["crate", "E4"], ["crate", "C6"], ["crate", "K3"], ["crate", "M3"], ["crate", "M1"], ["crate", "O1"],
+			["crate", "B9"], ["crate", "D9"], ["crate", "B11"], ["crate", "L9"], ["crate", "N9"], ["crate", "L11"], ["crate", "P11"], ["vent", "H6"],
+		],
+		# three lines of posts, all facing the big screen
+		"deck": [
+			["big_screen", "H1-K1"], ["wall_screen", "D1", "south", 0], ["wall_screen", "O1", "south", 1], ["glow", "I2-J2", "blue"], ["glow", "D2", "blue"], ["glow", "O2", "blue"],
+			["launch_desk", "I4-J4"], ["chair", "I5-J5", "south", 1],
+			["launch_row", "E4"], ["launch_row", "N4"], ["chair", "C5", "south", 1], ["chair", "E5", "south", 1], ["chair", "G5", "south", 1], ["chair", "L5", "south", 1], ["chair", "N5", "south", 1], ["chair", "P5", "south", 1],
+			["launch_row", "E7"], ["launch_row", "N7"], ["chair", "C8", "south", 1], ["chair", "E8", "south", 1], ["chair", "G8", "south", 1], ["chair", "L8", "south", 1], ["chair", "N8", "south", 1], ["chair", "P8", "south", 1],
+			["launch_row", "E10"], ["launch_row", "N10"], ["chair", "C11", "south", 1], ["chair", "E11", "south", 1], ["chair", "G11", "south", 1], ["chair", "L11", "south", 1], ["chair", "N11", "south", 1], ["chair", "P11", "south", 1],
+			["locker", "Q1"], ["locker", "R1"], ["vent", "I12"],
+		],
+		"junction": [["console", "B1"], ["chair", "B2"], ["console", "K1"], ["chair", "K2"], ["crate", "A11"], ["crate", "L11"], ["vent", "I9"]],
+		"boss": [["portal", "K2"], ["glass_shards", "K7"], ["sparks", "K4"], ["vent", "K14"]],
+		"key": [
+			["locker", "A1"], ["locker", "B1"], ["lab_table", "C4-D4", "south", 0], ["chair", "C5"], ["chair", "D5"], ["lab_table", "C8-D8", "south", 1], ["chair", "C9"], ["chair", "D9"],
+			["console", "K1"], ["chair", "K2"], ["console", "M1"], ["chair", "M2"], ["crate", "M10"], ["crate", "A10"], ["vent", "H6"],
+		],
+		"cabin": [
+			["officer_bed", "A10-A11"], ["drawers", "B10"], ["bookshelf", "A1"], ["bookshelf", "B1"], ["coffee_bar", "C1-D1"],
+			["locker", "J1"], ["poster", "K1-L1"], ["loot_safe", "M1-N1", "south", ["medkit", "medkit", "ammo", "ammo", "ammo", "credits"]],
+			["officer_table", "D4-E5"], ["poker_chair", "F4-F5", "east"], ["lamp", "D4-E5"], ["vent", "K8"],
+		],
+		"safe": [["locker", "A1"], ["locker", "B1"], ["crate", "M10"], ["crate", "M8"], ["crate", "A10"], ["vent", "J7"]],
 	},
 	"cantina": {
 		# the kitchen in its corner is World._set_up_kitchen's

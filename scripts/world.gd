@@ -495,7 +495,7 @@ func _spawn_station() -> void:
 
 ## The computer against the north wall of its room. Never locked, and never in the boss room.
 func _spawn_terminal(room: int) -> void:
-	var c := _wall_spot(room)
+	var c := _wall_spot(room, Vector2i(RoomLayouts.spot(gen.rooms[room], gen.infos[room]["console"]).floor()).x if gen.infos[room].has("console") else -1)
 	for dx in range(-1, 2) if not RoomLayouts.ROOMS.has(area) else []:  # hazard floor around the console
 		for dy in range(0, 2):
 			set_tile(c + Vector2i(dx, dy), T_HAZARD)
@@ -986,8 +986,18 @@ func _lay_out() -> void:
 				add_child(warm)
 				_own_light.append(i)
 				continue
+			if what == "sparks":  # a light that keeps failing, with no tube
+				var torn := Flicker.new()
+				torn.color = Color(.62, .34, 1.0)
+				torn.reach = 7.0
+				torn.energy = 1.5
+				torn.nerves = 2.2
+				torn.position = at
+				add_child(torn)
+				_own_light.append(i)
+				continue
 			if what == "glow":
-				var green := Lamp.make(Color(0.4, 1.0, 0.55), 3.6, 0.8)
+				var green := Lamp.make(Color(0.4, 0.75, 1.0) if q.size() > 2 else Color(0.4, 1.0, 0.55), 3.6, 0.8)
 				green.position = at
 				add_child(green)
 				continue
@@ -1014,8 +1024,8 @@ func _lay_out() -> void:
 				_own_light.append(i)
 				_prop(what, at)
 				continue
-			if what in ["drawing", "black_blood", "number_board"]:
-				_prop(what, at).variant = q[2]
+			if what in ["drawing", "black_blood", "number_board", "wall_screen"]:
+				_prop(what, at).variant = q[-1]
 				continue
 			if what == "meat_rail":
 				var ends := str(q[1]).split("-")
@@ -1037,6 +1047,9 @@ func _lay_out() -> void:
 			at -= Vector2.DOWN.rotated(-deg_to_rad(face)) * RoomLayouts.BACK
 			if what == "locker":
 				stashes.stand(i, at, face)
+				continue
+			if what == "loot_safe":
+				stashes.stand_safe(i, at, RoomLayouts.SOLID[what][0], q[3])
 				continue
 			var size: Vector2 = RoomLayouts.SOLID[what][0]
 			var it := _solid_prop(what, at, size if fmod(face, 180.0) == 0.0 else Vector2(size.y, size.x), RoomLayouts.SOLID[what][1])

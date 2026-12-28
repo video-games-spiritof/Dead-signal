@@ -107,6 +107,24 @@ func stand(i: int, at: Vector2, face: float = 0.0) -> void:
 	by_id[s["id"]] = s
 
 
+## a safe that's searched like a locker: `holds` is always in it, and nothing else
+func stand_safe(i: int, at: Vector2, size: Vector2, holds: Array) -> void:
+	world._solid_prop("loot_safe", at, size)
+	var c := Vector2i((at / World.TILE).floor())
+	var s := {"id": c.y * MapGen.W + c.x, "room": i, "rect": Rect2(at - size / 2.0, size), "holds": holds}
+	list.append(s)
+	by_id[s["id"]] = s
+	var n := LootSafe.new()
+	n.world = world
+	n.id = s["id"]
+	n.position = at
+	world.entities.add_child(n)
+
+
+func is_safe(id: int) -> bool:
+	return by_id.has(id) and (by_id[id] as Dictionary).has("holds")
+
+
 ## somewhere against the north wall of a room (INF: no space left)
 func _wall_spot(i: int, size: Vector2) -> Vector2:
 	var r := world.gen.rooms[i]
@@ -141,6 +159,9 @@ func fill() -> void:
 		return
 	Game.loot[world.area] = {}
 	Game.searched[world.area] = {}
+	for s in list:
+		if s.has("holds"):
+			Game.loot[world.area][s["id"]] = (s["holds"] as Array).duplicate()
 	var ammo := _dice.randi_range(AMMO.x, AMMO.y) + Net.player_ids().size() - 1  # but in the city
 	for i in world.gen.rooms.size():
 		var info := world.gen.infos[i]
@@ -174,6 +195,7 @@ func fill() -> void:
 ## in one of these, an empty one if there is any
 func _hide(kind: String, where: Array) -> void:
 	var loot: Dictionary = Game.loot[world.area]
+	where = where.filter(func(s: Dictionary) -> bool: return not s.has("holds"))
 	var free := where.filter(func(s: Dictionary) -> bool: return not loot.has(s["id"]))
 	if not free.is_empty():
 		where = free
@@ -274,9 +296,9 @@ func _process(_delta: float) -> void:
 	if s.is_empty():
 		return
 	if searched(s["id"]) and contents(s["id"]).is_empty():
-		world.hud.prompt = "LOCKER: EMPTY"
+		world.hud.prompt = "SAFE: EMPTY" if is_safe(s["id"]) else "LOCKER: EMPTY"
 		return
-	world.hud.prompt = "%s SEARCH THE LOCKER" % Game.btn_for("interact")
+	world.hud.prompt = "%s SEARCH THE %s" % [Game.btn_for("interact"), "SAFE" if is_safe(s["id"]) else "LOCKER"]
 	if Input.is_action_just_pressed("interact") and world.hud.open_stash(s["id"]):
 		Net.request_loot(s["id"], "")
 
@@ -307,6 +329,10 @@ func take(p: Player, id: int, kind: String) -> void:
 			Game.find_tape()
 			world.sfx_at("levelup", p.global_position, -4.0, 0.0)
 			Net.global_say("MUSIC TAPE FOUND  ·  PLAY IT FROM THE INVENTORY", Game.TAPE_COLOR)
+		"credits":
+			Game.safes_open[Game.COMMANDER_SAFE] = true
+			world.sfx_at("levelup", p.global_position, -4.0, 0.2)
+			Net.global_say("+%d CREDITS AT THE END OF THE RUN" % Game.CREDITS_COMMANDER, Safe.GLOW)
 		_:
 			if not Game.room_for(p.peer_id, kind):
 				return

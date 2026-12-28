@@ -13,6 +13,7 @@ extends RefCounted
 ##   "heal"   medkits, in its lockers (Stashes), like the key and the half    "stone"  the resurrection stone stands here too
 ##   "rounds" finds of ammo that always lie in its lockers
 ##   "ambush" where a hell dog waits (RoomLayouts): it jumps at whoever opens the door
+##   "console" where its computer stands, when not in the middle of the north wall
 ##   "at"     where its relic stands (RoomLayouts), when no layout says so
 ##   "slot"   where the slot machine stands (RoomLayouts)          "drugs"  the drug dispenser is on its wall
 ##   "ammo"   (a metro) the ammo dispenser is on its platform
@@ -44,6 +45,7 @@ const NAMES := {
 	},
 	"laboratory": {"key": "Operation room", "serum": "Innovation room", "boss": "Kindergarten"},
 	"junkyard": {"computer": "Guardian's cabin", "maze": "Pollution zone", "half": "Workshop"},
+	"bridge": {"key": "Research room", "boss": "Portal room"},
 	"prison": {"key": "Interrogation room", "yard": "Rest room", "boss": "Isolation room"},
 	"cantina": {"kitchen": "Cool room", "pantry": "Smokers room", "key": "Poker room"},
 	"dormitory": {
@@ -183,11 +185,11 @@ const MAPS: Dictionary = {
 			"metro": {"r": [2, 30, 14, 9], "tag": "metro"},
 			"hub": {"r": [22, 28, 14, 12], "has": {"spitter": 2, "zombie": 2}},
 			"crates": {"r": [22, 4, 16, 12], "has": {"mimic": 4}, "heal": 1},
-			"deck": {"r": [48, 3, 18, 14], "item": "computer", "has": {"spitter": 4}, "stamps": ["set"]},
+			"deck": {"r": [48, 3, 18, 14], "item": "computer", "console": "B1"},
 			"junction": {"r": [52, 28, 12, 11], "has": {"zombie": 3}},
 			"boss": {"r": [72, 25, 21, 17], "tag": "boss"},
 			"key": {"r": [50, 48, 14, 10], "item": "key", "has": {"spitter": 3}},
-			"cabin": {"r": [22, 50, 14, 11], "item": "relic", "has": {"mimic": 2}, "stamps": ["relic"]},
+			"cabin": {"r": [22, 50, 14, 11], "item": "relic", "at": "H6", "has": {"zombie": 2}},
 			"safe": {"r": [75, 50, 14, 10], "item": "safe", "heal": 1},
 		},
 		"halls": [

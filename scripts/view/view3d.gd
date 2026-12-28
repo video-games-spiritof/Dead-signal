@@ -320,7 +320,7 @@ func _floor(b: Bake, x: int, y: int, t: int) -> void:
 	var c: Color = (FLOORS[t][1] as Color).lightened(snappedf(_rng.randf_range(0, .09), .03))
 	if RoomLayouts.ROOMS.has(world.area) and look in ["plate", "platform"]:  # one colour (just enough apart for each to have its own scratches)
 		c = (FLOORS[0][1] as Color).lightened(.04 + _rng.randf() * .012)
-	elif RoomLayouts.ROOMS.has(world.area) and look in ["checker", "tile", "slab"]:
+	elif RoomLayouts.ROOMS.has(world.area) and look in ["checker", "tile", "slab", "resin"]:
 		c = (FLOORS[t][1] as Color).lightened(.04 + _rng.randf() * .012)
 	var low := -snappedf(_rng.randf() * .03, .01)
 	b.stuff = FLOOR_OF[look if look != "platform" or not RoomLayouts.ROOMS.has(world.area) else "plate"]
@@ -428,7 +428,7 @@ func _floor_top(b: Bake, x: int, y: int, t: int, look: String, c: Color, low: fl
 			if y == world.gen.rooms[world.gen.start_room].position.y + 1:
 				b.quad(x, y + .06, x + 1, y + .2, .006, Color(.72, .55, .14))
 		"resin":
-			if _rng.randf() < .14:
+			if _rng.randf() < (.02 if RoomLayouts.ROOMS.has(world.area) else .14):
 				b.stuff = Bake.RESIN
 				b.ball(_rng.randf_range(.12, .34), Color(.26, .13, .36), Vector3(x + _rng.randf(), -.03, y + _rng.randf()), Vector3(1, .3, 1), 7)
 
@@ -642,7 +642,7 @@ func _wall_front(b: Bake, x: int, y: int, c: Color, trim: Color, look: String) -
 				b.box(Vector3(.2, WALL_H, .16), Color(.10, .12, .20), Vector3(at, WALL_H / 2, f + .06))
 				b.box(Vector3(.08, WALL_H, .22), Color(.15, .18, .29), Vector3(at, WALL_H / 2, f + .08))
 			b.stuff = Bake.RESIN
-			if _rng.randf() < .34:
+			if _rng.randf() < (.07 if RoomLayouts.ROOMS.has(world.area) else .34):
 				var up := _rng.randf_range(.3, 1.7)
 				var from := Vector3(x + _rng.randf(), up, f + .02)
 				b.ball(_rng.randf_range(.2, .42), trim.darkened(.25), from, Vector3(1, 1.3, .4), 7)
@@ -970,6 +970,8 @@ func _adopt(n: Node) -> void:
 		_thing(n, "relic")
 	elif n is Safe:
 		_thing(n, "safe")
+	elif n is LootSafe:
+		_thing(n, "loot_safe")
 	elif n is Extraction:
 		_thing(n, "pod")
 	elif n is SlotMachine:
@@ -1111,7 +1113,7 @@ func _tick_leds() -> void:
 		var s := world.stashes.list[i]
 		var seen := world.stashes.searched(s["id"])
 		var rect: Rect2 = s["rect"]
-		var at := Fx3D.flat(Vector2(rect.get_center().x, rect.end.y), LED_AT) + Vector3(0, 0, .10)
+		var at := Fx3D.flat(Vector2(rect.get_center().x, rect.end.y), LED_AT) + (Vector3(0, -.36, .20) if s.has("holds") else Vector3(0, 0, .10))
 		var on := not seen or not world.stashes.contents(s["id"]).is_empty()
 		_leds.multimesh.set_instance_transform(i, Transform3D(Basis.from_scale(Vector3(.13, .05, .04) if on else Vector3.ZERO), at))
 		_leds.multimesh.set_instance_color(i, Color(1.0, .8, .3) if seen else Color(.35, .95, .85))
@@ -1245,6 +1247,8 @@ func _tick_thing(n: Node2D, r: Node3D) -> void:
 			state = str((n as Relic).taken())
 		"safe":
 			state = str(Game.safes_open.has(world.area))
+		"loot_safe":
+			state = str((n as LootSafe).is_open())
 		"stone":
 			state = str(Game.res_stone_used)
 		"drop":
@@ -1263,7 +1267,7 @@ func _tick_thing(n: Node2D, r: Node3D) -> void:
 			m.mesh = Props3D.terminal(int(state))
 		"relic":
 			m.mesh = Props3D.relic(world.area, state == "true")
-		"safe":
+		"safe", "loot_safe":
 			m.mesh = Props3D.safe(state == "true")
 		"slot":
 			m.mesh = Props3D.slot_machine()

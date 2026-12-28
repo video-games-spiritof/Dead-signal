@@ -56,7 +56,7 @@ func think(delta: float, to_p: Vector2, d: float) -> void:
 	_charge_cd -= delta * Game.boss_cd_rate()
 	match _state:
 		"move":
-			if d > 40.0:
+			if d > 40.0 or not can_see_target():  # no hiding behind the portal
 				desired = chase_dir(target_pos(), delta) * speed
 			anim_t += delta * 5.0
 			sprite.frame = int(anim_t) % 4

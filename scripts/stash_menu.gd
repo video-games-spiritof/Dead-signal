@@ -1,7 +1,9 @@
 class_name StashMenu
 extends InventoryMenu
-## What lies in a locker (Stashes): take things one by one, or all of it with Interact, which also
+## What lies in a locker, or in the commander's safe (Stashes): take things one by one, or all of it with Interact, which also
 ## closes it once empty. The game goes on meanwhile.
+
+const CREDITS := preload("res://assets/icons/credits.png")
 
 var world: World
 var id := 0
@@ -9,7 +11,7 @@ var _takes: Array[Button] = []
 
 
 func _title() -> String:
-	return "LOCKER"
+	return "SAFE" if world.stashes.is_safe(id) else "LOCKER"
 
 
 func _process(_delta: float) -> void:
@@ -69,12 +71,16 @@ func _about(kind: String) -> Array:
 		"half":
 			var who := world.stashes.half_id()
 			return ["%s CELL KEY: HALF" % who.to_upper(), "Yours for good.", Game.RIVALS[who]["color"]]
+		"credits":
+			return ["%d CREDITS" % Game.CREDITS_COMMANDER, "Paid at the end of the run.", GOLD]
 	return ["MUSIC TAPE", "To play: +20%% speed, %d credits a kill." % Game.TAPE_CREDITS, Game.TAPE_COLOR]
 
 
 func _art(item: String) -> Array:
 	if item == "half":
 		return [HALVES, Rect2(half_frame(world.stashes.half_id(), Game.HALF_SHIP) * 64, 0, 64, 40)]
+	if item == "credits":
+		return [CREDITS, Rect2(0, 0, 64, 40)]
 	return super(item)
 
 
