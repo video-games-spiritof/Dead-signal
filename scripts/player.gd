@@ -1484,11 +1484,13 @@ func take_gadget(kind: String, g: Dictionary) -> void:
 	world.say_to(self, "%s%s" % [Game.GADGETS[kind]["name"], "  ·  PRESS %s" % Game.btn_for("stasis") if kind == "stasis" and is_local() else ""], Color(1.0, 0.8, 0.4))
 
 
-## what 10 ammo would add to it (special ammo only does something in the drone)
+## what a load would add to it, with the ammo he has (special ammo only does something in the drone)
 func gadget_loads(kind: String, item: String = "ammo") -> int:
-	if not gadgets.has(kind) or Game.item_count(peer_id, item) < int(Game.GADGETS[kind]["ammo"]) or (":" in item and kind != "drone"):
+	if not gadgets.has(kind) or (":" in item and kind != "drone"):
 		return 0
-	return mini(int(Game.GADGETS[kind]["load"]), int(gadgets[kind]["most"]) - int(gadgets[kind]["n"]))
+	var spec: Dictionary = Game.GADGETS[kind]
+	var room := int(gadgets[kind]["most"]) - int(gadgets[kind]["n"])
+	return mini(mini(int(spec["load"]), room), Game.item_count(peer_id, item) / int(spec["ammo"]))
 
 
 func _load_gadget(k: int, item: String) -> void:
@@ -1499,7 +1501,7 @@ func _load_gadget(k: int, item: String) -> void:
 	if n <= 0:
 		_sfx("denied", -6.0, 0.0)
 		return
-	Game.add_item(peer_id, item, -int(Game.GADGETS[kind]["ammo"]))
+	Game.add_item(peer_id, item, -n * int(Game.GADGETS[kind]["ammo"]))
 	gadgets[kind]["n"] = int(gadgets[kind]["n"]) + n
 	if ":" in item:
 		if not gadgets[kind].has("mix"):

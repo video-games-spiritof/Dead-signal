@@ -144,7 +144,7 @@ His last three tools don't run on ammo: he pays them with the **credits he has s
 | 4 | **Forge** | 30 | Makes a gadget in 2.5 s, for the ally in front of him or else for himself. **Reload** (R / X) switches between the two |
 
 - **Gadgets** are one more weapon for whoever gets them. They show above the tools, load from the inventory like any weapon (it works for everyone), follow you between areas and are kept in the autosave. One player can carry both.
-  - **Drone:** hovers next to you and shoots monsters that have noticed someone, within 170 px. 2 damage every 0.35 s, 50 bullets. **10 ammo = 50 bullets.**
+  - **Drone:** hovers next to you and shoots monsters that have noticed someone, within 170 px. 2 damage every 0.35 s, 50 bullets. **1 ammo = 1 bullet:** a load fills it up, or puts in what you have.
   - **Stasis module:** press **G** (controller: **B**) to stun every monster in sight within 110 px for 3 s (bosses: 0.9 s). 3 charges. **10 ammo = 1 charge.**
 - **His due:** every monster that dies in the room or corridor he's in brings him 1 credit, whoever kills it, won or lost. Nothing says so before the end screen.
 - Tools and gadgets: `Game.GOLD_TOOLS`, `Game.GADGETS`. Code: the "Gold" sections of `scripts/player.gd`.

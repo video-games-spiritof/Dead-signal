@@ -87,9 +87,9 @@ const GOLD_TOOLS: Array[Dictionary] = [
 		"sfx": "place", "noise": 0.0},
 ]
 ## What Gold's forge makes: one more weapon for whoever gets it, loaded from the inventory like the others.
-## "most": what it holds; "ammo": what a load costs, and "load" what it adds
+## "most": what it holds; "ammo": what one bullet or charge costs, and "load" how many go in at once
 const GADGETS: Dictionary = {
-	"drone": {"name": "DRONE", "icon": 25, "most": 50, "load": 50, "ammo": 10, "dmg": 2.0, "every": 0.35, "range": 170.0},
+	"drone": {"name": "DRONE", "icon": 25, "most": 50, "load": 50, "ammo": 1, "dmg": 2.0, "every": 0.35, "range": 170.0},
 	"stasis": {"name": "STASIS MODULE", "icon": 26, "most": 3, "load": 1, "ammo": 10, "time": 3.0, "radius": 110.0},
 }
 

@@ -126,7 +126,7 @@ HP 20, speed 82. Tools 2 to 4 cost credits saved between runs, and he stands sti
 | 3 | Ammo | 10 credits, 1.5 s: 10 ammo | **Explosive ammo:** 4 dmg within 26 px, once per attack |
 | 4 | Forge | 30 credits, 2.5 s: a drone (50 bullets, 2 dmg, one every 0.35 s, 170 px) or a stasis module (3 charges, 110 px, 3 s; bosses 0.9 s) | **Bigger magazine:** 100 bullets, 6 charges |
 
-Reloading a gadget: 10 ammo for 50 bullets, or for 1 charge.
+Reloading a gadget: 1 ammo for each of the drone's bullets (50 at once at most), 10 for each charge of the stasis module.
 
 | Tool | Side-grades |
 |---|---|

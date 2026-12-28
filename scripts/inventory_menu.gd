@@ -226,7 +226,7 @@ func _ammo_card(p: Player) -> void:
 		b.pressed.connect(Net.request_item.bind("use", kind, Player.GADGET + k))
 		_picture(b, preload("res://assets/icons/tools.png"), Rect2(int(spec["icon"]) * 160, 0, 160, 80), Rect2(3, 5, 40, 20))
 		_label(b, "%s  %d/%d" % [str(spec["name"]).get_slice(" ", 0), g["n"], g["most"]], Rect2(46, 1, 78, 14), 10, Color(1.0, 0.35, 0.3) if int(g["n"]) == 0 else Color.WHITE)
-		var what := "+%d for %d ammo" % [n, spec["ammo"]]
+		var what := "+%d for %d ammo" % [n, n * int(spec["ammo"])]
 		if n <= 0:
 			what = "Full" if int(g["n"]) >= int(g["most"]) else "Needs %d ammo" % spec["ammo"]
 			if kind != "ammo" and gadget != "drone":
