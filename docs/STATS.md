@@ -213,6 +213,7 @@ It can't be killed. HP 100 (enough damage only knocks it down for 5 s), speed 70
 - Every boss has an enraged mode.
 - Online, every boss (riders and Purple included) has +100% max HP per extra player in the lobby: ×2 with two players, ×3 with three. The HP below are solo values.
 - **4 s pause between two attacks:** after any attack or summon ends, a boss (riders and Purple included) waits 4 s before starting another. Cooldowns below still apply on top of it.
+- Standing still: after 8 s within 10 px of the same spot in a boss fight, 2 hell dogs (6 HP, no XP) come out of the nearest vent and go for that player. Never more than 2 at a time for each player.
 
 ### Area bosses
 

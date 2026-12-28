@@ -13,6 +13,7 @@ var bite_dmg := 2.0
 var mutated := false
 var pack: Array[Dog] = []  ## every member, including this one
 var leader: Dog
+var prey: Player  ## sent after him (World._tick_idle): it leaves the others alone while he stands
 var pack_offset := Vector2.ZERO
 const LEAP_TIME := 0.5
 var _leap_to := Vector2.ZERO
@@ -51,6 +52,12 @@ func _ready() -> void:
 	super._ready()
 	if mutated:
 		sprite.scale = Vector2(1.3, 1.3)
+
+
+func pick_target() -> Player:
+	if is_instance_valid(prey) and not prey.dead and not prey.invisible:
+		return prey
+	return super.pick_target()
 
 
 func on_alert() -> void:

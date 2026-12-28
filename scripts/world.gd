@@ -83,10 +83,16 @@ var vault_door: VaultDoor = null
 var jail := Rect2()  ## the police station's cell, px (the city)
 var dark := false  ## the pale rider put the lights out (synced): only flashlights are left
 var active_boss: Enemy = null
+var _idle: Dictionary = {}  ## host: peer -> [where he stands, how long he's been there]
+var _late: Array[Dog] = []  ## host: the dogs sent after those who stand still; the shutters let them in
 ## the boss of this area's boss room and the shutters on that room's entrances (BossDoor): they
 ## lock DOOR_LOCK_DELAY s after a player walks in (if still inside) and open again once nobody
 ## living is inside or the boss is dead
 const DOOR_LOCK_DELAY := 3.0
+## whoever stands still that long (s, within IDLE_ROOM px) in a boss fight has two dogs sent after him
+const IDLE_TIME := 8.0
+const IDLE_ROOM := 10.0
+const IDLE_DOGS := 2
 const DOOR_ALLY_WAIT := 1.0  ## a teammate waiting this long outside a locked shutter gets it opened
 var room_boss: Enemy = null
 var cleaver: ThrownCleaver = null  ## the Prisoner's, while it's out of his hand
@@ -805,7 +811,12 @@ func _update_door_shutters(delta: float) -> void:
 			if not boss_room_rect.has_point(at) and rect.grow(30.0).has_point(at):
 				waiting = true
 		d.wait_t = d.wait_t + delta if waiting and doors_locked else 0.0
-		d.for_ally = doors_locked and (d.wait_t >= DOOR_ALLY_WAIT or (d.for_ally and (waiting or in_way)))
+		var dogs := false
+		for e in _late:
+			if is_instance_valid(e) and not e.dead and (rect.grow(6.0).has_point(e.global_position) \
+					or (rect.grow(30.0).has_point(e.global_position) and not boss_room_rect.has_point(e.global_position))):
+				dogs = true
+		d.for_ally = doors_locked and (dogs or d.wait_t >= DOOR_ALLY_WAIT or (d.for_ally and (waiting or in_way)))
 		d.set_locked(doors_locked and not d.for_ally)
 
 
@@ -3023,7 +3034,8 @@ func _tick_events(delta: float) -> void:
 		var victim := player_by_peer(int(w["peer"]))
 		# it waits (5 s at most) until he's near enough to have it on screen
 		var far := victim != null and not victim.dead and victim.global_position.distance_to(at) > 130.0
-		if not w["open"] and (float(w["t"]) > 0.0 or (far and float(w["t"]) > -5.0)):
+		var sent: bool = w.has("dogs")  # after someone in particular (_tick_idle)
+		if not w["open"] and (float(w["t"]) > 0.0 or (far and not sent and float(w["t"]) > -5.0)):
 			w["knock"] = float(w["knock"]) - delta
 			if float(w["knock"]) <= 0.0:
 				w["knock"] = 0.55
@@ -3031,7 +3043,7 @@ func _tick_events(delta: float) -> void:
 				emit(["rattle", w["i"]])
 				_rattle_local(w["i"])
 			continue
-		if gen.vents[w["i"]]["fake"]:  # one last bang, and that was all
+		if gen.vents[w["i"]]["fake"] and not sent:  # one last bang, and that was all
 			sfx_at("clank", at, -4.0, 0.1)
 			emit(["rattle", w["i"]])
 			_rattle_local(w["i"])
@@ -3048,12 +3060,71 @@ func _tick_events(delta: float) -> void:
 		w["t"] = 0.35  # the next one of the same group, right behind
 		w["n"] = int(w["n"]) - 1
 		var out := Vector2(vents[w["i"]]["out"])
-		var dog := spawn_enemy(at - out * 10.0, "mutant") as Dog
+		var dog := spawn_enemy(at - out * 10.0, "dog" if sent else "mutant") as Dog
+		if dog and sent:
+			dog.prey = victim
+			dog.never_sleeps = true
+			dog.xp_value = 0  # not something to farm
+			_late.append(dog)
 		if dog:
 			dog.burst_out(at + out * 20.0 + out.orthogonal() * randf_range(-8, 8))
 			dog.alert()
 		if int(w["n"]) <= 0:
 			_vents.remove_at(k)
+
+
+## Standing still in a boss fight draws two dogs: out of the nearest vent, through the shutters, and at whoever it is.
+## No others for him while they live.
+func _tick_idle(delta: float) -> void:
+	_late = _late.filter(func(e: Variant) -> bool: return is_instance_valid(e) and not (e as Dog).dead)
+	for p in alive_players():
+		if not _fighting_boss(p):
+			_idle.erase(p.peer_id)
+			continue
+		var was: Array = _idle.get(p.peer_id, [p.global_position, 0.0])
+		if p.global_position.distance_to(was[0]) > IDLE_ROOM or _late.any(func(e: Dog) -> bool: return e.prey == p):
+			was = [p.global_position, 0.0]
+		was[1] = float(was[1]) + delta
+		_idle[p.peer_id] = was
+		if float(was[1]) < IDLE_TIME or _vents.any(func(w: Dictionary) -> bool: return w.has("dogs") and w["peer"] == p.peer_id):
+			continue
+		was[1] = 0.0
+		var i := _nearest_vent(p.global_position)
+		if i < 0:
+			continue
+		if i not in _vents_used:
+			_vents_used.append(i)  # its own scare is spent
+		_vents.append({"i": i, "t": 0.8, "n": IDLE_DOGS, "peer": p.peer_id, "knock": 0.0, "open": false, "dogs": true})
+		say("STANDING STILL DRAWS THE DOGS", Color(1.0, 0.5, 0.35))
+
+
+func _fighting_boss(p: Player) -> bool:
+	if not is_instance_valid(active_boss) or active_boss.dead or active_boss.kind == "death":
+		return false
+	if active_boss == room_boss:
+		return boss_room_rect.has_point(p.global_position)
+	if active_boss is Rider and not (active_boss is Rival):  # the vault
+		return active_boss.home.grow(40.0).has_point(p.global_position)
+	return p.global_position.distance_to(active_boss.global_position) < 320.0  # those who hunt all over the area
+
+
+## the vent with the shortest way on foot to `to`, -1 if there's none
+func _nearest_vent(to: Vector2) -> int:
+	var best := -1
+	var best_way := INF
+	for i in vents.size():
+		if vents[i].is_empty():
+			continue
+		var way := find_path(vent_at(i) + Vector2(vents[i]["out"]) * TILE * 0.5, to)
+		if way.is_empty() or way[way.size() - 1].distance_to(to) > 24.0:
+			continue
+		var long := 0.0
+		for k in way.size() - 1:
+			long += way[k].distance_to(way[k + 1])
+		if long < best_way:
+			best_way = long
+			best = i
+	return best
 
 
 func _rattle_local(i: int) -> void:
@@ -3128,6 +3199,7 @@ func _process(delta: float) -> void:
 			pings.remove_at(i)
 	_fx_budget = 6
 	if state == "play" and not puppet and not alive_players().is_empty():
+		_tick_idle(delta)
 		_tick_events(delta)
 	shake = maxf(0.0, shake - delta * 18.0)
 
