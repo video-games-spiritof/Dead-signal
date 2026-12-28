@@ -11,7 +11,7 @@
 <rect x="336.0" y="512.0" width="36.0" height="120.0" rx="2" fill="#20242c" stroke="#434a58" stroke-width="1.5"/>
 <rect x="972.0" y="536.0" width="36.0" height="96.0" rx="2" fill="#20242c" stroke="#434a58" stroke-width="1.5"/>
 <rect x="24.0" y="392.0" width="168.0" height="108.0" rx="4" fill="#12414a" stroke="#35c4d8" stroke-width="2"/>
-<text x="108.0" y="450.2" font-size="13" fill="#f0f2f6" font-weight="bold" text-anchor="middle">Subway</text>
+<text x="108.0" y="450.2" font-size="13" fill="#f0f2f6" font-weight="bold" text-anchor="middle">Metro</text>
 <rect x="264.0" y="368.0" width="168.0" height="144.0" rx="4" fill="#2a2f3a" stroke="#5b6475" stroke-width="2"/>
 <text x="348.0" y="427.2" font-size="13" fill="#f0f2f6" font-weight="bold" text-anchor="middle">Hub</text>
 <text x="348.0" y="444.2" font-size="13" fill="#c3c9d6" font-weight="normal" text-anchor="middle">2 spitters</text>
@@ -28,7 +28,7 @@
 <text x="696.0" y="429.8" font-size="13" fill="#f0f2f6" font-weight="bold" text-anchor="middle">Junction</text>
 <text x="696.0" y="446.8" font-size="13" fill="#c3c9d6" font-weight="normal" text-anchor="middle">3 zombies</text>
 <rect x="864.0" y="332.0" width="252.0" height="204.0" rx="4" fill="#4a1b1f" stroke="#e2555c" stroke-width="2"/>
-<text x="990.0" y="429.8" font-size="13" fill="#f0f2f6" font-weight="bold" text-anchor="middle">Boss</text>
+<text x="990.0" y="429.8" font-size="13" fill="#f0f2f6" font-weight="bold" text-anchor="middle">Boss room</text>
 <text x="990.0" y="446.8" font-size="13" fill="#ff9ba0" font-weight="normal" text-anchor="middle">The Brood Queen</text>
 <rect x="600.0" y="608.0" width="168.0" height="120.0" rx="4" fill="#2a2f3a" stroke="#5b6475" stroke-width="2"/>
 <text x="684.0" y="655.2" font-size="13" fill="#f0f2f6" font-weight="bold" text-anchor="middle">Key room</text>

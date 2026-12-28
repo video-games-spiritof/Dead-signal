@@ -6,24 +6,12 @@ Run it after any change to the maps:
 """
 import os
 
-from check_maps import load
+from check_maps import load, names
 
 OUT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "docs", "maps")
 S, M, TOP, LEGEND = 12, 24, 44, 56  # pixels per tile, margin, title and legend heights
 
-ROOMS = {
-    "start": "Start", "hub": "Hub", "metro": "Subway", "boss": "Boss", "guard": "Guard room", "computer": "Computer room",
-    "key": "Key room", "bunks": "Bunks", "merchant": "Merchant", "vault": "Vault", "hall": "Hall", "kitchen": "Kitchen",
-    "pantry": "Pantry", "store": "Storeroom", "relic": "Staff room", "safe": "Safe room", "disk": "Warden's office",
-    "green": "Green's cell", "wing": "Solitary wing", "infirmary": "Infirmary", "yard": "Yard", "serum": "Serum store",
-    "white": "White's cell", "crates": "Crate store", "deck": "Command room", "junction": "Junction",
-    "cabin": "Commander's quarters", "nest": "Drone nest", "maze": "Scrap maze", "shack": "Scrapper's shack",
-    "half": "Sealed room", "reception": "Reception", "cell_1": "Cell 1", "cell_2": "Cell 2", "cell_3": "Cell 3",
-    "pharmacy": "Pharmacy", "day": "Day room", "nave": "Nave", "ossuary": "Ossuary", "catacomb": "Catacomb",
-    "chapel": "Chapel", "reliquary": "Reliquary", "cemetery": "Cemetery",
-    "market": "Supermarket", "police": "Police station", "park": "Park", "diner": "Diner", "hospital": "Hospital",
-    "pod": "Landing pad: extraction pod", "memorial": "Memorial",
-}
+NAMES = names()
 BOSS = {"dormitory": "Meat-bag guardian", "laboratory": "The Banshee", "prison": "The Prisoner", "junkyard": "The Foreman",
         "bridge": "The Brood Queen", "asylum": "The Head Doctor", "crypt": "The Lich"}
 RELIC = {"laboratory": "Vitality serum", "prison": "Red disk", "cantina": "Espresso machine", "junkyard": "Overclock chip",
@@ -79,7 +67,7 @@ def draw(area, m):
         x, y, rw, rh = px(v["r"])
         look = LOOK.get(v.get("tag", "computer" if v.get("item") == "computer" else ""), LOOK[""])
         o.append(rect(x, y, rw, rh, *look))
-        lines = [(ROOMS[key], "#f0f2f6", "bold")]
+        lines = [(NAMES.get(area, {}).get(key) or NAMES[""][key], "#f0f2f6", "bold")]
         if v.get("tag") == "boss":
             lines.append((BOSS[area], "#ff9ba0", "normal"))
         if v.get("tag") == "vault":
@@ -98,6 +86,8 @@ def draw(area, m):
             lines.append(("Drug dispenser", "#7fe0b0", "bold"))
         if v.get("ammo"):
             lines.append(("Ammo dispenser", "#ffae47", "bold"))
+        if v.get("rounds"):
+            lines.append(("%d ammo" % (10 * v["rounds"]), "#ffae47", "normal"))
         if v.get("heal"):
             lines.append(("%d med pack%s" % (v["heal"], "s" * (v["heal"] > 1)) + (" (once beaten)" if v.get("tag") == "cell" else ""),
                           "#7fe08a", "normal"))

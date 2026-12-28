@@ -11,6 +11,7 @@ extends RefCounted
 ##   "item"   computer | key | relic | merchant | safe | half (of a cell key)
 ##   "has"    monsters: {kind: count}. 3 "dog" make a pack; "mutant" is the red hound
 ##   "heal"   medkits, in its lockers (Stashes), like the key and the half    "stone"  the resurrection stone stands here too
+##   "rounds" finds of ammo that always lie in its lockers
 ##   "slot"   the slot machine stands in the middle          "drugs"  the drug dispenser is on its wall
 ##   "ammo"   (a metro) the ammo dispenser is on its platform
 ##   "stamps" layouts from RoomTemplates: "set" / "relic", or ["set", dx, dy] (default: centred).
@@ -25,16 +26,36 @@ extends RefCounted
 ##        are the fake ones is drawn again every run (World._draw_fakes), but never those with "after".
 ## No computer and no key may be behind a normal, green or white door (nobody can get stuck).
 
+## What the rooms are called: on the HUD while someone is in one, and on the plans of dev_doc.md. An area's own names
+## come before those in "" (every area)
+const NAMES := {
+	"": {
+		"start": "Start", "hub": "Hub", "metro": "Metro", "boss": "Boss room", "computer": "Computer room", "key": "Key room",
+		"merchant": "Merchant", "hall": "Hall", "kitchen": "Kitchen", "pantry": "Pantry", "store": "Storeroom", "relic": "Staff room",
+		"safe": "Safe room", "disk": "Warden's office", "green": "Green's cell", "wing": "Solitary wing", "infirmary": "Infirmary",
+		"yard": "Yard", "serum": "Serum store", "white": "White's cell", "crates": "Crate store", "deck": "Command room",
+		"junction": "Junction", "cabin": "Commander's quarters", "nest": "Drone nest", "maze": "Scrap maze", "shack": "Scrapper's shack",
+		"half": "Sealed room", "reception": "Reception", "cell_1": "Cell 1", "cell_2": "Cell 2", "cell_3": "Cell 3",
+		"pharmacy": "Pharmacy", "day": "Day room", "nave": "Nave", "ossuary": "Ossuary", "catacomb": "Catacomb", "chapel": "Chapel",
+		"reliquary": "Reliquary", "cemetery": "Cemetery", "market": "Supermarket", "police": "Police station", "park": "Park",
+		"diner": "Diner", "hospital": "Hospital", "pod": "Landing pad", "memorial": "Memorial",
+	},
+	"dormitory": {
+		"start": "Trainees' room", "key": "Sergeant's room", "bunks": "Storage", "computer": "Lounge A", "merchant": "Lounge B",
+		"vault": "Vault", "hub": "Main hall", "boss": "Training range", "metro": "Metro", "guard": "Guard room",
+	},
+}
+
 const MAPS: Dictionary = {
 	"dormitory": {
 		"rooms": {
 			"start": {"r": [46, 44, 17, 13], "tag": "start"},
-			"hub": {"r": [43, 16, 24, 15], "has": {"zombie": 8}, "stamps": ["set"]},
+			"hub": {"r": [43, 16, 24, 15], "has": {"zombie": 8}},
 			"metro": {"r": [69, 5, 16, 10], "tag": "metro"},
 			"boss": {"r": [87, 14, 23, 19], "tag": "boss"},
-			"guard": {"r": [74, 36, 11, 9], "has": {"zombie": 2}},
-			"computer": {"r": [93, 36, 10, 9], "item": "computer"},
-			"key": {"r": [93, 54, 10, 8], "item": "key"},
+			"guard": {"r": [76, 36, 9, 6], "has": {"zombie": 2}},
+			"computer": {"r": [93, 36, 10, 6], "item": "computer"},
+			"key": {"r": [93, 54, 8, 7], "item": "key", "rounds": 1},
 			"bunks": {"r": [19, 7, 22, 10], "has": {"zombie": 6}, "heal": 1},
 			"merchant": {"r": [6, 20, 13, 10], "item": "merchant"},
 			"vault": {"r": [1, 44, 24, 18], "tag": "vault"},
@@ -45,7 +66,7 @@ const MAPS: Dictionary = {
 			{"r": [75, 15, 3, 7]},
 			{"r": [79, 26, 3, 10]},
 			{"r": [85, 39, 8, 3]},
-			{"r": [96, 45, 3, 9]},
+			{"r": [96, 42, 3, 12]},
 			{"r": [19, 23, 24, 4], "has": {"zombie": 4}},
 			{"r": [22, 17, 3, 6]},
 			{"r": [32, 17, 3, 6]},
@@ -309,3 +330,7 @@ const MAPS: Dictionary = {
 		"vents": [],
 	},
 }
+
+
+static func room_name(area: String, room: String) -> String:
+	return str((NAMES.get(area, {}) as Dictionary).get(room, (NAMES[""] as Dictionary).get(room, room)))

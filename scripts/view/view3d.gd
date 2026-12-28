@@ -28,7 +28,7 @@ const FLOORS := {
 const FLOOR_OF := {"plate": Bake.PAINT, "grate": Bake.TREAD, "hazard": Bake.PAINT, "checker": Bake.GLAZE, "slab": Bake.STONE, "tile": Bake.GLAZE, "platform": Bake.STONE,
 	"dirt": Bake.EARTH, "resin": Bake.PAINT, "cracked": Bake.GLAZE, "oilstain": Bake.EARTH, "oil": Bake.GLAZE, "track": Bake.EARTH, "rails": Bake.EARTH,
 	"road": Bake.ASPHALT, "paving": Bake.STONE, "dash_h": Bake.ASPHALT, "dash_v": Bake.ASPHALT, "crossing": Bake.ASPHALT, "pad": Bake.STONE}
-const DAMP := ["dormitory", "prison", "junkyard", "bridge", "crypt"]  ## areas with puddles
+const DAMP := ["prison", "junkyard", "bridge", "crypt"]  ## areas with puddles
 ## what is made of something else than its colours suggest (Bake.guess): Prop.what -> material
 const PROP_OF := {"pillar": Bake.STONE, "sarcophagus": Bake.STONE, "tomb": Bake.STONE, "grave": Bake.EARTH, "open_grave": Bake.EARTH, "mausoleum": Bake.STONE, "fountain": Bake.STONE,
 	"barrier": Bake.STONE, "pew": Bake.WOOD, "dead_tree": Bake.WOOD, "palm": Bake.WOOD, "tires": Bake.RUBBER, "rug": Bake.CLOTH, "candles": Bake.GLAZE, "bus": Bake.PAINT, "car": Bake.PAINT,
@@ -58,6 +58,8 @@ var _sight: Sight
 var _shade: ImageTexture  ## where walls and furniture stand (Bake.set_shade)
 var _actors: Dictionary = {}  ## node -> Actor or Hero3D
 var _things: Dictionary = {}  ## node -> Node3D (doors, computer, keys...)
+var _cap: MeshInstance3D = null  ## the vault's, until it's open
+var _tubes: Array = []  ## [Flicker, the lit part of its neon]
 var _lamps: Array = []  ## [Lamp, OmniLight3D, height, what it belongs to]
 var _look := Vector2.INF
 var _env: Environment
@@ -99,7 +101,7 @@ func _ready() -> void:
 	_air()
 	add_child(_sight)
 	Bake.set_sight(_sight.get_texture(), Vector2(MapGen.W, MapGen.H))
-	Bake.set_shade(_shade, world.area in DAMP)
+	Bake.set_shade(_shade, world.area in DAMP, RoomLayouts.GRIME.get(world.area, 1.0))
 	fx = Fx3D.new()
 	fx.view = self
 	fx.world = world
@@ -115,7 +117,7 @@ func _ready() -> void:
 	world.decals.child_entered_tree.connect(_adopt_later)
 	for n in world.get_children():
 		if n is Lamp:
-			_lamp(n, 1.8, null)
+			_lamp(n, 1.8 if not (n is Flicker and n.tube != Vector2.INF) else 2.6, null)
 	_follow(1.0)
 	_warm_up()
 
@@ -123,7 +125,7 @@ func _ready() -> void:
 func _enter_tree() -> void:
 	if _built:  # back on screen: this area's map of what's seen is the one to use again
 		Bake.set_sight(_sight.get_texture(), Vector2(MapGen.W, MapGen.H))
-		Bake.set_shade(_shade, world.area in DAMP)
+		Bake.set_shade(_shade, world.area in DAMP, RoomLayouts.GRIME.get(world.area, 1.0))
 		cam.make_current()
 		_sight.redraw()
 		_look = Vector2.INF
@@ -231,7 +233,7 @@ func _build_row(y: int) -> void:
 			_floor(_bake(_chunks, x, y, true), x, y, t)
 			if world.area == "city":
 				_sand(_bake(_chunks, x, y, true), x, y)
-			if _rng.randf() < .045:
+			if _rng.randf() < .045 and not RoomLayouts.ROOMS.has(world.area):
 				var c: Color = (FLOORS[t][1] as Color).darkened(.4)
 				_bake(_solids, x, y, false).box(Vector3(.12, .08, .16), c, Vector3(x + _rng.randf(), .03, y + _rng.randf()), Vector3(0, _rng.randf() * 90, 20))
 	# what stops the light: the walls at their full height, whatever the camera is shown
@@ -265,6 +267,9 @@ func _build_things() -> void:
 	_build_shade()
 	var gen := world.gen
 	for n in world.entities.get_children():
+		if n is Prop and n.what == "poster":
+			_put(Props3D.poster(), Fx3D.flat(n.global_position, 1.10) + Vector3(0, 0, -.34))
+			continue
 		if n is Prop:
 			var p := (n as Prop).position * S
 			var ground := _bake(_chunks, p.x, p.y, true)
@@ -313,8 +318,10 @@ func _put(m: Mesh, at: Vector3, parent: Node3D = null) -> MeshInstance3D:
 func _floor(b: Bake, x: int, y: int, t: int) -> void:
 	var look: String = FLOORS[t][0]
 	var c: Color = (FLOORS[t][1] as Color).lightened(snappedf(_rng.randf_range(0, .09), .03))
+	if RoomLayouts.ROOMS.has(world.area) and look in ["plate", "platform"]:  # one colour (just enough apart for each to have its own scratches)
+		c = (FLOORS[0][1] as Color).lightened(.04 + _rng.randf() * .012)
 	var low := -snappedf(_rng.randf() * .03, .01)
-	b.stuff = FLOOR_OF[look]
+	b.stuff = FLOOR_OF[look if look != "platform" or not RoomLayouts.ROOMS.has(world.area) else "plate"]
 	if look in ["dirt", "track", "oilstain", "oil", "rails"]:
 		c = FLOORS[t][1]  # all of one piece
 	b.seamless = true
@@ -390,14 +397,16 @@ func _floor_top(b: Bake, x: int, y: int, t: int, look: String, c: Color, low: fl
 			else:
 				b.quad(x + .015, y + .015, x + .985, y + .985, low, c)
 			return
-	if look == "plate" and _rng.randf() < .07:  # a grid over the pipes
+	if RoomLayouts.ROOMS.has(world.area) and Vector2i(x, y) in world.grates:
+		return  # Props3D's "vent"
+	if look == "plate" and not RoomLayouts.ROOMS.has(world.area) and _rng.randf() < .07:  # a grid over the pipes
 		b.stuff = Bake.STEEL
 		for i in 7:
 			b.box(Vector3(.05, .05, .94), c.lightened(.1), Vector3(x + .08 + i * .14, -.03, y + .5))
 		for z in [.05, .5, .95]:
 			b.box(Vector3(.96, .05, .05), c.lightened(.05), Vector3(x + .5, -.025, y + z))
 		return
-	if look == "plate" and hash(Vector2i(x / 2, y / 3)) % 5 == 0:
+	if look == "plate" and not RoomLayouts.ROOMS.has(world.area) and hash(Vector2i(x / 2, y / 3)) % 5 == 0:
 		b.stuff = Bake.TREAD
 	b.quad(x + .015, y + .015, x + .985, y + .985, low, c)
 	if look in ["plate", "resin", "platform"] and (x + y) % 2 == 0:  # screwed down
@@ -643,7 +652,7 @@ func _wall_thing(b: Bake, x: int, y: int, f: float) -> void:
 		b.box(Vector3(.26, .06, .01), Color(.42, .10, .08), at + Vector3(-.1, .17, -.014))
 		for i in 3:
 			b.box(Vector3(.26, .02, .01), Color(.20, .19, .17), at + Vector3(-.1, .06 - i * .07, -.014))
-	elif pick < 18 and world.area in ["prison", "asylum", "dormitory", "cantina"]:  # blood, run down the wall
+	elif pick < 18 and world.area in ["prison", "asylum", "cantina"]:  # blood, run down the wall
 		b.stuff = Bake.RUBBER
 		for i in 4:
 			var long := _rng.randf_range(.2, .8)
@@ -953,6 +962,11 @@ func _adopt(n: Node) -> void:
 		_door(n, (n as BossDoor).size, "shutter", Color.RED, Vector2.ZERO)
 	elif n is VaultDoor:
 		_door(n, Vector2((n as VaultDoor).width, 16), "vault", VaultDoor.SEAL, Vector2(0, -8))
+		if not Game.vault_open:
+			var st := world.gen.stamp_of("vault")
+			var rows: Array = st["rows"]
+			var o: Vector2i = st["origin"]
+			_cap = _put(Props3D.roof(Rect2(o.x + 1, o.y + 1, str(rows[0]).length() - 2, rows.size() - 2), WALL_H), Vector3(0, WALL_H, 0))
 	else:
 		return
 	for l in n.find_children("*", "", true, false):
@@ -1026,6 +1040,10 @@ func _lamp(l: Lamp, h: float, owner_node: Node) -> void:
 	o.light_energy = 0.0
 	add_child(o)
 	_lamps.append([l, o, h, owner_node])
+	if l is Flicker and (l as Flicker).tube != Vector2.INF:
+		var at := Fx3D.flat((l as Flicker).tube, 1.66) + Vector3(0, 0, .05)
+		_put(Props3D.neon(false), at)
+		_tubes.append([l, _put(Props3D.neon(true), at)])
 
 
 # ------------------------------------------------------------------ every frame
@@ -1269,6 +1287,9 @@ func _tick_door(n: Node2D, r: Node3D) -> void:
 		k = move_toward(k, 0.0 if Game.vault_open else 1.0, get_process_delta_time() * .8)
 		r.set_meta("k", k)
 		shut = k
+		if _cap != null and shut < 1.0:  # it slides off with the door
+			_cap.queue_free()
+			_cap = null
 	else:
 		shut = n.get("_k")
 	var w: float = r.get_meta("w")
@@ -1289,6 +1310,8 @@ func _tick_door(n: Node2D, r: Node3D) -> void:
 
 
 func _tick_lamps() -> void:
+	for q in _tubes:
+		(q[1] as Node3D).visible = (q[0] as Flicker).energy > .5 and not world.dark
 	var lit: Array = []  # [how far, its light]
 	var eye := _look / S
 	for q in _lamps:

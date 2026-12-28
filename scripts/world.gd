@@ -99,6 +99,8 @@ var state := "play"  # play | dead | won
 var shake := 0.0
 var kitchen := Rect2i()  ## cantina: the corner of the big hall where they cooked (cells)
 var hall_room := -1  ## cantina: the big hall whose zombies stay inside until you've entered it
+var _own_light: Array[int] = []  ## rooms RoomLayouts gave a lamp
+var grates: Array[Vector2i] = []  ## grates in the floor put there by RoomLayouts
 var stains: Array = []  ## blood on the floor: [position, green, size]
 var _structures: Dictionary = {}  ## occultist builds by type -> Array[Node]
 var _teleport_cd: Dictionary = {}  ## instance id -> msec when it may use a mirror again
@@ -140,6 +142,7 @@ func _ready() -> void:
 	for n: Node in [station, relic, safe, slots, dispenser, res_stone, merchant] + terminals:
 		_block_body(n)
 	_set_up_kitchen()
+	_lay_out()
 	stashes.furnish()
 	_dress_rooms()
 	stashes.fill()
@@ -494,7 +497,7 @@ func _spawn_station() -> void:
 ## The computer against the north wall of its room. Never locked, and never in the boss room.
 func _spawn_terminal(room: int) -> void:
 	var c := _wall_spot(room)
-	for dx in range(-1, 2):  # hazard floor around the console
+	for dx in range(-1, 2) if not RoomLayouts.ROOMS.has(area) else []:  # hazard floor around the console
 		for dy in range(0, 2):
 			set_tile(c + Vector2i(dx, dy), T_HAZARD)
 	var t := Terminal.new()
@@ -941,7 +944,57 @@ func _free_rooms() -> Array[int]:
 	return out
 
 
+## what stands in the rooms laid out by hand
+func _lay_out() -> void:
+	for i in gen.rooms.size():
+		var r := gen.rooms[i]
+		for q: Array in RoomLayouts.of(area, gen.names[i]):
+			var what: String = q[0]
+			var at := RoomLayouts.spot(r, q[1]) * TILE
+			if what == "vent":
+				var c := Vector2i((at / TILE).floor())
+				grates.append(c)
+				_prop(what, cell_center(c))
+				continue
+			if what == "neon":
+				var l := Flicker.new()
+				l.color = Color(.78, .92, 1.0)
+				l.reach = 10.0
+				l.energy = 1.5
+				l.nerves = 1.6
+				l.tube = Vector2(at.x, r.position.y * TILE)
+				l.position = l.tube + Vector2(0, 2.6 * TILE)
+				add_child(l)
+				_own_light.append(i)
+				continue
+			if what == "target_down":
+				var t := _prop(what, at)
+				t.turn = q[2]
+				t.variant = q[3]
+				continue
+			var face: float = RoomLayouts.FACING[q[2] if q.size() > 2 else "south"]
+			if not RoomLayouts.SOLID.has(what):
+				var s := _prop(what, at)
+				s.face = face
+				s.placed = true
+				continue
+			at -= Vector2.DOWN.rotated(-deg_to_rad(face)) * RoomLayouts.BACK
+			if what == "locker":
+				stashes.stand(i, at, face)
+				continue
+			var size: Vector2 = RoomLayouts.SOLID[what][0]
+			var it := _solid_prop(what, at, size if fmod(face, 180.0) == 0.0 else Vector2(size.y, size.x), RoomLayouts.SOLID[what][1])
+			if what == "bunk":
+				it.turned = face == 180.0
+			else:
+				it.face = face
+			it.placed = true
+			it.variant = q[3] if q.size() > 3 else int(what == "drawers")
+
+
 func _dress_rooms() -> void:
+	if RoomLayouts.ROOMS.has(area):
+		return
 	if area == "city":
 		_city_dressing()
 	if area == "prison":
@@ -952,8 +1005,6 @@ func _dress_rooms() -> void:
 			_cemetery_dressing(i)
 	for i in _free_rooms():
 		match area:
-			"dormitory":
-				_dormitory_dressing(i)
 			"laboratory":
 				_lab_dressing(i)
 			"cantina":
@@ -968,38 +1019,6 @@ func _dress_rooms() -> void:
 				_crypt_dressing(i)
 			"city":
 				_shop_dressing(i)
-
-
-## Dormitory: a row of beds along the north wall and one along the south wall, all evenly spaced, heads
-## to the wall, some with drawers beside them. An aisle runs between the rows.
-func _dormitory_dressing(i: int) -> void:
-	var r := gen.rooms[i]
-	var n := (r.size.x + 1) / 3
-	var first := r.position.x + (r.size.x - (3 * n - 2)) / 2
-	for k in n:
-		var x := first + 3 * k
-		for south in [false, true]:
-			var row := r.end.y - 2 if south else r.position.y  # the upper of its two cells
-			var drawers := rng.randf() < 0.5
-			if not _bed_fits(x, row, south):
-				continue
-			var at := Vector2(x + 0.5, row + 1) * TILE + Vector2(0, 2 if south else -2)
-			_solid_prop("bunk", at, Vector2(14, 24), true).turned = south
-			var by := Vector2i(x + 1, row)
-			if drawers and not south and by.x < r.end.x - 1 and is_open(by) and not _kept_clear(by) and not _by_corridor(by, 1):
-				_solid_prop("drawers", cell_center(by) + Vector2(0, -2), Vector2(16, 8)).variant = 1
-
-
-func _bed_fits(x: int, row: int, south: bool) -> bool:
-	for y in [row, row + 1]:
-		var c := Vector2i(x, y)
-		if not is_open(c) or _kept_clear(c) or _by_corridor(c, 1):
-			return false
-	var foot := row - 1 if south else row + 2
-	for dx in range(-1, 2):  # the aisle at its foot
-		if gen.is_floor(x + dx, row) and not is_open(Vector2i(x + dx, foot)):
-			return false
-	return true
 
 
 ## Laboratory: tanks, operating tables, green glow.
@@ -2120,7 +2139,7 @@ func _spawn_props() -> void:
 	for i in gen.rooms.size():
 		if i == merchant_room:  # he keeps his room tidy, and has his own light
 			continue
-		if i != gen.start_room and rng.randf() < 0.35:
+		if i != gen.start_room and not RoomLayouts.ROOMS.has(area) and rng.randf() < 0.35:
 			var at := cell_center(random_cell_in_room(i, 1))
 			for k in 8:  # room to lie down, if there is any
 				if _fits(Rect2(at - Vector2(13, 13), Vector2(26, 26)), false):
@@ -2130,7 +2149,7 @@ func _spawn_props() -> void:
 			s.variant = {"laboratory": 1, "asylum": 2, "crypt": 3}.get(area, 0)
 			for b in 3:
 				spawn_blood_decal(s.position + Vector2(rng.randf_range(-10, 10), rng.randf_range(-6, 6)), false)
-		if rng.randf() < 0.6:
+		if rng.randf() < 0.6 and i not in _own_light:
 			_spawn_lamp(i, lamps[rng.randi() % lamps.size()])
 
 

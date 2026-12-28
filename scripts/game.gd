@@ -288,7 +288,7 @@ func is_unlocked(c: String) -> bool:
 ## Optional: "corridor" = corridor tile (default: metal grating).
 const AREAS: Dictionary = {
 	"dormitory": {"name": "DORMITORY", "scene": "res://scenes/dormitory.tscn", "boss": "meatbag",
-		"floor": [0, 0, 0, 0, 1, 1, 2, 3],
+		"floor": [0], "corridor": 0,
 		"lamps": [Color(1.0, 0.85, 0.6), Color(1.0, 0.25, 0.2)]},
 	"laboratory": {"name": "LABORATORY", "scene": "res://scenes/laboratory.tscn", "boss": "banshee",
 		"floor": [13],

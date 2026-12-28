@@ -10,7 +10,7 @@
 <rect x="216.0" y="656.0" width="144.0" height="36.0" rx="2" fill="#20242c" stroke="#434a58" stroke-width="1.5"/>
 <rect x="936.0" y="752.0" width="36.0" height="72.0" rx="2" fill="#20242c" stroke="#434a58" stroke-width="1.5"/>
 <rect x="480.0" y="68.0" width="168.0" height="108.0" rx="4" fill="#12414a" stroke="#35c4d8" stroke-width="2"/>
-<text x="564.0" y="126.2" font-size="13" fill="#f0f2f6" font-weight="bold" text-anchor="middle">Subway</text>
+<text x="564.0" y="126.2" font-size="13" fill="#f0f2f6" font-weight="bold" text-anchor="middle">Metro</text>
 <rect x="336.0" y="236.0" width="456.0" height="240.0" rx="4" fill="#2a2f3a" stroke="#5b6475" stroke-width="2"/>
 <text x="564.0" y="343.2" font-size="13" fill="#f0f2f6" font-weight="bold" text-anchor="middle">Yard</text>
 <text x="564.0" y="360.2" font-size="13" fill="#c3c9d6" font-weight="normal" text-anchor="middle">6 robots</text>
@@ -25,7 +25,7 @@
 <text x="972.0" y="330.2" font-size="13" fill="#c3c9d6" font-weight="normal" text-anchor="middle">4 drones</text>
 <text x="972.0" y="347.2" font-size="13" fill="#7fe08a" font-weight="normal" text-anchor="middle">1 med pack</text>
 <rect x="816.0" y="548.0" width="276.0" height="204.0" rx="4" fill="#4a1b1f" stroke="#e2555c" stroke-width="2"/>
-<text x="954.0" y="645.8" font-size="13" fill="#f0f2f6" font-weight="bold" text-anchor="middle">Boss</text>
+<text x="954.0" y="645.8" font-size="13" fill="#f0f2f6" font-weight="bold" text-anchor="middle">Boss room</text>
 <text x="954.0" y="662.8" font-size="13" fill="#ff9ba0" font-weight="normal" text-anchor="middle">The Foreman</text>
 <rect x="360.0" y="596.0" width="216.0" height="144.0" rx="4" fill="#2a2f3a" stroke="#5b6475" stroke-width="2"/>
 <text x="468.0" y="646.8" font-size="13" fill="#f0f2f6" font-weight="bold" text-anchor="middle">Scrap maze</text>

@@ -109,7 +109,8 @@ func _think(delta: float, to_p: Vector2) -> void:
 		"move":
 			sprite.frame = int(anim_t) % 4
 			if d > 30.0:
-				desired = to_p.normalized() * speed
+				var at := target_player.global_position
+				desired = _wide_dir(at, delta, world.has_los(global_position, at)) * speed
 			if not ready_to_attack():
 				pass
 			elif d < SLAM_RANGE and _slam_cd <= 0.0:

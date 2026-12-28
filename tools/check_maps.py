@@ -21,7 +21,14 @@ AREA_RELIC = {"laboratory", "prison", "cantina", "junkyard", "bridge", "asylum",
 def load():
     text = open(SRC).read()
     body = text[text.index("const MAPS: Dictionary = ") + len("const MAPS: Dictionary = "):]
-    return eval(re.sub(r"\btrue\b", "True", body))
+    return eval(re.sub(r"\btrue\b", "True", body[:body.index("\n}\n") + 2]))
+
+
+def names():
+    """area ("" = all of them) -> room -> what it's called"""
+    text = open(SRC).read()
+    body = text[text.index("const NAMES := ") + len("const NAMES := "):]
+    return eval(body[:body.index("\n}\n") + 2])
 
 
 def cells(r):

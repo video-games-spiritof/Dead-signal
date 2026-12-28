@@ -32,7 +32,8 @@ var _weapon_icons: Array[TextureRect] = []
 var _team: Label  ## multiplayer: friends' health and area
 var _spect: Label
 var _tape: Label  ## what the music tape has left
-var _malus: Label  ## my deals, under the minimap
+var _room: Label  ## the room one is in, under the minimap
+var _malus: Label  ## my deals, under it
 var _bonus: Label
 var _upgrade: UpgradeMenu
 var _minimap: Minimap
@@ -97,8 +98,9 @@ func _ready() -> void:
 	_tape = _label(Vector2(430, 40), 9, Game.TAPE_COLOR)
 	_tape.size = Vector2(200, 30)
 	_tape.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
-	_malus = _label(Vector2(10, 98), 9, Color(1.0, 0.45, 0.35))
-	_bonus = _label(Vector2(10, 98), 9, Color(0.5, 1.0, 0.6))
+	_room = _label(Vector2(10, 96), 11, Color(0.92, 0.94, 0.97))
+	_malus = _label(Vector2(10, 114), 9, Color(1.0, 0.45, 0.35))
+	_bonus = _label(Vector2(10, 114), 9, Color(0.5, 1.0, 0.6))
 	_spect = _label(Vector2(0, 280), 12, Color(1.0, 0.8, 0.5))
 	_spect.size = Vector2(640, 16)
 	_spect.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
@@ -198,6 +200,8 @@ func _process(delta: float) -> void:
 	var p := world.player
 	_level.text = "LV %d" % Game.level + ("  MAX" if Game.level >= Game.MAX_LEVEL else "")
 	_terms.text = "%s   COMPUTERS %d / %d" % [str(world.data["name"]), Game.online_count(), Game.AREA_ORDER.size()]
+	var room := world.gen.room_at(Vector2i((p.global_position / World.TILE).floor())) if p else -1
+	_room.text = "" if room < 0 else ShipMaps.room_name(world.area, world.gen.names[room]).to_upper()
 	if p:
 		var w := p.current()
 		_weapon.text = str(w["name"]) + ("  RELOADING" if p.reloading > 0.0 else "")
@@ -301,7 +305,7 @@ func _update_deals() -> void:
 		else:
 			bonus.append(str(info["name"]))
 	_bonus.text = "\n".join(bonus)
-	_bonus.position.y = 150.0 if _malus.text != "" else 98.0
+	_bonus.position.y = 166.0 if _malus.text != "" else 114.0
 
 
 func _update_team() -> void:

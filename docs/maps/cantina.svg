@@ -11,7 +11,7 @@
 <rect x="936.0" y="224.0" width="36.0" height="108.0" rx="2" fill="#20242c" stroke="#434a58" stroke-width="1.5"/>
 <rect x="1020.0" y="368.0" width="84.0" height="36.0" rx="2" fill="#20242c" stroke="#434a58" stroke-width="1.5"/>
 <rect x="36.0" y="68.0" width="216.0" height="120.0" rx="4" fill="#12414a" stroke="#35c4d8" stroke-width="2"/>
-<text x="144.0" y="132.2" font-size="13" fill="#f0f2f6" font-weight="bold" text-anchor="middle">Subway</text>
+<text x="144.0" y="132.2" font-size="13" fill="#f0f2f6" font-weight="bold" text-anchor="middle">Metro</text>
 <rect x="24.0" y="260.0" width="360.0" height="264.0" rx="4" fill="#1c3560" stroke="#5b9bff" stroke-width="2"/>
 <text x="204.0" y="362.2" font-size="13" fill="#f0f2f6" font-weight="bold" text-anchor="middle">Hall</text>
 <text x="204.0" y="379.2" font-size="13" fill="#8fbcff" font-weight="bold" text-anchor="middle">Computer</text>

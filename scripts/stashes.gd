@@ -4,14 +4,14 @@ extends Node
 ## Only lockers can be searched, every locker can, and they look the same everywhere: the rest of the furniture is
 ## scenery. Every machine puts them in the same places; the host decides what's inside (Game.loot) and who takes it.
 
-const MOST := 3  ## in a room, or a street
+const MOST := 3  ## in a room, or a street (but where RoomLayouts says otherwise)
 const MOST_IN_ALL := 9  ## in an area
 const MOST_IN_CITY := 15
 const IN_STREETS := 6  ## of those 15
 const REACH := 15.0  ## px from the locker
 const SIZE := Vector2(12, 8)  ## its footprint, px
 const SCENERY := {"drawers": Vector2(16, 8), "desk": Vector2(26, 9)}  ## what else stands against the walls
-const KINDS := {"dormitory": ["drawers"], "laboratory": ["drawers", "desk"], "prison": ["desk"], "cantina": ["drawers"],
+const KINDS := {"laboratory": ["drawers", "desk"], "prison": ["desk"], "cantina": ["drawers"],
 	"junkyard": ["drawers"], "bridge": ["desk", "drawers"], "asylum": ["drawers", "desk"], "crypt": ["drawers"],
 	"city": ["drawers", "desk"]}
 const CITY := {"ammo": 14, "medkit": 9}  ## in the city, where the run ends: far more of both (a third more for each teammate)
@@ -31,6 +31,8 @@ func in_room(i: int) -> Array[Dictionary]:
 ## The lockers, then drawers and desks around them. One locker wherever something always lies, one for the music tape,
 ## and the others in rooms drawn at random
 func furnish() -> void:
+	if RoomLayouts.ROOMS.has(world.area):  # laid out by hand
+		return
 	_dice.seed = hash("stashes%d%s" % [Game.run_seed, world.area])
 	var most := MOST_IN_CITY if world.area == "city" else MOST_IN_ALL
 	var free: Array[int] = []
@@ -60,7 +62,7 @@ func furnish() -> void:
 			var what: String = kinds[_dice.randi() % kinds.size()]
 			var at := _wall_spot(i, SCENERY[what])
 			if at != Vector2.INF:
-				world._solid_prop(what, at, SCENERY[what]).variant = {"crypt": 1, "dormitory": 1, "junkyard": 2}.get(world.area, 0)
+				world._solid_prop(what, at, SCENERY[what]).variant = {"crypt": 1, "junkyard": 2}.get(world.area, 0)
 
 
 func _tag(i: int) -> String:
@@ -92,14 +94,15 @@ func _locker(i: int, needed: bool) -> bool:
 				break
 	if at == Vector2.INF:
 		return false
-	_stand(i, at)
+	stand(i, at)
 	return true
 
 
-func _stand(i: int, at: Vector2) -> void:
-	world._solid_prop("locker", at, SIZE)
+func stand(i: int, at: Vector2, face: float = 0.0) -> void:
+	var size := SIZE if fmod(face, 180.0) == 0.0 else Vector2(SIZE.y, SIZE.x)
+	world._solid_prop("locker", at, size).face = face
 	var c := Vector2i((at / World.TILE).floor())
-	var s := {"id": c.y * MapGen.W + c.x, "room": i, "rect": Rect2(at - SIZE / 2.0, SIZE)}
+	var s := {"id": c.y * MapGen.W + c.x, "room": i, "rect": Rect2(at - size / 2.0, size)}
 	list.append(s)
 	by_id[s["id"]] = s
 
@@ -124,7 +127,7 @@ func _street_locker(i: int) -> void:
 	for k in 12:
 		var at := world.cell_center(Vector2i(_dice.randi_range(r.position.x + 1, r.end.x - 2), r.position.y)) + Vector2(0, -2)
 		if world._fits(Rect2(at - SIZE / 2.0, SIZE), true, true):
-			_stand(i, at)
+			stand(i, at)
 			return
 
 
@@ -138,6 +141,7 @@ func fill() -> void:
 		return
 	Game.loot[world.area] = {}
 	Game.searched[world.area] = {}
+	var ammo := _dice.randi_range(AMMO.x, AMMO.y) + Net.player_ids().size() - 1  # but in the city
 	for i in world.gen.rooms.size():
 		var info := world.gen.infos[i]
 		var room := world.gen.names[i]
@@ -151,15 +155,18 @@ func fill() -> void:
 			continue  # Green or White is still in there
 		for k in int(info.get("heal", 0)):
 			_hide("medkit", in_room(i))
+		for k in int(info.get("rounds", 0)):
+			_hide("ammo", in_room(i))
+			ammo -= 1
 	if Game.tape_area() == world.area and not Game.tape_found:
 		_hide_tape()
-	var anywhere := list.filter(func(s: Dictionary) -> bool: return _tag(s["room"]) != "cell")
+	var anywhere := list.filter(func(s: Dictionary) -> bool: return _tag(s["room"]) != "cell" and not world.gen.infos[s["room"]].has("rounds"))
 	if world.area == "city":
 		for kind: String in CITY:
 			for k in roundi(CITY[kind] * (1.0 + (Net.player_ids().size() - 1) / 3.0)):
 				_hide(kind, anywhere)
 	else:
-		for k in _dice.randi_range(AMMO.x, AMMO.y) + Net.player_ids().size() - 1:
+		for k in ammo:
 			_hide("ammo", anywhere)
 	Net.mark_global_dirty()
 

@@ -68,6 +68,14 @@ func zones() -> Array[Rect2i]:
 	return rooms + halls
 
 
+## the room this cell is in, -1 in a corridor or a wall
+func room_at(c: Vector2i) -> int:
+	for i in rooms.size():
+		if rooms[i].has_point(c):
+			return i
+	return -1
+
+
 ## first room holding this item ("" tag / item = none), -1 if there is none
 func room_with(key: String, value: String) -> int:
 	for i in rooms.size():

@@ -19,6 +19,8 @@ uniform vec2 map;
 uniform float lit = 0.0;  // the lights are on: what he can't see is dim instead of black
 uniform vec3 tint = vec3(1.0);
 uniform float damp = 0.0;  // 1: water on the floors
+uniform sampler2D picture : source_color, filter_linear_mipmap;  // of a print
+uniform float grime = 1.0;  // how dirty the place is
 varying vec2 at;
 varying vec3 spot;
 varying flat float stuff;
@@ -111,7 +113,8 @@ const MADE_OF := "
 		vec4 big = texture(surfaces, vec3(up ? spot.xz * 0.055 : vec2((spot.x + spot.z) * 0.13, spot.y * 0.03 + spot.x * 0.011), 0.0));
 		t.a = max(t.a * 1.232 - 0.232, 0.0);  // see tools/make_surfaces.py
 		float near = min(far.x, far.y);
-		float under = t.a * SHOWS[m];
+		big.rg *= grime;
+		float under = t.a * SHOWS[m] * grime;
 		bool metal = m == 1 || m == 2 || m == 10;
 		ALBEDO *= 1.29 + (t.r * 2.0 - 1.0) * 1.15;
 		ALBEDO = mix(ALBEDO, UNDER[m] * seen, under);
@@ -179,6 +182,8 @@ const KINDS := {
 	"aglow": ["diffuse_lambert_wrap, specular_schlick_ggx, shadows_disabled",  # a faint light of its own, still only where the player can see
 		BEAST + "
 	EMISSION = (COLOR.rgb * 0.13 + vec3(0.01, 0.045, 0.025)) * tint * seen;"],
+	"print": ["diffuse_lambert_wrap, specular_disabled, shadows_disabled",  # paper on a wall
+		"ALBEDO = texture(picture, vec2(edge.x / edge.z, -edge.y / edge.w) * 0.5 + 0.5).rgb * 0.62 * seen; ROUGHNESS = 0.8;"],
 	"flash": ["unshaded", "ALBEDO = vec3(1.7) * seen;"],  # just hurt
 	"ghost_thing": ["diffuse_lambert_wrap, specular_disabled, shadows_disabled, depth_draw_always", "ROUGHNESS = 0.45; ALPHA = 0.35;"],
 	"ghost_glow": ["unshaded", "ALPHA = 0.5;"],
@@ -193,6 +198,7 @@ static var _edges: Dictionary = {}  ## size of a box -> where each of its corner
 static var _surfaces: Texture2DArray
 static var _shade: Texture2D
 static var _damp := 0.0
+static var _grime := 1.0
 static var _sight: Texture2D
 static var _map := Vector2.ONE
 static var _lit := 0.0
@@ -247,6 +253,7 @@ static func mat(kind: String, tint: Color = Color.WHITE) -> ShaderMaterial:
 			m.set_shader_parameter("surfaces", surfaces())
 			m.set_shader_parameter("shade", _shade)
 			m.set_shader_parameter("damp", _damp)
+			m.set_shader_parameter("grime", _grime)
 		_mats[key] = m
 	return _mats[key]
 
@@ -275,14 +282,16 @@ static func surfaces() -> Texture2DArray:
 	return _surfaces
 
 
-## the area's map of what stands where, and whether its floors are damp
-static func set_shade(t: Texture2D, damp: bool) -> void:
+## the area's map of what stands where, whether its floors are damp and how dirty it is (1: as dirty as it gets)
+static func set_shade(t: Texture2D, damp: bool, grime: float = 1.0) -> void:
 	_shade = t
 	_damp = float(damp)
+	_grime = grime
 	for key: String in _mats:
 		if key.begins_with("ground") or key.begins_with("thing"):
 			(_mats[key] as ShaderMaterial).set_shader_parameter("shade", t)
 			(_mats[key] as ShaderMaterial).set_shader_parameter("damp", _damp)
+			(_mats[key] as ShaderMaterial).set_shader_parameter("grime", _grime)
 
 
 static func set_lit(k: float) -> void:

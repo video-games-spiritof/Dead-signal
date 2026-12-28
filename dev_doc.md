@@ -254,7 +254,7 @@ Every area except the Dormitory holds one relic in its own themed room (see [Han
 - **The deal:** interact with a merchant to see 3 deals (one stat, one skill, and a third of either type), and pick one or walk away (they don't change if you come back). A deal you've already taken never comes up again. You suffer the **malus** first. **After 2 minutes** it turns into the **bonus**, for the rest of the run. The clock is the run's: solo, it only stops while the game is paused.
 - **One deal per merchant**, so 3 per run at most. While a malus is on, no other merchant deals with you ("Still on the curse?"): one malus at a time, but bonuses add up.
 - **Multiplayer:** each player makes their own deals with each merchant, and only they are affected, except by the maluses marked (T), which hit the whole team (once, even if two players took them).
-- Your malus shows in red under the minimap, with the time left, and your bonuses in green. Deals are kept in the autosave.
+- Your malus shows in red under the minimap and the room's name, with the time left, and your bonuses in green. Deals are kept in the autosave.
 - **From the [shop](#the-shop):** a first deal without malus in every run, a fourth card, other deals on request (once per merchant, none of the first ones comes back), and two contracts that join the draw. In co-op, everyone has the ones they bought.
 - The locator never points to a merchant. Once you've explored his spot, he shows on the minimap as a red coin with a gold rim, dimmed once you've dealt with him.
 
@@ -297,8 +297,8 @@ Press **I** (controller: **R3**, click the right stick) to open it; the same key
 
 Everything there is to find is in **lockers**: tall, bright blue, the same in every area, the city included. **Only lockers can be searched, and every locker can.** Drawers, desks, shelves, sarcophagi, wrecked cars and the rest are scenery. Stand next to one and press Interact. What it holds opens like the inventory: take things one by one, or press Interact again to take everything, then once more to close. The game goes on meanwhile; online, the first to take something has it.
 
-- **Nine in each area, 15 in the city**, 6 of them out in the streets, against the buildings (`Stashes.MOST_IN_ALL`, `MOST_IN_CITY`, `IN_STREETS`). **Three at most in the same room** or street (`Stashes.MOST`).
-- **Where they stand** is drawn again for each run, always against a wall that faces the camera when there's room.
+- **Nine in each area, 15 in the city**, 6 of them out in the streets, against the buildings (`Stashes.MOST_IN_ALL`, `MOST_IN_CITY`, `IN_STREETS`). **Three at most in the same room** or street (`Stashes.MOST`), except in the Dormitory: there are 11: **8 stand together in the storage**, 2 in the trainees' room, and the last, in the sergeant's room, always holds **the key and 10 ammo**.
+- **Where they stand** is drawn again for each run (but in the Dormitory), always against a wall that faces the camera when there's room.
 - **Some are empty:** 4 to 7 of the 9 hold something. In the city, they all do.
 - **Fixed finds:** medkits, keys and the halves of the cell keys are always in the same rooms, which always have a locker. The [music tape](#the-music-tape) has one of its own to be in.
 - **Ammo** can be in any of them, anywhere in the area (but Green's and White's cells).
@@ -367,6 +367,8 @@ A round minimap sits in the top-left corner:
 - Locked doors show as bars once explored (gold: any key; green / white: the cells; red: opens when the boss dies).
 - [Lockers](#lockers) you've seen but not searched shows as a blue dot, gold if you left something in it.
 - **Full-screen map:** press **M** (controller: **Back**) to show the whole explored area with the same markers, in solo or online; press again (or Esc / Start) to close. The game keeps running.
+
+**The room you're in** is written under the minimap (nothing in corridors and streets). The names are in `ShipMaps.NAMES`, which the plans below use too.
 
 ## Controls (defaults, all rebindable)
 
@@ -839,7 +841,7 @@ Each area's map uses rooms drawn in detail (`scripts/room_templates.gd`):
 
 | Area | Boss arena (21×16) | Set piece (10×8) | Relic room (10×8) |
 |---|---|---|---|
-| Dormitory | **The Barracks:** four round stone pillars that stop the Meat-bag's bile | **Shower Block:** rows of stalls, narrow lanes | — |
+| Dormitory | **The Barracks:** four round stone pillars that stop the Meat-bag's bile | — | — |
 | Laboratory | **Specimen Hall:** pillars that break the Banshee's line of sight | **Cryo Vault:** rows of cryo pods | **Serum Store:** shelves and lab benches |
 | Prison | **The Yard:** four thick pillars to lead the slow Prisoner around | **Solitary Wing:** a corridor of tiny cells | **Warden's Office:** shelves and a desk |
 | Cantina | — (the Ravener roams) | **The Kitchen:** long counters | **Staff Room:** tables |
@@ -861,11 +863,11 @@ The 9 maps are fixed: same rooms, corridors, doors, keys and monsters every run.
 
 1. `scripts/mapgen.gd` turns an area's data into a 116×84-tile grid: rooms and corridors, then the hand-designed layouts, whose pillars become real walls. Round columns (the Barracks) also carry a "bullet cover" shape a little south of their base, so a shot that looks like it hits the column does.
 2. `scripts/world.gd` places the station, computer, boss, doors and relic, `scripts/stashes.gd` the lockers and what's in them, then every room you can reach gets its monsters. The rest is filled when its door opens.
-3. Furniture, corpses and lamps are still scattered at random, from the run seed (`Game.run_seed`). The Dormitory is the exception: its beds stand in evenly spaced rows along the north and south walls, heads to the wall, with an aisle between.
+3. Furniture, corpses and lamps are still scattered at random, from the run seed (`Game.run_seed`). The Dormitory is the exception: everything in its rooms is placed by hand and never changes (`scripts/room_layouts.gd`: a letter and a number for each place, as on a chessboard), and it's kept much cleaner than the rest, its floor all of one colour.
 
-**Every object is solid** (`World._solid_prop`): players and monsters walk around it. Tall ones (lockers, tables, tanks, crates, cars, the subway car...) also stop shots and block sight; low ones (beds, chairs, the Cantina's long tables and counter, wheelchairs, candle stands, instrument trays) don't: shots, shockwaves, chains and blows pass over them, both ways, and a lunging or charging monster leaps over them. What lies flat on the floor (corpses, bones, blood, glass, shackles) isn't in the way. Random furniture always keeps a clear way around it and stays out of corridor mouths, so nothing can be walled in, and monsters' paths go around it. **Bosses** are wider than a corridor's cell: they have maps of their own, one per size, of where their whole body fits (`World.find_wide_path`), and slide around whatever still stands in their way (`Enemy._go_round`).
+**Every object is solid** (`World._solid_prop`): players and monsters walk around it. Tall ones (lockers, tables, tanks, crates, cars, the subway car...) also stop shots and block sight; low ones (beds, chairs, the Cantina's long tables and counter, wheelchairs, candle stands, instrument trays, sofas, low tables, televisions, the storage's big table) don't: shots, shockwaves, chains and blows pass over them, both ways, and a lunging or charging monster leaps over them. What lies flat on the floor (corpses, bones, blood, glass, shackles) isn't in the way. Random furniture always keeps a clear way around it and stays out of corridor mouths, so nothing can be walled in, and monsters' paths go around it. **Bosses** are wider than a corridor's cell: they have maps of their own, one per size, of where their whole body fits (`World.find_wide_path`), and slide around whatever still stands in their way (`Enemy._go_round`).
 
-A new run starts in the Dormitory's south room, not at the subway.
+A new run starts in the Dormitory's trainees' room, not at the subway.
 
 After changing a map, run `python3 tools/check_maps.py`: it checks that rooms don't overlap, corridors connect, everything can be reached, and no key or computer is behind a locked door that could get you stuck.
 
@@ -877,7 +879,7 @@ The plans are drawn from `ShipMaps.MAPS`: run `python3 tools/draw_maps.py` after
 
 #### Dormitory
 
-The run starts in the south. The computer is east, past the dogs' corridor, and the key lies just behind it: the vent there goes off on your way out, once you've taken the key. The west leads to the merchant (1 key) and the vault (3 floppy disks).
+The run starts in the south, in the **trainees' room**, below the **main hall**. The computer is east, in **lounge A**, past the dogs' corridor and the guard room, and the key lies just behind it in the **sergeant's room**: the vent there goes off on your way out, once you've taken the key. The boss is in the **training range**, east of the metro. The west leads to the **storage** (1 medkit), to the merchant in **lounge B** (1 key) and to the **vault** (3 floppy disks).
 
 ![Plan of the Dormitory](docs/maps/dormitory.svg)
 
@@ -956,6 +958,7 @@ scripts/
   locked_door.gd safe.gd   locked doors, safes
   memorial.gd memorial_menu.gd gold_npc.gd   the city's memorial, what's offered to it, and Gold in front of it
   extraction.gd        the extraction pod: circle, countdown, waves, take-off
+  room_layouts.gd      the rooms furnished by hand (the Dormitory's)
   stashes.gd stash_menu.gd   the lockers and what they hold, their menu
   dispenser.gd dispenser_menu.gd   the drug (Asylum) and ammo (extraction site) dispensers and their menu
   dropped_item.gd      what players put on the ground
