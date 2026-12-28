@@ -19,7 +19,7 @@ const FLOORS := {
 	4: ["grate", Color(.14, .155, .18)], 5: ["hazard", Color(.17, .18, .20)], 11: ["checker", Color(.27, .10, .09)],
 	12: ["slab", Color(.17, .18, .21)], 13: ["tile", Color(.46, .50, .50)], 14: ["platform", Color(.23, .25, .29)],
 	15: ["dirt", Color(.24, .20, .15)], 16: ["resin", Color(.13, .155, .27)], 17: ["cracked", Color(.335, .325, .275)],
-	18: ["slab", Color(.25, .20, .15)], 19: ["oilstain", Color(.22, .185, .14)], 20: ["oil", Color(.035, .035, .045)], 21: ["track", Color(.19, .155, .115)],
+	18: ["slab", Color(.205, .197, .225)], 19: ["oilstain", Color(.22, .185, .14)], 20: ["oil", Color(.035, .035, .045)], 21: ["track", Color(.19, .155, .115)],
 	22: ["rails", Color(.115, .11, .11)], 23: ["dirt", Color(.115, .125, .085)],
 	24: ["road", Color(.155, .14, .12)], 25: ["paving", Color(.31, .27, .21)], 26: ["dash_h", Color(.155, .14, .12)],
 	27: ["dash_v", Color(.155, .14, .12)], 28: ["crossing", Color(.155, .14, .12)], 29: ["pad", Color(.27, .25, .215)], 30: ["tile", Color(.70, .72, .72)], 31: ["planks", Color(.21, .135, .075)],
@@ -38,7 +38,7 @@ const WALLS := {
 	"dormitory": [Color(.17, .19, .23), Color(.30, .32, .36), "pipes"], "laboratory": [Color(.36, .41, .41), Color(.18, .42, .30), "tiles"],
 	"prison": [Color(.18, .20, .25), Color(.12, .13, .16), "blocks"], "cantina": [Color(.27, .21, .17), Color(.42, .28, .14), "boards"],
 	"junkyard": [Color(.32, .19, .11), Color(.20, .16, .13), "sheet"], "bridge": [Color(.13, .15, .25), Color(.32, .18, .46), "resin"],
-	"asylum": [Color(.345, .335, .275), Color(.125, .10, .08), "ward"], "crypt": [Color(.22, .18, .14), Color(.13, .11, .09), "blocks"],
+	"asylum": [Color(.345, .335, .275), Color(.125, .10, .08), "ward"], "crypt": [Color(.185, .178, .222), Color(.27, .255, .32), "gothic"],
 	"city": [Color(.37, .32, .25), Color(.23, .19, .15), "plaster"],  # indoors
 }
 const FACADES: Array[Color] = [Color(.44, .33, .21), Color(.48, .40, .28), Color(.40, .27, .17), Color(.43, .38, .30), Color(.50, .37, .22), Color(.36, .29, .21)]
@@ -526,7 +526,7 @@ func _wall(x: int, y: int) -> void:
 
 
 ## what the wall is made of, where nothing covers it
-const WALL_OF := {"logs": Bake.WOOD, "panels": Bake.PAINT, "pipes": Bake.PAINT, "tiles": Bake.STONE, "blocks": Bake.BLOCKS, "boards": Bake.STONE, "sheet": Bake.STEEL, "resin": Bake.PAINT, "plaster": Bake.STONE, "ward": Bake.PAINT}
+const WALL_OF := {"logs": Bake.WOOD, "panels": Bake.PAINT, "pipes": Bake.PAINT, "tiles": Bake.STONE, "blocks": Bake.BLOCKS, "boards": Bake.STONE, "sheet": Bake.STEEL, "resin": Bake.PAINT, "plaster": Bake.STONE, "ward": Bake.PAINT, "gothic": Bake.BLOCKS}
 
 
 ## what stands out on the front of a wall
@@ -544,6 +544,24 @@ func _wall_front(b: Bake, x: int, y: int, c: Color, trim: Color, look: String) -
 			b.stuff = Bake.PLAIN
 			for i in _rng.randi_range(2, 4):
 				b.ball(_rng.randf_range(.10, .24), Color(.62, .70, .74), Vector3(x + _rng.randf(), _rng.randf_range(.28, .5) if i % 2 else _rng.randf_range(2.5, 2.9), f + .03), Vector3(1.2, .5, .12), 7)
+		"gothic":  # a cathedral: pointed arches all along, a frieze above
+			b.stuff = Bake.STONE
+			b.box(Vector3(1, .30, .14), trim.darkened(.22), Vector3(at, .15, f + .05))
+			b.box(Vector3(1, .07, .18), trim, Vector3(at, .33, f + .07))
+			b.box(Vector3(1, .09, .16), trim, Vector3(at, 2.52, f + .06))
+			b.box(Vector3(1, .12, .20), trim.darkened(.1), Vector3(at, WALL_H - .08, f + .08))
+			for i in 2:  # four petals
+				var mid := Vector3(x + .25 + i * .5, 2.80, f + .03)
+				for k in 4:
+					b.cyl(.065, .065, .03, trim.darkened(.1), mid + Vector3(cos(k * TAU / 4), sin(k * TAU / 4), 0) * .075, Vector3(90, 0, 0), 7)
+			if not _hung(at, f, ["stained_glass", "burial_niche", "banner"], .7):
+				b.box(Vector3(.70, 1.30, .02), c.darkened(.45), Vector3(at, 1.02, f + .012))
+				b.prism(Vector3(.70, .52, .02), c.darkened(.45), Vector3(at, 1.93, f + .012))
+				for side in [-1, 1]:
+					b.limb(Vector3(at + side * .38, .36, f + .05), Vector3(at + side * .38, 1.68, f + .05), .050, .050, trim, 6)
+					b.box(Vector3(.16, .08, .14), trim.lightened(.05), Vector3(at + side * .38, 1.68, f + .06))
+					b.limb(Vector3(at + side * .40, 1.70, f + .05), Vector3(at + side * .26, 2.04, f + .05), .050, .048, trim, 6)
+					b.limb(Vector3(at + side * .26, 2.04, f + .05), Vector3(at, 2.30, f + .05), .048, .045, trim, 6)
 		"ward":  # an old hospital: panelling, plaster gone yellow, and the bricks showing where it fell
 			b.stuff = Bake.WOOD
 			b.box(Vector3(1, .20, .10), trim.darkened(.25), Vector3(at, .10, f + .04))
@@ -553,7 +571,9 @@ func _wall_front(b: Bake, x: int, y: int, c: Color, trim: Color, look: String) -
 				b.box(Vector3(.26, .64, .02), trim.lightened(.02), Vector3(x + .25 + i * .5, .70, f + .062))
 			b.box(Vector3(1, .08, .12), trim.lightened(.10), Vector3(at, 1.24, f + .05))
 			b.box(Vector3(1, .12, .12), trim, Vector3(at, WALL_H - .10, f + .05))
-			if x % 5 == 0:
+			if _hung(at, f, ["blood_writing"]):
+				pass  # bare plaster to write on
+			elif x % 5 == 0:
 				b.box(Vector3(.20, WALL_H - 1.3, .09), trim.lightened(.04), Vector3(at, 1.3 + (WALL_H - 1.3) / 2, f + .04))
 			elif _rng.randf() < .10:
 				b.stuff = Bake.BLOCKS
@@ -666,9 +686,14 @@ func _wall_front(b: Bake, x: int, y: int, c: Color, trim: Color, look: String) -
 				b.ball(.08, Color(.55, .9, .25), Vector3(at, _rng.randf_range(.5, 1.6), f + .12), Vector3.ONE, 6, true)
 	if world.vents.any(func(v: Dictionary) -> bool: return not v.is_empty() and v["wall"] == Vector2i(x, y)):
 		return
-	if world.area == "asylum" and world.entities.get_children().any(func(n: Node) -> bool: return n is Prop and n.what in ["ward_window", "wall_wire"] and absf(n.position.x / 16.0 - at) < 1.2 + n.size.x / 32.0 and absf(n.position.y / 16.0 - f) < 1.5):
+	if world.area == "crypt" or world.area == "asylum" and _hung(at, f, ["ward_window", "wall_wire", "blood_writing"]):
 		return
 	_wall_thing(b, x, y, f)
+
+
+## does something of the layout already hang there?
+func _hung(at: float, f: float, what: Array, slack: float = 1.2) -> bool:
+	return world.entities.get_children().any(func(n: Node) -> bool: return n is Prop and n.what in what and absf(n.position.x / 16.0 - at) < (3.2 if n.what == "blood_writing" else slack + n.size.x / 32.0) and absf(n.position.y / 16.0 - f) < 1.5)
 
 
 ## now and then, something fixed to it
@@ -985,6 +1010,8 @@ func _adopt(n: Node) -> void:
 		_thing(n, "relic")
 	elif n is Safe:
 		_thing(n, "safe")
+	elif n is StoneAngel:
+		_thing(n, "angel")
 	elif n is LootSafe:
 		_thing(n, "loot_safe")
 	elif n is Extraction:
@@ -1262,6 +1289,9 @@ func _tick_thing(n: Node2D, r: Node3D) -> void:
 			state = str((n as Relic).taken())
 		"safe":
 			state = str(Game.safes_open.has(world.area))
+		"angel":
+			state = str((n as StoneAngel).watching)
+			r.rotation.y = (n as StoneAngel).rotation_to
 		"loot_safe":
 			state = str((n as LootSafe).is_open())
 		"stone":
@@ -1284,6 +1314,8 @@ func _tick_thing(n: Node2D, r: Node3D) -> void:
 			m.mesh = Props3D.relic(world.area, state == "true")
 		"safe", "loot_safe":
 			m.mesh = Props3D.safe(state == "true")
+		"angel":
+			m.mesh = Props3D.stone_angel(state == "true")
 		"slot":
 			m.mesh = Props3D.slot_machine()
 		"dispenser":

@@ -3,7 +3,7 @@ extends RefCounted
 ## Hand-designed layouts stamped into the rooms of ShipMaps (MapGen.stamps, World._apply_stamps):
 ## - ARENAS: the boss room's layout (21 x 16), centred in it.
 ## - SET_PIECES: one landmark per area but those whose rooms are furnished by hand (RoomLayouts) (10 x 8).
-## - RELIC_ROOMS: where the hidden relic stands, but in the dormitory (none), the laboratory, the prison, the bridge and the asylum (ShipMaps' "at") (10 x 8).
+## - RELIC_ROOMS: where the hidden relic stands, but in the dormitory (none), the laboratory, the prison, the bridge, the asylum and the crypt (ShipMaps' "at") (10 x 8).
 ## - MERCHANT_ROOM: the devil deal merchant's room (11 x 8).
 ## Legend:  . floor   # pillar / wall (solid, casts shadows)   o p  themed props (solid cover, see
 ##          "props")   ~ hazard floor (see "hazard")
@@ -124,20 +124,20 @@ const ARENAS: Dictionary = {
 		".....................",
 		".....................",
 	]},
-	"crypt": {"name": "The Tomb", "props": {"o": "sarcophagus"}, "rows": [
+	"crypt": {"name": "The Tomb", "props": {}, "rows": [
 		".....................",
 		".....................",
 		".....................",
-		"...oo..........oo....",
 		".....................",
 		".....................",
-		"..o......##.......o..",
-		"..o......##.......o..",
+		".....................",
+		".....................",
+		".....................",
 		".....................",
 		".....................",
 		".....................",
 		".........B...........",
-		"...oo..........oo....",
+		".....................",
 		".....................",
 		".....................",
 		".....................",
@@ -153,16 +153,6 @@ const SET_PIECES: Dictionary = {
 		"..........",
 		".#.#.#.#..",
 		".#.#.#.#..",
-		"..........",
-	]},
-	"crypt": {"name": "The Ossuary", "props": {}, "decor": "bones", "rows": [
-		"..........",
-		".#.#.#.#..",
-		"..........",
-		"..........",
-		".#.#.#.#..",
-		"..........",
-		"..........",
 		"..........",
 	]},
 }
@@ -185,16 +175,6 @@ const RELIC_ROOMS: Dictionary = {
 		"..........",
 		"..........",
 		".oo....oo.",
-		"..........",
-		"..........",
-	]},
-	"crypt": {"name": "Chapel", "props": {"o": "pew", "p": "candles"}, "rows": [
-		"..........",
-		"..p.R.p...",
-		"..........",
-		".ooo..ooo.",
-		"..........",
-		".ooo..ooo.",
 		"..........",
 		"..........",
 	]},

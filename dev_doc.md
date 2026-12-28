@@ -493,7 +493,7 @@ The facility has 8 areas, and the subway ends in a city: the [extraction site](#
 | **Junkyard** | packed dirt, rusty sheet-metal fences, a truck loaded with wrecks in the middle of the yard, the guardian's wooden cabin, leaking drums of the pollution zone, a workshop | sentry robots, pairs of turret drones, a few zombies | **The Foreman** (300 HP) |
 | **Bridge** | dark blue plates with a little alien resin, a research computer, a launch control room, supply crates, blue and violet lamps | spitters, mimics hiding among the crates, a few zombies | **The Brood Queen** (320 HP) |
 | **Asylum** | the [drug dispenser](#the-dispensers); an old hospital: yellowed plaster over dark wood panelling, bricks showing here and there, tall barred windows with a pale light behind them, barbed wire nailed to the walls, amber lamps. A reception, three cells (a restraint chair, a bathtub), a pharmacy whose light keeps failing, brains in jars, a day room with a gramophone, an operating theatre. A long trail of dry black blood runs out of cell 2 to a body in the corridor | straitjacket patients, screamers | **The Head Doctor** (310 HP) |
-| **Crypt** | old brown flagstones, sarcophagi, candles, bone piles, candle-orange and violet lamps | skeleton archers, wraiths, and 24 zombies in the locked cemetery | **The Lich** (320 HP, with his skeleton mages) |
+| **Crypt** | a cathedral under the city: pointed arches, stained glass that colours the floor, red carpets, banners, candelabras, graves dug in the walls, sarcophagi, a throne of bones, and 27 stone angels that turn to you when you look away | skeleton archers, wraiths, and 24 zombies in the locked cemetery | **The Lich** (320 HP, with his skeleton mages) |
 
 - **Subway:**
   - Every area starts at its subway station: a track along the north wall that runs into a tunnel at each end, a parked car, the platform and a route console.
@@ -849,7 +849,7 @@ Each area's map uses rooms drawn in detail (`scripts/room_templates.gd`):
 | Junkyard | **The Crusher Yard:** open floor, three piles of tyres that stop light and shots | — | **Scrapper's Shack:** workbenches |
 | Bridge | **The Broken Portal:** open floor, and the shattered portal she came through against the north wall, its glass strewn in front | — (the Command Room is laid out by hand) | — |
 | Asylum | **The Operatory Block:** open floor around the Head Doctor's operating table | — | — |
-| Crypt | **The Tomb:** sarcophagi around the Lich's altar | **The Ossuary:** walls of bones | **Chapel:** pews and candles, and the resurrection stone |
+| Crypt | **The Tomb:** open floor, the sarcophagi and the throne along the walls | — | — |
 
 The Dormitory also gets **the Vault** (22×16): a ring of wall with a 3-tile door (`D`) on its south side, four round pillars inside, and the rider's start (`B`).
 
@@ -864,7 +864,7 @@ The 9 maps are fixed: same rooms, corridors, doors, keys and monsters every run.
 
 1. `scripts/mapgen.gd` turns an area's data into a 116×84-tile grid: rooms and corridors, then the hand-designed layouts, whose pillars become real walls. Round columns (the Barracks) also carry a "bullet cover" shape a little south of their base, so a shot that looks like it hits the column does.
 2. `scripts/world.gd` places the station, computer, boss, doors and relic, `scripts/stashes.gd` the lockers and what's in them, then every room you can reach gets its monsters. The rest is filled when its door opens.
-3. Furniture, corpses and lamps are still scattered at random, from the run seed (`Game.run_seed`). The Dormitory, the Cantina, the Laboratory, the Prison, the Junkyard, the Bridge and the Asylum are the exceptions: everything in their rooms is placed by hand and never changes (`scripts/room_layouts.gd`: a letter and a number for each place, as on a chessboard), and they're kept much cleaner than the rest, the Dormitory's floors all of one colour (a room can have its own floor and walls: `RoomLayouts.FLOORS`, `WALLS`). In the Cantina, the lockers stand together in the hall (3) and in the storeroom (5); the last one is in the poker room, with the key. In the Laboratory: 4 in the hall, 3 in the operation room (key and medkit), 2 in White's cell. In the Prison: 3 in the infirmary (2 medkits), 2 in the interrogation room (the key), 2 in the rest room, 2 in Green's cell. In the Junkyard: 3 in the yard, 2 in the drone nest (medkit), 2 in the pollution zone (the key), 2 in the workshop (half of White's key, medkit). On the Bridge: 2 in the crate store (medkit), 2 in the command room, 2 in the research room (the key), 1 in the commander's quarters, 2 in the safe room (medkit). In the Asylum: 3 in the reception, 1 in cell 2 (the key), 3 in the pharmacy (2 medkits), 2 in the day room.
+3. Furniture, corpses and lamps are still scattered at random, from the run seed (`Game.run_seed`). The Dormitory, the Cantina, the Laboratory, the Prison, the Junkyard, the Bridge, the Asylum and the Crypt are the exceptions: everything in their rooms is placed by hand and never changes (`scripts/room_layouts.gd`: a letter and a number for each place, as on a chessboard), and they're kept much cleaner than the rest, the Dormitory's floors all of one colour (a room can have its own floor and walls: `RoomLayouts.FLOORS`, `WALLS`). In the Cantina, the lockers stand together in the hall (3) and in the storeroom (5); the last one is in the poker room, with the key. In the Laboratory: 4 in the hall, 3 in the operation room (key and medkit), 2 in White's cell. In the Prison: 3 in the infirmary (2 medkits), 2 in the interrogation room (the key), 2 in the rest room, 2 in Green's cell. In the Junkyard: 3 in the yard, 2 in the drone nest (medkit), 2 in the pollution zone (the key), 2 in the workshop (half of White's key, medkit). On the Bridge: 2 in the crate store (medkit), 2 in the command room, 2 in the research room (the key), 1 in the commander's quarters, 2 in the safe room (medkit). In the Asylum: 3 in the reception, 1 in cell 2 (the key), 3 in the pharmacy (2 medkits), 2 in the day room. In the Crypt: 2 in the nave, 1 in the ossuary (the key), 2 in the chapel (medkit), 2 in the treasury (half of Green's key, medkit), 2 in the cemetery (2 medkits).
 
 **Every object is solid** (`World._solid_prop`): players and monsters walk around it. Tall ones (lockers, tables, tanks, crates, cars, the subway car...) also stop shots and block sight; low ones (beds, chairs, the Cantina's long tables and counter, wheelchairs, candle stands, instrument trays, sofas, low tables, televisions, the storage's big table) don't: shots, shockwaves, chains and blows pass over them, both ways, and a lunging or charging monster leaps over them. What lies flat on the floor (corpses, bones, blood, glass, shackles) isn't in the way. Random furniture always keeps a clear way around it and stays out of corridor mouths, so nothing can be walled in, and monsters' paths go around it. **Bosses** are wider than a corridor's cell: they have maps of their own, one per size, of where their whole body fits (`World.find_wide_path`), and slide around whatever still stands in their way (`Enemy._go_round`).
 
@@ -924,6 +924,8 @@ One long corridor leads from the reception to the computer. A trail of dry blood
 
 The computer is reached through the ossuary (and its key), or through the boss. The green disk is east, behind the chapel and its resurrection stone, and the cemetery further east, behind a locked door (1 key). The Lich guards half of Green's key.
 
+**The stone angels** (`scripts/stone_angel.gd`) hide their faces and hurt nobody. But when a player near one doesn't look at her (out of his sight, or out of his flashlight's direction) for 0.7 s, she turns to him, lowering her hands if he's within 190 px, with a scrape of stone. Each player has his own, so nothing is sent online. Once the computer is back and the lights are on, seeing her is enough to hold her still.
+
 ![Plan of the Crypt](docs/maps/crypt.svg)
 
 #### Extraction site
@@ -959,7 +961,7 @@ scripts/
   locked_door.gd safe.gd loot_safe.gd   locked doors, safes, the commander's safe
   memorial.gd memorial_menu.gd gold_npc.gd   the city's memorial, what's offered to it, and Gold in front of it
   extraction.gd        the extraction pod: circle, countdown, waves, take-off
-  room_layouts.gd      the rooms furnished by hand (all the areas but the Crypt and the city)
+  room_layouts.gd      the rooms furnished by hand (all the areas but the city)
   stashes.gd stash_menu.gd   the lockers and what they hold, their menu
   dispenser.gd dispenser_menu.gd   the drug (Asylum) and ammo (extraction site) dispensers and their menu
   dropped_item.gd      what players put on the ground
@@ -980,6 +982,7 @@ scripts/
   terminal.gd bullet.gd grenade.gd
   relic.gd             hidden relic: hold Interact for a permanent team bonus (or a vault key)
   merchant.gd deal_menu.gd   the devil deal merchants, their menu
+  stone_angel.gd       the Crypt's statues, that turn when nobody looks
   res_stone.gd         the Crypt's resurrection stone (one use)
   boss_door.gd         boss room shutters
   cleave_wave.gd thrown_cleaver.gd   the Prisoner's waves and his thrown cleaver

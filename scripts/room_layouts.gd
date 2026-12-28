@@ -38,13 +38,13 @@ const SOLID := {
 	"iv_stand": [Vector2(6, 6), true], "hbed": [Vector2(28, 12), true], "cradle": [Vector2(13, 20), true],
 	"research_computer": [Vector2(84, 33), false], "lab_table": [Vector2(32, 15), true], "launch_row": [Vector2(88, 9), false], "launch_desk": [Vector2(31, 10), true],
 	"officer_bed": [Vector2(17, 28), true], "coffee_bar": [Vector2(30, 9), true], "loot_safe": [Vector2(22, 10), false], "officer_table": [Vector2(30, 18), true], "portal": [Vector2(48, 40), false],
-	"wheelchair": [Vector2(12, 12), true], "restraint_chair": [Vector2(13, 14), false], "bathtub": [Vector2(29, 13), true], "specimen_shelf": [Vector2(44, 8), false], "ward_table": [Vector2(32, 17), true], "gramophone": [Vector2(11, 11), true],
+	"wheelchair": [Vector2(12, 12), true], "sarcophagus": [Vector2(24, 13), false], "pew": [Vector2(48, 9), true], "stone_angel": [Vector2(12, 11), false], "candelabra": [Vector2(6, 6), true], "tall_clock": [Vector2(13, 8), false], "throne": [Vector2(26, 24), false], "treasure": [Vector2(16, 11), true], "restraint_chair": [Vector2(13, 14), false], "bathtub": [Vector2(29, 13), true], "specimen_shelf": [Vector2(44, 8), false], "ward_table": [Vector2(32, 17), true], "gramophone": [Vector2(11, 11), true],
 	 "poker_table": [Vector2(34, 28), true], "poker_chair": [Vector2(10, 10), true], "paper_table": [Vector2(62, 28), true], "meat_table": [Vector2(40, 13), true],
 }
 ## how far from the wall behind it something stands, px off the middle of its cell
 const BACK := 2.0
 ## what is left of the stains and the rust on the walls, floors and furniture of these areas (1 = as everywhere else)
-const GRIME := {"dormitory": 0.1, "cantina": 0.1, "laboratory": 0.1, "prison": 0.1, "junkyard": 0.1, "bridge": 0.1, "asylum": 0.1}
+const GRIME := {"dormitory": 0.1, "cantina": 0.1, "laboratory": 0.1, "prison": 0.1, "junkyard": 0.1, "bridge": 0.1, "asylum": 0.1, "crypt": 0.1}
 
 ## the floor of the rooms that don't have their area's: a View3D.FLOORS tile
 const FLOORS := {"cantina": {"kitchen": 30, "metro": 0}, "junkyard": {"computer": 31, "half": 12}}
@@ -197,6 +197,36 @@ const ROOMS := {
 			["garage_car", "H6"], ["engine_hoist", "D6"], ["loose_wheel", "K7"], ["tool_tray", "J8"], ["lamp", "H7"], ["lamp", "D3"],
 		],
 	},
+	# a cathedral under the city, and what stands in it: StoneAngel
+	"crypt": {
+		"metro": [["long_bench", "B9-C9", "north"], ["long_bench", "K9-L9", "north"], ["stone_angel", "E9"], ["stone_angel", "I9"], ["vent", "J6"]],
+		"nave": [
+			["carpet", "J1-L16"], ["locker", "A1"], ["locker", "B1"], ["stained_glass", "E1", 1], ["stained_glass", "Q1", 1], ["stained_glass", "H1", 0], ["stained_glass", "N1", 0], ["banner", "F1-G1"], ["banner", "O1-P1"], ["tall_clock", "T1"],
+			["pew", "D3-F3", "north"], ["pew", "D5-F5", "north"], ["pew", "D11-F11", "north"], ["pew", "D13-F13", "north"], ["pew", "D15-F15", "north"], ["pew", "Q3-S3", "north"], ["pew", "Q5-S5", "north"], ["pew", "Q11-S11", "north"], ["pew", "Q13-S13", "north"], ["pew", "Q15-S15", "north"],
+			["candelabra", "I4"], ["candelabra", "M4"], ["candelabra", "I13"], ["candelabra", "M13"], ["lamp", "I4"], ["lamp", "M4"], ["lamp", "I13"], ["lamp", "M13"], ["stone_angel", "I6"], ["stone_angel", "M6"], ["stone_angel", "I10"], ["stone_angel", "M10"], ["vent", "F8"],
+		],
+		"ossuary": [
+			["locker", "A1"], ["sarcophagus", "D4"], ["sarcophagus", "H4"], ["sarcophagus", "L4"], ["sarcophagus", "D11"], ["sarcophagus", "L11"], ["bones", "C2"], ["bones", "G2"], ["bones", "K2"], ["bones", "O3"], ["bones", "B7"], ["bones", "F7"], ["bones", "J10"], ["bones", "N11"], ["bones", "B12"], ["candelabra", "F4"], ["candelabra", "J4"], ["lamp", "F4"], ["lamp", "J4"], ["burial_niche", "C1-D1"], ["burial_niche", "F1-G1"], ["burial_niche", "I1-J1"], ["burial_niche", "L1-M1"], ["stone_angel", "N13"], ["stone_angel", "B9"], ["vent", "H8"],
+		],
+		# his guard, in two lines, and the others in the walls
+		"catacomb": [
+			["sarcophagus", "C4"], ["sarcophagus", "G4"], ["sarcophagus", "M4"], ["sarcophagus", "Q4"], ["sarcophagus", "C10"], ["sarcophagus", "G10"], ["sarcophagus", "K10"], ["sarcophagus", "O10"], ["candelabra", "E4"], ["candelabra", "O4"], ["candelabra", "E10"], ["candelabra", "M10"], ["lamp", "E4"], ["lamp", "O4"], ["lamp", "M10"], ["burial_niche", "B1-C1"], ["burial_niche", "D1-E1"], ["burial_niche", "L1-M1"], ["burial_niche", "N1-O1"], ["burial_niche", "P1-Q1"], ["stone_angel", "A7"], ["stone_angel", "I11"], ["vent", "K7"],
+		],
+		"chapel": [
+			["carpet", "H3-J13"], ["locker", "A1"], ["locker", "B1"], ["stained_glass", "E1", 1], ["stained_glass", "M1", 1], ["stained_glass", "I1", 0], ["candelabra", "F2"], ["candelabra", "L2"], ["stone_angel", "G2"], ["stone_angel", "K2"], ["banner", "F1-G1"], ["banner", "K1-L1"], ["sarcophagus", "D3"], ["sarcophagus", "M3"], ["lamp", "F2"], ["lamp", "L2"], ["pew", "D10-F10", "north"], ["pew", "D12-F12", "north"], ["pew", "L10-N10", "north"], ["pew", "L12-N12", "north"], ["vent", "D7"],
+		],
+		# four of them around the disk
+		"reliquary": [
+			["candelabra", "F5"], ["candelabra", "J5"], ["candelabra", "F9"], ["candelabra", "J9"], ["lamp", "H7"], ["stone_angel", "H4"], ["stone_angel", "E7"], ["stone_angel", "K7"], ["stone_angel", "H10"], ["stained_glass", "D1", 1], ["stained_glass", "K1", 1], ["sarcophagus", "C2"], ["sarcophagus", "L2"], ["candles", "A1"], ["candles", "N1"], ["vent", "C8"],
+		],
+		# the throne faces the west door
+		"boss": [
+			["carpet", "A6-S8"], ["throne", "U7", "west"], ["candelabra", "T4"], ["candelabra", "T10"], ["sarcophagus", "C1"], ["sarcophagus", "F1"], ["sarcophagus", "Q1"], ["sarcophagus", "T1"], ["sarcophagus", "C16"], ["sarcophagus", "G16"], ["sarcophagus", "P16"], ["sarcophagus", "T16"], ["lamp", "T4"], ["lamp", "T10"], ["candles", "A1"], ["candles", "V1"], ["candles", "A17"], ["candles", "V17"], ["stained_glass", "C1", 0], ["stained_glass", "F1", 0], ["stained_glass", "Q1", 0], ["stained_glass", "T1", 0], ["banner", "D1-E1"], ["banner", "R1-S1"], ["stone_angel", "H1"], ["stone_angel", "N1"], ["stone_angel", "H17"], ["stone_angel", "N17"], ["vent", "K14"],
+		],
+		"half": [["locker", "A1"], ["locker", "B1"], ["treasure", "K1-L1"], ["treasure", "N1"], ["treasure", "M3"], ["sarcophagus", "D6"], ["sarcophagus", "L6"], ["candles", "D8"], ["candles", "L8"], ["lamp", "L2"], ["lamp", "H6"], ["stone_angel", "H9"], ["banner", "D1-E1"], ["vent", "F8"]],
+		# its graves are World's (_cemetery_dressing)
+		"cemetery": [["locker", "T1"], ["locker", "U1"], ["stone_angel", "C4"], ["stone_angel", "I6"], ["stone_angel", "M8"], ["stone_angel", "J14"], ["stone_angel", "C17"], ["stone_angel", "P20"]],
+	},
 	"asylum": {
 		"metro": [["long_bench", "B9-C9", "north"], ["long_bench", "K9-L9", "north"], ["vent", "I6"]],
 		"reception": [
@@ -205,7 +235,8 @@ const ROOMS := {
 		],
 		# strapped in, under the only light
 		"cell_1": [["ward_window", "C1"], ["ward_window", "G1"], ["hbed", "C3"], ["drawers", "A3"], ["restraint_chair", "F5"], ["lamp", "F5"], ["wall_wire", "D1-F1"], ["vent", "G7"]],
-		"cell_2": [["locker", "A1"], ["ward_window", "H1"], ["hbed", "G3"], ["drawers", "I3"], ["wheelchair", "C5"], ["vent", "C7"]],
+		# whoever crawled out of there (TRAILS) wrote it first
+		"cell_2": [["locker", "A1"], ["blood_writing", "E1"], ["ward_window", "H1"], ["hbed", "G3"], ["drawers", "I3"], ["wheelchair", "C5"], ["vent", "C7"]],
 		"cell_3": [["ward_window", "B1"], ["ward_window", "H1"], ["hbed", "C4"], ["drawers", "A4"], ["bathtub", "G5-H5"], ["vent", "H8"]],
 		"pharmacy": [
 			["med_cabinet", "E1-F1"], ["med_cabinet", "J1-K1"], ["neon", "L1-M1"], ["locker", "N1"], ["locker", "O1"], ["locker", "P1"],

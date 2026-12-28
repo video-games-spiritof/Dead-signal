@@ -1034,7 +1034,15 @@ func _lay_out() -> void:
 				_own_light.append(i)
 				_prop(what, at)
 				continue
-			if what in ["drawing", "black_blood", "number_board", "wall_screen"]:
+			if what == "stained_glass":  # what comes through it
+				var hue := Lamp.make([Color(1.0, 0.42, 0.30), Color(0.45, 0.50, 1.0)][q[2]], 4.6, 0.8)
+				hue.position = Vector2(at.x, (r.position.y + 1.5) * TILE)
+				add_child(hue)
+			if what == "carpet":
+				var corners := str(q[1]).split("-")
+				_prop(what, at).size = (RoomLayouts.spot(r, corners[1]) - RoomLayouts.spot(r, corners[0]) + Vector2.ONE) * TILE
+				continue
+			if what in ["drawing", "black_blood", "number_board", "wall_screen", "stained_glass"]:
 				_prop(what, at).variant = q[-1]
 				continue
 			if what in ["meat_rail", "wall_wire"]:
@@ -1058,6 +1066,11 @@ func _lay_out() -> void:
 			if what == "locker":
 				stashes.stand(i, at, face)
 				continue
+			if what == "stone_angel":
+				var angel := StoneAngel.new()
+				angel.world = self
+				angel.position = at
+				entities.add_child(angel)
 			if what == "loot_safe":
 				stashes.stand_safe(i, at, RoomLayouts.SOLID[what][0], q[3])
 				continue
@@ -1073,15 +1086,15 @@ func _lay_out() -> void:
 
 func _dress_rooms() -> void:
 	if RoomLayouts.ROOMS.has(area):
+		for i in gen.rooms.size():
+			if str(gen.infos[i].get("tag", "")) == "cemetery":
+				_cemetery_dressing(i)
 		return
 	if area == "city":
 		_city_dressing()
 	if area == "prison":
 		for i in gen.rooms.size():
 			_prison_dressing(i)
-	for i in gen.rooms.size():
-		if str(gen.infos[i].get("tag", "")) == "cemetery":
-			_cemetery_dressing(i)
 	for i in _free_rooms():
 		match area:
 			"laboratory":
@@ -1227,6 +1240,8 @@ func _crypt_dressing(i: int) -> void:
 ## leads from the door to the mausoleum at the far end; dead trees, and the cold light of a few lanterns.
 func _cemetery_dressing(i: int) -> void:
 	var r := gen.rooms[i]
+	var dice := RandomNumberGenerator.new()  # the same graves every run
+	dice.seed = 5
 	var way := r.position.y + r.size.y / 2 - 1  # three cells wide, facing the corridor
 	for y in range(r.position.y, r.end.y):
 		for x in range(r.position.x, r.end.x):
@@ -1234,14 +1249,14 @@ func _cemetery_dressing(i: int) -> void:
 	_solid_prop("mausoleum", Vector2(r.end.x - 2.5, way + 1.0) * TILE, Vector2(56, 36))
 	for top: int in [r.position.y + 1, r.position.y + 5, way + 4, way + 8]:
 		for k in 5:
-			var c := Vector2i(r.position.x + 1 + k * 4 + rng.randi_range(0, 1), top)
-			if rng.randf() < 0.1:
+			var c := Vector2i(r.position.x + 1 + k * 4 + dice.randi_range(0, 1), top)
+			if dice.randf() < 0.1:
 				if k > 0:  # never by the door
 					_solid_prop("dead_tree", cell_center(c), Vector2(9, 9))
 				continue
 			var stone := _solid_prop("tomb", cell_center(c) + Vector2(0, -3), Vector2(14, 6))
-			stone.variant = rng.randi_range(0, 3)
-			if rng.randf() < 0.35:  # whoever lay there got out
+			stone.variant = dice.randi_range(0, 3)
+			if dice.randf() < 0.35:  # whoever lay there got out
 				_solid_prop("open_grave", cell_center(c) + Vector2(0, 16), Vector2(14, 22))
 			else:
 				_prop("grave", cell_center(c) + Vector2(0, 16))
@@ -1254,8 +1269,6 @@ func _cemetery_dressing(i: int) -> void:
 			l.energy = 1.4
 			l.position = cell_center(Vector2i(x, y))
 			add_child(l)
-	for k in 5:
-		_prop("bones", cell_center(random_cell_in_room(i, 1)))
 
 
 ## ------------------------------------------------------------------ the city

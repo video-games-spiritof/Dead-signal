@@ -269,10 +269,11 @@ static func _build(b: Bake, floor_b: Bake, prop: Prop, p: Vector3) -> void:
 					x += r(.19, .26)
 			b.stuff = -1
 		"pew":
+			b.stuff = Bake.WOOD
 			for x in [-s.x / 2 + .06, s.x / 2 - .06]:
-				b.box(Vector3(.08, .8, .6), WOOD.darkened(.2), p + Vector3(x, .4, 0))
-			b.box(Vector3(s.x, .08, .5), WOOD, p + Vector3(0, .42, .05))
-			b.box(Vector3(s.x, .5, .07), WOOD, p + Vector3(0, .65, .28), Vector3(-6, 0, 0))
+				b.box(Vector3(.08, .8, .6), Color(.155, .085, .055).darkened(.2), p + Vector3(x, .4, 0))
+			b.box(Vector3(s.x, .08, .5), Color(.155, .085, .055), p + Vector3(0, .42, .05))
+			b.box(Vector3(s.x, .5, .07), Color(.155, .085, .055), p + Vector3(0, .65, .28), Vector3(-6, 0, 0))
 		"pillar":
 			var k := s.x / 2 / .82
 			b.cyl(.76 * k, .80 * k, 2.3, Color(.36, .37, .39), p + Vector3(0, 1.15, 0), Vector3.ZERO, 10)
@@ -353,6 +354,26 @@ static func _build(b: Bake, floor_b: Bake, prop: Prop, p: Vector3) -> void:
 		"blood_trail":
 			_blood_trail(floor_b, prop.path)
 			_corpse(b, floor_b, p, 2, 90.0, DRY_BLOOD)
+		"stone_angel":
+			pass  # View3D: she moves
+		"carpet":
+			_carpet(floor_b, p, s)
+		"stained_glass":
+			_stained_glass(b, p + Vector3(0, 1.62, -.47), prop.variant)
+		"banner":
+			_banner(b, p + Vector3(0, 0, -.40))
+		"candelabra":
+			_candelabra(b, p)
+		"tall_clock":
+			_tall_clock(b, p)
+		"burial_niche":
+			_burial_niche(b, p + Vector3(0, 0, -.46))
+		"throne":
+			_throne(b, p)
+		"treasure":
+			_treasure(b, p)
+		"blood_writing":
+			_blood_writing(b, p + Vector3(0, 0, -.482), ["HE DOOMED", "US ALL"])
 		"ward_window":
 			_ward_window(b, p + Vector3(0, 1.98, -.42))
 		"wall_wire":
@@ -4541,4 +4562,358 @@ static func _gramophone(b: Bake, p: Vector3) -> void:
 	b.cyl(.30, .045, .36, brass, p + Vector3(-.10, 1.40, .04), Vector3(52, 0, 24), 14)
 	b.limb(p + Vector3(.21, .82, .02), p + Vector3(.32, .82, .02), .012, .012, brass, 5)
 	b.limb(p + Vector3(.32, .82, .02), p + Vector3(.32, .74, .02), .012, .012, brass, 5)
+	b.stuff = -1
+
+
+## capitals as a finger draws them: the points of each stroke, in a box of 1 by 1
+const FINGER := {
+	"H": [[Vector2(.12, 1), Vector2(.10, 0)], [Vector2(.88, .96), Vector2(.86, -.04)], [Vector2(.10, .50), Vector2(.88, .55)]],
+	"E": [[Vector2(.14, 1), Vector2(.12, .02)], [Vector2(.14, .97), Vector2(.86, 1)], [Vector2(.13, .52), Vector2(.72, .55)], [Vector2(.12, .03), Vector2(.88, .0)]],
+	"D": [[Vector2(.14, 1), Vector2(.12, 0)], [Vector2(.10, .98), Vector2(.55, .94), Vector2(.86, .68), Vector2(.86, .32), Vector2(.52, .04), Vector2(.10, .02)]],
+	"O": [[Vector2(.52, 1), Vector2(.18, .82), Vector2(.10, .45), Vector2(.28, .07), Vector2(.60, .02), Vector2(.88, .28), Vector2(.88, .68), Vector2(.66, .95), Vector2(.46, .98)]],
+	"M": [[Vector2(.06, 0), Vector2(.12, 1), Vector2(.48, .34), Vector2(.86, 1), Vector2(.94, .02)]],
+	"U": [[Vector2(.12, 1), Vector2(.12, .30), Vector2(.36, .02), Vector2(.66, .03), Vector2(.86, .30), Vector2(.88, .98)]],
+	"S": [[Vector2(.84, .86), Vector2(.54, 1), Vector2(.20, .86), Vector2(.22, .62), Vector2(.72, .44), Vector2(.86, .20), Vector2(.52, .0), Vector2(.12, .12)]],
+	"A": [[Vector2(.06, 0), Vector2(.48, 1), Vector2(.92, -.03)], [Vector2(.22, .36), Vector2(.78, .38)]],
+	"L": [[Vector2(.16, 1), Vector2(.13, .02), Vector2(.86, .03)]],
+}
+
+
+## on a wall, in capitals, running down before it dried. `p`: the foot of the wall
+static func _blood_writing(b: Bake, p: Vector3, lines: Array) -> void:
+	var q := Bake.new()
+	q.stuff = Bake.RUBBER
+	var red := Color(.20, .010, .008)
+	var tall := .56
+	var wide := .40
+	for n in lines.size():
+		var line: String = lines[n]
+		var x := -(line.length() - 1) * .50 / 2
+		for letter in line:
+			if FINGER.has(letter):
+				var from := Vector2(x - wide / 2, 2.32 - n * .74 + r(-.03, .03))
+				var lean := r(-.05, .05)
+				for stroke: Array in FINGER[letter]:
+					var last := Vector2.INF
+					for i in stroke.size():
+						var at: Vector2 = stroke[i]
+						var to := from + Vector2(at.x * wide + at.y * lean, at.y * tall) + Vector2(r(-.012, .012), r(-.012, .012))
+						if last != Vector2.INF:
+							for k in 4:  # thicker where the finger was full
+								_stroke(q, last.lerp(to, k / 4.0), last.lerp(to, (k + 1.15) / 4.0), r(0, .006), r(.055, .090), red.lightened(r(0, .035)), false)
+						last = to
+					if _rng.randf() < .75:  # and it ran
+						var foot: Vector2 = stroke[_rng.randi() % stroke.size()]
+						var top := from + Vector2(foot.x * wide, foot.y * tall)
+						var end := maxf(1.32, top.y - r(.18, .75))
+						_stroke(q, top, Vector2(top.x + r(-.01, .01), end), .004, r(.014, .026), red, false)
+						_stroke(q, Vector2(top.x, end + .03), Vector2(top.x, end), .006, .034, red, false)
+			x += .50
+	b.merge(q, Transform3D(Basis.IDENTITY, p))
+	b.stuff = -1
+
+
+# ------------------------------------------------------------------ the Crypt
+
+const MARBLE := Color(.47, .485, .49)
+static var _angels: Dictionary = {}  ## watching -> mesh: they're all the same
+const OLD_GOLD := Color(.50, .35, .12)
+const CRIMSON := Color(.33, .022, .035)
+
+
+static func _arm(b: Bake, shoulder: Vector3, elbow: Vector3, hand: Vector3, c: Color) -> void:
+	b.limb(shoulder, elbow, .085, .070, c, 8)  # a wide sleeve
+	b.limb(elbow, hand, .078, .040, c.lightened(.02), 8)
+	b.limb(elbow, elbow.lerp(hand, .55) + Vector3(0, -.13, 0), .060, .018, c.darkened(.05), 6)
+
+
+## A woman in a long robe, wings folded. Her hands hide her eyes; `watching`, they're down, and she looks at you.
+static func stone_angel(watching: bool) -> ArrayMesh:
+	if _angels.has(watching):
+		return _angels[watching]
+	var b := Bake.new()
+	b.stuff = Bake.PLAIN
+	var c := MARBLE
+	b.box(Vector3(.86, .16, .78), c.darkened(.45), Vector3(0, .08, 0))
+	b.box(Vector3(.74, .26, .66), c.darkened(.32), Vector3(0, .28, 0))
+	b.box(Vector3(.80, .07, .72), c.darkened(.22), Vector3(0, .43, 0))
+	var y := .46
+	b.cyl(.17, .33, .80, c, Vector3(0, y + .40, 0), Vector3.ZERO, 14)  # her robe, in folds
+	for i in 15:
+		var a := TAU * i / 15
+		b.limb(Vector3(cos(a) * .325, y + .01, sin(a) * .325), Vector3(cos(a + .12) * .165, y + .80, sin(a + .12) * .165), .038 + .012 * (i % 2), .016, c.lightened(.05) if i % 2 else c.darkened(.10), 6)
+	b.limb(Vector3(0, y + .76, 0), Vector3(0, y + 1.02, .01), .155, .175, c, 12)
+	b.ball(.18, c, Vector3(0, y + 1.05, .01), Vector3(1.12, .72, .82), 12)
+	b.limb(Vector3(-.15, y + .82, .02), Vector3(.15, y + .78, .02), .15, .15, c.darkened(.08), 10)
+	for i in 3:  # drapery across the chest
+		b.limb(Vector3(-.17, y + 1.10 - i * .07, .11), Vector3(.14, y + .92 - i * .06, .15), .024, .020, c.darkened(.08), 6)
+	var bow := 0.0 if watching else -.055
+	var head := Vector3(0, y + 1.33 + bow, .03 if watching else .075)
+	b.limb(Vector3(0, y + 1.12, .01), head, .062, .058, c, 8)
+	b.ball(.125, c.lightened(.04), head, Vector3(.88, 1.10, .98), 14)
+	var hair := c.darkened(.14)
+	b.ball(.135, hair, head + Vector3(0, .035, -.030), Vector3(.98, 1.0, .95), 12)
+	b.ball(.070, hair, head + Vector3(0, .045, -.155), Vector3.ONE, 9)
+	for side in [-1, 1]:
+		for i in 3:
+			b.limb(head + Vector3(side * .02, .145 - i * .012, .05 - i * .02), head + Vector3(side * (.118 + i * .004), .0 - i * .03, .035 - i * .035), .028, .022, hair.lightened(.03 * i), 6)
+	b.limb(head + Vector3(-.112, .085, .02), head + Vector3(.112, .085, .02), .012, .012, c.lightened(.08), 5)
+	if watching:  # a calm, blank face
+		b.ball(.026, c.lightened(.10), head + Vector3(0, -.012, .122), Vector3(.75, 1.5, .9), 7)
+		for side in [-1, 1]:
+			b.ball(.027, c.darkened(.52), head + Vector3(side * .043, .022, .100), Vector3(1.15, .72, .5), 8)
+			b.ball(.016, c.lightened(.02), head + Vector3(side * .043, .020, .112), Vector3(1.1, .75, .5), 7)
+			b.limb(head + Vector3(side * .018, .052, .118), head + Vector3(side * .070, .050, .095), .010, .008, c.darkened(.05), 5)
+		b.box(Vector3(.052, .011, .012), c.darkened(.45), head + Vector3(0, -.066, .108))
+	for side in [-1, 1]:
+		var shoulder := Vector3(side * .175, y + 1.09, .01)
+		if watching:
+			_arm(b, shoulder, Vector3(side * .225, y + .84, .10), Vector3(side * .045, y + .80, .235), c)
+			b.ball(.042, c.lightened(.05), Vector3(side * .030, y + .80, .250), Vector3(.8, .7, 1.1), 7)
+		else:
+			_arm(b, shoulder, Vector3(side * .215, y + .98, .215), head + Vector3(side * .070, -.030, .145), c)
+			b.ball(.050, c.lightened(.05), head + Vector3(side * .050, .012, .140), Vector3(.85, 1.15, .55), 8)
+			for k in 4:
+				b.limb(head + Vector3(side * (.022 + k * .021), .020, .155), head + Vector3(side * (.014 + k * .019), .092 - absf(k - 1.4) * .008, .128), .0115, .008, c.lightened(.07), 5)
+		# her wings: an arched edge, then three rows of feathers
+		var root := Vector3(side * .06, y + 1.02, -.15)
+		var top := Vector3(side * .30, y + 1.46, -.27)
+		var out := Vector3(side * .44, y + 1.18, -.29)
+		b.limb(root, top, .055, .050, c.lightened(.03), 8)
+		b.limb(top, out, .050, .030, c.lightened(.03), 8)
+		for row in 3:
+			var many := 7 - row
+			for i in many:
+				var k := float(i) / (many - 1)
+				var from := (root.lerp(top, k * 1.6) if k < .62 else top.lerp(out, (k - .62) / .38)) + Vector3(0, .0, -.012 + row * .018)
+				var drop: float = [1.05, .68, .36][row] * lerpf(.86, 1.0, 1.0 - absf(k - .7))
+				var tip := from + Vector3(side * (.03 + k * .10), -drop, -.02)
+				var feather := c.lightened(.05 * ((i + row) % 2)).darkened(.10 - row * .05)
+				b.limb(from, from.lerp(tip, .72), .036, .046, feather, 6)
+				b.limb(from.lerp(tip, .72), tip, .046, .010, feather, 6)
+	_angels[watching] = b.mesh()
+	return _angels[watching]
+
+
+## a red runner with a gold edge, as long as its size says
+static func _carpet(b: Bake, p: Vector3, s: Vector2) -> void:
+	b.stuff = Bake.CLOTH
+	var along := s.x > s.y
+	var w := s.x / 2 - (0.0 if along else .22)
+	var d := s.y / 2 - (.22 if along else 0.0)
+	b.quad(p.x - w, p.z - d, p.x + w, p.z + d, .006, CRIMSON.darkened(.35))
+	b.quad(p.x - w + .10, p.z - d + .10, p.x + w - .10, p.z + d - .10, .009, OLD_GOLD.darkened(.1))
+	b.quad(p.x - w + .18, p.z - d + .18, p.x + w - .18, p.z + d - .18, .012, CRIMSON)
+	var long := maxf(s.x, s.y)
+	for i in int(long / 1.5):  # diamonds down its middle
+		var at := -long / 2 + .75 + i * 1.5 + fmod(long, 1.5) / 2
+		var q := p + (Vector3(at, .014, 0) if along else Vector3(0, .014, at))
+		b.box(Vector3(.40, .004, .40), OLD_GOLD.darkened(.25), q, Vector3(0, 45, 0))
+		b.box(Vector3(.30, .005, .30), CRIMSON.darkened(.2), q + Vector3(0, .001, 0), Vector3(0, 45, 0))
+		b.box(Vector3(.12, .006, .12), OLD_GOLD.darkened(.1), q + Vector3(0, .001, 0), Vector3(0, 45, 0))
+	b.stuff = -1
+
+
+## a tall lancet window. `which`: 0 = a red rose, 1 = a blue moon
+static func _stained_glass(b: Bake, p: Vector3, which: int) -> void:
+	var lead := Color(.045, .045, .055)
+	var stone := Color(.29, .275, .34)
+	var panes: Array = [[Color(.62, .06, .07), Color(.80, .40, .08), Color(.40, .04, .16), Color(.74, .16, .06)], [Color(.10, .18, .66), Color(.30, .16, .62), Color(.08, .38, .60), Color(.16, .10, .42)]][which]
+	b.stuff = Bake.PLAIN
+	b.box(Vector3(.84, 1.56, .02), lead, p + Vector3(0, -.22, 0))
+	b.prism(Vector3(.84, .62, .02), lead, p + Vector3(0, .87, 0))
+	for y in 7:  # small panes
+		for x in 4:
+			var c: Color = panes[(x * 3 + y * 5 + x * y) % 4]
+			b.box(Vector3(.175, .185, .012), c.darkened(r(0, .25)), p + Vector3(-.30 + x * .20, -.86 + y * .215, .014), Vector3.ZERO, true)
+	for q in [[-.17, .70, .17], [0.0, .70, .15], [.17, .70, .17], [0.0, .90, .17]]:
+		b.box(Vector3(q[2], .17, .012), panes[1].darkened(.1), p + Vector3(q[0] * .85, q[1], .014), Vector3.ZERO, true)
+	var mid := p + Vector3(0, .02, .026)
+	b.cyl(.33, .33, .012, lead, mid, Vector3(90, 0, 0), 18)
+	if which == 0:  # petals around a golden heart
+		for ring in 2:
+			for i in 8 - ring * 3:
+				var a := TAU * i / (8 - ring * 3) + ring * .4
+				var far := .215 - ring * .115
+				b.cyl(.074 - ring * .012, .074 - ring * .012, .012, Color(.85, .07, .10).darkened(ring * .3), mid + Vector3(cos(a) * far, sin(a) * far, .010 + ring * .004), Vector3(90, 0, 0), 9, true)
+		b.cyl(.052, .052, .012, Color(1.0, .70, .20), mid + Vector3(0, 0, .020), Vector3(90, 0, 0), 10, true)
+	else:  # a crescent, and stars
+		b.cyl(.29, .29, .012, Color(.07, .08, .34), mid + Vector3(0, 0, .008), Vector3(90, 0, 0), 18, true)
+		b.cyl(.21, .21, .012, Color(.85, .88, 1.0), mid + Vector3(-.03, 0, .014), Vector3(90, 0, 0), 16, true)
+		b.cyl(.18, .18, .012, Color(.07, .08, .34), mid + Vector3(.05, .035, .020), Vector3(90, 0, 0), 16, true)
+		for q in [[.10, .08], [.16, -.06], [.05, -.02]]:
+			b.box(Vector3(.035, .035, .012), Color(.95, .90, .60), mid + Vector3(q[0], q[1], .028), Vector3(0, 0, 45), true)
+	b.stuff = Bake.STONE  # its frame
+	for side in [-1, 1]:
+		b.limb(p + Vector3(side * .47, -1.02, .06), p + Vector3(side * .47, .56, .06), .070, .065, stone, 8)
+		b.limb(p + Vector3(side * .47, .56, .06), p + Vector3(side * .30, .94, .06), .065, .060, stone, 8)
+		b.limb(p + Vector3(side * .30, .94, .06), p + Vector3(0, 1.24, .06), .060, .055, stone, 8)
+		b.box(Vector3(.18, .09, .18), stone.lightened(.06), p + Vector3(side * .47, .56, .07))
+	b.box(Vector3(1.16, .12, .24), stone.lightened(.04), p + Vector3(0, -1.05, .08))
+	b.stuff = -1
+
+
+static func _banner(b: Bake, p: Vector3) -> void:
+	b.stuff = Bake.STEEL
+	b.limb(p + Vector3(-.50, 2.40, .04), p + Vector3(.50, 2.40, .04), .025, .025, OLD_GOLD.darkened(.2), 7)
+	for x in [-.52, .52]:
+		b.ball(.05, OLD_GOLD, p + Vector3(x, 2.40, .04), Vector3.ONE, 8)
+	b.stuff = Bake.CLOTH
+	for i in 6:  # it hangs in folds
+		var x := -.35 + i * .14
+		var long := 1.42 + (.10 if i in [1, 4] else 0.0)
+		b.box(Vector3(.145, long, .03), CRIMSON.lightened(.03 * (i % 2)), p + Vector3(x, 2.40 - long / 2, .015 * (i % 2)))
+		b.prism(Vector3(.145, .16, .028), CRIMSON.lightened(.03 * (i % 2)), p + Vector3(x, 2.40 - long - .08, .015 * (i % 2)), Vector3(0, 0, 180))
+	for x in [-.41, .41]:
+		b.box(Vector3(.03, 1.42, .034), OLD_GOLD.darkened(.1), p + Vector3(x, 1.69, .008))
+	b.stuff = Bake.STEEL  # a bat's wings around a thorn
+	var mid := p + Vector3(0, 1.82, .045)
+	b.prism(Vector3(.12, .42, .015), OLD_GOLD, mid + Vector3(0, -.04, 0), Vector3(0, 0, 180))
+	for side in [-1, 1]:
+		b.limb(mid + Vector3(side * .03, .10, 0), mid + Vector3(side * .26, .20, 0), .022, .014, OLD_GOLD, 5)
+		for k in 3:
+			b.limb(mid + Vector3(side * (.10 + k * .08), .13 + k * .03, 0), mid + Vector3(side * (.08 + k * .09), -.06 + k * .05, 0), .018, .006, OLD_GOLD.darkened(.08), 5)
+	b.stuff = -1
+
+
+static func _candelabra(b: Bake, p: Vector3) -> void:
+	var iron := Color(.13, .115, .12)
+	b.stuff = Bake.STEEL
+	for i in 3:
+		var a := TAU * i / 3 + .5
+		b.limb(p + Vector3(0, .16, 0), p + Vector3(cos(a) * .24, .03, sin(a) * .24), .03, .022, iron, 6)
+	b.limb(p + Vector3(0, .10, 0), p + Vector3(0, 1.22, 0), .030, .024, iron, 7)
+	for y in [.40, .78, 1.10]:
+		b.ball(.048, OLD_GOLD.darkened(.25), p + Vector3(0, y, 0), Vector3(1, .7, 1), 8)
+	for i in 5:
+		var a := TAU * i / 5 + .3
+		var tip := p + (Vector3(cos(a) * .25, 1.24, sin(a) * .25) if i else Vector3(0, 1.38, 0))
+		b.stuff = Bake.STEEL
+		if i:
+			b.limb(p + Vector3(0, 1.02, 0), p + Vector3(cos(a) * .16, 1.02, sin(a) * .16), .018, .018, iron, 5)
+			b.limb(p + Vector3(cos(a) * .16, 1.02, sin(a) * .16), tip, .018, .016, iron, 5)
+		else:
+			b.limb(p + Vector3(0, 1.2, 0), tip, .022, .018, iron, 5)
+		b.cyl(.065, .035, .035, OLD_GOLD.darkened(.2), tip, Vector3.ZERO, 8)
+		b.stuff = Bake.PLAIN
+		var tall := r(.13, .24)
+		b.cyl(.032, .036, tall, Color(.82, .76, .60), tip + Vector3(0, tall / 2, 0), Vector3.ZERO, 7)
+		b.cyl(0, .026, .10, Color(1, .70, .24), tip + Vector3(0, tall + .06, 0), Vector3.ZERO, 6, true)
+	b.stuff = -1
+
+
+## it stopped a long time ago
+static func _tall_clock(b: Bake, p: Vector3) -> void:
+	var wood := Color(.13, .070, .045)
+	b.stuff = Bake.WOOD
+	b.box(Vector3(.82, .36, .52), wood.darkened(.1), p + Vector3(0, .18, 0))
+	b.box(Vector3(.62, 1.30, .40), wood, p + Vector3(0, 1.0, 0))
+	b.box(Vector3(.80, .72, .48), wood.lightened(.03), p + Vector3(0, 1.98, 0))
+	b.box(Vector3(.88, .06, .54), wood.lightened(.08), p + Vector3(0, 2.36, 0))
+	b.prism(Vector3(.84, .50, .44), wood, p + Vector3(0, 2.63, 0))
+	for x in [-.40, .40]:
+		b.cyl(0, .06, .40, wood.lightened(.08), p + Vector3(x, 2.58, .14), Vector3(0, 45, 0), 4)
+	b.stuff = Bake.GLAZE
+	b.box(Vector3(.38, .98, .02), Color(.02, .02, .03), p + Vector3(0, 1.02, .205))
+	b.stuff = Bake.STEEL
+	b.limb(p + Vector3(0, 1.48, .23), p + Vector3(.05, .84, .23), .012, .012, OLD_GOLD, 5)
+	b.cyl(.10, .10, .025, OLD_GOLD, p + Vector3(.055, .78, .23), Vector3(90, 0, 0), 14)
+	b.cyl(.30, .30, .03, OLD_GOLD.darkened(.2), p + Vector3(0, 1.98, .245), Vector3(90, 0, 0), 20)
+	b.stuff = Bake.PLAIN
+	b.cyl(.26, .26, .03, Color(.66, .62, .48), p + Vector3(0, 1.98, .255), Vector3(90, 0, 0), 20)
+	for i in 12:
+		var a := TAU * i / 12
+		b.box(Vector3(.016, .05, .008), Color(.05, .04, .04), p + Vector3(sin(a) * .215, 1.98 + cos(a) * .215, .274), Vector3(0, 0, -rad_to_deg(a)))
+	for q in [[TAU * (3 + 7 / 60.0) / 12, .12, .026], [TAU * 7 / 60.0, .19, .016]]:  # 3:07
+		b.box(Vector3(q[2], q[1], .008), Color(.05, .04, .04), p + Vector3(sin(q[0]) * q[1] / 2, 1.98 + cos(q[0]) * q[1] / 2, .280), Vector3(0, 0, -rad_to_deg(q[0])))
+	b.stuff = -1
+
+
+## two graves dug in a wall, one above the other. `p`: the foot of the wall
+static func _burial_niche(b: Bake, p: Vector3) -> void:
+	var stone := Color(.27, .255, .32)
+	for row in 2:
+		var y := .42 + row * 1.0
+		b.stuff = Bake.STONE
+		b.box(Vector3(1.62, .74, .02), Color(.020, .018, .024), p + Vector3(0, y + .40, .01))
+		b.box(Vector3(1.80, .10, .30), stone, p + Vector3(0, y, .13))
+		b.box(Vector3(1.80, .10, .16), stone.lightened(.04), p + Vector3(0, y + .82, .06))
+		for x in [-.86, .86]:
+			b.box(Vector3(.10, .76, .16), stone.lightened(.02), p + Vector3(x, y + .41, .06))
+		b.stuff = Bake.CLOTH  # wrapped
+		var c := Color(.36, .32, .25).darkened(r(0, .2))
+		var flip := -1.0 if row else 1.0
+		b.limb(p + Vector3(-.60 * flip, y + .16, .15), p + Vector3(-.05 * flip, y + .19, .15), .075, .13, c, 9)
+		b.limb(p + Vector3(-.05 * flip, y + .19, .15), p + Vector3(.36 * flip, y + .20, .15), .13, .12, c, 9)
+		for i in 7:
+			var x := (-.56 + i * .15) * flip
+			b.cyl(.095 + i * .008, .095 + i * .008, .035, c.darkened(.22), p + Vector3(x, y + .175, .15), Vector3(0, 0, 90 + r(-14, 14)), 9)
+		b.stuff = Bake.PLAIN  # but for the skull
+		var bone := Color(.52, .48, .38)
+		var skull := p + Vector3(.55 * flip, y + .19, .16)
+		b.ball(.105, bone, skull, Vector3(1.1, .95, .95), 10)
+		b.box(Vector3(.08, .06, .09), bone.darkened(.08), skull + Vector3(-.01 * flip, -.085, .035))
+		for side in [-1, 1]:
+			b.ball(.027, Color(.02, .015, .015), skull + Vector3(side * .038, .0, .088), Vector3(1, 1.1, .6), 6)
+	b.stuff = -1
+
+
+## bones and black iron, on two steps
+static func _throne(b: Bake, p: Vector3) -> void:
+	var stone := Color(.19, .18, .24)
+	var iron := Color(.10, .095, .12)
+	var bone := Color(.50, .46, .36)
+	b.stuff = Bake.STONE
+	b.box(Vector3(1.66, .16, 1.60), stone.darkened(.2), p + Vector3(0, .08, 0))
+	b.box(Vector3(1.36, .16, 1.24), stone, p + Vector3(0, .24, -.12))
+	b.stuff = Bake.CLOTH
+	b.box(Vector3(.62, .012, 1.62), CRIMSON, p + Vector3(0, .325, .05))
+	b.stuff = Bake.STEEL
+	b.box(Vector3(.92, .46, .74), iron, p + Vector3(0, .55, -.18))
+	b.box(Vector3(.92, 1.60, .16), iron.lightened(.03), p + Vector3(0, 1.50, -.52))
+	b.prism(Vector3(.92, .70, .16), iron.lightened(.03), p + Vector3(0, 2.65, -.52))
+	for side in [-1, 1]:
+		b.cyl(0, .10, .80, iron.lightened(.08), p + Vector3(side * .50, 2.62, -.52), Vector3(0, 45, 0), 4)
+		b.box(Vector3(.16, 1.86, .20), iron.lightened(.06), p + Vector3(side * .50, 1.32, -.52))
+		b.box(Vector3(.17, .14, .72), iron.lightened(.06), p + Vector3(side * .46, .98, -.14))
+		b.box(Vector3(.15, .50, .15), iron, p + Vector3(side * .46, .66, .15))
+	b.stuff = Bake.CLOTH
+	b.box(Vector3(.70, .10, .60), CRIMSON.lightened(.02), p + Vector3(0, .82, -.14))
+	b.box(Vector3(.58, 1.10, .05), CRIMSON.lightened(.02), p + Vector3(0, 1.48, -.43))
+	b.stuff = Bake.PLAIN
+	for side in [-1, 1]:  # ribs up its back, a skull under each hand
+		for i in 6:
+			b.limb(p + Vector3(side * .05, 1.02 + i * .17, -.39), p + Vector3(side * (.34 - i * .015), 1.12 + i * .17, -.40), .026, .012, bone.darkened(.05 * (i % 2)), 5)
+	for at: Vector3 in [Vector3(-.46, 1.12, .17), Vector3(.46, 1.12, .17), Vector3(0, 2.42, -.40)]:
+		b.ball(.13, bone, p + at, Vector3(.92, 1.0, 1.0), 10)
+		b.box(Vector3(.12, .08, .10), bone.darkened(.1), p + at + Vector3(0, -.11, .06))
+		for side in [-1, 1]:
+			b.ball(.034, Color(.02, .01, .02), p + at + Vector3(side * .045, .0, .110), Vector3(1, 1.1, .6), 6)
+			b.ball(.012, Color(.60, .35, 1.0), p + at + Vector3(side * .045, .0, .128), Vector3.ONE, 5, true)
+	b.limb(p + Vector3(0, .98, -.40), p + Vector3(0, 2.10, -.40), .035, .030, bone.darkened(.1), 6)
+	b.stuff = -1
+
+
+## a chest that burst with it
+static func _treasure(b: Bake, p: Vector3) -> void:
+	var wood := Color(.19, .10, .055)
+	b.stuff = Bake.WOOD
+	b.box(Vector3(.90, .40, .52), wood, p + Vector3(0, .20, -.04))
+	b.box(Vector3(.90, .06, .50), wood.lightened(.05), p + Vector3(0, .60, -.36), Vector3(-72, 0, 0))
+	b.stuff = Bake.STEEL
+	for x in [-.38, 0.0, .38]:
+		b.box(Vector3(.07, .42, .54), OLD_GOLD.darkened(.35), p + Vector3(x, .20, -.04))
+		b.box(Vector3(.07, .07, .52), OLD_GOLD.darkened(.35), p + Vector3(x, .605, -.355), Vector3(-72, 0, 0))
+	b.box(Vector3(.14, .14, .04), OLD_GOLD, p + Vector3(0, .32, .24))
+	b.ball(.34, OLD_GOLD.darkened(.1), p + Vector3(0, .38, -.04), Vector3(1.2, .38, .66), 12)
+	for i in 46:
+		var a := r(0, TAU)
+		var inside := i < 26
+		var at := p + (Vector3(cos(a) * r(0, .36), .47 + r(0, .05), -.04 + sin(a) * r(0, .18)) if inside else Vector3(cos(a) * r(.35, .72), .015, .16 + absf(sin(a)) * r(.12, .40)))
+		b.cyl(.040, .040, .012, Color(.72, .50, .14).lightened(r(0, .2)), at, Vector3(r(-28, 28) if inside else 0.0, 0, r(-28, 28) if inside else 0.0), 9)
+	b.stuff = Bake.GLAZE
+	for q in [[-.18, .52, .05, Color(.60, .03, .06)], [.16, .54, -.02, Color(.05, .16, .60)], [.02, .55, .08, Color(.05, .45, .18)], [.44, .05, .40, Color(.60, .03, .06)]]:
+		b.ball(.042, q[3], p + Vector3(q[0], q[1], q[2]), Vector3(1, .8, 1), 6)
+	b.stuff = Bake.STEEL  # a cup
+	b.cyl(.075, .035, .11, OLD_GOLD.lightened(.1), p + Vector3(-.28, .60, -.08), Vector3(0, 0, 24), 10)
 	b.stuff = -1

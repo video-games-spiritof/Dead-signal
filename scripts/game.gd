@@ -309,7 +309,7 @@ const AREAS: Dictionary = {
 		"floor": [17], "corridor": 17,
 		"lamps": [Color(1.0, 0.74, 0.38), Color(1.0, 0.80, 0.50), Color(1.0, 0.30, 0.16)]},
 	"crypt": {"name": "CRYPT", "scene": "res://scenes/crypt.tscn", "boss": "lich",
-		"floor": [18],
+		"floor": [18], "corridor": 18,
 		"lamps": [Color(1.0, 0.6, 0.3), Color(0.6, 0.4, 1.0)]},
 	"city": {"name": "EXTRACTION SITE", "scene": "res://scenes/city.tscn", "boss": "",
 		"floor": [12], "corridor": 12,
