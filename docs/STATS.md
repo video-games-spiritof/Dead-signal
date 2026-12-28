@@ -121,7 +121,7 @@ HP 20, speed 82. Tools 2 to 4 cost credits saved between runs, and he stands sti
 
 | Lv | Tool | Base | Upgrade |
 |---|---|---|---|
-| 1 | Chain | 200 px throw, 0.7 s cooldown, holds up to 260 px. Monster: 6 dmg/s (a hit every 0.25 s, no knockback), and it strikes the nearest other one within 240 px once a second for 3 (0.28 s wind-up, then a lunge; not bosses). Ally: +1% dmg per second, max +20% | **Golden chain:** 12 dmg/s; +2% per second, max +30% |
+| 1 | Chain | 200 px throw, 0.7 s cooldown, holds up to 260 px. Monster: 6 dmg/s, 3 on a boss (a hit every 0.25 s, no knockback), and it strikes the nearest other one within 240 px once a second for 3 (0.28 s wind-up, then a lunge; not bosses). Ally: +1% dmg per second, max +20% | **Golden chain:** 12 dmg/s; +2% per second, max +30% |
 | 2 | Medkit | 10 credits, 1.5 s | **Protective medkit:** 40% of max HP, and a 10 HP shield |
 | 3 | Ammo | 10 credits, 1.5 s: 10 ammo | **Explosive ammo:** 4 dmg within 26 px, once per attack |
 | 4 | Forge | 30 credits, 2.5 s: a drone (50 bullets, 2 dmg, one every 0.35 s, 170 px) or a stasis module (3 charges, 110 px, 3 s; bosses 0.9 s) | **Bigger magazine:** 100 bullets, 6 charges |
@@ -176,7 +176,7 @@ Passive: 1 credit for each monster that dies in the room or corridor he's in.
 | Screamer | Asylum | 6 | 28 | 2 | Never attacks: 0.6 s wind-up, then everyone in a 110 px ring who sees it is frozen for 0.8 s, and monsters come running |
 | Skeleton archer | Crypt | 7 | 26 | 2 | 0.7 s draw, bone arrow for 2. First death: a bone pile that gets up 4 s later at half health |
 | Wraith | Crypt | 6 | 32 | 2 | Through walls; drains 0.5 every 0.8 s in contact and heals itself by as much |
-| Skeleton mage | raised by the Lich | 40 | 22 | 2 | Drains 1 HP/s within 140 px in sight (no knockback, ignores invincibility frames), heals the Lich by as much |
+| Skeleton mage | raised by the Lich | 40 | 22 | 2 | Drains 0.5 HP/s within 140 px in sight (no knockback, ignores invincibility frames), heals the Lich by as much |
 | Mechanical spider | Purple's / the Banshee's net | 4 | 144 | 0 | Bites for 1 |
 | White's wolf | White (his cell) | 14 | 112 (lunge 250) | 0 | Same lunge as the hell dog, 2 dmg |
 | White's turret | White (his cell) | 22 | 0 | 0 | 5-shot burst (1.5 each, 190 px range), 2.2 s cooldown |
@@ -303,12 +303,12 @@ Between attacks it circles its target at about 125 px.
 | Attack | Details |
 |---|---|
 | Frozen trail | 0.6 s cast, then a line of ice races from him toward you (190 px/s, ends 50 px past you, 240 px max, stops at walls). Each patch stays 4 s: 1 dmg per second and −50% speed inside. Every 3.4 s |
-| Raise mages | 2 skeleton mages (max 4 alive), every 12 s |
+| Raise mages | 2 skeleton mages (max 4 alive), every 24 s |
 | Blink | Teleports if you stay within 75 px for 1.5 s or deal him 30 dmg, at most once every 6 s. Invulnerable for 0.8 s while blinking |
 
-**Skeleton mage:** 40 HP, speed 22. Drains 1 HP per second from a player within 140 px and in sight (no knockback, ignores invincibility frames; a shield soaks it first), and heals the Lich by the same amount. Mages die with the Lich.
+**Skeleton mage:** 40 HP, speed 22. Drains 0.5 HP per second from a player within 140 px and in sight (no knockback, ignores invincibility frames; a shield soaks it first), and heals the Lich by the same amount. Mages die with the Lich.
 
-**Enrage below 50%:** speed 26. Deep-frost trail: 1.5 dmg per second and −70% speed, every 2.4 s. The tip of the trail leaves a circle of ice (40 px radius, same stats). Raises 4 mages every 9 s (max 6 alive).
+**Enrage below 50%:** speed 26. Deep-frost trail: 1.5 dmg per second and −70% speed, every 2.4 s. The tip of the trail leaves a circle of ice (40 px radius, same stats). Raises 4 mages every 18 s (max 6 alive).
 
 ### Vault riders (one per run, in mask order; all enrage below 50%)
 

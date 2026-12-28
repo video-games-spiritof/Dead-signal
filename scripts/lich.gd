@@ -189,7 +189,7 @@ func _risen_alive() -> int:
 
 ## skeleton mages climb out of the floor around him
 func _raise() -> void:
-	_raise_cd = 9.0 if _mad else 12.0
+	_raise_cd = 18.0 if _mad else 24.0
 	world.sfx_at("rattle", global_position, 2.0, -0.2)
 	var n := 4 if _mad else 2
 	for i in n:

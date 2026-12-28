@@ -1326,6 +1326,9 @@ func _let_go(n: Variant) -> void:
 
 
 ## host: it flies, then holds on
+const CHAIN_BOSS := 0.5  ## how much of its damage bosses take
+
+
 func _tick_chain(delta: float) -> void:
 	if char_id != "gold":
 		return
@@ -1369,7 +1372,7 @@ func _tick_chain(delta: float) -> void:
 				e.obey(self, float(w["dmg"]) * 0.5 * _atk_mult(), false)
 			world.strike = new_strike("", 1.0 / CHAIN_TICK)
 			e.chained = true
-			e.take_damage(float(w["dmg"]) * CHAIN_TICK * _atk_mult(), Vector2.ZERO, 0.0)
+			e.take_damage(float(w["dmg"]) * CHAIN_TICK * _atk_mult() * (CHAIN_BOSS if e.is_boss else 1.0), Vector2.ZERO, 0.0)
 			world.strike = null
 
 

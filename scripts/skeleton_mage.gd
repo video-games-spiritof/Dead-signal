@@ -4,7 +4,7 @@ extends Enemy
 ## and, while a player is within DRAIN_RANGE and in sight, drains their health (DRAIN per second,
 ## no knockback, no invincibility frames) and gives it to the Lich. It crumbles when he falls.
 
-const DRAIN := 1.0
+const DRAIN := 0.5
 const DRAIN_GAP := 1.0
 const DRAIN_RANGE := 140.0
 const BEAM := Color(0.55, 0.85, 1.0)
