@@ -18,6 +18,7 @@ var face := 0.0  ## degrees it's turned by from facing south (90: east); a body:
 var turn := 0.0  ## the same for what lies about, any angle
 var placed := false  ## by hand (RoomLayouts)
 var size := Vector2.ZERO  ## its solid part, px
+var path: Array[Vector2] = []  ## what runs across the floor: its points, in tiles
 var back := 0.0  ## px from its position back to the middle of its solid part
 
 

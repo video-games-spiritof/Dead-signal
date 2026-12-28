@@ -3,7 +3,7 @@ extends RefCounted
 ## Hand-designed layouts stamped into the rooms of ShipMaps (MapGen.stamps, World._apply_stamps):
 ## - ARENAS: the boss room's layout (21 x 16), centred in it.
 ## - SET_PIECES: one landmark per area but those whose rooms are furnished by hand (RoomLayouts) (10 x 8).
-## - RELIC_ROOMS: where the hidden relic stands, but in the dormitory (none), the laboratory, the prison and the bridge (ShipMaps' "at") (10 x 8).
+## - RELIC_ROOMS: where the hidden relic stands, but in the dormitory (none), the laboratory, the prison, the bridge and the asylum (ShipMaps' "at") (10 x 8).
 ## - MERCHANT_ROOM: the devil deal merchant's room (11 x 8).
 ## Legend:  . floor   # pillar / wall (solid, casts shadows)   o p  themed props (solid cover, see
 ##          "props")   ~ hazard floor (see "hazard")
@@ -106,20 +106,20 @@ const ARENAS: Dictionary = {
 		".....................",
 		".....................",
 	]},
-	"asylum": {"name": "Operating Theatre", "props": {"o": "optable"}, "rows": [
+	"asylum": {"name": "The Operatory Block", "props": {"o": "optable"}, "rows": [
 		".....................",
 		".....................",
 		".....................",
-		".....#........#......",
 		".....................",
 		".....................",
-		"..#......oo.......#..",
+		".....................",
+		".........oo..........",
 		".....................",
 		".....................",
-		"..#......B........#..",
+		".........B...........",
 		".....................",
 		".....................",
-		".....#........#......",
+		".....................",
 		".....................",
 		".....................",
 		".....................",
@@ -155,16 +155,6 @@ const SET_PIECES: Dictionary = {
 		".#.#.#.#..",
 		"..........",
 	]},
-	"asylum": {"name": "Padded Cells", "props": {}, "rows": [
-		"..........",
-		".##..##...",
-		".#....#...",
-		"..........",
-		"..........",
-		".#....#...",
-		".##..##...",
-		"..........",
-	]},
 	"crypt": {"name": "The Ossuary", "props": {}, "decor": "bones", "rows": [
 		"..........",
 		".#.#.#.#..",
@@ -196,16 +186,6 @@ const RELIC_ROOMS: Dictionary = {
 		"..........",
 		".oo....oo.",
 		"..........",
-		"..........",
-	]},
-	"asylum": {"name": "Pharmacy", "props": {"o": "shelf", "p": "wheelchair"}, "rows": [
-		"..........",
-		".oo..R.oo.",
-		"..........",
-		".o......o.",
-		".o......o.",
-		"..........",
-		"...p..p...",
 		"..........",
 	]},
 	"crypt": {"name": "Chapel", "props": {"o": "pew", "p": "candles"}, "rows": [

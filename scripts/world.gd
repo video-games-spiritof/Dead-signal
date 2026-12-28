@@ -959,6 +959,10 @@ func _free_rooms() -> Array[int]:
 
 ## what stands in the rooms laid out by hand
 func _lay_out() -> void:
+	for q: Array in RoomLayouts.TRAILS.get(area, []):
+		var points: Array = q[1]
+		var trail := _prop(q[0], points[-1] * TILE)
+		trail.path.assign(points)
 	for i in gen.rooms.size():
 		var r := gen.rooms[i]
 		for q: Array in RoomLayouts.of(area, gen.names[i]):
@@ -996,6 +1000,12 @@ func _lay_out() -> void:
 				add_child(torn)
 				_own_light.append(i)
 				continue
+			if what == "ward_window":  # what comes through it
+				var pale := Lamp.make(Color(0.86, 0.88, 0.62), 4.2, 0.55)
+				pale.position = Vector2(at.x, (r.position.y + 1.3) * TILE)
+				add_child(pale)
+				_prop(what, at)
+				continue
 			if what == "glow":
 				var green := Lamp.make(Color(0.4, 0.75, 1.0) if q.size() > 2 else Color(0.4, 1.0, 0.55), 3.6, 0.8)
 				green.position = at
@@ -1027,7 +1037,7 @@ func _lay_out() -> void:
 			if what in ["drawing", "black_blood", "number_board", "wall_screen"]:
 				_prop(what, at).variant = q[-1]
 				continue
-			if what == "meat_rail":
+			if what in ["meat_rail", "wall_wire"]:
 				var ends := str(q[1]).split("-")
 				_prop(what, at).size = Vector2((RoomLayouts.spot(r, ends[1]) - RoomLayouts.spot(r, ends[0])).x * TILE, 0)
 				continue

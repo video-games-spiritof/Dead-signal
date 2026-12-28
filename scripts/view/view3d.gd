@@ -18,7 +18,7 @@ const FLOORS := {
 	0: ["plate", Color(.20, .22, .26)], 1: ["plate", Color(.18, .20, .24)], 2: ["plate", Color(.205, .20, .22)], 3: ["plate", Color(.215, .19, .205)],
 	4: ["grate", Color(.14, .155, .18)], 5: ["hazard", Color(.17, .18, .20)], 11: ["checker", Color(.27, .10, .09)],
 	12: ["slab", Color(.17, .18, .21)], 13: ["tile", Color(.46, .50, .50)], 14: ["platform", Color(.23, .25, .29)],
-	15: ["dirt", Color(.24, .20, .15)], 16: ["resin", Color(.13, .155, .27)], 17: ["cracked", Color(.40, .41, .35)],
+	15: ["dirt", Color(.24, .20, .15)], 16: ["resin", Color(.13, .155, .27)], 17: ["cracked", Color(.335, .325, .275)],
 	18: ["slab", Color(.25, .20, .15)], 19: ["oilstain", Color(.22, .185, .14)], 20: ["oil", Color(.035, .035, .045)], 21: ["track", Color(.19, .155, .115)],
 	22: ["rails", Color(.115, .11, .11)], 23: ["dirt", Color(.115, .125, .085)],
 	24: ["road", Color(.155, .14, .12)], 25: ["paving", Color(.31, .27, .21)], 26: ["dash_h", Color(.155, .14, .12)],
@@ -38,7 +38,7 @@ const WALLS := {
 	"dormitory": [Color(.17, .19, .23), Color(.30, .32, .36), "pipes"], "laboratory": [Color(.36, .41, .41), Color(.18, .42, .30), "tiles"],
 	"prison": [Color(.18, .20, .25), Color(.12, .13, .16), "blocks"], "cantina": [Color(.27, .21, .17), Color(.42, .28, .14), "boards"],
 	"junkyard": [Color(.32, .19, .11), Color(.20, .16, .13), "sheet"], "bridge": [Color(.13, .15, .25), Color(.32, .18, .46), "resin"],
-	"asylum": [Color(.34, .36, .30), Color(.20, .27, .22), "tiles"], "crypt": [Color(.22, .18, .14), Color(.13, .11, .09), "blocks"],
+	"asylum": [Color(.345, .335, .275), Color(.125, .10, .08), "ward"], "crypt": [Color(.22, .18, .14), Color(.13, .11, .09), "blocks"],
 	"city": [Color(.37, .32, .25), Color(.23, .19, .15), "plaster"],  # indoors
 }
 const FACADES: Array[Color] = [Color(.44, .33, .21), Color(.48, .40, .28), Color(.40, .27, .17), Color(.43, .38, .30), Color(.50, .37, .22), Color(.36, .29, .21)]
@@ -150,6 +150,9 @@ func _air() -> void:
 	sun.light_energy = .018
 	add_child(sun)
 	_sun = sun
+	if world.area == "asylum":  # old photographs
+		env.ambient_light_color = Color(.66, .66, .58)
+		sun.light_color = Color(.92, .88, .74)
 	if world.area == "city":  # through the dust
 		env.ambient_light_color = Color(.72, .67, .60)
 		sun.light_color = Color(.95, .85, .70)
@@ -157,7 +160,7 @@ func _air() -> void:
 	layer.layer = 1
 	add_child(layer)
 	var night := ColorRect.new()  # takes a little light away everywhere, so that dark corners are really black
-	night.color = Color(.02, .02, .02)
+	night.color = Color(.02, .02, .02) if world.area != "asylum" else Color(.02, .026, .055)
 	night.set_anchors_preset(Control.PRESET_FULL_RECT)
 	night.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	night.material = CanvasItemMaterial.new()
@@ -320,7 +323,7 @@ func _floor(b: Bake, x: int, y: int, t: int) -> void:
 	var c: Color = (FLOORS[t][1] as Color).lightened(snappedf(_rng.randf_range(0, .09), .03))
 	if RoomLayouts.ROOMS.has(world.area) and look in ["plate", "platform"]:  # one colour (just enough apart for each to have its own scratches)
 		c = (FLOORS[0][1] as Color).lightened(.04 + _rng.randf() * .012)
-	elif RoomLayouts.ROOMS.has(world.area) and look in ["checker", "tile", "slab", "resin"]:
+	elif RoomLayouts.ROOMS.has(world.area) and look in ["checker", "tile", "slab", "resin", "cracked"]:
 		c = (FLOORS[t][1] as Color).lightened(.04 + _rng.randf() * .012)
 	var low := -snappedf(_rng.randf() * .03, .01)
 	b.stuff = FLOOR_OF[look if look != "platform" or not RoomLayouts.ROOMS.has(world.area) else "plate"]
@@ -387,9 +390,9 @@ func _floor_top(b: Bake, x: int, y: int, t: int, look: String, c: Color, low: fl
 			for i in 4:
 				var h := i % 2
 				var v := i / 2
-				var k := c.darkened(_rng.randf() * (.10 if look == "tile" else .3))
+				var k := c.darkened(_rng.randf() * (.10 if look == "tile" or RoomLayouts.ROOMS.has(world.area) else .3))
 				b.quad(x + h * .5 + .012, y + v * .5 + .012, x + h * .5 + .488, y + v * .5 + .488, low * .4, k)
-			if look == "cracked" and _rng.randf() < .3:
+			if look == "cracked" and _rng.randf() < (.03 if RoomLayouts.ROOMS.has(world.area) else .3):
 				b.box(Vector3(.6, .006, .02), c.darkened(.7), Vector3(x + .5, .004, y + .5), Vector3(0, _rng.randf() * 180, 0))
 			return
 		"planks":
@@ -523,7 +526,7 @@ func _wall(x: int, y: int) -> void:
 
 
 ## what the wall is made of, where nothing covers it
-const WALL_OF := {"logs": Bake.WOOD, "panels": Bake.PAINT, "pipes": Bake.PAINT, "tiles": Bake.STONE, "blocks": Bake.BLOCKS, "boards": Bake.STONE, "sheet": Bake.STEEL, "resin": Bake.PAINT, "plaster": Bake.STONE}
+const WALL_OF := {"logs": Bake.WOOD, "panels": Bake.PAINT, "pipes": Bake.PAINT, "tiles": Bake.STONE, "blocks": Bake.BLOCKS, "boards": Bake.STONE, "sheet": Bake.STEEL, "resin": Bake.PAINT, "plaster": Bake.STONE, "ward": Bake.PAINT}
 
 
 ## what stands out on the front of a wall
@@ -541,6 +544,22 @@ func _wall_front(b: Bake, x: int, y: int, c: Color, trim: Color, look: String) -
 			b.stuff = Bake.PLAIN
 			for i in _rng.randi_range(2, 4):
 				b.ball(_rng.randf_range(.10, .24), Color(.62, .70, .74), Vector3(x + _rng.randf(), _rng.randf_range(.28, .5) if i % 2 else _rng.randf_range(2.5, 2.9), f + .03), Vector3(1.2, .5, .12), 7)
+		"ward":  # an old hospital: panelling, plaster gone yellow, and the bricks showing where it fell
+			b.stuff = Bake.WOOD
+			b.box(Vector3(1, .20, .10), trim.darkened(.25), Vector3(at, .10, f + .04))
+			b.box(Vector3(1, 1.02, .04), trim, Vector3(at, .70, f + .015))
+			for i in 2:
+				b.box(Vector3(.36, .74, .035), trim.lightened(.07), Vector3(x + .25 + i * .5, .70, f + .045))
+				b.box(Vector3(.26, .64, .02), trim.lightened(.02), Vector3(x + .25 + i * .5, .70, f + .062))
+			b.box(Vector3(1, .08, .12), trim.lightened(.10), Vector3(at, 1.24, f + .05))
+			b.box(Vector3(1, .12, .12), trim, Vector3(at, WALL_H - .10, f + .05))
+			if x % 5 == 0:
+				b.box(Vector3(.20, WALL_H - 1.3, .09), trim.lightened(.04), Vector3(at, 1.3 + (WALL_H - 1.3) / 2, f + .04))
+			elif _rng.randf() < .10:
+				b.stuff = Bake.BLOCKS
+				var hole := Vector2(at + _rng.randf_range(-.1, .1), _rng.randf_range(1.75, 2.6))
+				for i in 4:
+					b.box(Vector3(_rng.randf_range(.26, .52), _rng.randf_range(.14, .28), .012), Color(.15, .085, .065), Vector3(hole.x + _rng.randf_range(-.16, .16), hole.y + (i - 1.5) * .13, f + .012 + i * .001))
 		"logs":  # a cabin: trunks lying on each other
 			b.stuff = Bake.WOOD
 			for i in 9:
@@ -565,12 +584,9 @@ func _wall_front(b: Bake, x: int, y: int, c: Color, trim: Color, look: String) -
 				if x % 3 == 1:
 					b.box(Vector3(.06, .22, .13), trim.darkened(.3), Vector3(at, q[0], f + .07))
 		"tiles":
-			var worn := world.area == "asylum"
 			for i in 6:
-				if worn and _rng.randf() < .13:
-					continue  # fallen off
 				b.stuff = Bake.GLAZE
-				b.box(Vector3(.485, .36, .03), c.lightened(.10 if not worn else .04).darkened(_rng.randf() * (.05 if not worn else .22)), Vector3(x + .25 + (i % 2) * .5, .36 + (i / 2) * .372, f + .012))
+				b.box(Vector3(.485, .36, .03), c.lightened(.10).darkened(_rng.randf() * .05), Vector3(x + .25 + (i % 2) * .5, .36 + (i / 2) * .372, f + .012))
 			b.stuff = Bake.GLAZE
 			b.box(Vector3(1, .17, .06), trim.darkened(.25), Vector3(at, .085, f + .02))
 			b.box(Vector3(1, .09, .06), trim, Vector3(at, 1.34, f + .02))
@@ -580,9 +596,6 @@ func _wall_front(b: Bake, x: int, y: int, c: Color, trim: Color, look: String) -
 				b.stuff = Bake.STEEL
 				b.limb(Vector3(x, 1.62, f + .08), Vector3(x + 1, 1.62, f + .08), .03, .03, Color(.55, .57, .60), 6)  # gas
 				b.limb(Vector3(x, 1.72, f + .08), Vector3(x + 1, 1.72, f + .08), .03, .03, Color(.16, .40, .30), 6)
-			elif x % 4 == 0:
-				b.stuff = Bake.STEEL
-				b.limb(Vector3(at, 0, f + .07), Vector3(at, WALL_H, f + .07), .045, .045, Color(.34, .33, .28), 6)
 		"blocks":
 			b.stuff = Bake.STONE
 			b.box(Vector3(1, .2, .12), c.lightened(.04), Vector3(at, .1, f + .04))
@@ -652,6 +665,8 @@ func _wall_front(b: Bake, x: int, y: int, c: Color, trim: Color, look: String) -
 			if _rng.randf() < .08:
 				b.ball(.08, Color(.55, .9, .25), Vector3(at, _rng.randf_range(.5, 1.6), f + .12), Vector3.ONE, 6, true)
 	if world.vents.any(func(v: Dictionary) -> bool: return not v.is_empty() and v["wall"] == Vector2i(x, y)):
+		return
+	if world.area == "asylum" and world.entities.get_children().any(func(n: Node) -> bool: return n is Prop and n.what in ["ward_window", "wall_wire"] and absf(n.position.x / 16.0 - at) < 1.2 + n.size.x / 32.0 and absf(n.position.y / 16.0 - f) < 1.5):
 		return
 	_wall_thing(b, x, y, f)
 

@@ -38,18 +38,25 @@ const SOLID := {
 	"iv_stand": [Vector2(6, 6), true], "hbed": [Vector2(28, 12), true], "cradle": [Vector2(13, 20), true],
 	"research_computer": [Vector2(84, 33), false], "lab_table": [Vector2(32, 15), true], "launch_row": [Vector2(88, 9), false], "launch_desk": [Vector2(31, 10), true],
 	"officer_bed": [Vector2(17, 28), true], "coffee_bar": [Vector2(30, 9), true], "loot_safe": [Vector2(22, 10), false], "officer_table": [Vector2(30, 18), true], "portal": [Vector2(48, 40), false],
-	"poker_table": [Vector2(34, 28), true], "poker_chair": [Vector2(10, 10), true], "paper_table": [Vector2(62, 28), true], "meat_table": [Vector2(40, 13), true],
+	"wheelchair": [Vector2(12, 12), true], "restraint_chair": [Vector2(13, 14), false], "bathtub": [Vector2(29, 13), true], "specimen_shelf": [Vector2(44, 8), false], "ward_table": [Vector2(32, 17), true], "gramophone": [Vector2(11, 11), true],
+	 "poker_table": [Vector2(34, 28), true], "poker_chair": [Vector2(10, 10), true], "paper_table": [Vector2(62, 28), true], "meat_table": [Vector2(40, 13), true],
 }
 ## how far from the wall behind it something stands, px off the middle of its cell
 const BACK := 2.0
 ## what is left of the stains and the rust on the walls, floors and furniture of these areas (1 = as everywhere else)
-const GRIME := {"dormitory": 0.1, "cantina": 0.1, "laboratory": 0.1, "prison": 0.1, "junkyard": 0.1, "bridge": 0.1}
+const GRIME := {"dormitory": 0.1, "cantina": 0.1, "laboratory": 0.1, "prison": 0.1, "junkyard": 0.1, "bridge": 0.1, "asylum": 0.1}
 
 ## the floor of the rooms that don't have their area's: a View3D.FLOORS tile
 const FLOORS := {"cantina": {"kitchen": 30, "metro": 0}, "junkyard": {"computer": 31, "half": 12}}
 
 ## rooms whose walls aren't their area's: [colour, trim, look] (as in View3D.WALLS)
 const WALLS := {"junkyard": {"computer": [Color(.23, .14, .075), Color(.15, .09, .05), "logs"]}, "cantina": {"kitchen": [Color(.44, .48, .50), Color(.30, .33, .35), "panels"]}}
+
+## what runs across the floor from a room to the next, outside of ROOMS: [what, its points in tiles]
+const TRAILS := {
+	# out of cell 2 and along the corridor, to whoever it was
+	"asylum": [["blood_trail", [Vector2(40.4, 18.6), Vector2(41.3, 20.4), Vector2(41.3, 22.6), Vector2(41.9, 24.8), Vector2(43.6, 26.4), Vector2(46.2, 27.2), Vector2(49.0, 26.5), Vector2(51.4, 26.4), Vector2(54.4, 27.0)]]],
+}
 
 const ROOMS := {
 	"dormitory": {
@@ -190,6 +197,33 @@ const ROOMS := {
 			["garage_car", "H6"], ["engine_hoist", "D6"], ["loose_wheel", "K7"], ["tool_tray", "J8"], ["lamp", "H7"], ["lamp", "D3"],
 		],
 	},
+	"asylum": {
+		"metro": [["long_bench", "B9-C9", "north"], ["long_bench", "K9-L9", "north"], ["vent", "I6"]],
+		"reception": [
+			["locker", "A1"], ["locker", "B1"], ["locker", "C1"], ["ward_window", "E1"], ["counter_desk", "K3-L3", "south", 1], ["wood_chair", "K2-L2", "north"], ["ward_window", "J1"], ["ward_window", "L1"], ["med_cabinet", "N1-O1"],
+			["long_bench", "C8-D8"], ["long_bench", "C10-D10"], ["long_bench", "H10-I10"], ["plant", "A12"], ["plant", "P12"], ["wheelchair", "M11"], ["lamp", "K3-L3"], ["vent", "K7"],
+		],
+		# strapped in, under the only light
+		"cell_1": [["ward_window", "C1"], ["ward_window", "G1"], ["hbed", "C3"], ["drawers", "A3"], ["restraint_chair", "F5"], ["lamp", "F5"], ["wall_wire", "D1-F1"], ["vent", "G7"]],
+		"cell_2": [["locker", "A1"], ["ward_window", "H1"], ["hbed", "G3"], ["drawers", "I3"], ["wheelchair", "C5"], ["vent", "C7"]],
+		"cell_3": [["ward_window", "B1"], ["ward_window", "H1"], ["hbed", "C4"], ["drawers", "A4"], ["bathtub", "G5-H5"], ["vent", "H8"]],
+		"pharmacy": [
+			["med_cabinet", "E1-F1"], ["med_cabinet", "J1-K1"], ["neon", "L1-M1"], ["locker", "N1"], ["locker", "O1"], ["locker", "P1"],
+			["shelf", "B4-D4"], ["specimen_shelf", "B7-D7"], ["shelf", "L4-N4"], ["med_cart", "F6"], ["wheelchair", "E10"], ["vent", "M9"],
+		],
+		"day": [
+			["locker", "A1"], ["locker", "B1"], ["bookshelf", "D1"], ["bookshelf", "E1"], ["ward_window", "G1"], ["ward_window", "K1"], ["tv", "M1-O1"], ["low_table", "M3-O3"], ["sofa", "M5-O5", "north"],
+			["ward_table", "D4-E4", "south", 1], ["wood_chair", "D3", "north"], ["wood_chair", "E3", "north"], ["wood_chair", "D5"], ["wood_chair", "E5"],
+			["ward_table", "D12-E12", "south", 2], ["wood_chair", "D11", "north"], ["wood_chair", "E11", "north"], ["wood_chair", "D13"], ["wood_chair", "E13"],
+			["ward_table", "M11-N11", "south", 3], ["wood_chair", "M10", "north"], ["wood_chair", "N10", "north"], ["wood_chair", "M12"], ["wood_chair", "N12"],
+			["gramophone", "P8"], ["lamp", "N4"], ["lamp", "D4-E4"], ["plant", "P1"], ["wheelchair", "J6"], ["vent", "H10"],
+		],
+		"merchant": [["candles", "A1"], ["candles", "M1"]],
+		"boss": [
+			["op_lamp", "L7"], ["tray", "N7"], ["heart_monitor", "J6"], ["med_cabinet", "C1-D1"], ["med_cabinet", "S1-T1"], ["specimen_shelf", "U1-W1"],
+			["ward_window", "F1"], ["ward_window", "I1"], ["ward_window", "O1"], ["ward_window", "R1"], ["wall_wire", "G1-H1"], ["wall_wire", "P1-Q1"], ["vent", "L14"],
+		],
+	},
 	"bridge": {
 		"metro": [["long_bench", "B9-C9", "north"], ["long_bench", "K9-L9", "north"], ["vent", "H6"]],
 		"hub": [
@@ -217,7 +251,7 @@ const ROOMS := {
 			["console", "K1"], ["chair", "K2"], ["console", "M1"], ["chair", "M2"], ["crate", "M10"], ["crate", "A10"], ["vent", "H6"],
 		],
 		"cabin": [
-			["officer_bed", "A10-A11"], ["drawers", "B10"], ["bookshelf", "A1"], ["bookshelf", "B1"], ["coffee_bar", "C1-D1"],
+			["officer_bed", "B9-B10"], ["drawers", "C9"], ["bookshelf", "A1"], ["bookshelf", "B1"], ["coffee_bar", "C1-D1"],
 			["locker", "J1"], ["poster", "K1-L1"], ["loot_safe", "M1-N1", "south", ["medkit", "medkit", "ammo", "ammo", "ammo", "credits"]],
 			["officer_table", "D4-E5"], ["poker_chair", "F4-F5", "east"], ["lamp", "D4-E5"], ["vent", "K8"],
 		],
