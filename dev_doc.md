@@ -305,7 +305,7 @@ Everything there is to find is in **lockers**: tall, bright blue, the same in ev
 - **A small blue light** glows on what hasn't been searched, a gold one where you left something, none on what's empty. The minimap shows the same, as dots, once you've explored the spot.
 - Everything is drawn from the run's seed, and what has been searched or taken stays so for the whole run, resumed or not.
 - Relics, floppy disks, safes, the slot machine and what players put down are still out in the open.
-- The code is `scripts/stashes.gd` (`furnish` puts the lockers down, then the drawers and desks around them; `fill` hides things) and `scripts/stash_menu.gd`. The host keeps the contents (`Game.loot`, `Game.searched`).
+- The code is `scripts/stashes.gd` (`stand` puts one down, `fill` hides things) and `scripts/stash_menu.gd`. The host keeps the contents (`Game.loot`, `Game.searched`).
 
 ### Ammo
 
@@ -1036,7 +1036,7 @@ shaders/overlay.gdshader   vignette, grain, hurt pulse
 shaders/circle_mask.gdshader   round clip for the minimap
 assets/icons/          pictures of the menus and the HUD (rendered from the models)
 assets/sfx/            sound effects
-assets/music/          the tracks of the music tape, the casino tune
+assets/music/          the tracks of the music tape, the casino tune, the jukebox's song
 tools/                 map checks and plans, sounds, menu pictures, automated stress test (soak.tscn)
 ```
 
