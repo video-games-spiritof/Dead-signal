@@ -197,7 +197,7 @@ A wave every 11 s, the first one 4 s after the call. Their zombies run at 60–8
 
 ### The Death (roaming, not a boss)
 
-It can't be killed. HP 100 (enough damage only knocks it down for 5 s), speed 70 (players 82, sprinting 123). After a 3 s wind-up (a ring closes in) it hits one player still within 18 px and in its sight for 200 dmg, through shield and invincibility frames, then stands still for 4 s. It moves to a neighbouring station every 60 s, never straight back to the one it just left unless it's at the end of a line; for the 3 s before, it stops and black smoke gathers around it.
+It can't be killed. HP 100 (enough damage only knocks it down for 5 s), speed 70 (players 82, sprinting 123). After a 3 s wind-up (a ring closes in) it hits one player still within 18 px and in its sight for 200 dmg, through shield and invincibility frames, then stands still for 4 s. It moves to a neighbouring station every 2 minutes, never straight back to the one it just left unless it's at the end of a line; for the 3 s before, it stops and black smoke gathers around it.
 
 ---
 
@@ -232,7 +232,7 @@ It can't be killed. HP 100 (enough damage only knocks it down for 5 s), speed 70
 | Attack | Details |
 |---|---|
 | Scream | Spawns 3 undead babies every 3.5 s (max 8 alive). A baby has 2 HP, speed 72 and bites for 1 (every baby in the game) |
-| Silk trap | 0.5 s wind-up, then thrown in a line (240 speed, 220 px range), every 7 s. Same effect as Purple's net: dazes the player it catches for 1.5 s and puts 4 mechanical spiders on them. Shooting it destroys it |
+| Silk trap | 0.5 s wind-up, then thrown in a line (240 speed, 220 px range), every 7 s. Same effect as Purple's net: dazes the player it catches for 1.5 s and puts 4 mechanical spiders on them. Shots go through it |
 
 **Enrage below 40%:** speed 40.
 - Scream: spawns fury babies instead (4 HP, speed 144, bite 2). When one dies it leaves a pool of rot for 2 s (14 px radius): half speed and 1 dmg per second inside.

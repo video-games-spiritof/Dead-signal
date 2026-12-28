@@ -1495,11 +1495,12 @@ func _net_local(from: Vector2, dir: Vector2, spd: float, reach: float, stun: flo
 ## a boss throws a net at the players (Purple's net, the Banshee's silk trap): whoever it catches
 ## is dazed for 1.5 s and gets 4 mechanical spiders on them. `on_catch(player)` runs on the host.
 func throw_hostile_net(from: Vector2, dir: Vector2, tint: Color = Color.WHITE,
-		on_catch: Callable = Callable()) -> void:
+		on_catch: Callable = Callable(), tough: bool = false) -> void:
 	emit(["net", from, dir, 240.0, 220.0, tint])
 	var n := _net_local(from, dir, 240.0, 220.0, 1.5, 4, puppet, true)
 	n.modulate = tint
 	n.on_catch = on_catch
+	n.tough = tough
 
 
 ## the Prisoner's cleave: crescents racing away from him

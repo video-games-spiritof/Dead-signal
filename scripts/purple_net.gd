@@ -4,7 +4,7 @@ extends Node2D
 ## `stun` seconds; bosses shrug most of it off). Walls stop it, and an enemy shot that crosses it
 ## tears it apart.
 ## Client copies are visual only. Thrown by Purple the boss (`hostile`), it catches players
-## instead (dazed, and 4 hostile spiders), and the players' shots tear it apart.
+## instead (dazed, and 4 hostile spiders), and the players' shots tear it apart, but not the Banshee's (`tough`).
 
 var world: World
 var dir := Vector2.RIGHT
@@ -14,6 +14,7 @@ var stun := 2.0
 var spiders := 0  ## hostile: how many land on whoever it catches
 var visual_only := false
 var hostile := false
+var tough := false  ## the Banshee's silk: shots go through it
 var on_catch: Callable  ## hostile nets: called with the caught player (host)
 var _travel := 0.0
 
@@ -26,7 +27,7 @@ func _physics_process(delta: float) -> void:
 			_tear()
 			return
 		var foe_team := 0 if hostile else 1
-		for b in world.glow.get_children():  # a shot from the other side tears it apart
+		for b in ([] if tough else world.glow.get_children()):  # a shot from the other side tears it apart
 			if b is Bullet and (b as Bullet).team == foe_team and (b as Bullet).ground.distance_to(global_position) < 10.0:
 				b.queue_free()
 				_tear()

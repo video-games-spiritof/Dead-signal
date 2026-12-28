@@ -76,7 +76,7 @@ func think(delta: float, to_p: Vector2, d: float) -> void:
 		_silk_t -= delta
 		if _silk_t <= 0.0:
 			world.throw_hostile_net(global_position + to_p.normalized() * 12.0, to_p.normalized(), SILK_TINT,
-				_on_silk_catch if enraged else Callable())
+				_on_silk_catch if enraged else Callable(), true)
 			attack_done()
 		return
 	# keep her distance

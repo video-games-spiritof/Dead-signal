@@ -351,7 +351,7 @@ func subway_links(id: String) -> Array[String]:
 
 ## The Death: one unkillable reaper roaming the facility. It starts away from the Dormitory and the
 ## Cantina, and every DEATH_HOP seconds it moves on to a station next to its own (host-owned).
-const DEATH_HOP := 60.0
+const DEATH_HOP := 120.0
 const DEATH_WARN := 3.0  ## it gathers black smoke this long before it leaves an area
 var death_area := ""
 var death_prev := ""  ## the area it just left: it doesn't turn straight back unless it must
