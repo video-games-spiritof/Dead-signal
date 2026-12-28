@@ -32,7 +32,7 @@ const LIST: Dictionary = {
 	"char_green": {"name": "Heavy Machinery", "desc": "Unlock the Bruiser"},
 	"char_white": {"name": "Good Company", "desc": "Unlock the Occultist"},
 	"char_purple": {"name": "Behind the Mask", "desc": "Unlock the Assassin"},
-	"char_gold": {"name": "Long Live the King", "desc": "Unlock Gold"},
+	"char_gold": {"name": "A Fallen Emperor", "desc": "Unlock Gold"},
 	"death_1": {"name": "First Blood", "desc": "Die for the first time", "of": "deaths", "n": 1},
 	"death_20": {"name": "Old Habits", "desc": "Die 20 times", "of": "deaths", "n": 20},
 	"win_1": {"name": "Signal Received", "desc": "Escape for the first time", "of": "wins", "n": 1},

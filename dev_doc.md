@@ -718,7 +718,7 @@ Once a day, a **small safe** waits on the platform of the title screen. Open it 
 | Heavy Machinery | Unlock the Bruiser | `char_green` |
 | Good Company | Unlock the Occultist | `char_white` |
 | Behind the Mask | Unlock the Assassin | `char_purple` |
-| Long Live the King | Unlock Gold | `char_gold` |
+| A Fallen Emperor | Unlock Gold | `char_gold` |
 | First Blood | Die for the first time | `death_1` |
 | Old Habits | Die 20 times | `death_20` |
 | Signal Received | Escape for the first time | `win_1` |
