@@ -2228,7 +2228,7 @@ func make_noise(pos: Vector2, radius: float) -> void:
 	if attacker > 0:
 		radius *= Game.deal_mult(attacker, "noise")
 	for e: Enemy in enemies:
-		if not e.dead and not (e is Boss) and e.global_position.distance_to(pos) < radius:
+		if not e.dead and not (e is Boss) and e.minds(pos) and e.global_position.distance_to(pos) < radius:
 			e.alert()
 
 

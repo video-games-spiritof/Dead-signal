@@ -126,6 +126,12 @@ func think(_delta: float, _to_player: Vector2, _dist: float) -> void:
 	pass
 
 
+## does it care about what happens there? A boss who keeps a room only does inside of it: nothing he hears or sees
+## from elsewhere wakes him (being hurt does)
+func minds(at: Vector2) -> bool:
+	return not (is_boss and leashed and home.has_area()) or home.grow(24.0).has_point(at)
+
+
 func alert() -> void:
 	if not aggro:
 		aggro = true
@@ -172,7 +178,7 @@ func _physics_process(delta: float) -> void:
 	if _los_t <= 0.0:
 		_los_t = randf_range(0.18, 0.26)
 		_los = world.has_los(global_position, p.global_position)
-		if not aggro and world.state == "play" and (d < 60.0 or (d < sense_range and _los)):
+		if not aggro and world.state == "play" and minds(p.global_position) and (d < 60.0 or (d < sense_range and _los)):
 			alert()
 		if leashed and home_room >= 0 and _los and d < sense_range:
 			leashed = false  # cantina: it saw you, it follows you out

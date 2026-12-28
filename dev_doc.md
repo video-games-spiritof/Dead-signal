@@ -478,7 +478,7 @@ Changes are saved right away to `user://balance.cfg` (same folder as above) and 
 - **The riders of the apocalypse** (the Dormitory vault): Conquest, War, Famine and Death; see [The vault and the riders](#the-vault-and-the-riders).
 - **Meat-bag guardian** (Dormitory boss): 200 HP. It sleeps until you enter its room. Its belly maw swells for 3 s (a green ring closing in), then fires a bile volley (5 globs, 4 each), at most every 8 s. When you're close it does a belly slam for 8 (watch for the red ring), at most every 10 s. Below 40% HP it enrages: faster, cooldowns cut by a quarter (volley 6 s, slam 7.5 s), wider volleys (8 globs), and 1.5 s after each volley the globs turn and fly at where you are now. It never leaves its room.
 
-Noise matters: gunshots and explosions wake every monster within earshot. Melee and the grapple are quieter.
+Noise matters: gunshots and explosions wake every monster within earshot, but not a boss in his own room: he only wakes when someone steps in, or hurts him (`Enemy.minds`). Melee and the grapple are quieter.
 
 ## Areas and the subway
 
