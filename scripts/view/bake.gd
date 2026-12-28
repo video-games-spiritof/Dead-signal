@@ -184,7 +184,7 @@ const KINDS := {
 	EMISSION = (COLOR.rgb * 0.13 + vec3(0.01, 0.045, 0.025)) * tint * seen;"],
 	"print": ["diffuse_lambert_wrap, specular_disabled, shadows_disabled",  # paper on a wall
 		"ALBEDO = texture(picture, vec2(edge.x / edge.z, -edge.y / edge.w) * 0.5 + 0.5).rgb * 0.62 * seen; ROUGHNESS = 0.8;"],
-	"flash": ["unshaded", "ALBEDO = vec3(1.7) * seen;"],  # just hurt
+	"flash": ["unshaded", "ALBEDO = vec3(0.34, 0.34, 0.36) * seen;"],  # just hurt: grey, not white, so that it doesn't dazzle
 	"ghost_thing": ["diffuse_lambert_wrap, specular_disabled, shadows_disabled, depth_draw_always", "ROUGHNESS = 0.45; ALPHA = 0.35;"],
 	"ghost_glow": ["unshaded", "ALPHA = 0.5;"],
 }

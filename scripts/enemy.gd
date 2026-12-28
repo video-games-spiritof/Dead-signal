@@ -57,7 +57,12 @@ var wounded_at := -1.0  ## Game.run_time when it was hurt for the first time
 var aggro := false
 var desired := Vector2.ZERO
 var knock := Vector2.ZERO
-var flash := 0.0
+var flash := 0.0  ## just hurt: it's grey for that long. Never quickly over and over: that can harm people (epilepsy)
+const BLINK_GAP := 400  ## msec from one to the next
+const HELD_GAP := 4000  ## the same, for Gold's chain, which hurts all the time
+var chained := false  ## the next blow is the chain's
+var _next_blink := 0
+var _next_held := 0
 var stun := 0.0  ## cannot act while > 0
 var _slows: Dictionary = {}  ## speed multiplier -> how long it still lasts; the strongest one counts, they don't add up
 var _cripple := 0.0  ## crippling ammo: speed lost so far (another slow: it doesn't add up with the others either)
@@ -617,7 +622,13 @@ func take_damage(amount: float, dir: Vector2, knockback: float) -> void:
 	on_hurt()
 	if home_room >= 0:
 		leashed = false  # cantina: attacked, it comes after you
-	flash = 0.07
+	var now := Time.get_ticks_msec()
+	if now >= (_next_held if chained else _next_blink):
+		flash = 0.07
+		_next_blink = now + BLINK_GAP
+		if chained:
+			_next_held = now + HELD_GAP
+	chained = false
 	if not is_boss:  # a boss is never pushed around
 		knock += dir * knockback
 	alert()

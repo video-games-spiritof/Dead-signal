@@ -1351,6 +1351,7 @@ func _tick_chain(delta: float) -> void:
 			else:
 				e.obey(self, float(w["dmg"]) * 0.5 * _atk_mult(), false)
 			world.strike = new_strike("", 1.0 / CHAIN_TICK)
+			e.chained = true
 			e.take_damage(float(w["dmg"]) * CHAIN_TICK * _atk_mult(), Vector2.ZERO, 0.0)
 			world.strike = null
 
