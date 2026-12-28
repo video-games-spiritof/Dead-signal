@@ -72,7 +72,8 @@ var _burn_t := 0.0
 var tamer: Player  ## Gold: whose chain it obeys while `_obeys` > 0
 var _obeys := 0.0
 var _tame_dmg := 0.0  ## what its blows deal then
-var _tame_t := 0.0
+var _tame_t := 0.0  ## until its next blow
+var _tame_hit := true  ## the last one landed
 var _victim: Enemy
 var exposed := 0.0  ## Exposed: takes EXPOSED_MULT damage while > 0
 var fear := 0.0  ## Dread: runs away from `_fear_from` while > 0
@@ -539,9 +540,22 @@ func _nearest_other() -> Enemy:
 	return best
 
 
+## friends only know its tint
+static func is_tamed(tint: Color) -> bool:
+	return tint.r > 1.8 and tint.r < 2.0 and tint.b < 0.6
+
+
+## a chained monster's blow: it rears back in its own attack's pose, then throws itself on the other
+const TAMED := Color(1.85, 1.5, 0.5)
+const TAME_WINDUP := 0.28
+const TAME_LUNGE := 0.14
+const TAME_POSE := {"patient": 5, "mimic": 6}  ## the others' is 4 (Models.POSES)
+
+
 func _obey(delta: float) -> void:
 	_tame_t -= delta
 	desired = Vector2.ZERO
+	var since := 1.0 - _tame_t  # the blow began that long ago
 	if stun <= 0.0 and is_instance_valid(tamer):
 		_victim = _nearest_other()
 		var run := maxf(speed * 1.4, 70.0) * speed_mult
@@ -550,10 +564,19 @@ func _obey(delta: float) -> void:
 				desired = global_position.direction_to(tamer.global_position) * run
 		else:
 			var to := _victim.global_position - global_position
-			if to.length() > body_radius + _victim.hurt_radius + 6.0:
+			var reach := body_radius + _victim.hurt_radius + 6.0
+			if since < TAME_WINDUP:
+				pass
+			elif since < TAME_WINDUP + TAME_LUNGE:
+				desired = to.normalized() * 170.0
+			elif to.length() > reach:
 				desired = chase_dir(_victim.global_position, delta) * run
 			elif _tame_t <= 0.0:
 				_tame_t = 1.0
+				_tame_hit = false
+				since = 0.0
+			if not _tame_hit and since >= TAME_WINDUP and to.length() < reach + 14.0:
+				_tame_hit = true
 				world.attacker = tamer.peer_id
 				world.strike = tamer.new_strike()
 				_victim.take_damage(_tame_dmg, to.normalized(), 40.0)
@@ -567,7 +590,10 @@ func _obey(delta: float) -> void:
 	_unstick(delta)
 	if desired != Vector2.ZERO:
 		anim_t += delta * 8.0
-	sprite.frame = int(anim_t) % 4 if kind != "mimic" else 2 + int(anim_t) % 2  # its first two are a crate
+	if since < TAME_WINDUP + 0.05:
+		sprite.frame = int(TAME_POSE.get(kind, 4))
+	else:
+		sprite.frame = int(anim_t) % 4 if kind != "mimic" else 2 + int(anim_t) % 2  # its first two are a crate
 
 
 ## Dread: runs away from `from` (bosses don't, nor does a skeleton lying in a pile)
@@ -592,7 +618,7 @@ func status_tint() -> Color:
 	if fear > 0.0:
 		return Color(1.35, 0.6, 1.5)
 	if _obeys > 0.0:
-		return Color(0.75, 0.55, 1.6)
+		return TAMED
 	if exposed > 0.0:
 		return Color(1.5, 0.8, 0.45)
 	if _burns.has("poison"):

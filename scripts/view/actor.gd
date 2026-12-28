@@ -138,15 +138,22 @@ func _turn(delta: float, f: int) -> void:
 func _dress(p: Pose) -> void:
 	var c := p.modulate if p else Color.WHITE
 	var a := c.a * node.modulate.a * (p.self_modulate.a if p else 1.0)
-	var look := "flash" if c.r > 2.0 else ("ghost" if a < .9 or model == "wraith" else ("aglow" if model == "baby" else ""))
+	var look := "flash" if c.r > 2.0 else ("ghost" if a < .9 or model == "wraith" else ("gilded" if Enemy.is_tamed(c) else ("aglow" if model == "baby" else "")))
 	body.visible = a > .12
-	c = Color(c.r, c.g, c.b) if look != "flash" and model != "mutant" else Color.WHITE
+	c = Color(c.r, c.g, c.b) if look not in ["flash", "gilded"] and model != "mutant" else Color.WHITE
 	if look != _look or not c.is_equal_approx(_tint):
 		_look = look
 		_tint = c
 		if _skin and _skin.visible != (look != "ghost"):
 			_weld(look != "ghost")
 		Bake.dress([_skin] if _skin and _skin.visible else meshes, look, c)
+
+
+var _rear := 0.0
+
+
+func look_tamed() -> bool:
+	return _look == "gilded"
 
 
 func _animate(delta: float, f: int) -> void:
@@ -161,6 +168,10 @@ func _animate(delta: float, f: int) -> void:
 	if top and move in ["walk", "float"] and not _is_posed("top"):  # what follows adds to it
 		top.rotation = Vector3.ZERO
 	position.y = _height()
+	if leap <= 0.0 and node is Enemy and (_rear > .01 or look_tamed()):  # Gold's: those with no blow of their own rear up, then drop on it
+		_rear = lerpf(_rear, 1.0 if f >= 4 and look_tamed() and move == "run" else 0.0, 1.0 - exp(-delta * 16.0))
+		body.rotation.x = -.55 * _rear
+		position.y += .22 * _rear
 	match move:
 		"walk":
 			_ph += delta * (3.0 + speed * 2.4) * go

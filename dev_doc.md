@@ -137,7 +137,7 @@ His last three tools don't run on ammo: he pays them with the **credits he has s
 
 | Level | Tool | Price | What it does |
 |---|---|---|---|
-| 1 | **Chain** | free | Flies straight (200 px) and links to the first monster or ally it meets. A **monster** takes 6 damage a second and turns at once on the nearest other monster (within 240 px, 3 damage a second, not bosses); with nobody else around, it keeps coming for you. An **ally** deals +1% damage per second, up to +20%, and loses it when the chain breaks. It holds until you throw it again, or until it's longer than 260 px or out of sight for 0.8 s. You can move and use your other tools meanwhile; held down, the button keeps the catch |
+| 1 | **Chain** | free | Flies straight (200 px) and links to the first monster or ally it meets. A **monster** turns to gold, takes 6 damage a second and turns at once on the nearest other monster: it rears back, lunges and strikes, once a second (within 240 px, 3 damage a blow, not bosses); with nobody else around, it keeps coming for you. An **ally** deals +1% damage per second, up to +20%, and loses it when the chain breaks. It holds until you throw it again, or until it's longer than 260 px or out of sight for 0.8 s. You can move and use your other tools meanwhile; held down, the button keeps the catch |
 | 2 | **Medkit** | 10 | Makes one, in 1.5 s. Drop it from the inventory for a friend |
 | 3 | **Ammo** | 10 | Makes 10, in 1.5 s |
 | 4 | **Forge** | 30 | Makes a gadget in 2.5 s, for the ally in front of him or else for himself. **Reload** (R / X) switches between the two |

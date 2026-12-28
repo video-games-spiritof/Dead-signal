@@ -940,6 +940,12 @@ func nearest_foe(a: Node3D) -> Vector2:
 	if is_instance_valid(foe):
 		return (foe as Node2D).global_position
 	var best := Vector2.INF
+	if a.node is Enemy and Enemy.is_tamed(a.node.get("sprite").modulate):  # Gold's chain: it's after its own
+		for e in world.enemies:
+			if e != a.node and not e.dead and not Enemy.is_tamed(e.sprite.modulate) and (best == Vector2.INF or e.global_position.distance_squared_to(at) < best.distance_squared_to(at)):
+				best = e.global_position
+		if best != Vector2.INF:
+			return best
 	for p in world.players:
 		if is_instance_valid(p) and not p.dead and p.global_position.distance_to(at) < best.distance_to(at):
 			best = p.global_position
@@ -1512,7 +1518,7 @@ func _warm_up() -> void:
 				if not is_inside_tree():
 					return
 				since = Time.get_ticks_msec()
-		for kind in ["thing", "armour", "steel", "beast", "glow", "aglow", "flash", "ghost_thing", "ghost_glow", "ground"]:
+		for kind in ["thing", "armour", "steel", "beast", "glow", "aglow", "gilded", "flash", "ghost_thing", "ghost_glow", "ground"]:
 			var b := Bake.new()
 			b.box(Vector3(.4, .4, .4), Color.WHITE, Vector3.ZERO)
 			var m := b.node(self, Vector3(home.x + extra.size() * .3, .6, home.y))

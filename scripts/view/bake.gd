@@ -182,6 +182,10 @@ const KINDS := {
 	"aglow": ["diffuse_lambert_wrap, specular_schlick_ggx, shadows_disabled",  # a faint light of its own, still only where the player can see
 		BEAST + "
 	EMISSION = (COLOR.rgb * 0.13 + vec3(0.01, 0.045, 0.025)) * tint * seen;"],
+	"gilded": ["diffuse_lambert_wrap, specular_schlick_ggx, shadows_disabled",  # held by Gold's chain: gold all over, whatever its own colours
+		BEAST + "
+	float gilt = 0.30 + 1.25 * dot(COLOR.rgb, vec3(0.35, 0.45, 0.2));
+	ALBEDO = vec3(1.0, 0.60, 0.12) * min(gilt, 0.85) * seen; METALLIC = 0.35; ROUGHNESS = 0.42; SPECULAR = 0.6 * seen;"],
 	"print": ["diffuse_lambert_wrap, specular_disabled, shadows_disabled",  # paper on a wall
 		"ALBEDO = texture(picture, vec2(edge.x / edge.z, -edge.y / edge.w) * 0.5 + 0.5).rgb * 0.62 * seen; ROUGHNESS = 0.8;"],
 	"flash": ["unshaded", "ALBEDO = vec3(0.34, 0.34, 0.36) * seen;"],  # just hurt: grey, not white, so that it doesn't dazzle
@@ -547,7 +551,7 @@ static func dress(meshes: Array, look: String, tint: Color) -> void:
 					kind = k
 			if look == "ghost":
 				m.set_surface_override_material(i, mat("ghost_glow" if kind == "glow" else "ghost_thing", tint))
-			elif look == "aglow" and kind != "glow":
-				m.set_surface_override_material(i, mat("aglow", tint))
+			elif look in ["aglow", "gilded"] and kind != "glow":
+				m.set_surface_override_material(i, mat(look, tint))
 			else:
 				m.set_surface_override_material(i, null if tint == Color.WHITE or kind == "glow" else mat(kind, tint))
