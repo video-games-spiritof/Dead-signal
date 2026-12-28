@@ -261,6 +261,7 @@ func _process(delta: float) -> void:
 ## A spin just paid at the slot machine (spin_now): open the picker there and then. Otherwise (a run resumed with a
 ## pick still to make), once nothing has been close for a moment, so it never pops up in the middle of a fight.
 var spin_now := false
+static var _put_off := false  ## he left the reels without choosing: they only open again at the machine
 
 
 func _tick_upgrade(delta: float) -> void:
@@ -277,6 +278,8 @@ func _tick_upgrade(delta: float) -> void:
 	if Game.upgrade_offers(p.peer_id, p.char_id).is_empty():  # nothing to choose until he owns more side-grades
 		return
 	_calm_t = 0.0 if danger else _calm_t + delta
+	if _put_off and not spin_now:
+		return
 	if _calm_t < 2.0 and not spin_now:
 		if prompt == "":
 			prompt = "UPGRADE READY: GET SOMEWHERE SAFE TO CHOOSE"
@@ -285,8 +288,11 @@ func _tick_upgrade(delta: float) -> void:
 		return
 	_calm_t = 0.0
 	spin_now = false
+	_put_off = false
 	_upgrade = UpgradeMenu.new()
 	_upgrade.player = p
+	_upgrade.left.connect(func() -> void: _put_off = true)
+	_upgrade.tree_exited.connect(func() -> void: _closed_at = Time.get_ticks_msec())
 	add_child(_upgrade)
 
 

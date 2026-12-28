@@ -9,6 +9,8 @@ const TOOLS := preload("res://assets/icons/tools.png")
 const GOLD := Color(1.0, 0.85, 0.4)
 const BLUE := Color(0.62, 0.8, 1.0)
 
+signal left  ## closed without choosing
+
 var player: Player
 var _offers: Array[int] = []
 var _cards: Array[Button] = []
@@ -28,6 +30,7 @@ func _ready() -> void:
 	add_child(bg)
 	_label(self, "SLOT MACHINE", Vector2(0, 46), 640, 18, GOLD)
 	_label(self, "Choose one", Vector2(0, 70), 640, 10, Color(0.6, 0.65, 0.7))
+	_label(self, "%s LEAVE: YOUR SPIN WAITS AT THE MACHINE" % Game.btn("B", "ESC"), Vector2(0, 336), 640, 9, Color(1, 1, 1, 0.35))
 	for t in Game.tools_for(player.char_id):
 		_icons.append(int(t["icon"]))
 	_reroll = Button.new()
@@ -94,11 +97,19 @@ func _process(delta: float) -> void:
 	if _t >= _stop_at(_reels.size() - 1):
 		_t = -1.0
 		Sfx.play("levelup", -2.0, 0.0)
-		var left := Game.rerolls_left(player.peer_id)
-		_reroll.visible = left > 0 and Game.upgrade_pool(player.peer_id, player.char_id).size() > _offers.size()
-		_reroll.text = "Reroll  (%d left)" % left
+		var more := Game.rerolls_left(player.peer_id)
+		_reroll.visible = more > 0 and Game.upgrade_pool(player.peer_id, player.char_id).size() > _offers.size()
+		_reroll.text = "Reroll  (%d left)" % more
 		if not _cards.is_empty():
 			_cards[0].grab_focus()
+
+
+## leave without choosing: the same three cards wait at the machine, already paid
+func _input(event: InputEvent) -> void:
+	if event.is_action_pressed("back") or event.is_action_pressed("ui_cancel") or event.is_action_pressed("pause"):
+		get_viewport().set_input_as_handled()
+		left.emit()
+		queue_free()
 
 
 func _draw_again() -> void:

@@ -227,6 +227,10 @@ func _physics_process(delta: float) -> void:
 		desired *= WEAKENED
 	if is_boss and collision_mask & 1 and desired.length() > 4.0 and desired.length() < speed * 1.5 * speed_mult and knock.length() < 20.0:
 		_go_round(delta)
+	if _give > 0.0:
+		_give -= delta
+		if desired.length() <= speed * 1.5 * speed_mult:
+			desired *= 0.1
 	if collision_mask & 1 and not jailed:  # lunges and charges leap over chairs and candles
 		var leap := desired.length() > speed * 1.5 * speed_mult
 		collision_mask = collision_mask & ~World.LAYER_LOW if leap else collision_mask | World.LAYER_LOW
@@ -240,6 +244,40 @@ func _physics_process(delta: float) -> void:
 		if dead:
 			return
 	_unstick(delta)
+
+
+func can_be_shoved() -> bool:
+	return not (is_boss or disguised or jailed or speed <= 0.0) and collision_layer != 0 and not (kind == "skeleton" and sprite.frame == 6)
+
+
+## a player walks into it: it gives way, along the wall if there's one behind, and pushes those behind it (`row` of
+## them at most)
+var _give := 0.0  ## just shoved: doesn't walk back at once (its lunges and blows go on)
+var _shoved_on := -1  ## the physics frame it was last shoved
+
+
+func shove(by: Vector2, row := 3) -> void:
+	if _shoved_on == Engine.get_physics_frames():
+		return  # already done
+	_shoved_on = Engine.get_physics_frames()
+	_give = 0.15
+	if row > 0:
+		for e: Enemy in world.enemies:
+			var to := e.global_position - global_position
+			if e != self and not e.dead and to.length() < body_radius + e.body_radius + 1.5 and to.dot(by) > 0.0 and e.can_be_shoved():
+				e.shove(by, row - 1)
+	var was := collision_mask
+	collision_mask = 1 | World.LAYER_LOW
+	var c := move_and_collide(by)
+	if c:
+		var along := by.slide(c.get_normal())
+		if along.length() < by.length() * 0.3:  # squarely against it: it slips aside
+			along = c.get_normal().orthogonal() * by.length()
+			if along.dot(global_position - c.get_position() + by) < 0.0:
+				along = -along
+		move_and_collide(c.get_normal() * 0.5)  # off the wall, or it would catch on it
+		move_and_collide(along)
+	collision_mask = was
 
 
 ## it can see its target through a gap it doesn't fit in: go around

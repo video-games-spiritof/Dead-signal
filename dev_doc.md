@@ -82,6 +82,7 @@ The **Code or IP** field also accepts a plain address: the host's local IP on th
   - If nobody makes it in time, the player **dies for good**: they spectate a living friend (LB/RB or Q/E to switch) for the rest of the run. Riding the subway no longer brings anyone back; only the Crypt's **resurrection stone** can (see below).
   - The run is lost when nobody is left standing, even if the last one standing just left the game.
   - In solo, losing all your health still ends the run.
+- **In a crowd:** walking into monsters pushes them aside, and those behind them (up to 3 more in a row), at 60% of his pace, so a pack can't pin a player against a wall. They still bite meanwhile. Not the bosses, nor turrets, mines and disguised mimics (`Player._shoulder`, `Enemy.shove`).
 - **Pause:** solo, only the pause menu (and its options) and the subway map stop the game. It goes on behind every other menu: inventory, lockers, slot machine, devil deals, dispenser, memorial. With a keyboard you can even walk away meanwhile; on a controller the stick moves through the menu. Online nothing stops it. At the end screen, only the host can start a new run.
 - Monsters don't scale with the number of players, except bosses: a boss (riders and Purple included) has +100% health per extra player in the lobby (×2 with two players, ×3 with three).
 
@@ -150,7 +151,7 @@ His last three tools don't run on ammo: he pays them with the **credits he has s
 
 ## Skill upgrades
 
-Upgrades come from the **slot machine** that shines against the north wall of the **Cantina's hall**, next to its computer. It stays there: stand by it and press Interact to pay a spin, so you come back to the Cantina with the chips you've earned. Each player spins with their own chips, and several can play at once. Each computer brought online gives **every player one chip**; the machine takes chips and shows **3 upgrades drawn at random**, from the list below and the [side-grades](#side-grades) you own. You keep one.
+Upgrades come from the **slot machine** that shines against the north wall of the **Cantina's hall**, next to its computer. It stays there: stand by it and press Interact to pay a spin, so you come back to the Cantina with the chips you've earned. Each player spins with their own chips, and several can play at once. Each computer brought online gives **every player one chip**; the machine takes chips and shows **3 upgrades drawn at random**, from the list below and the [side-grades](#side-grades) you own. You keep one. Escape (B on a controller) leaves the machine without choosing: the spin is paid, and the same three cards wait there.
 
 | Spin | 1st | 2nd | 3rd | 4th |
 |---|---|---|---|---|
@@ -1026,7 +1027,7 @@ scripts/
   wolf.gd mine.gd turret.gd mirror.gd   Occultist creations (wolf.gd also makes Purple's spiders)
   purple_body.gd purple_net.gd   Purple's clone bodies; the net thrown by Gold's drones, Purple the boss and the Banshee
   purple_boss.gd mech_spider.gd  Purple the boss (and his clones), his net's spiders
-  upgrade_menu.gd      slot machine screen: the reels, the 3 cards, the reroll
+  upgrade_menu.gd      slot machine screen: the reels, the 3 cards, the reroll, Escape to leave
   hazard.gd bolts.gd   upgrade effects: fire / poison patches, electric bolts; hostile floors: aliens' acid,
                        War's fire, Famine's grain, the Lich's frost, the Banshee's rot
   minimap.gd           round minimap (explored area, terminals, pings)

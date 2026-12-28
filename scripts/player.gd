@@ -769,6 +769,7 @@ func _step(delta: float, real: float) -> void:
 		_set_invisible(false)  # moving gives Purple away
 	velocity = move * speed * mult + knock
 	knock = knock.move_toward(Vector2.ZERO, 500.0 * delta)
+	_shoulder(move * speed * mult, delta)
 	move_and_slide()
 
 	# --- use tool
@@ -1195,6 +1196,22 @@ func start_pull(hook: GrappleHook) -> void:
 	_pull_t = 0.0
 	if tool(2).has("haste"):
 		boost(float(tool(2)["haste"]) + 0.3, 2.0)
+
+
+## Walking into monsters pushes them out of his way, slower than he walks: a pack can't pin him against a wall.
+## Not the bosses, nor what doesn't move.
+const SHOVE := 0.6
+
+
+func _shoulder(walk: Vector2, delta: float) -> void:
+	if walk.length() < 1.0:
+		return
+	for e: Enemy in world.enemies:
+		if e.dead or not e.can_be_shoved():
+			continue
+		var to := e.global_position - global_position
+		if to.length() < 5.0 + e.body_radius + 2.0 and to.dot(walk) > 0.0:
+			e.shove((walk.normalized() + to.normalized()).normalized() * walk.length() * SHOVE * delta)
 
 
 func _tick_pull(delta: float) -> void:
