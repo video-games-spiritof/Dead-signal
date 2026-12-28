@@ -19,7 +19,7 @@ const ZERO := {"p": Vector3.ZERO, "r": Vector3.ZERO, "t": Vector3.ZERO, "b": 0.0
 	"s": 0.0, "j": 0.0, "v": 0, "o": 0}
 
 const LEN := {"fire0": .30, "fire1": .66, "fire20": .12, "fire18": .82, "fire2": .5, "throw": .5, "slash_a": .60, "slash_b": .60, "spin": .62,
-	"inject": .95, "burst": .5, "suck": .95, "cast": .7, "sign": .7, "chain": .55, "draw": .24}
+	"inject": .95, "burst": .5, "suck": .95, "cast": .7, "sign": .7, "chain": .6, "draw": .24}
 
 const TILT := {"p": Vector3(.04, .19, -.06), "t": Vector3(-.08, -.32, 0), "r": Vector3(-.55, -.15, .55)}
 
@@ -119,11 +119,10 @@ const KEYS := {
 	"sign": [[0, {}], [.2, {"p": Vector3(.06, .12, -.08), "l": Vector3(.05, .36, .38), "lw": 1.0}], [.35, {"p": Vector3(.06, .18, -.06), "l": Vector3(.05, .30, .38), "lw": 1.0}],
 		[.5, {"p": Vector3(.06, .10, -.08), "l": Vector3(.05, .40, .38), "lw": 1.0, "e": "spark"}], [.72, {"p": Vector3(.06, .14, -.08), "l": Vector3(.05, .36, .38), "lw": 1.0}], [1, {}]],
 	"work": [[0, {"t": Vector3(.42, 0, 0), "p": Vector3(.02, -.16, .04), "l": Vector3(.20, .06, .50), "lw": .9}]],
-	# ---------------------------------------------------------------- Gold's chain: thrown from behind his shoulder, then he holds on
-	"chain": [[0, {"p": Vector3(-.30, .34, -.44), "r": Vector3(-.7, -1.0, 0), "t": Vector3(-.08, -.75, 0)}],
-		[.16, {"p": Vector3(-.16, .42, -.06), "r": Vector3(-.4, -.4, 0), "t": Vector3(.06, -.20, 0)}],
-		[.32, {"p": Vector3(.06, .16, .30), "r": Vector3(.12, .15, 0), "t": Vector3(.24, .40, 0)}],
-		[.58, {"p": Vector3(.08, .08, .28), "r": Vector3(.16, .2, 0), "t": Vector3(.24, .45, 0)}], [1, {}]],
+	# ---------------------------------------------------------------- Gold's chain cannon: a heavy kick, then he leans into it and holds on
+	"chain": [[0, {}], [.08, {"p": Vector3(0, .05, -.20), "r": Vector3(-.38, 0, 0), "t": Vector3(-.17, .08, 0)}],
+		[.24, {"p": Vector3(0, .03, -.10), "r": Vector3(-.20, 0, 0), "t": Vector3(-.08, .04, 0), "j": .5}],
+		[.48, {"p": Vector3(0, -.02, .03), "r": Vector3(.05, 0, 0), "t": Vector3(.06, 0, 0)}], [1, {}]],
 	"tug": [[0, {"p": Vector3(0, -.02, -.02), "r": Vector3(-.06, 0, 0), "t": Vector3(-.12, 0, 0), "j": .35}]],
 	"draw": [[0, {"p": Vector3(-.06, -.30, -.26), "r": Vector3(.9, 0, 0)}], [.7, {"p": Vector3(0, .03, 0), "r": Vector3(-.10, 0, 0)}], [1, {}]],
 }

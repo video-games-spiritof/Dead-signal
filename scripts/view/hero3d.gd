@@ -400,6 +400,8 @@ func _watch(p: Player, delta: float) -> void:
 				_play("burst")
 			"chain":
 				_play("chain")
+				view.fx.flash(tip, Color(1, .72, .35), 1.6)
+				view.fx.burst(tip, p.aim, 5, Color(.45, .43, .40), 2.2, .05)
 			"stim", "vacuum":  # his last weapon is already back in his hands
 				_keep = int(w["icon"])
 				_play("inject" if w["kind"] == "stim" else "suck")
