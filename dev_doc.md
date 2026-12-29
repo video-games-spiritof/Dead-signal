@@ -815,7 +815,7 @@ The game targets old integrated GPUs (Intel Macs):
 - Until then, it's almost black. You see what your flashlight and the small light around you reach, and it casts real shadows.
 - **What you can't see is black:** other rooms, around corners, behind a shut door. Walls are twice your height at the back of a room and a low edge at its front, so they never hide you. Each one's height is set when the area is built (`View3D._wall_top`) and never changes. A room's back wall has one height all along, and the faces turned to the outside of the facility aren't drawn.
 - Vignette, film grain and a red pulse when your health is low.
-- Dead staff lie in blood pools across the facility: patients in the Asylum, skeletons in the Crypt. The bodies, bone piles and whoever is in the cryo pods and tanks are the monsters' own models, posed and merged into the furniture (`Models.figure`).
+- Dead staff lie in blood pools across the facility: patients in the Asylum, skeletons in the Crypt. The bodies, bone piles and whoever is in the tanks are the monsters' own models, posed and merged into the furniture (`Models.figure`).
 - The title screen looks onto an empty subway station (`scripts/view/title_scene.gd`, drawn live).
 - Broken lamps flicker in some rooms, some of them red emergency lights.
 
@@ -859,7 +859,7 @@ The Dormitory also gets **the Vault** (22×16): a ring of wall with a 3-tile doo
 The Dormitory, the Prison and the Asylum also have **a Merchant's room** (11×8): candles in the corners and a devil deal merchant (`M`) behind his table.
 
 - Boss rooms are a little bigger than their arena, which keeps open floor around it, and the boss never leaves his room. He starts where the layout says.
-- Layouts use a few symbols: `#` pillar, `o` / `p` themed props (solid cover), `~` hazard floor, `B` boss start, `R` relic, `D` vault door, `M` merchant. Every layout keeps its outer ring clear, so corridors can enter anywhere, and every floor cell reachable. `python3 tools/check_templates.py` checks all of them.
+- Layouts use a few symbols: `#` pillar, `o` / `p` themed props (solid cover), `B` boss start, `R` relic, `D` vault door, `M` merchant. Every layout keeps its outer ring clear, so corridors can enter anywhere, and every floor cell reachable. `python3 tools/check_templates.py` checks all of them.
 
 ## The maps
 
@@ -1047,7 +1047,7 @@ tools/                 map checks and plans, sounds, menu pictures, automated st
 
 - Upgrades drawn per spin: `Game.UPGRADE_CHOICES`. Side-grades: `Game.SIDE_GRADES`. Shop prices: `Game.PRICES`. Slot machine: `Game.spin_price()`, `Game.PERKS`. Relic bonuses: `Game.RELICS`. Devil deals: `Game.DEALS`, `Game.MALUS_TIME`. Lost runs: `Game.LOST_SHARE`. Vault keys: `Game.VAULT_KEYS`. Riders of the apocalypse: `Game.RIDERS`.
 - Character stats: `Game.CHARACTERS`. Tool stats: `Game.WEAPONS` (red), `GREEN_TOOLS`, `WHITE_TOOLS`, `PURPLE_TOOLS`. Ammo: `"cost"`, `"load"`, `"start"` in those tables, `Game.AMMO_FOUND`, `Stashes.AMMO`. Soldier kit: `Game.KIT`. XP thresholds: `Game.XP_LEVELS`. Default bindings: `Game.DEFAULT_BINDINGS`.
-- Enemy stats: the `_init()` of each enemy script (`make_boss()` for the Banshee and Prisoner bosses). Monsters per room: `ShipMaps.MAPS`.
+- Enemy stats: the `_init()` of each enemy script. Monsters per room: `ShipMaps.MAPS`.
 - Rooms, corridors, doors, keys and vents: `scripts/ship_maps.gd` (then run `python3 tools/check_maps.py`, and `python3 tools/draw_maps.py` to redraw the plans).
 - Floor and corridor tiles, lamp colours: `Game.AREAS`. Flashlight: `Hero3D._lights`.
 - Boss arenas, set pieces and relic rooms: `scripts/room_templates.gd` (then run `python3 tools/check_templates.py`).

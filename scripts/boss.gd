@@ -41,7 +41,7 @@ func alert() -> void:
 func take_damage(amount: float, dir: Vector2, knockback: float) -> void:
 	if not awake and amount < 1000.0:
 		_wake()
-	super.take_damage(amount, dir, knockback * 0.15)
+	super.take_damage(amount, dir, knockback)
 	if not enraged and hp < max_hp * 0.4 and not dead:
 		enraged = true
 		speed = 34.0

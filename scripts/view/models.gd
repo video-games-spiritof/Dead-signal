@@ -10,7 +10,6 @@ const DIR := "res://assets/models/%s.scn"
 static var _parts: Dictionary = {}  ## "kind/part" -> ArrayMesh, for what's drawn here
 static var _scenes: Dictionary = {}  ## name -> PackedScene
 
-const BONE := Color(.88, .85, .70)
 const BLOOD := Color(.50, .04, .04)
 const BLACK := Color(.03, .03, .04)
 const STEEL := Color(.58, .58, .60)

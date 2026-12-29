@@ -285,7 +285,7 @@ func is_unlocked(c: String) -> bool:
 ## on the first visit and kept in memory afterwards (dead monsters stay dead).
 ## Layouts: ShipMaps. "floor" = room floor tiles (World.tiles, drawn by View3D),
 ## "lamps" = lamp colours, "boss" = boss kind ("" = none).
-## Optional: "corridor" = corridor tile (default: metal grating).
+## "corridor" = corridor tile.
 const AREAS: Dictionary = {
 	"dormitory": {"name": "DORMITORY", "scene": "res://scenes/dormitory.tscn", "boss": "meatbag",
 		"floor": [0], "corridor": 0,

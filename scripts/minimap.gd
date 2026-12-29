@@ -9,7 +9,7 @@ const SIZE := 84.0
 const SCALE := 2.0  ## pixels per tile
 const REVEAL := 9  ## tiles revealed around the player
 
-const TERMINAL_COLORS := [Color(1.0, 0.25, 0.2), Color(1.0, 0.7, 0.2), Color(0.35, 0.9, 1.0)]
+const TERMINAL_COLORS := [Color(1.0, 0.7, 0.2), Color(0.35, 0.9, 1.0)]
 
 var world: World
 var _img: Image

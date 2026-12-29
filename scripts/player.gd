@@ -267,11 +267,11 @@ func takes_mix(i: int) -> bool:
 	return str(w["kind"]) in ["gun", "grenade", "hook", "burst", "vacuum"] or str(w.get("what", "")) in ["mine", "turret"]
 
 
-## the ammo to load a tool with, when nobody says which: plain first
-func ammo_for(i: int = weapon) -> String:
-	if loads(i) == 0:
+## the ammo to load the tool in hand with, when nobody says which: plain first
+func ammo_for() -> String:
+	if loads(weapon) == 0:
 		for kind: String in Game.specials(peer_id, "ammo"):
-			if loads(i, kind) > 0:
+			if loads(weapon, kind) > 0:
 				return kind
 	return "ammo"
 

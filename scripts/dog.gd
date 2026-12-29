@@ -12,9 +12,7 @@ var dash_speed := 250.0
 var bite_dmg := 2.0
 var mutated := false
 var pack: Array[Dog] = []  ## every member, including this one
-var leader: Dog
 var prey: Player  ## sent after him (World._tick_idle): it leaves the others alone while he stands
-var pack_offset := Vector2.ZERO
 const LEAP_TIME := 0.5
 var _leap_to := Vector2.ZERO
 var _leap_v := 0.0  ## > 0 while it jumps out of a vent
@@ -132,21 +130,15 @@ func think(delta: float, to_p: Vector2, d: float) -> void:
 				_state = "run"
 
 
-## pack roaming: the leader wanders between rooms, followers keep formation
+## roaming: around its room when it was placed in one, otherwise from room to room
 func _roam(delta: float) -> void:
 	if post.has_area():
 		wander(delta)  # placed on the map: it keeps to its room until it notices someone
 		_anim(delta, 0.6 if desired.length() > 1.0 else 0.0)
 		return
-	var lead_alive := is_instance_valid(leader) and not leader.dead
-	if leader == self or not lead_alive:
-		if _roam_target == Vector2.ZERO or global_position.distance_to(_roam_target) < 24.0:
-			_roam_target = world.random_room_point()
-		desired = path_dir(_roam_target, delta) * run_speed * 0.35
-	else:
-		var goal := leader.global_position + pack_offset
-		if global_position.distance_to(goal) > 10.0:
-			desired = path_dir(goal, delta) * run_speed * 0.45
+	if _roam_target == Vector2.ZERO or global_position.distance_to(_roam_target) < 24.0:
+		_roam_target = world.random_room_point()
+	desired = path_dir(_roam_target, delta) * run_speed * 0.35
 	_anim(delta, 0.6 if desired.length() > 1.0 else 0.0)
 
 

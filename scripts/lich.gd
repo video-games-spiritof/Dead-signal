@@ -59,7 +59,7 @@ func take_damage(amount: float, dir: Vector2, knockback: float) -> void:
 	if _state == "vanish" or _state == "appear":
 		return  # out of this world for a moment
 	var before := hp
-	super.take_damage(amount, dir, knockback * 0.1)
+	super.take_damage(amount, dir, knockback)
 	_hurt_since += before - hp
 	if not _mad and not dead and hp < max_hp * 0.5:
 		_mad = true

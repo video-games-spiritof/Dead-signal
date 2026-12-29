@@ -2,17 +2,15 @@ class_name Terminal
 extends Node2D
 ## An area computer. Never locked (the boss in its room is the obstacle): hold Interact to reboot it.
 
-const LOCKED := 0
-const READY := 1
-const ONLINE := 2
+const READY := 0
+const ONLINE := 1
 const RANGE := 30.0
 const HOLD_TIME := 2.5
 
-const COLORS := [Color(1.0, 0.2, 0.15), Color(1.0, 0.65, 0.15), Color(0.3, 0.9, 1.0)]
+const COLORS := [Color(1.0, 0.65, 0.15), Color(0.3, 0.9, 1.0)]
 
 var world: World
 var state := READY
-var locked := false
 var progress := 0.0
 var _light: Lamp
 var _ring: Ring
@@ -20,8 +18,6 @@ var _beep_t := 0.0
 
 
 func _ready() -> void:
-	if locked:
-		state = LOCKED
 	_light = Lamp.new()
 	_light.reach = 4.4
 	_light.energy = 1.0

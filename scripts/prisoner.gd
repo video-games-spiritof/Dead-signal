@@ -2,7 +2,7 @@ class_name Prisoner
 extends Enemy
 ## The Prisoner: huge caged-head executioner. Lots of health, very slow walk,
 ## very slow swing that hits extremely hard at arm's length. Shrugs off stuns.
-## Boss version (the Prison's):
+## The Prison's boss:
 ## - Cleave: from a distance too, each swing sends three crescents of force ahead of him (CleaveWave).
 ## - Throw: the cleaver flies in a straight line, through players, and lands. He can't attack without
 ##   it: he runs to it at 4 times his speed, then wrenches it out of the floor. That's the moment to hurt him.
@@ -48,39 +48,28 @@ var _pull_t := 0.0
 
 
 func _init() -> void:
-	max_hp = 70.0
+	is_boss = true
+	max_hp = 300.0
 	speed = 20.0
-	hurt_radius = 14.0
+	hurt_radius = 16.0
 	body_radius = 9.0
-	xp_value = 8
+	xp_value = 12
 	sense_range = 200.0
 	heavy = true
 	sprite_offset = Vector2(0, -22)
 
 
-## Prison boss version: even more health, a bit bigger, run and smash, an enraged phase.
-func make_boss() -> void:
-	is_boss = true
-	max_hp = 300.0
-	xp_value = 12
-	hurt_radius = 16.0
-
-
 func _ready() -> void:
 	super._ready()
-	if is_boss:
-		sprite.scale = Vector2(1.25, 1.25)
+	sprite.scale = Vector2(1.25, 1.25)
 
 
 func on_alert() -> void:
 	world.sfx_at("groan1", global_position, 2.0, 0.0)
-	if is_boss:
-		world.on_boss_awake(self, "THE PRISONER")
+	world.on_boss_awake(self, "THE PRISONER")
 
 
 func on_hurt() -> void:
-	if not is_boss:
-		return
 	if not enraged and hp > 0.0 and hp < max_hp * 0.4:
 		enraged = true
 		speed = 30.0
@@ -109,8 +98,7 @@ func think(delta: float, to_p: Vector2, d: float) -> void:
 			world.shake_area(6.0)
 			if d < REACH + 6.0:
 				hit_target(DAMAGE, to_p.normalized())
-			if is_boss:
-				world.spawn_cleave(self, to_p.normalized())
+			world.spawn_cleave(self, to_p.normalized())
 		return
 	if _strike > 0.0:
 		_strike -= delta
@@ -129,9 +117,9 @@ func think(delta: float, to_p: Vector2, d: float) -> void:
 		if _recover <= 0.0:
 			attack_done()
 		return
-	if is_boss and (_throw_and_fetch(delta, to_p, d) or _run_and_smash(delta, to_p, d)):
+	if _throw_and_fetch(delta, to_p, d) or _run_and_smash(delta, to_p, d):
 		return
-	if ready_to_attack() and (d < REACH or (is_boss and d < CLEAVE_RANGE and can_see_target())):
+	if ready_to_attack() and (d < REACH or (d < CLEAVE_RANGE and can_see_target())):
 		_windup = WINDUP
 		_swings_left = 2 if enraged else 1
 		world.sfx_at("drag", global_position, 0.0, 0.0)

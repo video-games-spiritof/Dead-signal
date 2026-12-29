@@ -15,23 +15,23 @@ const FAR := 21.0  ## tiles: nothing further is drawn
 
 ## floor tile (World.tiles) -> [look, colour]
 const FLOORS := {
-	0: ["plate", Color(.20, .22, .26)], 1: ["plate", Color(.18, .20, .24)], 2: ["plate", Color(.205, .20, .22)], 3: ["plate", Color(.215, .19, .205)],
-	4: ["grate", Color(.14, .155, .18)], 5: ["hazard", Color(.17, .18, .20)], 11: ["checker", Color(.27, .10, .09)],
+	0: ["plate", Color(.20, .22, .26)],
+	11: ["checker", Color(.27, .10, .09)],
 	12: ["slab", Color(.17, .18, .21)], 13: ["tile", Color(.46, .50, .50)], 14: ["platform", Color(.23, .25, .29)],
 	15: ["dirt", Color(.24, .20, .15)], 16: ["resin", Color(.13, .155, .27)], 17: ["cracked", Color(.335, .325, .275)],
-	18: ["slab", Color(.205, .197, .225)], 19: ["oilstain", Color(.22, .185, .14)], 20: ["oil", Color(.035, .035, .045)], 21: ["track", Color(.19, .155, .115)],
+	18: ["slab", Color(.205, .197, .225)],
 	22: ["rails", Color(.115, .11, .11)], 23: ["dirt", Color(.115, .125, .085)],
 	24: ["road", Color(.155, .14, .12)], 25: ["paving", Color(.31, .27, .21)], 26: ["dash_h", Color(.155, .14, .12)],
 	27: ["dash_v", Color(.155, .14, .12)], 28: ["crossing", Color(.155, .14, .12)], 29: ["pad", Color(.27, .25, .215)], 30: ["tile", Color(.70, .72, .72)], 31: ["planks", Color(.21, .135, .075)],
 }
 ## what each look is made of
-const FLOOR_OF := {"plate": Bake.PAINT, "grate": Bake.TREAD, "hazard": Bake.PAINT, "checker": Bake.GLAZE, "slab": Bake.STONE, "tile": Bake.GLAZE, "platform": Bake.STONE,
-	"dirt": Bake.EARTH, "resin": Bake.PAINT, "cracked": Bake.GLAZE, "oilstain": Bake.EARTH, "oil": Bake.GLAZE, "track": Bake.EARTH, "rails": Bake.EARTH,
+const FLOOR_OF := {"plate": Bake.PAINT, "checker": Bake.GLAZE, "slab": Bake.STONE, "tile": Bake.GLAZE, "platform": Bake.STONE,
+	"dirt": Bake.EARTH, "resin": Bake.PAINT, "cracked": Bake.GLAZE, "rails": Bake.EARTH,
 	"road": Bake.ASPHALT, "paving": Bake.STONE, "dash_h": Bake.ASPHALT, "dash_v": Bake.ASPHALT, "crossing": Bake.ASPHALT, "pad": Bake.STONE, "planks": Bake.WOOD}
 ## what is made of something else than its colours suggest (Bake.guess): Prop.what -> material
 const PROP_OF := {"pillar": Bake.STONE, "sarcophagus": Bake.STONE, "tomb": Bake.STONE, "grave": Bake.EARTH, "open_grave": Bake.EARTH, "mausoleum": Bake.STONE, "fountain": Bake.STONE,
-	"barrier": Bake.STONE, "pew": Bake.WOOD, "dead_tree": Bake.WOOD, "palm": Bake.WOOD, "tires": Bake.RUBBER, "rug": Bake.CLOTH, "candles": Bake.GLAZE, "bus": Bake.PAINT, "car": Bake.PAINT,
-	"junk_car": Bake.PAINT, "car_stack": Bake.PAINT, "rust_drum": Bake.STEEL, "crate": Bake.PAINT, "dumpster": Bake.PAINT}
+	"barrier": Bake.STONE, "pew": Bake.WOOD, "dead_tree": Bake.WOOD, "palm": Bake.WOOD, "rug": Bake.CLOTH, "candles": Bake.GLAZE, "bus": Bake.PAINT, "car": Bake.PAINT,
+	"rust_drum": Bake.STEEL, "crate": Bake.PAINT, "dumpster": Bake.PAINT}
 ## area -> wall colour, trim colour, look
 const WALLS := {
 	"dormitory": [Color(.17, .19, .23), Color(.30, .32, .36), "pipes"], "laboratory": [Color(.36, .41, .41), Color(.18, .42, .30), "tiles"],
@@ -324,11 +324,11 @@ func _floor(b: Bake, x: int, y: int, t: int) -> void:
 		c = (FLOORS[t][1] as Color).lightened(.04 + _rng.randf() * .012)
 	var low := -snappedf(_rng.randf() * .03, .01)
 	b.stuff = FLOOR_OF[look if look != "platform" else "plate"]
-	if look in ["dirt", "track", "oilstain", "oil", "rails"]:
+	if look in ["dirt", "rails"]:
 		c = FLOORS[t][1]  # all of one piece
 	b.seamless = true
 	b.quad(x, y, x + 1, y + 1, -.04, c.darkened(.62))
-	b.seamless = look in ["planks", "road", "dash_h", "dash_v", "crossing", "dirt", "track", "oilstain", "oil", "rails"]
+	b.seamless = look in ["planks", "road", "dash_h", "dash_v", "crossing", "dirt", "rails"]
 	_floor_top(b, x, y, t, look, c, low)
 	b.seamless = false
 	b.stuff = -1
@@ -354,27 +354,15 @@ func _floor_top(b: Bake, x: int, y: int, t: int, look: String, c: Color, low: fl
 				if _rng.randf() < .05:
 					b.box(Vector3(.7, .006, .03), c.darkened(.6), Vector3(x + .5, .004, y + .5), Vector3(0, _rng.randf() * 180, 0))
 			return
-		"dirt", "track", "oilstain":
+		"dirt":
 			b.quad(x, y, x + 1, y + 1, 0, c)
 			if _rng.randf() < .4:
 				b.stuff = Bake.STONE
 				b.ball(_rng.randf_range(.04, .08), c.lightened(.12), Vector3(x + _rng.randf(), 0, y + _rng.randf()), Vector3(1.2, .6, 1), 5)
 				b.stuff = Bake.EARTH
-			if look == "track":
-				for z in [.25, .7]:
-					b.quad(x, y + z, x + 1, y + z + .12, .004, c.darkened(.35))
-			elif look == "oilstain" and _rng.randf() < .4:
-				b.stuff = Bake.GLAZE
-				for i in 3:
-					b.cyl(.3 - i * .07, .3 - i * .07, .008, Color(.035, .035, .04), Vector3(x + .5 + _rng.randf_range(-.22, .22), .004 + i * .001, y + .5 + _rng.randf_range(-.22, .22)), Vector3.ZERO, 9)
-				b.stuff = Bake.EARTH
 			return
 		"rails":
 			Props3D.rails(b, Vector3(x, 0, y + .44), 1.0, _rng)
-			return
-		"oil":
-			b.quad(x, y, x + 1, y + 1, -.02, c)
-			b.quad(x + _rng.randf() * .5, y + _rng.randf() * .7, x + .6 + _rng.randf() * .3, y + .75 + _rng.randf() * .1, -.015, Color(.07, .06, .10))
 			return
 		"checker":
 			var d := Color(.055, .05, .055)
@@ -412,9 +400,6 @@ func _floor_top(b: Bake, x: int, y: int, t: int, look: String, c: Color, low: fl
 		for q in [Vector2(.09, .09), Vector2(.91, .09), Vector2(.09, .91), Vector2(.91, .91)]:
 			b.quad(x + q.x - .024, y + q.y - .024, x + q.x + .024, y + q.y + .024, low + .004, c.lightened(.25))
 	match look:
-		"hazard":
-			for k in 3:
-				b.box(Vector3(.16, .01, .95), Color(.78, .58, .10), Vector3(x + .17 + k * .33, .008, y + .5), Vector3(0, 28, 0))
 		"platform":
 			if y == world.gen.rooms[world.gen.start_room].position.y + 1:
 				b.quad(x, y + .06, x + 1, y + .2, .006, Color(.72, .55, .14))
@@ -676,7 +661,7 @@ func _wall_front(b: Bake, x: int, y: int, c: Color, trim: Color, look: String) -
 		return
 	if world.area == "crypt" or world.area == "asylum" and _hung(at, f, ["ward_window", "wall_wire", "blood_writing"]):
 		return
-	_wall_thing(b, x, y, f)
+	_wall_thing(b, x, f)
 
 
 ## does something of the layout already hang there?
@@ -685,7 +670,7 @@ func _hung(at: float, f: float, what: Array, slack: float = 1.2) -> bool:
 
 
 ## now and then, something fixed to it
-func _wall_thing(b: Bake, x: int, y: int, f: float) -> void:
+func _wall_thing(b: Bake, x: int, f: float) -> void:
 	var pick := _rng.randi() % 100
 	var at := Vector3(x + .5, 1.72, f + .06)
 	var tech := world.area in ["dormitory", "laboratory", "prison", "junkyard", "bridge", "cantina"]

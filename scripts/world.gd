@@ -13,8 +13,6 @@ const MAX_IN_CITY := 110
 const MAX_STAINS := 400
 
 # floor and wall tiles (View3D draws them)
-const T_GRATE := 4
-const T_HAZARD := 5
 const T_WALL := 6
 const T_PLATFORM := 14
 const T_SLAB := 18
@@ -267,14 +265,6 @@ func alive_players() -> Array[Player]:
 	return out
 
 
-## a wall or a shut door at this spot?
-func is_blocked(pos: Vector2) -> bool:
-	var q := PhysicsPointQueryParameters2D.new()
-	q.position = pos
-	q.collision_mask = 1
-	return not get_world_2d().direct_space_state.intersect_point(q, 1).is_empty()
-
-
 ## closest living player (monsters chase this one)
 func nearest_player(pos: Vector2) -> Player:
 	var best: Player = null
@@ -368,7 +358,7 @@ func _build_tiles() -> void:
 	tiles.resize(MapGen.W * MapGen.H)
 	tiles.fill(-1)
 	var floors: Array = data["floor"]
-	var corridor := int(data.get("corridor", T_GRATE))
+	var corridor := int(data["corridor"])
 	var walls := StaticBody2D.new()
 	walls.collision_layer = 1
 	walls.collision_mask = 0
@@ -649,7 +639,6 @@ func _spawn_boss() -> void:
 			room_boss = b
 		"banshee":
 			var b := Banshee.new()
-			b.make_boss()
 			b.kind = "banshee_boss"
 			b.world = self
 			b.position = at
@@ -659,7 +648,6 @@ func _spawn_boss() -> void:
 			room_boss = b
 		"prisoner":
 			var b := Prisoner.new()
-			b.make_boss()
 			b.kind = "prisoner_boss"
 			b.world = self
 			b.position = at
@@ -882,7 +870,6 @@ func _fill_zone(i: int, r: Rect2i, opened: bool = false) -> void:
 		if dog:
 			dog.post = post
 			dog.pack = [dog]
-			dog.leader = dog
 			if opened:
 				dog.ambush()
 	if info.has("inmate"):
@@ -906,7 +893,6 @@ func _fill_zone(i: int, r: Rect2i, opened: bool = false) -> void:
 				pack.append(e as Dog)
 		for d in pack:
 			d.pack = pack
-			d.leader = pack[0]
 
 
 ## The Crypt's cemetery, once its door gives way: the dead are up, and they all run for whoever opened it.
@@ -1232,7 +1218,7 @@ func _cemetery_dressing(i: int) -> void:
 func is_street(c: Vector2i) -> bool:
 	if area != "city" or not gen.is_floor(c.x, c.y):
 		return false
-	return tiles[c.y * MapGen.W + c.x] in [T_ROAD, T_PAVING, T_LINE_H, T_LINE_V, T_CROSSING, T_PAD, T_GRAVEYARD, T_HAZARD]
+	return tiles[c.y * MapGen.W + c.x] in [T_ROAD, T_PAVING, T_LINE_H, T_LINE_V, T_CROSSING, T_PAD, T_GRAVEYARD]
 
 
 func _streets() -> Array[Rect2i]:
@@ -1656,7 +1642,7 @@ func _spawn_merchant() -> void:
 	entities.add_child(merchant)
 
 
-## props, hazards and decor of every stamped layout (every machine: it's all part of the map)
+## the props of every stamped layout (every machine: it's all part of the map)
 func _apply_stamps() -> void:
 	for st in gen.stamps:
 		var t := RoomTemplates.layout(str(st["id"]), area)
@@ -1671,20 +1657,9 @@ func _apply_stamps() -> void:
 				continue
 			for group in _prop_groups(t, sym):
 				_prop_group(str(props[sym]), origin, group)
-		for c in RoomTemplates.cells(t, "~"):
-			var at := origin + c
-			match str(t.get("hazard", "")):
-				"acid":  # alien acid that never dries: hurts players standing in it
-					_hazard_local(cell_center(at), 9.0, 1e9, 0.0, 0.0, "acid", puppet)
-				_:  # warning stripes
-					set_tile(at, T_HAZARD)
-		if str(t.get("decor", "")) == "bones":
-			for c in RoomTemplates.cells(t, "#"):
-				_prop("bones", cell_center(origin + c + Vector2i(0, 1)))
 
 
-## a template's cells of one symbol, grouped into solid blocks: horizontal runs first, then the
-## single cells left over stacked vertically
+## a template's cells of one symbol, grouped into solid blocks: horizontal runs
 func _prop_groups(t: Dictionary, sym: String) -> Array:
 	var cells := RoomTemplates.cells(t, sym)
 	var taken := {}
@@ -1697,12 +1672,6 @@ func _prop_groups(t: Dictionary, sym: String) -> Array:
 		while n in cells:
 			run.append(n)
 			n += Vector2i(1, 0)
-		if run.size() == 1:
-			n = c + Vector2i(0, 1)
-			while n in cells and not taken.has(n) and not (n + Vector2i(1, 0) in cells) \
-					and not (n - Vector2i(1, 0) in cells):
-				run.append(n)
-				n += Vector2i(0, 1)
 		for r in run:
 			taken[r] = true
 		groups.append(run)
@@ -1765,7 +1734,7 @@ func _prop_group(what: String, origin: Vector2i, group: Array) -> void:
 	var top_left := Vector2(origin + lo) * TILE
 	var size := Vector2(hi - lo + Vector2i.ONE) * TILE
 	var body := StaticBody2D.new()
-	body.collision_layer = LAYER_LOW if what == "bunk" else 1  # everything passes over a bed but feet
+	body.collision_layer = 1
 	var shape := CollisionShape2D.new()
 	var rect := RectangleShape2D.new()
 	rect.size = size - Vector2(4, 6)
@@ -1774,14 +1743,10 @@ func _prop_group(what: String, origin: Vector2i, group: Array) -> void:
 	body.add_child(shape)
 	entities.add_child(body)
 	_block(Rect2(body.position - rect.size / 2.0, rect.size))
-	if hi.y == lo.y:  # horizontal: sprites side by side along the run
-		var count := maxi(1, roundi(size.x / float((Prop.SIZE[what] as Vector2i).x)))
-		for i in count:
-			var x := top_left.x + size.x * (i + 0.5) / count
-			_prop(what, Vector2(x, body.position.y)).size = Vector2(size.x / count, rect.size.y)
-	else:  # vertical: one per cell
-		for c: Vector2i in group:
-			_prop(what, cell_center(origin + c) + Vector2(0, 2)).size = Vector2(rect.size.x, TILE)
+	var count := maxi(1, roundi(size.x / float((Prop.SIZE[what] as Vector2i).x)))
+	for i in count:  # side by side along the run
+		var x := top_left.x + size.x * (i + 0.5) / count
+		_prop(what, Vector2(x, body.position.y)).size = Vector2(size.x / count, rect.size.y)
 
 
 ## ------------------------------------------------------------------ multiplayer revives
@@ -1993,13 +1958,9 @@ static func create_enemy(kind: String) -> Enemy:
 		"boss":
 			e = Boss.new()
 		"banshee_boss":
-			var b := Banshee.new()
-			b.make_boss()
-			e = b
+			e = Banshee.new()
 		"prisoner_boss":
-			var pr := Prisoner.new()
-			pr.make_boss()
-			e = pr
+			e = Prisoner.new()
 		"inmate":
 			e = Zombie.new()
 		"dog":
@@ -2014,10 +1975,6 @@ static func create_enemy(kind: String) -> Enemy:
 			var fb := Baby.new()
 			fb.make_fury()
 			e = fb
-		"banshee":
-			e = Banshee.new()
-		"prisoner":
-			e = Prisoner.new()
 		"robot":
 			e = Robot.new()
 		"drone":

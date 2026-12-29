@@ -3,7 +3,7 @@ extends RefCounted
 ## One area's map as a grid of tiles, built from its fixed layout (ShipMaps). Pure data, no nodes.
 ## Zones are its rooms followed by its corridors. The hand-drawn layouts (RoomTemplates) are stamped
 ## into the rooms: their pillars (#) are carved back out of the floor, and `stamps` tells World where
-## each one landed so it can add the props, hazards, boss and relic.
+## each one landed so it can add the props, boss and relic.
 
 const W := 116
 const H := 84

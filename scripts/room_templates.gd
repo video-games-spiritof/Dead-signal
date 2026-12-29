@@ -6,13 +6,13 @@ extends RefCounted
 ## - RELIC_ROOMS: where the hidden relic stands, but in the dormitory (none), the laboratory, the prison, the bridge, the asylum and the crypt (ShipMaps' "at") (10 x 8).
 ## - MERCHANT_ROOM: the devil deal merchant's room (11 x 8).
 ## Legend:  . floor   # pillar / wall (solid, casts shadows)   o p  themed props (solid cover, see
-##          "props")   ~ hazard floor (see "hazard")
+##          "props")
 ##          B boss start (arena, vault)   R relic (relic room)   D vault door (floor until it opens)
 ##          M merchant (his money table stands on the next row)
 ## "round": true makes each block of props one round column (round collision and shadow).
 ## Rules every layout follows (tools/check_templates.py): the outer ring stays clear (corridors can
 ## enter anywhere) and every floor cell is reachable; MapGen also undoes a stamp that would cut
-## the map. Keep gaps of 3+ cells around arena pillars so the big bosses fit through. Prop runs: a run of the same symbol is one solid block, with
+## the map. Keep gaps of 3+ cells around arena pillars so the big bosses fit through. Prop runs: the same symbol side by side is one solid block, with
 ## sprites spread along it.
 
 const ARENAS: Dictionary = {

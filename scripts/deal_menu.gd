@@ -66,7 +66,7 @@ func _ask_others() -> void:
 	_show_cards()
 
 
-func _show_cards(grab: bool = true) -> void:
+func _show_cards() -> void:
 	for b in _cards:
 		b.queue_free()
 	_cards.clear()
@@ -79,7 +79,7 @@ func _show_cards(grab: bool = true) -> void:
 		var b := _card(offers[i])
 		b.position = Vector2(x0 + i * (_card_w + gap), 92)
 		_cards.append(b)
-		if i == 0 and grab:
+		if i == 0:
 			b.grab_focus()
 
 

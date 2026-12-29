@@ -38,7 +38,7 @@ func on_alert() -> void:
 
 
 func take_damage(amount: float, dir: Vector2, knockback: float) -> void:
-	super.take_damage(amount, dir, knockback * 0.15)
+	super.take_damage(amount, dir, knockback)
 	if not _mad and not dead and hp < max_hp * 0.5:
 		_mad = true
 		speed = 34.0

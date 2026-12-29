@@ -24,15 +24,6 @@ func _tag(i: int) -> String:
 	return str(world.gen.infos[i].get("tag", ""))
 
 
-func _shuffled(a: Array) -> Array:
-	for k in range(a.size() - 1, 0, -1):
-		var j := _dice.randi_range(0, k)
-		var x: Variant = a[j]
-		a[j] = a[k]
-		a[k] = x
-	return a
-
-
 func stand(i: int, at: Vector2, face: float = 0.0) -> void:
 	var size := SIZE if fmod(face, 180.0) == 0.0 else Vector2(SIZE.y, SIZE.x)
 	world._solid_prop("locker", at, size).face = face

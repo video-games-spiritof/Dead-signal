@@ -2,13 +2,13 @@ class_name Banshee
 extends Enemy
 ## Laboratory banshee (a failed experiment): floats around her room keeping her distance, and screams
 ## to birth undead babies when she sees you.
-## Boss version (the Laboratory's): tougher and bigger, 3 babies per scream, and a silk trap thrown
+## The Laboratory's boss: 3 babies per scream, and a silk trap thrown
 ## in a line (dazes whoever it catches and puts 4 mechanical spiders on them, like Purple's net).
 ## Below 40% health she enrages: faster, her babies are fury babies (twice the stats, rot pools
 ## when they die), and when the silk trap catches someone, every baby near them pounces.
 
-const SPAWN_EVERY := 4.0
-const MAX_BABIES := 6
+const SPAWN_EVERY := 3.5
+const MAX_BABIES := 8
 const SILK_EVERY := 7.0
 const POUNCE_RANGE := 140.0  ## enraged: babies this close to a caught player jump at them
 const SILK_TINT := Color(1.0, 0.95, 0.85)
@@ -17,48 +17,35 @@ var _spawn := 1.5
 var _scream_t := 0.0
 var _babies: Array[Baby] = []
 var _float := 0.0
-var spawn_every := SPAWN_EVERY
-var max_babies := MAX_BABIES
 var enraged := false
 var _silk_cd := 3.0
 var _silk_t := 0.0  ## > 0 while she winds up the throw
 
 
 func _init() -> void:
-	max_hp = 18.0
+	is_boss = true
+	heavy = true
+	max_hp = 180.0
 	speed = 30.0
-	hurt_radius = 10.0
+	hurt_radius = 14.0
 	body_radius = 6.0
-	xp_value = 6
+	xp_value = 12
 	sense_range = 220.0
 	sprite_offset = Vector2(0, -20)
 
 
-## Laboratory boss version: much tougher, bigger, more babies, faster screams, silk traps.
-func make_boss() -> void:
-	is_boss = true
-	max_hp = 180.0
-	hurt_radius = 14.0
-	xp_value = 12
-	heavy = true
-	spawn_every = 3.5
-	max_babies = 8
-
-
 func _ready() -> void:
 	super._ready()
-	if is_boss:
-		sprite.scale = Vector2(1.5, 1.5)
+	sprite.scale = Vector2(1.5, 1.5)
 
 
 func on_alert() -> void:
 	_scream("banshee_wail")
-	if is_boss:
-		world.on_boss_awake(self, "THE BANSHEE")
+	world.on_boss_awake(self, "THE BANSHEE")
 
 
 func on_hurt() -> void:
-	if is_boss and not enraged and hp > 0.0 and hp < max_hp * 0.4:
+	if not enraged and hp > 0.0 and hp < max_hp * 0.4:
 		enraged = true
 		speed = 40.0
 		_scream("banshee_wail")
@@ -84,19 +71,18 @@ func think(delta: float, to_p: Vector2, d: float) -> void:
 		desired = -to_p.normalized() * speed
 	elif d > 150.0:
 		desired = chase_dir(target_pos(), delta) * speed
-	if is_boss:
-		_silk_cd -= delta * Game.boss_cd_rate()
-		if ready_to_attack() and _silk_cd <= 0.0 and d < 220.0 and _los:
-			_silk_cd = SILK_EVERY
-			_silk_t = 0.5
-			world.sfx_at("banshee_net", global_position, 0.0, 0.05)
-			world.fx_ring(global_position, 18.0, _silk_t, SILK_TINT, true, self)
-			return
+	_silk_cd -= delta * Game.boss_cd_rate()
+	if ready_to_attack() and _silk_cd <= 0.0 and d < 220.0 and _los:
+		_silk_cd = SILK_EVERY
+		_silk_t = 0.5
+		world.sfx_at("banshee_net", global_position, 0.0, 0.05)
+		world.fx_ring(global_position, 18.0, _silk_t, SILK_TINT, true, self)
+		return
 	_spawn -= delta * Game.boss_cd_rate()
 	if ready_to_attack() and _spawn <= 0.0 and d < 240.0 and _los:
-		_spawn = spawn_every
+		_spawn = SPAWN_EVERY
 		_scream()
-		for i in (3 if is_boss else 2):
+		for i in 3:
 			_spawn_baby()
 		attack_done()
 
@@ -119,7 +105,7 @@ func _spawn_baby() -> void:
 	for i in range(_babies.size() - 1, -1, -1):
 		if not is_instance_valid(_babies[i]) or _babies[i].dead:
 			_babies.remove_at(i)
-	if _babies.size() >= max_babies:
+	if _babies.size() >= MAX_BABIES:
 		return
 	var at := global_position + Vector2(randf_range(-8, 8), randf_range(4, 10))
 	var b := world.spawn_enemy(at, "fury_baby" if enraged else "baby") as Baby

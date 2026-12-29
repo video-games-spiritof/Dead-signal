@@ -16,7 +16,7 @@ from collections import deque
 HERE = os.path.dirname(os.path.abspath(__file__))
 SRC = os.path.join(HERE, "..", "scripts", "room_templates.gd")
 SOLID = set("#op")
-KNOWN = set(".#op~CBRDM")
+KNOWN = set(".#opCBRDM")
 
 
 def parse(text):
@@ -43,7 +43,7 @@ def check(kind, area, rows):
     g = [r.ljust(w, ".") for r in rows]
     for x in range(w):
         for y in range(h):
-            if (x in (0, w - 1) or y in (0, h - 1)) and g[y][x] in SOLID | {"~"}:
+            if (x in (0, w - 1) or y in (0, h - 1)) and g[y][x] in SOLID:
                 errs.append("edge cell %d,%d must stay clear" % (x, y))
     walk = [(x, y) for y in range(h) for x in range(w) if g[y][x] not in SOLID]
     seen = {walk[0]}

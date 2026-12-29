@@ -322,8 +322,8 @@ func tick(delta: float) -> void:
 	if _boom.visible:
 		_boom.scale = Vector3.ONE * lerpf(2.2, .5, clampf(_boom_t / .16, 0, 1))
 		_boom.visible = _boom_t > 0.0
-	_chunks(_bit, _bits, delta, true)
-	_chunks(_ember, _embers, delta, false)
+	_chunks(_bit, _bits, delta)
+	_chunks(_ember, _embers, delta)
 	_fly_parts(delta)
 	for i in range(_puff.size() - 1, -1, -1):
 		var q: Dictionary = _puff[i]
@@ -360,7 +360,7 @@ func flush() -> void:
 	_ink.surface_set_material(0, _inkmat)
 
 
-func _chunks(list: Array, node: MultiMeshInstance3D, delta: float, bloody: bool) -> void:
+func _chunks(list: Array, node: MultiMeshInstance3D, delta: float) -> void:
 	var mm := node.multimesh
 	var shown := 0
 	for i in range(list.size() - 1, -1, -1):
