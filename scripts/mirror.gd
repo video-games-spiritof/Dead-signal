@@ -1,26 +1,23 @@
 class_name Mirror
-extends Node2D
+extends Creation
 ## White's mirror (max 2, a new one replaces the oldest; destructible). With two mirrors up, anything
 ## that walks into one (player or monster) comes out of the other. Three mirrors (side-grade) make a loop.
 
 const ENTER_RADIUS := 9.0
 const EXIT_DIST := 16.0
 
-var world: World
-var puppet := false  ## client copy: drawn only
 var haste := false  ## upgrade: allies +30% speed and attack speed, monsters -30%, for 5 s
 var help := 0.0  ## side-grade: seconds before a small wolf comes out of the last mirror placed (0 = none)
 var _help_t := 0.0
-var hp := 4.0
-var dead := false
-var _flash := 0.0
-var pose: Pose
 var _anim := 0.0
 
 
+func _init() -> void:
+	hp = 4.0
+
+
 func _ready() -> void:
-	pose = Pose.new()
-	add_child(pose)
+	super()
 	var l := Lamp.new()
 	l.reach = 1.6
 	l.color = Color(0.55, 0.75, 1.0)
@@ -32,8 +29,7 @@ func _process(delta: float) -> void:
 	_anim += delta * 3.0
 	pose.frame = int(_anim) % 2
 	modulate.a = 1.0 if world.other_mirror(self) else 0.55  # dim until paired
-	_flash -= delta
-	pose.modulate = Color(4, 4, 4) if _flash > 0.0 else Color.WHITE
+	_tint(delta)
 
 
 func _physics_process(delta: float) -> void:
@@ -67,20 +63,3 @@ func _physics_process(delta: float) -> void:
 			world.sfx_at("portal", global_position, -2.0)
 			world.spawn_spark(global_position + Vector2(0, -12))
 			world.spawn_spark(out + Vector2(0, -12))
-
-
-## monsters next to it attack it (like shrines and snares)
-func take_damage(amount: float, attacker: Node = null) -> void:
-	if dead:
-		return
-	hp -= amount
-	_flash = 0.1
-	world.spawn_spark(global_position + Vector2(0, -10))
-	world.sfx_at("hit", global_position, -4.0)
-	if attacker is Enemy:
-		(attacker as Enemy).reveal(5.0)
-	if hp <= 0.0:
-		dead = true
-		world.minimap_ping(global_position, Color(1.0, 0.3, 0.25))
-		world.sfx_at("snap", global_position, 0.0)
-		queue_free()

@@ -1,5 +1,5 @@
 class_name TitleScene
-extends Node3D
+extends SetPiece
 ## The scenery behind the title screen: an empty subway station, seen from the platform. A train that will
 ## never leave, and the lights failing.
 ## The track runs away from the camera (-Z), the train on the left; the menu stands over that side.
@@ -22,13 +22,11 @@ var _rng := RandomNumberGenerator.new()
 
 func _ready() -> void:
 	_rng.seed = 7
-	var white := Image.create(4, 4, false, Image.FORMAT_R8)  # everything here can be seen
-	white.fill(Color.WHITE)
-	Bake.set_sight(ImageTexture.create_from_image(white), Vector2(400, 400))
-	Bake.set_shade(null, true)
-	Bake.set_lit(0.0)
-	position = Vector3(200, 0, 200)  # the shader looks that map up by position: stay inside it
-	_air()
+	_light_up(true)
+	var env := _air(Color(.004, .005, .008), .05)
+	env.fog_enabled = true
+	env.fog_light_color = Color(.02, .03, .045)
+	env.fog_density = .045
 	_station()
 	_train()
 	_cam = Camera3D.new()
@@ -55,36 +53,6 @@ func show_safe(big: bool) -> void:
 func open_safe() -> void:
 	if _safe:
 		_safe.mesh = Props3D.safe(true)
-
-
-func _air() -> void:
-	var env := Environment.new()
-	env.background_mode = Environment.BG_COLOR
-	env.background_color = Color(.004, .005, .008)
-	env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
-	env.ambient_light_color = Color(.5, .6, .8)
-	env.ambient_light_energy = .05
-	env.tonemap_mode = Environment.TONE_MAPPER_FILMIC
-	env.tonemap_exposure = 1.2
-	env.glow_enabled = true
-	env.glow_intensity = .5
-	env.glow_hdr_threshold = 1.2
-	env.fog_enabled = true
-	env.fog_light_color = Color(.02, .03, .045)
-	env.fog_density = .045
-	var we := WorldEnvironment.new()
-	we.environment = env
-	add_child(we)
-
-
-func _omni(at: Vector3, color: Color, energy: float, reach: float) -> OmniLight3D:
-	var l := OmniLight3D.new()
-	l.position = at
-	l.light_color = color
-	l.light_energy = energy
-	l.omni_range = reach
-	add_child(l)
-	return l
 
 
 func _station() -> void:
@@ -198,4 +166,3 @@ func _process(delta: float) -> void:
 		_tubes[i].light_energy = 1.0 * on
 		_tube_glow[i].visible = on > .5
 	_tail.light_energy = 1.0 + .35 * sin(_t * 2.4)
-

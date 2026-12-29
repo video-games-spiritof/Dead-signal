@@ -157,7 +157,6 @@ func _ready() -> void:
 		_pause_buttons.append(b)
 
 
-
 func _enter_tree() -> void:
 	if not Game.message.is_connected(_on_message):
 		Game.message.connect(_on_message)

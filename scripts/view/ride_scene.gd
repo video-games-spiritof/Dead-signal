@@ -1,5 +1,5 @@
 class_name RideScene
-extends Node3D
+extends SetPiece
 ## The subway ride: the inside of the carriage, seen from the side. The team stands there, the tunnel rushes past
 ## the windows, the handles swing and the lights fail now and then.
 
@@ -27,13 +27,8 @@ var _rng := RandomNumberGenerator.new()
 
 func _ready() -> void:
 	_rng.seed = 11
-	var white := Image.create(4, 4, false, Image.FORMAT_R8)  # everything here can be seen
-	white.fill(Color.WHITE)
-	Bake.set_sight(ImageTexture.create_from_image(white), Vector2(400, 400))
-	Bake.set_shade(null, false)
-	Bake.set_lit(0.0)
-	position = Vector3(200, 0, 200)  # inside that map
-	_air()
+	_light_up(false)
+	_air(Color(.004, .005, .007), .12)
 	_carriage()
 	_dig_tunnel()
 	for i in mini(team.size(), PLACES.size()):
@@ -50,33 +45,6 @@ func _ready() -> void:
 	add_child(_cam)
 	_cam.make_current()
 	_process(0.0)
-
-
-func _air() -> void:
-	var env := Environment.new()
-	env.background_mode = Environment.BG_COLOR
-	env.background_color = Color(.004, .005, .007)
-	env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
-	env.ambient_light_color = Color(.5, .6, .8)
-	env.ambient_light_energy = .12
-	env.tonemap_mode = Environment.TONE_MAPPER_FILMIC
-	env.tonemap_exposure = 1.2
-	env.glow_enabled = true
-	env.glow_intensity = .5
-	env.glow_hdr_threshold = 1.2
-	var we := WorldEnvironment.new()
-	we.environment = env
-	add_child(we)
-
-
-func _omni(at: Vector3, color: Color, energy: float, reach: float) -> OmniLight3D:
-	var l := OmniLight3D.new()
-	l.position = at
-	l.light_color = color
-	l.light_energy = energy
-	l.omni_range = reach
-	add_child(l)
-	return l
 
 
 func _carriage() -> void:

@@ -2367,9 +2367,6 @@ func flash_muzzle() -> void:
 	muzzle_t = 0.07
 
 
-
-
-
 ## host -> clients: everything needed to draw this player and fill its owner's HUD
 ## host: into the extraction pod, or the metro
 func board(at: Vector2) -> void:

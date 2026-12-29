@@ -483,8 +483,6 @@ func deal_flag(peer: int, flag: String) -> bool:
 	return false
 
 
-
-
 ## damage dealt to monsters by this player (0 = nobody in particular)
 func deal_damage(peer: int, to_boss: bool) -> float:
 	var m := float(rage.get(peer, 1.0)) * (1.0 + float(chained.get(peer, 0.0)) + (OVERCHARGE if overcharged.has(peer) else 0.0))

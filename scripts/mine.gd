@@ -1,5 +1,5 @@
 class_name Mine
-extends Node2D
+extends Creation
 ## White's mine (max 5, a 6th replaces the oldest), hidden underground: monsters can't see or attack it. Explodes
 ## when one steps on it: small damage, slows everything in the blast and shows them on the minimap.
 ## Upgrade (seek): when a monster comes close it pops out and scuttles toward it to explode.
@@ -9,8 +9,6 @@ const SEEK_RANGE := 80.0
 const SEEK_SPEED := 70.0
 const REVEAL_TIME := 5.0
 
-var world: World
-var puppet := false  ## client copy: drawn only (a seeking mine's position comes from the host)
 var dmg := 2.0
 var blast := 30.0
 var slow_time := 4.0
@@ -21,28 +19,27 @@ var mix := ""  ## the special ammo it was made with (Strike)
 var emerged := false  ## seek: out of the ground, running
 var buried := true  ## underground, invisible to monsters
 var net_pos := Vector2.ZERO
-var hp := 3.0
-var dead := false
-var pose: Pose
 var _check := 0.0
 var _prey: Enemy
 var _t := 0.0
-var _flash := 0.0
+
+
+func _init() -> void:
+	hp = 3.0
+	hit_at = Vector2.ZERO
 
 
 func _ready() -> void:
-	pose = Pose.new()
-	add_child(pose)
+	super()
 	net_pos = position
 	_check = randf() * CHECK_EVERY
 
 
 func _physics_process(delta: float) -> void:
 	_t += delta
-	_flash -= delta
 	buried = not emerged
 	pose.frame = int(_t * (8.0 if emerged else 1.5)) % 2
-	pose.modulate = Color(4, 4, 4) if _flash > 0.0 else Color(1, 1, 1, 0.22 if buried else 1.0)
+	_tint(delta, Color(1, 1, 1, 0.22 if buried else 1.0))
 	if puppet:
 		position = position.lerp(net_pos, minf(1.0, delta * 12.0))
 		return
@@ -112,16 +109,5 @@ func _detonate() -> void:
 
 ## monsters can destroy it (not while it hides underground)
 func take_damage(amount: float, attacker: Node = null) -> void:
-	if dead or puppet or buried:
-		return
-	hp -= amount
-	_flash = 0.1
-	world.spawn_spark(global_position)
-	world.sfx_at("hit", global_position, -4.0)
-	if attacker is Enemy:
-		(attacker as Enemy).reveal(REVEAL_TIME)
-	if hp <= 0.0:
-		dead = true
-		world.minimap_ping(global_position, Color(1.0, 0.3, 0.25))
-		world.sfx_at("snap", global_position, 0.0)
-		queue_free()
+	if not buried:
+		super(amount, attacker)

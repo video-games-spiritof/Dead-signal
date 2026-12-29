@@ -1,5 +1,5 @@
 class_name Turret
-extends Node2D
+extends Creation
 ## White's turret (max 3, a 4th replaces the oldest). Shoots the closest monster it can see.
 ## 12 rounds, then 2 s to reload. Upgrade: 24 rounds, and it heals the allies around it.
 ## Monsters can destroy it.
@@ -12,8 +12,6 @@ const HEAL_EVERY := 4.0  ## for each ally, however many turrets are around him
 const TESLA_RANGE := 90.0
 const TESLA_EVERY := 0.6
 
-var world: World
-var puppet := false  ## client copy: aims at the nearest monster for show, the host fires
 var rounds := 12
 var reload_time := 2.0
 var dmg := 1.0
@@ -21,8 +19,6 @@ var heal_radius := 0.0  ## upgrade
 var bomb := 0.0  ## seconds between two bombs (0 = none)
 var mix := ""  ## the special ammo it was made with (Strike)
 var tesla := 0  ## monsters hit by each arc
-var hp := 8.0
-var dead := false
 var _ammo := 12
 var _reload := 0.0
 var _cd := 0.0
@@ -30,14 +26,15 @@ var _scan := 0.0
 var _bomb_t := 1.0
 var _target: Enemy
 var _aim := Vector2.RIGHT
-var _flash := 0.0
 var _muzzle := 0.0
-var pose: Pose
+
+
+func _init() -> void:
+	hp = 8.0
 
 
 func _ready() -> void:
-	pose = Pose.new()
-	add_child(pose)
+	super()
 	_ammo = rounds
 	if heal_radius > 0.0:
 		var waves := HealWaves.new()  # shows the healing radius
@@ -47,11 +44,10 @@ func _ready() -> void:
 
 
 func _process(delta: float) -> void:
-	_flash -= delta
 	_muzzle -= delta
 	_cd -= delta
 	_scan -= delta
-	pose.modulate = Color(4, 4, 4) if _flash > 0.0 else Color.WHITE
+	_tint(delta)
 	if _scan <= 0.0:
 		_scan = 0.2
 		_target = _find_target()
@@ -143,19 +139,3 @@ func _heal() -> void:
 
 func _gun_pos() -> Vector2:
 	return global_position + Vector2(0, -15)
-
-
-func take_damage(amount: float, attacker: Node = null) -> void:
-	if dead or puppet:
-		return
-	hp -= amount
-	_flash = 0.1
-	world.spawn_spark(global_position + Vector2(0, -10))
-	world.sfx_at("hit", global_position, -4.0)
-	if attacker is Enemy:
-		(attacker as Enemy).reveal(5.0)
-	if hp <= 0.0:
-		dead = true
-		world.minimap_ping(global_position, Color(1.0, 0.3, 0.25))
-		world.sfx_at("snap", global_position, 0.0)
-		queue_free()
