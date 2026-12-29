@@ -1,5 +1,5 @@
 class_name InventoryMenu
-extends Control
+extends RunMenu
 ## What you carry: medkits, ammo, shields and the music tape (to use), your chips, the keys and floppy disks, the
 ## relics and the bonuses of your deals. Medkits, ammo, shields, chips and keys can be put on the ground (DroppedItem).
 ## Pauses the game while open (solo).
@@ -28,13 +28,7 @@ var _y := 0.0  ## next row of the column being drawn
 
 
 func _ready() -> void:
-	process_mode = Node.PROCESS_MODE_ALWAYS
-	theme = Game.ui_theme()
-	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	var bg := ColorRect.new()
-	bg.color = Color(0.01, 0.02, 0.03, 0.8)
-	bg.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	add_child(bg)
+	_cover(Color(0.01, 0.02, 0.03, 0.8))
 	Ui.label(self, _title(), Rect2(0, 14, 640, 26), 20, BLUE, true)
 	_back = Button.new()
 	_back.text = "Close"
@@ -404,15 +398,9 @@ func _rect(r: Rect2, c: Color) -> void:
 	_page.add_child(q)
 
 
-func close() -> void:
-	if is_queued_for_deletion():
-		return
-	queue_free()
-
-
 func _unhandled_input(event: InputEvent) -> void:
-	for a in ["inventory", "back", "ui_cancel", "pause"]:
-		if event.is_action_pressed(a):
-			get_viewport().set_input_as_handled()
-			close()
-			return
+	if event.is_action_pressed("inventory"):
+		get_viewport().set_input_as_handled()
+		close()
+	else:
+		super(event)

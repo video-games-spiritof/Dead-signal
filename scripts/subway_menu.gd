@@ -1,5 +1,5 @@
 class_name SubwayMenu
-extends Control
+extends RunMenu
 ## Subway map shown at a station console: a glowing network on the screen of an old terminal (Game.SUBWAY_LINES).
 ## Your station is red, the stations one ride away are green (the only ones you can pick), the ones further down
 ## the lines are grey. A small cyan square marks a computer already online. Pauses the game while open (solo).
@@ -25,9 +25,7 @@ var _ways: Array = []  ## each line as it is drawn, its corners rounded
 
 
 func _ready() -> void:
-	process_mode = Node.PROCESS_MODE_ALWAYS
-	theme = Game.ui_theme()
-	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	_cover()
 	get_tree().paused = not Net.online
 	_links = Game.subway_links(current_area)
 
@@ -81,7 +79,7 @@ func _ready() -> void:
 	_stay.text = "Stay here"
 	_stay.position = Vector2(270, 320)
 	_stay.size = Vector2(100, 22)
-	_stay.pressed.connect(_close)
+	_stay.pressed.connect(close)
 	add_child(_stay)
 	_link_choices()
 	var first: Control = _buttons.values()[0] if not _buttons.is_empty() else _stay
@@ -173,12 +171,6 @@ func _go(id: String) -> void:
 	Game.request_travel(id)
 
 
-func _close() -> void:
+func close() -> void:
 	get_tree().paused = false
-	queue_free()
-
-
-func _unhandled_input(event: InputEvent) -> void:
-	if event.is_action_pressed("back") or event.is_action_pressed("ui_cancel") or event.is_action_pressed("pause"):
-		get_viewport().set_input_as_handled()
-		_close()
+	super()

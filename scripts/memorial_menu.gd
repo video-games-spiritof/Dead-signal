@@ -1,5 +1,5 @@
 class_name MemorialMenu
-extends Control
+extends RunMenu
 ## Offering credits to the memorial: as much as you want, whenever you want. What was given stays given.
 ## Pauses the game while open (solo).
 
@@ -15,9 +15,7 @@ var _close: Button
 
 
 func _ready() -> void:
-	process_mode = Node.PROCESS_MODE_ALWAYS
-	theme = Game.ui_theme()
-	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	_cover()
 	_rect(Rect2(0, 0, 640, 360), Color(0.02, 0.015, 0.01, 0.8))
 	Ui.label(self, Memorial.TEXT, Rect2(0, 70, 640, 30), 20, GOLD, true)
 	Ui.label(self, "What you give here never comes back.", Rect2(0, 100, 640, 16), 11, GREY, true)
@@ -88,15 +86,3 @@ func _rect(r: Rect2, c: Color) -> ColorRect:
 	q.size = r.size
 	add_child(q)
 	return q
-
-
-func close() -> void:
-	if is_queued_for_deletion():
-		return
-	queue_free()
-
-
-func _unhandled_input(event: InputEvent) -> void:
-	if event.is_action_pressed("back") or event.is_action_pressed("ui_cancel") or event.is_action_pressed("pause"):
-		get_viewport().set_input_as_handled()
-		close()

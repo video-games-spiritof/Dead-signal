@@ -1,5 +1,5 @@
 class_name DispenserMenu
-extends Control
+extends RunMenu
 ## What a dispenser sells (Game.SOLD), paid with the credits saved by earlier runs. What you buy goes
 ## in your inventory. The game goes on meanwhile.
 
@@ -16,13 +16,7 @@ var _have: Dictionary = {}  ## kind -> how many you carry
 
 
 func _ready() -> void:
-	process_mode = Node.PROCESS_MODE_ALWAYS
-	theme = Game.ui_theme()
-	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	var bg := ColorRect.new()
-	bg.color = Color(0.01, 0.03, 0.03, 0.8)
-	bg.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	add_child(bg)
+	_cover(Color(0.01, 0.03, 0.03, 0.8))
 	Ui.label(self, Dispenser.NAMES[sells], Rect2(0, 40, 640, 26), 20, Dispenser.GLOWS[sells], true, true)
 	_money = Ui.label(self, "", Rect2(0, 70, 640, 18), 13, GOLD, true, true)
 	var kinds: Array = Game.SOLD[sells]
@@ -34,7 +28,7 @@ func _ready() -> void:
 	back.text = "Close"
 	back.position = Vector2(270, 300)
 	back.size = Vector2(100, 24)
-	back.pressed.connect(_close)
+	back.pressed.connect(close)
 	add_child(back)
 	_refresh()
 	for b: Button in _buy.values() + [back]:
@@ -92,7 +86,7 @@ func _process(_delta: float) -> void:
 	var w := Game.areas.get(Game.current_area) as World
 	var p: Player = w.player_by_peer(Net.my_id) if w else null
 	if p == null or p.dead or w.state != "play":
-		_close()
+		close()
 		return
 	_refresh()
 
@@ -105,15 +99,3 @@ func _pay(kind: String) -> void:
 	Net.request_item("bought", kind)
 	Sfx.play("online", -6.0, 0.3)
 	_refresh()
-
-
-func _close() -> void:
-	if is_queued_for_deletion():
-		return
-	queue_free()
-
-
-func _unhandled_input(event: InputEvent) -> void:
-	if event.is_action_pressed("back") or event.is_action_pressed("ui_cancel") or event.is_action_pressed("pause"):
-		get_viewport().set_input_as_handled()
-		_close()

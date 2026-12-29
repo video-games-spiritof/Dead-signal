@@ -1,10 +1,8 @@
 class_name WonMenu
-extends Control
+extends GameMenu
 ## A safe of the title screen (or the shop's chest) being opened: it shakes, its door flies open, and what it held is
 ## drawn on slot machine reels that stop one after the other, over a casino tune. Any button skips to the end.
 ## Everything is already his when it starts: closing the game changes nothing.
-
-signal closed
 
 const ITEMS := preload("res://assets/icons/items.png")
 const MERCHANT := preload("res://assets/icons/merchant.png")
@@ -44,9 +42,7 @@ var _light: OmniLight3D
 
 
 func _ready() -> void:
-	theme = Game.ui_theme()
-	process_mode = Node.PROCESS_MODE_ALWAYS
-	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	_cover()
 	mouse_filter = Control.MOUSE_FILTER_STOP
 	_stage()
 	_air = Control.new()  # over the reels, under the words
@@ -319,7 +315,7 @@ func _draw_air() -> void:
 
 
 func _input(event: InputEvent) -> void:
-	var back := event.is_action_pressed("back") or event.is_action_pressed("ui_cancel")
+	var back := is_back(event)
 	if _done:
 		if back:
 			get_viewport().set_input_as_handled()
@@ -328,11 +324,6 @@ func _input(event: InputEvent) -> void:
 		get_viewport().set_input_as_handled()
 		if _t > .4:  # not the press that opened it
 			_skip()
-
-
-func close() -> void:
-	closed.emit()
-	queue_free()
 
 
 ## one reel: a strip of the shop's pictures that slows down onto the prize

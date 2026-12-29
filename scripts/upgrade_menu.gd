@@ -1,5 +1,5 @@
 class_name UpgradeMenu
-extends Control
+extends GameMenu
 ## The slot machine's three reels: 3 cards drawn at random (Game.upgrade_offers), upgrades and the side-grades
 ## you own. They spin, stop one by one, then you pick one, or reroll if you bought that in the shop. Opened by
 ## the HUD. The game goes on meanwhile.
@@ -21,13 +21,7 @@ var _t := 0.0  ## since the reels started; < 0 = stopped
 
 
 func _ready() -> void:
-	process_mode = Node.PROCESS_MODE_ALWAYS
-	theme = Game.ui_theme()
-	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	var bg := ColorRect.new()
-	bg.color = Color(0.01, 0.02, 0.04, 0.8)
-	bg.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	add_child(bg)
+	_cover(Color(0.01, 0.02, 0.04, 0.8))
 	Ui.label(self, "SLOT MACHINE", Rect2(0, 46, 640, 0), 18, GOLD, true, true)
 	Ui.label(self, "Choose one", Rect2(0, 70, 640, 0), 10, Color(0.6, 0.65, 0.7), true, true)
 	Ui.label(self, "%s LEAVE: YOUR SPIN WAITS AT THE MACHINE" % Game.btn("B", "ESC"), Rect2(0, 336, 640, 0), 9, Color(1, 1, 1, 0.35), true, true)
@@ -106,7 +100,7 @@ func _process(delta: float) -> void:
 
 ## leave without choosing: the same three cards wait at the machine, already paid
 func _input(event: InputEvent) -> void:
-	if event.is_action_pressed("back") or event.is_action_pressed("ui_cancel") or event.is_action_pressed("pause"):
+	if is_back(event) or event.is_action_pressed("pause"):
 		get_viewport().set_input_as_handled()
 		left.emit()
 		queue_free()

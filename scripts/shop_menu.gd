@@ -1,11 +1,9 @@
 class_name ShopMenu
-extends Control
+extends GameMenu
 ## SHOP overlay (title screen): where the credits earned by each run (Game.pay_credits) get spent, for good:
 ## the chest (random things), the Soldier kit, the first half of Green's and White's cell keys, perks for the slot machine and
 ## the devil deals, tracks for the music tape, and the side-grades of the
 ## characters already unlocked (Game.shop_items).
-
-signal closed
 
 const TOOLS := preload("res://assets/icons/tools.png")
 const DIM := Color(0.55, 0.6, 0.66)
@@ -19,12 +17,7 @@ var _won: WonMenu  ## what the chest just gave
 
 
 func _ready() -> void:
-	theme = Game.ui_theme()
-	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	var bg := ColorRect.new()
-	bg.color = Color(0.01, 0.015, 0.025)
-	bg.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	add_child(bg)
+	_cover(Color(0.01, 0.015, 0.025))
 	Ui.label(self, "SHOP", Rect2(0, 8, 640, 30), 20, Color(0.6, 0.9, 1.0), true)
 	_money = Ui.label(self, "", Rect2(0, 34, 640, 22), 14, GOLD, true)
 	var scroll := ScrollContainer.new()
@@ -199,11 +192,6 @@ func _show_won(items: Array[String]) -> void:
 
 
 func _input(event: InputEvent) -> void:
-	if _won == null and (event.is_action_pressed("back") or event.is_action_pressed("ui_cancel")):
+	if _won == null and is_back(event):
 		get_viewport().set_input_as_handled()
 		close()
-
-
-func close() -> void:
-	closed.emit()
-	queue_free()

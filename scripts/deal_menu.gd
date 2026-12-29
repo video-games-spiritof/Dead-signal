@@ -1,5 +1,5 @@
 class_name DealMenu
-extends Control
+extends RunMenu
 ## The merchant's offer: 3 deal cards, 4 with the Fourth card (Game.deal_offers), or walk away; with the Second offer, he
 ## can be asked for others once. Each card shows its malus, then the bonus that replaces it after
 ## Game.MALUS_TIME. With the Loyal customer, the first deal of a run has no malus. Pauses the game while open (solo).
@@ -19,13 +19,7 @@ var _no: Button
 
 
 func _ready() -> void:
-	process_mode = Node.PROCESS_MODE_ALWAYS
-	theme = Game.ui_theme()
-	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	var bg := ColorRect.new()
-	bg.color = Color(0.03, 0.01, 0.02, 0.8)
-	bg.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	add_child(bg)
+	_cover(Color(0.03, 0.01, 0.02, 0.8))
 	var portrait := TextureRect.new()
 	portrait.texture = preload("res://assets/icons/merchant.png")
 	portrait.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
@@ -49,7 +43,7 @@ func _ready() -> void:
 		add_child(_others)
 		no.position.x = 325
 	no.size = Vector2(110, 24)
-	no.pressed.connect(_close)
+	no.pressed.connect(close)
 	add_child(no)
 
 
@@ -109,14 +103,4 @@ func _card(id: String) -> Button:
 func _pick(id: String) -> void:
 	Sfx.play("online", -4.0, -0.4)
 	Net.request_deal(id)
-	_close()
-
-
-func _close() -> void:
-	queue_free()
-
-
-func _unhandled_input(event: InputEvent) -> void:
-	if event.is_action_pressed("back") or event.is_action_pressed("ui_cancel") or event.is_action_pressed("pause"):
-		get_viewport().set_input_as_handled()
-		_close()
+	close()

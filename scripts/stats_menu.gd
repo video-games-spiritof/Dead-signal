@@ -1,11 +1,9 @@
 class_name StatsMenu
-extends Control
+extends GameMenu
 ## STATS overlay (title screen): change any character's or monster's stats to test the balance.
 ## Left: the list (a * marks changed entries). Right: the selected entry's stats.
 ## On a stat: LEFT / RIGHT (or the - / + buttons) change it, hold Shift / a shoulder for ×10.
 ## Every change is saved right away (Balance, user://balance.cfg) and kept across restarts.
-
-signal closed
 
 const CHANGED := Color(1.0, 0.85, 0.4)
 const NORMAL := TermStyle.TEXT
@@ -21,13 +19,7 @@ var _hint: Label
 
 
 func _ready() -> void:
-	process_mode = Node.PROCESS_MODE_ALWAYS
-	theme = Game.ui_theme()
-	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	var bg := ColorRect.new()
-	bg.color = Color(0.01, 0.015, 0.025)
-	bg.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	add_child(bg)
+	_cover(Color(0.01, 0.015, 0.025))
 
 	var root := VBoxContainer.new()
 	root.position = Vector2(24, 10)
@@ -256,15 +248,10 @@ func _on_reset_all() -> void:
 
 
 func _unhandled_input(event: InputEvent) -> void:
-	if event.is_action_pressed("ui_cancel") or event.is_action_pressed("back"):
+	if is_back(event):
 		get_viewport().set_input_as_handled()
 		var f := get_viewport().gui_get_focus_owner()
 		if f != null and not (f in _entries.values()):
 			(_entries[_id] as Button).grab_focus()  # from the stats: back to the list first
 		else:
 			close()
-
-
-func close() -> void:
-	closed.emit()
-	queue_free()

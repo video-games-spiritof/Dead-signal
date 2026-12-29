@@ -1,10 +1,8 @@
 class_name OptionsMenu
-extends Control
+extends GameMenu
 ## Options overlay (from the title screen or the pause menu).
 ## Auto-aim, the track of the music tape, the picture (Graphics), and rebinding every action for keyboard/mouse and for controller.
 ## Settings are saved to user://settings.cfg as soon as they change.
-
-signal closed
 
 var from_title := false  ## the title screen's copy also offers to erase the progress
 var erased := false
@@ -27,13 +25,7 @@ var _listen_t := 0.0
 
 
 func _ready() -> void:
-	process_mode = Node.PROCESS_MODE_ALWAYS
-	theme = Game.ui_theme()
-	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	var bg := ColorRect.new()
-	bg.color = Color(0.01, 0.015, 0.025)
-	bg.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	add_child(bg)
+	_cover(Color(0.01, 0.015, 0.025))
 
 	var root := VBoxContainer.new()
 	root.position = Vector2(80, 14)
@@ -263,11 +255,6 @@ func _input(event: InputEvent) -> void:
 
 
 func _unhandled_input(event: InputEvent) -> void:
-	if _listen_action == "" and (event.is_action_pressed("ui_cancel") or event.is_action_pressed("back")):
+	if _listen_action == "" and is_back(event):
 		get_viewport().set_input_as_handled()
 		close()
-
-
-func close() -> void:
-	closed.emit()
-	queue_free()
