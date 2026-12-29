@@ -17,13 +17,18 @@ var _codes: Dictionary = {}  ## monster's net_id -> where he was last told it is
 var _left: Dictionary = {}  ## net_id -> how many more times
 
 
+## how many times a change is told: the first snapshot can't get lost (Net._h_snap_first)
+func _times() -> int:
+	return 1 if tick == 1 else REPEAT
+
+
 ## [which values, their new values], or [] if nothing changed. `record`: a player, or 0 for the rest of the area
 func changes(record: int, now: Array) -> Array:
 	var row: Array = _rows.get(record, [])
 	if row.is_empty():
 		var left := PackedByteArray()
 		left.resize(now.size())
-		left.fill(REPEAT)
+		left.fill(_times())
 		row = [now.duplicate(true), left]
 		_rows[record] = row
 	var all := (tick + record) % REFRESH == 0
@@ -32,7 +37,7 @@ func changes(record: int, now: Array) -> Array:
 	for i in now.size():
 		if now[i] != row[0][i]:
 			row[0][i] = now[i].duplicate(true) if now[i] is Array or now[i] is Dictionary else now[i]
-			row[1][i] = REPEAT
+			row[1][i] = _times()
 		if row[1][i] > 0 or all:
 			row[1][i] = maxi(0, row[1][i] - 1)
 			which.append(i)
@@ -66,7 +71,7 @@ func monsters(codes: Dictionary, where: Dictionary, eye: Vector2) -> PackedByteA
 		var all := (tick + id) % REFRESH == 0
 		if _codes.get(id) != now and ((where[id] as Vector2).distance_squared_to(eye) < NEAR * NEAR or (tick + id) % FAR_EVERY == 0):
 			_codes[id] = now
-			_left[id] = REPEAT
+			_left[id] = _times()
 		var left: int = _left.get(id, 0)
 		if left <= 0 and not all:
 			continue

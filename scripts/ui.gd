@@ -3,10 +3,10 @@ extends RefCounted
 ## What every menu and the HUD are made of.
 
 
-## A line of text, or a paragraph (`wrap`) in the box `at`.
-static func label(to: Node, text: String, at: Rect2, font_size: int, color: Color, centered: bool = false, wrap: bool = false) -> Label:
+## A line of text, or a paragraph (`wrapped`) in the box `at`.
+static func label(to: Node, text: String, at: Rect2, font_size: int, color: Color, centered: bool = false, wrapped: bool = false) -> Label:
 	var l := Label.new()
-	if wrap:
+	if wrapped:
 		l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	if centered:
 		l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER

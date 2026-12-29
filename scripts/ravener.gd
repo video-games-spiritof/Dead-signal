@@ -87,7 +87,7 @@ func think(delta: float, to_p: Vector2, d: float) -> void:
 				_t = CHARGE_TIME
 				world.sfx_at("bark", global_position, 3.0, -0.3)
 		"charge":
-			_stride(delta, 8.0 * 2.4)
+			_stride(delta, 19.2)
 			_dir = _dir.slerp(to_p.normalized(), minf(1.0, delta * 3.0))
 			desired = _dir * CHARGE_SPEED
 			if d < LEAP_FROM or _t <= 0.0 or (_t < CHARGE_TIME - 0.15 and get_slide_collision_count() > 0):
@@ -136,7 +136,7 @@ func _move(delta: float, to_p: Vector2, d: float) -> void:
 		desired = (out.orthogonal() * _side + out * clampf((CIRCLE - d) / 30.0, -1.0, 1.0)).normalized() * speed * 0.8
 	else:
 		desired = chase_dir(target_pos(), delta) * speed
-	_stride(delta, 8.0 * 1.0)
+	_stride(delta, 8.0)
 
 
 ## it doesn't charge into a table
@@ -198,4 +198,4 @@ func _prowl(delta: float) -> void:
 		_goal = world.prowl_point(global_position)
 		_goal_t = 25.0
 	desired = path_dir(_goal, delta) * speed * 0.5
-	_stride(delta, 8.0 * (0.7 if desired != Vector2.ZERO else 0.0))
+	_stride(delta, 5.6 if desired != Vector2.ZERO else 0.0)

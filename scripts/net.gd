@@ -579,7 +579,11 @@ func _send_snapshots() -> void:
 		if not cache.has(area):
 			cache[area] = w.build_snapshot()
 		var view: int = id if not bool(players[id]["dead"]) and not waiting(id) else int(players[id]["spectate"])
-		_h_snap.rpc_id(id, area, w.snapshot_for(cache[area], sent, view), view)
+		var news := w.snapshot_for(cache[area], sent, view)
+		if sent.tick == 1:  # the first one holds everything: too long for a packet that may get lost
+			_h_snap_first.rpc_id(id, area, news, view)
+		else:
+			_h_snap.rpc_id(id, area, news, view)
 
 
 ## host: the shared state. Each friend only gets the parts that changed since he was last told
@@ -672,6 +676,11 @@ func _remote_player(id: int) -> Player:
 		return null
 	var w := Game.areas.get(str(players[id]["area"])) as World
 	return w.player_by_peer(id) if w else null
+
+
+@rpc("authority", "reliable")
+func _h_snap_first(area: String, snap: Array, view_peer: int) -> void:
+	_h_snap(area, snap, view_peer)
 
 
 @rpc("authority", "unreliable_ordered")
