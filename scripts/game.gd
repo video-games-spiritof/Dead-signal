@@ -284,16 +284,16 @@ func is_unlocked(c: String) -> bool:
 ## Areas, reached by subway. Each is its own scene (a World with `area` set), built
 ## on the first visit and kept in memory afterwards (dead monsters stay dead).
 ## Layouts: ShipMaps. "floor" = room floor tiles (World.tiles, drawn by View3D),
-## "lamps" = lamp colours, "boss" = boss kind ("" = none).
+## "lamps" = lamp colours, "boss" = boss kind (World.create_enemy; "" = none).
 ## "corridor" = corridor tile.
 const AREAS: Dictionary = {
-	"dormitory": {"name": "DORMITORY", "scene": "res://scenes/dormitory.tscn", "boss": "meatbag",
+	"dormitory": {"name": "DORMITORY", "scene": "res://scenes/dormitory.tscn", "boss": "boss",
 		"floor": [0], "corridor": 0,
 		"lamps": [Color(1.0, 0.85, 0.6), Color(1.0, 0.25, 0.2)]},
-	"laboratory": {"name": "LABORATORY", "scene": "res://scenes/laboratory.tscn", "boss": "banshee",
+	"laboratory": {"name": "LABORATORY", "scene": "res://scenes/laboratory.tscn", "boss": "banshee_boss",
 		"floor": [13], "corridor": 13,
 		"lamps": [Color(0.5, 1.0, 0.6), Color(0.85, 0.95, 1.0)]},
-	"prison": {"name": "PRISON", "scene": "res://scenes/prison.tscn", "boss": "prisoner",
+	"prison": {"name": "PRISON", "scene": "res://scenes/prison.tscn", "boss": "prisoner_boss",
 		"floor": [12], "corridor": 12,
 		"lamps": [Color(0.7, 0.8, 1.0), Color(1.0, 0.25, 0.2)]},
 	"cantina": {"name": "CANTINA", "scene": "res://scenes/cantina.tscn", "boss": "ravener",

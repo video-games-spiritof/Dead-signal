@@ -613,13 +613,12 @@ func on_door_opened(d: LockedDoor) -> void:
 ## The area's boss, in its own room; the Cantina's has none and starts as far from the station as it can.
 ## Dead for good once killed in this run.
 func _spawn_boss() -> void:
+	if Game.bosses_killed.has(area) or data["boss"] == "":
+		return
 	if data["boss"] == "ravener":
-		if not Game.bosses_killed.has(area):
-			_spawn_ravener()
+		_spawn_ravener()
 		return
 	var ri := gen.boss_room
-	if ri < 0:
-		return
 	var r := gen.rooms[ri]
 	var arena := room_rect_px(ri).grow(-20)
 	var at := cell_center(r.get_center() + Vector2i(0, 2))
@@ -628,43 +627,16 @@ func _spawn_boss() -> void:
 		var b_cells := RoomTemplates.cells({"rows": st["rows"]}, "B")
 		if not b_cells.is_empty():
 			at = cell_center(Vector2i(st["origin"]) + b_cells[0])
-	match "" if Game.bosses_killed.has(area) else str(data["boss"]):
-		"meatbag":
-			var b := Boss.new()
-			b.kind = "boss"
-			b.world = self
-			b.arena = arena
-			b.position = at
-			add_enemy(b)
-			room_boss = b
-		"banshee":
-			var b := Banshee.new()
-			b.kind = "banshee_boss"
-			b.world = self
-			b.position = at
-			b.leashed = true
-			b.home = arena
-			add_enemy(b)
-			room_boss = b
-		"prisoner":
-			var b := Prisoner.new()
-			b.kind = "prisoner_boss"
-			b.world = self
-			b.position = at
-			b.leashed = true
-			b.home = arena
-			add_enemy(b)
-			room_boss = b
-		"foreman", "queen", "doctor", "lich":
-			var b := make_enemy(str(data["boss"]))
-			b.world = self
-			b.position = at
-			b.leashed = true
-			b.home = arena
-			add_enemy(b)
-			room_boss = b
-	if room_boss:
-		_build_boss_doors(ri)
+	room_boss = create_enemy(str(data["boss"]))
+	room_boss.world = self
+	room_boss.position = at
+	if room_boss is Boss:
+		(room_boss as Boss).arena = arena
+	else:
+		room_boss.leashed = true
+		room_boss.home = arena
+	add_enemy(room_boss)
+	_build_boss_doors(ri)
 
 
 func _spawn_ravener() -> void:
@@ -677,7 +649,7 @@ func _spawn_ravener() -> void:
 		if way.size() > most and way[-1].distance_to(at) < 24.0:  # not behind a shut door
 			most = way.size()
 			best = at
-	var b := make_enemy("ravener")
+	var b := create_enemy("ravener")
 	b.world = self
 	b.position = best
 	_keep_clear.append(Vector2i((best / TILE).floor()))
@@ -1620,7 +1592,7 @@ func _spawn_vault() -> void:
 	var b_cells := RoomTemplates.cells(t, "B")
 	if Game.mask_this_run or Game.purple_won:
 		return  # a resumed run whose rider was already beaten
-	var rider := make_enemy(str(Game.RIDERS[Game.vault_rider()]["kind"]))
+	var rider := create_enemy(str(Game.RIDERS[Game.vault_rider()]["kind"]))
 	rider.world = self
 	rider.position = cell_center(origin + b_cells[0])
 	rider.leashed = true
@@ -1812,7 +1784,7 @@ func _sync_death() -> void:
 	var present := death != null and is_instance_valid(death) and not death.dead
 	if here and not present:
 		var at := _death_spawn_point()
-		death = make_enemy("death") as Reaper  # not spawn_enemy: the monster cap never keeps it out
+		death = create_enemy("death") as Reaper  # not spawn_enemy: the monster cap never keeps it out
 		death.world = self
 		death.position = at
 		add_enemy(death)
@@ -1934,7 +1906,7 @@ func _spawn_enemy_at_cell(c: Vector2i, kind: String) -> Enemy:
 func spawn_enemy(pos: Vector2, kind: String) -> Enemy:
 	if enemies.size() >= (MAX_ENEMIES if area != "city" else MAX_IN_CITY):
 		return null
-	var e := make_enemy(kind)
+	var e := create_enemy(kind)
 	e.world = self
 	e.position = pos
 	add_enemy(e)
@@ -1945,10 +1917,6 @@ func spawn_enemy(pos: Vector2, kind: String) -> Enemy:
 ## damage multiplier of the monster acting right now (Enemy sets it around think(); 1 otherwise):
 ## player hits, shots, globs and floor hazards it creates are scaled by it
 var hostile_mult := 1.0
-
-
-func make_enemy(kind: String) -> Enemy:
-	return create_enemy(kind)
 
 
 ## a fresh monster of a given kind, outside any world (also read by the stats menu for its defaults)
@@ -3375,7 +3343,7 @@ func apply_dump(dump: Dictionary) -> void:
 			e.queue_free()
 			e = null
 		if e == null:
-			e = make_enemy(str(row[1]))
+			e = create_enemy(str(row[1]))
 			e.world = self
 			e.position = row[2]
 			add_enemy(e, id)
@@ -3489,7 +3457,7 @@ func apply_event(ev: Array) -> void:
 			_ping_local(ev[1], ev[2])
 		"enemy_add":
 			if not enemy_by_id.has(int(ev[1])):
-				var e := make_enemy(str(ev[2]))
+				var e := create_enemy(str(ev[2]))
 				e.world = self
 				e.position = ev[3]
 				add_enemy(e, int(ev[1]))
