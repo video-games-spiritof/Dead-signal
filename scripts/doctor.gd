@@ -64,7 +64,7 @@ func think(delta: float, to_p: Vector2, d: float) -> void:
 				_t = 0.5
 				_dir = to_p.normalized()
 				world.fx_ring(global_position, 34.0, _t, Color(1.0, 0.2, 0.1), false, self)
-			elif ready_to_attack() and _call_cd <= 0.0 and _patients_alive() < 4:
+			elif ready_to_attack() and _call_cd <= 0.0 and _count_alive(_patients) < 4:
 				_call_patients()
 				attack_done()
 			elif ready_to_attack() and _dart_cd <= 0.0 and can_see_target():
@@ -108,23 +108,12 @@ func think(delta: float, to_p: Vector2, d: float) -> void:
 				_lunge_cd = 2.0 if _mad else 3.0
 
 
-func _patients_alive() -> int:
-	for i in range(_patients.size() - 1, -1, -1):
-		if not is_instance_valid(_patients[i]) or _patients[i].dead:
-			_patients.remove_at(i)
-	return _patients.size()
-
-
 func _call_patients() -> void:
 	_call_cd = 7.0 if _mad else 10.0
 	world.sfx_at("wail", global_position, -4.0, 0.4)
 	for s in [-1.0, 1.0]:
-		if _patients.size() >= 4:
-			break
-		var e := world.spawn_enemy(global_position + Vector2(20.0 * s, 8.0), "patient")
-		if e:
-			e.alert()
-			_patients.append(e)
+		if _patients.size() < 4:
+			_summon("patient", global_position + Vector2(20.0 * s, 8.0), _patients)
 
 
 func on_death() -> void:

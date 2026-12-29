@@ -99,7 +99,7 @@ func think(delta: float, to_p: Vector2, d: float) -> void:
 	match _state:
 		"run":
 			desired = chase_dir(target_pos(), delta) * run_speed
-			_anim(delta, 1.6)
+			_stride(delta, 8.0 * 1.6)
 			if d < 85.0 and can_see_target():
 				_state = "crouch"
 				_t = CROUCH
@@ -116,7 +116,7 @@ func think(delta: float, to_p: Vector2, d: float) -> void:
 				_hit_done = false
 		"dash":
 			desired = _dash_dir * dash_speed
-			_anim(delta, 3.0)
+			_stride(delta, 8.0 * 3.0)
 			if not _hit_done and d < 15.0:
 				_hit_done = true
 				hit_target(bite_dmg, _dash_dir)
@@ -134,14 +134,9 @@ func think(delta: float, to_p: Vector2, d: float) -> void:
 func _roam(delta: float) -> void:
 	if post.has_area():
 		wander(delta)  # placed on the map: it keeps to its room until it notices someone
-		_anim(delta, 0.6 if desired.length() > 1.0 else 0.0)
+		_stride(delta, 8.0 * (0.6 if desired.length() > 1.0 else 0.0))
 		return
 	if _roam_target == Vector2.ZERO or global_position.distance_to(_roam_target) < 24.0:
 		_roam_target = world.random_room_point()
 	desired = path_dir(_roam_target, delta) * run_speed * 0.35
-	_anim(delta, 0.6 if desired.length() > 1.0 else 0.0)
-
-
-func _anim(delta: float, rate: float) -> void:
-	anim_t += delta * 8.0 * rate
-	sprite.frame = int(anim_t) % 4
+	_stride(delta, 8.0 * (0.6 if desired.length() > 1.0 else 0.0))

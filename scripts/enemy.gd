@@ -746,3 +746,52 @@ func on_death() -> void:
 ## right after its health falls, before the death check: a boss can still save itself here
 func on_hurt() -> void:
 	pass
+
+
+# ------------------------------------------------------------------ what several of them do
+## its legs: `rate` steps a second, while it moves
+func _walk(delta: float, rate: float = 6.0) -> void:
+	_stride(delta, rate if desired.length() > 1.0 else 0.0)
+
+
+func _stride(delta: float, rate: float) -> void:
+	anim_t += delta * rate
+	sprite.frame = int(anim_t) % 4
+
+
+## one more monster at its side, kept in `list`. Null when the area is full
+func _summon(kind: String, at: Vector2, list: Array[Enemy]) -> Enemy:
+	var e := world.spawn_enemy(at, kind)
+	if e:
+		e.alert()
+		list.append(e)
+	return e
+
+
+## how many of `list` are left (the others are taken out)
+func _count_alive(list: Array[Enemy]) -> int:
+	for i in range(list.size() - 1, -1, -1):
+		if not is_instance_valid(list[i]) or list[i].dead:
+			list.remove_at(i)
+	return list.size()
+
+
+## what it called goes with it
+func _take_along(list: Array[Enemy]) -> void:
+	for e in list:
+		if is_instance_valid(e) and not e.dead:
+			e.take_damage(1e5, Vector2.ZERO, 0.0)
+
+
+## a floor spot in its room, away from the player when possible, `margin` px from the walls
+func _blink_spot(player_pos: Vector2, margin: float) -> Vector2:
+	var best := global_position
+	for i in 12:
+		var p := Vector2(randf_range(home.position.x + margin, home.end.x - margin),
+			randf_range(home.position.y + margin, home.end.y - margin))
+		if not world.is_open(Vector2i((p / World.TILE).floor())):
+			continue
+		best = p
+		if p.distance_to(player_pos) > 90.0:
+			break
+	return best

@@ -155,7 +155,7 @@ func think(delta: float, to_p: Vector2, d: float) -> void:
 			sprite.frame = 5
 			sprite.self_modulate.a = maxf(0.0, _t / 0.4)
 			if _t <= 0.0:
-				global_position = _blink_spot(target_pos())
+				global_position = _blink_spot(target_pos(), 16.0)
 				world.fx_ring(global_position, 30.0, 0.4, GHOST, false, self)
 				_state = "appear"
 				_t = 0.4
@@ -206,21 +206,6 @@ func _tick_mark(delta: float) -> void:
 			world.sfx_at("player_hit", _marked.global_position, 2.0, -0.4)
 			world.fx_ring(_marked.global_position, 26.0, 0.5, Color(1.0, 0.2, 0.2), false, _marked)
 		_marked = null
-
-
-## a floor spot in his hall, away from the player when possible
-func _blink_spot(player_pos: Vector2) -> Vector2:
-	var best := global_position
-	for i in 12:
-		var p := Vector2(randf_range(home.position.x + 16.0, home.end.x - 16.0),
-			randf_range(home.position.y + 16.0, home.end.y - 16.0))
-		var c := Vector2i((p / World.TILE).floor())
-		if not world.is_open(c):
-			continue
-		best = p
-		if p.distance_to(player_pos) > 90.0:
-			break
-	return best
 
 
 func on_rider_down() -> void:

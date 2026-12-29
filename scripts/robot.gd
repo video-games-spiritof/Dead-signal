@@ -73,9 +73,3 @@ func think(delta: float, to_p: Vector2, d: float) -> void:
 			_strafe = -_strafe
 		desired = to_p.normalized().orthogonal() * _strafe * speed * 0.6
 	_walk(delta)
-
-
-func _walk(delta: float) -> void:
-	if desired.length() > 1.0:
-		anim_t += delta * 6.0
-	sprite.frame = int(anim_t) % 4

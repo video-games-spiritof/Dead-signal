@@ -166,9 +166,7 @@ func on_death() -> void:
 	world.shake_area(10.0)
 	for i in 6:
 		world.spawn_spark(global_position + Vector2(randf_range(-16, 16), randf_range(-30, 0)))
-	for e in _minions:  # his creations go with him
-		if is_instance_valid(e) and not e.dead:
-			e.take_damage(1e5, Vector2.ZERO, 0.0)
+	_take_along(_minions)  # his creations go with him
 	if puppet or world.state != "play":  # not when the run is already won (every monster dies)
 		return
 	Game.beat_rival(rival)

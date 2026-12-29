@@ -110,16 +110,9 @@ func think(delta: float, to_p: Vector2, d: float) -> void:
 
 
 func _birth() -> void:
-	for i in range(_brood.size() - 1, -1, -1):
-		if not is_instance_valid(_brood[i]) or _brood[i].dead:
-			_brood.remove_at(i)
 	for i in 2:
-		if _brood.size() >= 4:
-			return
-		var e := world.spawn_enemy(global_position + Vector2(randf_range(-16, 16), randf_range(6, 14)), "spitter")
-		if e:
-			e.alert()
-			_brood.append(e)
+		if _count_alive(_brood) < 4:
+			_summon("spitter", global_position + Vector2(randf_range(-16, 16), randf_range(6, 14)), _brood)
 
 
 func on_death() -> void:

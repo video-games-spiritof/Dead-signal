@@ -72,9 +72,3 @@ func think(delta: float, to_p: Vector2, d: float) -> void:
 			if _t <= 0.0:
 				_state = "chase"
 				_cd = 1.5
-
-
-func _walk(delta: float) -> void:
-	if desired.length() > 1.0:
-		anim_t += delta * 6.0
-	sprite.frame = int(anim_t) % 4

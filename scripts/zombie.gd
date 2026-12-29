@@ -29,7 +29,7 @@ func on_alert() -> void:
 func think(delta: float, to_p: Vector2, d: float) -> void:
 	if not aggro:
 		wander(delta)
-		_anim(delta)
+		_walk(delta, 5.0)
 		return
 	_groan_t -= delta
 	if _groan_t <= 0.0:
@@ -46,7 +46,7 @@ func think(delta: float, to_p: Vector2, d: float) -> void:
 	if _recover > 0.0:
 		_recover -= delta
 		desired = to_p.normalized() * speed * 0.3
-		_anim(delta)
+		_walk(delta, 5.0)
 		return
 	if d < REACH:
 		_windup = WINDUP
@@ -54,10 +54,4 @@ func think(delta: float, to_p: Vector2, d: float) -> void:
 	# speed up a little when close: the lurch
 	var s := speed * (1.35 if d < 70.0 else 1.0)
 	desired = chase_dir(target_pos(), delta) * s
-	_anim(delta)
-
-
-func _anim(delta: float) -> void:
-	if desired.length() > 1.0:
-		anim_t += delta * 5.0
-	sprite.frame = int(anim_t) % 4
+	_walk(delta, 5.0)

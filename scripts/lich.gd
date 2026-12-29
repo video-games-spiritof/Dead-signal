@@ -94,7 +94,7 @@ func think(delta: float, to_p: Vector2, d: float) -> void:
 				_hurt_since = 0.0
 				_close_t = 0.0
 				world.sfx_at("zip", global_position, 0.0, -0.4)
-			elif ready_to_attack() and _raise_cd <= 0.0 and _risen_alive() < _max_risen():
+			elif ready_to_attack() and _raise_cd <= 0.0 and _count_alive(_risen) < _max_risen():
 				_state = "cast_raise"
 				_t = 0.8
 			elif ready_to_attack() and _trail_cd <= 0.0 and not _trail_on and can_see_target() and d < TRAIL_REACH:
@@ -117,7 +117,7 @@ func think(delta: float, to_p: Vector2, d: float) -> void:
 		"vanish":
 			sprite.frame = 5
 			if _t <= 0.0:
-				global_position = _blink_spot(to_p + global_position)
+				global_position = _blink_spot(to_p + global_position, 24.0)
 				world.fx_ring(global_position, 26.0, 0.4, Color(0.7, 0.45, 1.0), false, self)
 				world.spawn_spark(global_position + Vector2(0, -20))
 				_state = "appear"
@@ -161,30 +161,8 @@ func _tick_trail(delta: float) -> void:
 			world.sfx_at("snap", _trail_pos, 2.0, -0.3)
 
 
-## a floor spot in his room, at least 90 px from the player when possible
-func _blink_spot(player_pos: Vector2) -> Vector2:
-	var best := global_position
-	for i in 12:
-		var p := Vector2(randf_range(home.position.x + 24.0, home.end.x - 24.0),
-			randf_range(home.position.y + 24.0, home.end.y - 24.0))
-		var c := Vector2i((p / World.TILE).floor())
-		if not world.is_open(c):
-			continue
-		best = p
-		if p.distance_to(player_pos) > 90.0:
-			break
-	return best
-
-
 func _max_risen() -> int:
 	return 6 if _mad else 4
-
-
-func _risen_alive() -> int:
-	for i in range(_risen.size() - 1, -1, -1):
-		if not is_instance_valid(_risen[i]) or _risen[i].dead:
-			_risen.remove_at(i)
-	return _risen.size()
 
 
 ## skeleton mages climb out of the floor around him
@@ -196,17 +174,13 @@ func _raise() -> void:
 		if _risen.size() >= _max_risen():
 			break
 		var at := global_position + Vector2.from_angle(TAU * i / n + randf()) * 28.0
-		var e := world.spawn_enemy(at, "skeleton_mage") as SkeletonMage
+		var e := _summon("skeleton_mage", at, _risen) as SkeletonMage
 		if e:
 			e.master = self
-			e.alert()
-			_risen.append(e)
 
 
 func on_death() -> void:
 	world.shake_area(8.0)
 	for i in 4:
 		world.spawn_spark(global_position + Vector2(randf_range(-18, 18), randf_range(-30, 0)))
-	for e in _risen:  # his mages crumble with him
-		if is_instance_valid(e) and not e.dead:
-			e.take_damage(1e5, Vector2.ZERO, 0.0)
+	_take_along(_risen)  # his mages crumble with him

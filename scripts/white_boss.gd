@@ -77,11 +77,8 @@ func _call(kind: String, cap: int, dist: float) -> bool:
 		if world.is_open(Vector2i((c / World.TILE).floor())) and world.has_los(global_position, c):
 			at = c
 			break
-	var e := world.spawn_enemy(at, kind)
-	if e == null:
+	if _summon(kind, at, _minions) == null:
 		return false
-	e.alert()
-	_minions.append(e)
 	world.fx_ring(at, 14.0, 0.35, color)
 	return true
 

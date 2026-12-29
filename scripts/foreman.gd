@@ -69,7 +69,7 @@ func think(delta: float, to_p: Vector2, d: float) -> void:
 				_t = 0.7
 				world.fx_ring(global_position, STOMP_RANGE, _t, Color(1.0, 0.2, 0.1), false, self)
 				world.sfx_at("servo", global_position, 0.0, 0.0)
-			elif ready_to_attack() and _drone_cd <= 0.0 and _drones_alive() < 3:
+			elif ready_to_attack() and _drone_cd <= 0.0 and _count_alive(_drones) < 3:
 				_launch_drones()
 				attack_done()
 			elif ready_to_attack() and _sweep_cd <= 0.0 and can_see_target():
@@ -108,21 +108,11 @@ func think(delta: float, to_p: Vector2, d: float) -> void:
 				_stomp_cd = 2.6
 
 
-func _drones_alive() -> int:
-	for i in range(_drones.size() - 1, -1, -1):
-		if not is_instance_valid(_drones[i]) or _drones[i].dead:
-			_drones.remove_at(i)
-	return _drones.size()
-
-
 func _launch_drones() -> void:
 	_drone_cd = 8.0 if _hot else 10.0
 	world.sfx_at("zip", global_position, 0.0, 0.0)
 	for s in [-1.0, 1.0]:
-		var e := world.spawn_enemy(global_position + Vector2(18.0 * s, -10.0), "drone")
-		if e:
-			e.alert()
-			_drones.append(e)
+		_summon("drone", global_position + Vector2(18.0 * s, -10.0), _drones)
 
 
 func on_death() -> void:

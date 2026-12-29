@@ -54,9 +54,3 @@ func _shriek() -> void:
 		if p.global_position.distance_to(global_position) < RADIUS and world.has_los(global_position, p.global_position):
 			p.daze(DAZE)
 			world.fx_ring(p.global_position, 14.0, DAZE, Color(1.0, 0.9, 0.3), false, p)
-
-
-func _walk(delta: float) -> void:
-	if desired.length() > 1.0:
-		anim_t += delta * 6.0
-	sprite.frame = int(anim_t) % 4

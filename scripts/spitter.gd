@@ -48,9 +48,3 @@ func think(delta: float, to_p: Vector2, d: float) -> void:
 	elif d < 90.0:
 		desired = -to_p.normalized() * speed
 	_walk(delta)
-
-
-func _walk(delta: float) -> void:
-	if desired.length() > 1.0:
-		anim_t += delta * 6.0
-	sprite.frame = int(anim_t) % 4

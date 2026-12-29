@@ -82,10 +82,7 @@ func hit_around(at: Vector2, r: float, dmg: float) -> int:
 
 
 func minions_alive() -> int:
-	for i in range(_minions.size() - 1, -1, -1):
-		if not is_instance_valid(_minions[i]) or _minions[i].dead:
-			_minions.remove_at(i)
-	return _minions.size()
+	return _count_alive(_minions)
 
 
 ## call `count` monsters of a kind around him (up to `cap` alive)
@@ -94,10 +91,7 @@ func call_minions(kind: String, count: int, cap: int) -> void:
 		if minions_alive() >= cap:
 			break
 		var at := in_hall(global_position + Vector2.from_angle(TAU * i / maxf(1.0, count) + randf()) * 30.0)
-		var e := world.spawn_enemy(at, kind)
-		if e:
-			e.alert()
-			_minions.append(e)
+		_summon(kind, at, _minions)
 
 
 func on_death() -> void:

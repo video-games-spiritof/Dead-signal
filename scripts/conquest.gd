@@ -75,7 +75,7 @@ func think(delta: float, to_p: Vector2, d: float) -> void:
 			elif _charge_cd <= 0.0 and d < 220.0:
 				_charges_left = 2 if _mad else 1
 				_start_windup(to_p)
-			elif _mad and _call_cd <= 0.0 and _hounds_alive() < 4:
+			elif _mad and _call_cd <= 0.0 and minions_alive() < 4:
 				_state = "call"
 				_t = 0.6
 				world.sfx_at("neigh", global_position, 2.0, -0.2)
@@ -186,10 +186,6 @@ func _tick_rain(delta: float) -> void:
 		for p in world.alive_players():
 			if p.global_position.distance_to(at) < RAIN_RADIUS + 4.0:
 				p.hurt(2.0, (p.global_position - at).normalized())
-
-
-func _hounds_alive() -> int:
-	return minions_alive()
 
 
 func _call() -> void:

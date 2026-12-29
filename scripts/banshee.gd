@@ -15,7 +15,7 @@ const SILK_TINT := Color(1.0, 0.95, 0.85)
 
 var _spawn := 1.5
 var _scream_t := 0.0
-var _babies: Array[Baby] = []
+var _babies: Array[Enemy] = []
 var _float := 0.0
 var enraged := false
 var _silk_cd := 3.0
@@ -102,13 +102,5 @@ func _scream(voice: String = "banshee_cry") -> void:
 
 
 func _spawn_baby() -> void:
-	for i in range(_babies.size() - 1, -1, -1):
-		if not is_instance_valid(_babies[i]) or _babies[i].dead:
-			_babies.remove_at(i)
-	if _babies.size() >= MAX_BABIES:
-		return
-	var at := global_position + Vector2(randf_range(-8, 8), randf_range(4, 10))
-	var b := world.spawn_enemy(at, "fury_baby" if enraged else "baby") as Baby
-	if b:
-		b.alert()
-		_babies.append(b)
+	if _count_alive(_babies) < MAX_BABIES:
+		_summon("fury_baby" if enraged else "baby", global_position + Vector2(randf_range(-8, 8), randf_range(4, 10)), _babies)
