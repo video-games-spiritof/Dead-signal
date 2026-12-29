@@ -23,8 +23,8 @@ func _ready() -> void:
 	bg.color = Color(0.01, 0.03, 0.03, 0.8)
 	bg.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	add_child(bg)
-	_label(self, Dispenser.NAMES[sells], Rect2(0, 40, 640, 26), 20, Dispenser.GLOWS[sells])
-	_money = _label(self, "", Rect2(0, 70, 640, 18), 13, GOLD)
+	Ui.label(self, Dispenser.NAMES[sells], Rect2(0, 40, 640, 26), 20, Dispenser.GLOWS[sells], true, true)
+	_money = Ui.label(self, "", Rect2(0, 70, 640, 18), 13, GOLD, true, true)
 	var kinds: Array = Game.SOLD[sells]
 	var x := 320.0 - (kinds.size() * (CARD.x + 20) - 20) / 2.0
 	for kind: String in kinds:
@@ -59,9 +59,9 @@ func _card(kind: String, x: float) -> void:
 	tr.position = Vector2(CARD.x / 2 - 22, 6)
 	tr.size = Vector2(44, 44)
 	box.add_child(tr)
-	_label(box, Game.kind_name(kind), Rect2(0, 56, CARD.x, 20), 14, Color.WHITE)
-	_label(box, WHAT[kind], Rect2(8, 80, CARD.x - 16, 40), 10, GREY)
-	_have[kind] = _label(box, "", Rect2(0, 124, CARD.x, 14), 10, GREY)
+	Ui.label(box, Game.kind_name(kind), Rect2(0, 56, CARD.x, 20), 14, Color.WHITE, true, true)
+	Ui.label(box, WHAT[kind], Rect2(8, 80, CARD.x - 16, 40), 10, GREY, true, true)
+	_have[kind] = Ui.label(box, "", Rect2(0, 124, CARD.x, 14), 10, GREY, true, true)
 	var b := Button.new()
 	b.position = Vector2(20, 144)
 	b.size = Vector2(CARD.x - 40, 24)
@@ -105,20 +105,6 @@ func _pay(kind: String) -> void:
 	Net.request_item("bought", kind)
 	Sfx.play("online", -6.0, 0.3)
 	_refresh()
-
-
-func _label(to: Control, text: String, at: Rect2, font_size: int, color: Color) -> Label:
-	var l := Label.new()
-	l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	l.text = text
-	l.position = at.position
-	l.size = at.size
-	l.add_theme_font_size_override("font_size", font_size)
-	l.add_theme_color_override("font_color", color)
-	l.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	to.add_child(l)
-	return l
 
 
 func _close() -> void:

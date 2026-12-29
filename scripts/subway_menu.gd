@@ -33,9 +33,9 @@ func _ready() -> void:
 
 	for line in Game.SUBWAY_LINES:
 		_ways.append(_way(line["stops"]))
-	_label("> SUBWAY NETWORK", Vector2(24, 16), 16, GREEN)
-	_label("%d of %d computers online" % [Game.terminals_online.size(), Game.STATION_POS.size() - 1], Vector2(24, 38), 10, Color(GREEN, 0.7))
-	_label("computer online", Vector2(508, 330), 10, Color(GREEN, 0.7))
+	Ui.label(self, "> SUBWAY NETWORK", Rect2(Vector2(24, 16), Vector2.ZERO), 16, GREEN)
+	Ui.label(self, "%d of %d computers online" % [Game.terminals_online.size(), Game.STATION_POS.size() - 1], Rect2(Vector2(24, 38), Vector2.ZERO), 10, Color(GREEN, 0.7))
+	Ui.label(self, "computer online", Rect2(Vector2(508, 330), Vector2.ZERO), 10, Color(GREEN, 0.7))
 
 	for id in Game.STATION_POS:
 		var pos: Vector2 = Game.STATION_POS[id]
@@ -43,7 +43,7 @@ func _ready() -> void:
 		var near: bool = id in _links
 		var color := HERE if here else (NEXT if near else FAR)
 		var above := pos.y < 200.0
-		var name_l := _label(str(Game.AREAS[id]["name"]).to_upper(), pos + Vector2(-60, -33 if above else 15), 11, color.lerp(Color.WHITE, 0.25))
+		var name_l := Ui.label(self, str(Game.AREAS[id]["name"]).to_upper(), Rect2(pos + Vector2(-60, -33 if above else 15), Vector2.ZERO), 11, color.lerp(Color.WHITE, 0.25))
 		name_l.size = Vector2(120, 16)
 		name_l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		if id == "cantina":  # ends where the line leaves
@@ -56,7 +56,7 @@ func _ready() -> void:
 			name_l.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
 			name_l.add_theme_constant_override("line_spacing", -3)
 		if here or near:
-			var tag := _label("YOU" if here else "[ RIDE ]", pos + Vector2(-60, 15 if above else 29), 9, Color(color, 0.9))
+			var tag := Ui.label(self, "YOU" if here else "[ RIDE ]", Rect2(pos + Vector2(-60, 15 if above else 29), Vector2.ZERO), 9, Color(color, 0.9))
 			tag.size = Vector2(120, 13)
 			tag.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 			if id == "cantina":
@@ -118,17 +118,6 @@ func _way(stops: Array) -> PackedVector2Array:
 			out.append(a.lerp(p[i], t).lerp(p[i].lerp(b, t), t))
 	out.append(p[-1])
 	return out
-
-
-func _label(text: String, pos: Vector2, font_size: int, color: Color) -> Label:
-	var l := Label.new()
-	l.text = text
-	l.position = pos
-	l.add_theme_font_size_override("font_size", font_size)
-	l.add_theme_color_override("font_color", color)
-	l.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	add_child(l)
-	return l
 
 
 func _process(_delta: float) -> void:

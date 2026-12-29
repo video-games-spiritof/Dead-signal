@@ -33,7 +33,7 @@ func _ready() -> void:
 	portrait.position = Vector2(288, 12)
 	portrait.size = Vector2(64, 48)
 	add_child(portrait)
-	_quote = _label(self, "", Vector2(0, 62), 640, 13, GOLD)
+	_quote = Ui.label(self, "", Rect2(0, 62, 640, 0), 13, GOLD, true, true)
 	_free = Game.deal_is_free(Net.my_id)
 	_show_cards()
 	var no := Button.new()
@@ -91,33 +91,19 @@ func _card(id: String) -> Button:
 	b.pressed.connect(_pick.bind(id))
 	b.mouse_entered.connect(b.grab_focus)
 	add_child(b)
-	_label(b, str(d["name"]), Vector2(8, 10), _card_w - 16, 13, Color.WHITE)
-	_label(b, str(d["type"]), Vector2(8, 28), _card_w - 16, 9, GOLD)
+	Ui.label(b, str(d["name"]), Rect2(8, 10, _card_w - 16, 0), 13, Color.WHITE, true, true)
+	Ui.label(b, str(d["type"]), Rect2(8, 28, _card_w - 16, 0), 9, GOLD, true, true)
 	if _free:
-		_label(b, "NO CURSE", Vector2(8, 60), _card_w - 16, 11, Color(0.5, 0.45, 0.45))
-		_label(b, "NOW, FOR THE REST OF THE RUN", Vector2(8, 104), _card_w - 16, 8, Color(0.65, 0.7, 0.65))
-		_label(b, str(d["bonus"]), Vector2(8, 116), _card_w - 16, 11, GREEN)
+		Ui.label(b, "NO CURSE", Rect2(8, 60, _card_w - 16, 0), 11, Color(0.5, 0.45, 0.45), true, true)
+		Ui.label(b, "NOW, FOR THE REST OF THE RUN", Rect2(8, 104, _card_w - 16, 0), 8, Color(0.65, 0.7, 0.65), true, true)
+		Ui.label(b, str(d["bonus"]), Rect2(8, 116, _card_w - 16, 0), 11, GREEN, true, true)
 		return b
 	var team := Net.online and bool(d.get("team", false))
-	_label(b, ("WHOLE TEAM, FOR %d MIN" if team else "FOR %d MIN") % int(Game.MALUS_TIME / 60.0), Vector2(8, 48), _card_w - 16, 8, Color(0.7, 0.65, 0.65))
-	_label(b, str(d["malus"]), Vector2(8, 60), _card_w - 16, 11, RED)
-	_label(b, "THEN, FOR THE REST OF THE RUN", Vector2(8, 104), _card_w - 16, 8, Color(0.65, 0.7, 0.65))
-	_label(b, str(d["bonus"]), Vector2(8, 116), _card_w - 16, 11, GREEN)
+	Ui.label(b, ("WHOLE TEAM, FOR %d MIN" if team else "FOR %d MIN") % int(Game.MALUS_TIME / 60.0), Rect2(8, 48, _card_w - 16, 0), 8, Color(0.7, 0.65, 0.65), true, true)
+	Ui.label(b, str(d["malus"]), Rect2(8, 60, _card_w - 16, 0), 11, RED, true, true)
+	Ui.label(b, "THEN, FOR THE REST OF THE RUN", Rect2(8, 104, _card_w - 16, 0), 8, Color(0.65, 0.7, 0.65), true, true)
+	Ui.label(b, str(d["bonus"]), Rect2(8, 116, _card_w - 16, 0), 11, GREEN, true, true)
 	return b
-
-
-func _label(to: Control, text: String, pos: Vector2, width: float, font_size: int, color: Color) -> Label:
-	var l := Label.new()
-	l.text = text
-	l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	l.position = pos
-	l.size = Vector2(width, 0)
-	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	l.add_theme_font_size_override("font_size", font_size)
-	l.add_theme_color_override("font_color", color)
-	l.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	to.add_child(l)
-	return l
 
 
 func _pick(id: String) -> void:

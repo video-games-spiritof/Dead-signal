@@ -35,7 +35,7 @@ func _ready() -> void:
 	bg.color = Color(0.01, 0.02, 0.03, 0.8)
 	bg.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	add_child(bg)
-	_label(self, _title(), Rect2(0, 14, 640, 26), 20, BLUE).horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	Ui.label(self, _title(), Rect2(0, 14, 640, 26), 20, BLUE, true)
 	_back = Button.new()
 	_back.text = "Close"
 	_back.position = Vector2(500, 324)
@@ -105,7 +105,7 @@ func _draw_page() -> void:
 func _left() -> void:
 	var me := Net.my_id
 	var p := _me()
-	_label(_page, "TO USE", Rect2(40, 50, 260, 14), 10, DIM)
+	Ui.label(_page, "TO USE", Rect2(40, 50, 260, 14), 10, DIM)
 	_y = 66.0
 	var kit := _kind("medkit")
 	var plain := kit == "medkit"
@@ -149,7 +149,7 @@ func _left() -> void:
 
 	var mine: Array = Game.deals.get(me, [])
 	if not mine.is_empty():
-		_label(_page, "DEVIL DEALS", Rect2(40, _y + 2, 260, 14), 10, DIM)
+		Ui.label(_page, "DEVIL DEALS", Rect2(40, _y + 2, 260, 14), 10, DIM)
 		_y += 16
 	for d: Dictionary in mine:
 		var deal: Dictionary = Game.DEALS[d["id"]]
@@ -160,7 +160,7 @@ func _left() -> void:
 			what += "  (%d/10)" % int(d["n"])
 		elif deal.has("n"):
 			what = "Used up" if int(d["n"]) <= 0 else "%s  (%d left)" % [what, int(d["n"])]
-		_label(_page, "%s:  %s" % [deal["name"], what], Rect2(40, _y, 268, 24), 9, GREEN if d["on"] else Color(1.0, 0.5, 0.4), true)
+		Ui.label(_page, "%s:  %s" % [deal["name"], what], Rect2(40, _y, 268, 24), 9, GREEN if d["on"] else Color(1.0, 0.5, 0.4), false, true).add_theme_constant_override("line_spacing", -2)
 		_y += 22
 
 
@@ -191,13 +191,13 @@ func _ammo_card(p: Player) -> void:
 		b.disabled = n <= 0
 		b.pressed.connect(Net.request_item.bind("use", kind, i))
 		_picture(b, preload("res://assets/icons/tools.png"), Rect2(int(w["icon"]) * 160, 0, 160, 80), Rect2(3, 1, 36, 18))
-		_label(b, str(left), Rect2(43, 0, 22, 14), 11, Color(1.0, 0.35, 0.3) if left == 0 else Color.WHITE)
+		Ui.label(b, str(left), Rect2(43, 0, 22, 14), 11, Color(1.0, 0.35, 0.3) if left == 0 else Color.WHITE)
 		var what := "+%d for %d" % [n, n * int(w["cost"])]
 		if n <= 0:
 			what = "Full" if p.stock[i] >= p.stock_max(i) else "Needs %d" % int(w["cost"])
 			if kind != "ammo" and not p.takes_mix(i):
 				what = "Plain only"
-		_label(b, what, Rect2(4, 16, 62, 12), 9, GREEN if n > 0 else DIM)
+		Ui.label(b, what, Rect2(4, 16, 62, 12), 9, GREEN if n > 0 else DIM)
 		_loads.append(b)
 	_y += high + 3
 	if p.gadgets.is_empty():
@@ -225,13 +225,13 @@ func _ammo_card(p: Player) -> void:
 		b.disabled = n <= 0
 		b.pressed.connect(Net.request_item.bind("use", kind, Player.GADGET + k))
 		_picture(b, preload("res://assets/icons/tools.png"), Rect2(int(spec["icon"]) * 160, 0, 160, 80), Rect2(3, 5, 40, 20))
-		_label(b, "%s  %d/%d" % [str(spec["name"]).get_slice(" ", 0), g["n"], g["most"]], Rect2(46, 1, 78, 14), 10, Color(1.0, 0.35, 0.3) if int(g["n"]) == 0 else Color.WHITE)
+		Ui.label(b, "%s  %d/%d" % [str(spec["name"]).get_slice(" ", 0), g["n"], g["most"]], Rect2(46, 1, 78, 14), 10, Color(1.0, 0.35, 0.3) if int(g["n"]) == 0 else Color.WHITE)
 		var what := "+%d for %d ammo" % [n, n * int(spec["ammo"])]
 		if n <= 0:
 			what = "Full" if int(g["n"]) >= int(g["most"]) else "Needs %d ammo" % spec["ammo"]
 			if kind != "ammo" and gadget != "drone":
 				what = "Plain only"
-		_label(b, what, Rect2(46, 15, 78, 12), 9, GREEN if n > 0 else DIM)
+		Ui.label(b, what, Rect2(46, 15, 78, 12), 9, GREEN if n > 0 else DIM)
 		_loads.append(b)
 		x += 130
 	_y += 37
@@ -299,8 +299,8 @@ func _box(item: String, title: String, color: Color, info: String, high: float) 
 	var shape: Vector2 = (art[1] as Rect2).size
 	var tall := 40.0 * shape.y / shape.x
 	_picture(box, art[0], art[1], Rect2(6, 24 - tall / 2.0, 40, tall))
-	_label(box, title, Rect2(56, 0, 206, 16), 12, color)
-	_label(box, info, Rect2(56, 13, 208, 14), 9, DIM.lightened(0.2))
+	Ui.label(box, title, Rect2(56, 0, 206, 16), 12, color)
+	Ui.label(box, info, Rect2(56, 13, 208, 14), 9, DIM.lightened(0.2))
 	return box
 
 
@@ -323,7 +323,7 @@ func _drop_button(to: Control, kind: String, at: Rect2) -> void:
 
 # ------------------------------------------------------------------ found
 func _right() -> void:
-	_label(_page, "COLLECTED", Rect2(336, 50, 260, 14), 10, DIM)
+	Ui.label(_page, "COLLECTED", Rect2(336, 50, 260, 14), 10, DIM)
 	_y = 66.0
 	if Game.keys > 0:
 		_drop_button(_page, "key", Rect2(552, _y + 2, 50, 18))
@@ -358,7 +358,7 @@ func _right() -> void:
 		if Game.relics.has(area) and not area in Game.VAULT_KEYS:
 			_row(ITEMS, region(area), str(Game.RELICS[area]["name"]), "Team: " + str(Game.RELICS[area]["desc"]).to_lower(), GOLD)
 	if _y == 66.0:
-		_label(_page, "Nothing yet. Keys, floppy disks and relics\nshow here once you find them.", Rect2(338, _y, 260, 40), 10, DIM)
+		Ui.label(_page, "Nothing yet. Keys, floppy disks and relics\nshow here once you find them.", Rect2(338, _y, 260, 40), 10, DIM)
 
 
 func _row(sheet: Texture2D, region: Rect2, title: String, info: String, color: Color) -> void:
@@ -368,8 +368,8 @@ func _row(sheet: Texture2D, region: Rect2, title: String, info: String, color: C
 
 
 func _text(title: String, info: String, color: Color) -> void:
-	_label(_page, title, Rect2(380, _y - 2, 230, 14), 11, color)
-	_label(_page, info, Rect2(380, _y + 11, 230, 12), 9, DIM.lightened(0.2))
+	Ui.label(_page, title, Rect2(380, _y - 2, 230, 14), 11, color)
+	Ui.label(_page, info, Rect2(380, _y + 11, 230, 12), 9, DIM.lightened(0.2))
 	_y += 27
 
 
@@ -402,21 +402,6 @@ func _rect(r: Rect2, c: Color) -> void:
 	q.size = r.size
 	q.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_page.add_child(q)
-
-
-func _label(to: Control, text: String, at: Rect2, font_size: int, color: Color, wrap: bool = false) -> Label:
-	var l := Label.new()
-	if wrap:
-		l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		l.add_theme_constant_override("line_spacing", -2)
-	l.text = text
-	l.position = at.position
-	l.size = at.size
-	l.add_theme_font_size_override("font_size", font_size)
-	l.add_theme_color_override("font_color", color)
-	l.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	to.add_child(l)
-	return l
 
 
 func close() -> void:

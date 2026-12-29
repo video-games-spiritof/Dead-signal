@@ -32,14 +32,9 @@ func _ready() -> void:
 		if from_area in line["stops"] and to_area in line["stops"]:
 			_color = line["color"]
 	for side in 2:
-		var l := Label.new()
-		l.text = str(Game.AREAS.get([from_area, to_area][side], {}).get("name", "")).to_upper()
-		l.position = Vector2(40 if side == 0 else 440, 327)
-		l.size = Vector2(160, 18)
+		var l := Ui.label(self, str(Game.AREAS.get([from_area, to_area][side], {}).get("name", "")).to_upper(),
+			Rect2(40 if side == 0 else 440, 327, 160, 18), 13, Color(0.65, 0.7, 0.75) if side == 0 else Color.WHITE)
 		l.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT if side == 0 else HORIZONTAL_ALIGNMENT_LEFT
-		l.add_theme_font_size_override("font_size", 13)
-		l.add_theme_color_override("font_color", Color(0.65, 0.7, 0.75) if side == 0 else Color.WHITE)
-		add_child(l)
 
 
 func _process(delta: float) -> void:

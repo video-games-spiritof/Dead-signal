@@ -26,14 +26,13 @@ func _ready() -> void:
 	add_child(_scene)
 	_shade(Rect2(0, 0, 400, 360), Vector2(0, 0), Vector2(1, 0), .82)  # behind the words
 
-	_title = _label("DEAD SIGNAL", Vector2(LEFT, 30), 44, Color(0.85, 0.15, 0.12))
-	_label("The experiment went wrong. Reboot the computers. Survive.", Vector2(LEFT, 88), 12, Color(0.7, 0.75, 0.8))
+	_title = Ui.label(self, "DEAD SIGNAL", Rect2(LEFT, 30, 640, 54), 44, Color(0.85, 0.15, 0.12))
+	Ui.label(self, "The experiment went wrong. Reboot the computers. Survive.", Rect2(LEFT, 88, 640, 22), 12, Color(0.7, 0.75, 0.8))
 
 	if Game.mask_pieces > 0:  # pieces of the purple mask kept by won runs
-		_label("MASK  %d / %d" % [Game.mask_pieces, Game.MASK_PIECES], Vector2(LEFT, 106), 11,
-			Color(0.75, 0.45, 1.0))
+		Ui.label(self, "MASK  %d / %d" % [Game.mask_pieces, Game.MASK_PIECES], Rect2(LEFT, 106, 640, 21), 11, Color(0.75, 0.45, 1.0))
 
-	_label("build " + Net.BUILD, Vector2(578, 4), 8, Color(0.4, 0.45, 0.5))
+	Ui.label(self, "build " + Net.BUILD, Rect2(578, 4, 640, 18), 8, Color(0.4, 0.45, 0.5))
 	_menu = VBoxContainer.new()
 	_menu.position = Vector2(LEFT, 152)
 	_menu.size = Vector2(150, 120)
@@ -130,17 +129,6 @@ func _button(text: String, cb: Callable) -> Button:
 	b.pressed.connect(cb)
 	_menu.add_child(b)
 	return b
-
-
-func _label(text: String, pos: Vector2, font_size: int, color: Color) -> Label:
-	var l := Label.new()
-	l.text = text
-	l.position = pos
-	l.size = Vector2(640, font_size + 10)
-	l.add_theme_font_size_override("font_size", font_size)
-	l.add_theme_color_override("font_color", color)
-	add_child(l)
-	return l
 
 
 func _on_start() -> void:

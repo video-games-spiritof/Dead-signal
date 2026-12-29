@@ -36,7 +36,7 @@ func _focus() -> void:
 
 
 func _left() -> void:
-	_label(_page, "INSIDE", Rect2(40, 50, 260, 14), 10, DIM)
+	Ui.label(_page, "INSIDE", Rect2(40, 50, 260, 14), 10, DIM)
 	_y = 66.0
 	_takes.clear()
 	var inside := world.stashes.contents(id)
@@ -54,9 +54,9 @@ func _left() -> void:
 		b.pressed.connect(_take.bind(kind))
 		_takes.append(b)
 	if kinds.is_empty():
-		_label(_page, "Empty.", Rect2(40, _y + 4, 260, 20), 14, DIM.lightened(0.2))
+		Ui.label(_page, "Empty.", Rect2(40, _y + 4, 260, 20), 14, DIM.lightened(0.2))
 	var hint := "%s  %s" % [Game.btn_for("interact"), "Close" if kinds.is_empty() else "Take everything"]
-	_label(_page, hint, Rect2(40, 328, 300, 16), 10, BLUE)
+	Ui.label(_page, hint, Rect2(40, 328, 300, 16), 10, BLUE)
 
 
 ## [name, what it does, colour]
@@ -85,7 +85,7 @@ func _art(item: String) -> Array:
 
 
 func _right() -> void:
-	_label(_page, "YOU CARRY", Rect2(336, 50, 260, 14), 10, DIM)
+	Ui.label(_page, "YOU CARRY", Rect2(336, 50, 260, 14), 10, DIM)
 	_y = 66.0
 	var me := Net.my_id
 	for row: Array in [["medkit", "MEDKIT", GREEN], ["ammo", "AMMO", DroppedItem.COLORS["ammo"]], ["shield", "SHIELD", BLUE], ["overcharge", "OVERCHARGE CELL", DroppedItem.COLORS["overcharge"]]]:
@@ -96,7 +96,7 @@ func _right() -> void:
 	if Game.keys > 0:
 		_row(KEY_ICON, Rect2(0, 0, 64, 40), "KEY  x%d" % Game.keys, "", GOLD)
 	if _y == 66.0:
-		_label(_page, "Nothing yet.", Rect2(338, _y, 260, 20), 10, DIM)
+		Ui.label(_page, "Nothing yet.", Rect2(338, _y, 260, 20), 10, DIM)
 
 
 func _take(kind: String) -> void:

@@ -279,14 +279,7 @@ static func _tall(text: String, width: float, font_size: int) -> float:
 
 
 static func _text(to: Control, text: String, r: Rect2, font_size: int, color: Color) -> Label:
-	var l := Label.new()
-	l.text = text
-	l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART if r.size.y > 20.0 else TextServer.AUTOWRAP_OFF
-	l.add_theme_font_size_override("font_size", font_size)
-	l.add_theme_color_override("font_color", color)
+	var l := Ui.label(to, text, r, font_size, color, false, r.size.y > 20.0)
 	l.add_theme_constant_override("line_spacing", -2)
-	l.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	to.add_child(l)
-	l.position = r.position
-	l.size = r.size  # last: before the text may wrap or has its size, it would be made as wide as the text
+	l.size = r.size
 	return l

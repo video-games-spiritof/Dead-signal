@@ -28,9 +28,9 @@ func _ready() -> void:
 	bg.color = Color(0.01, 0.02, 0.04, 0.8)
 	bg.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	add_child(bg)
-	_label(self, "SLOT MACHINE", Vector2(0, 46), 640, 18, GOLD)
-	_label(self, "Choose one", Vector2(0, 70), 640, 10, Color(0.6, 0.65, 0.7))
-	_label(self, "%s LEAVE: YOUR SPIN WAITS AT THE MACHINE" % Game.btn("B", "ESC"), Vector2(0, 336), 640, 9, Color(1, 1, 1, 0.35))
+	Ui.label(self, "SLOT MACHINE", Rect2(0, 46, 640, 0), 18, GOLD, true, true)
+	Ui.label(self, "Choose one", Rect2(0, 70, 640, 0), 10, Color(0.6, 0.65, 0.7), true, true)
+	Ui.label(self, "%s LEAVE: YOUR SPIN WAITS AT THE MACHINE" % Game.btn("B", "ESC"), Rect2(0, 336, 640, 0), 9, Color(1, 1, 1, 0.35), true, true)
 	for t in Game.tools_for(player.char_id):
 		_icons.append(int(t["icon"]))
 	_reroll = Button.new()
@@ -149,25 +149,12 @@ func _card(pick: int) -> Button:
 	tr.position = Vector2(CARD.x / 2.0 - 44, 8)
 	tr.size = Vector2(88, 44)
 	b.add_child(tr)
-	_label(b, str(up["set"]["name"]), Vector2(6, 58), CARD.x - 12, 14, BLUE if side else Color.WHITE)
-	_label(b, "%s  -  %s" % [str(base["name"]), "SIDE-GRADE" if side else "UPGRADE"], Vector2(6, 78), CARD.x - 12, 9, BLUE if side else GOLD)
-	_label(b, str(up["desc"]), Vector2(10, 98), CARD.x - 20, 10, Color(0.8, 0.85, 0.9))
+	Ui.label(b, str(up["set"]["name"]), Rect2(6, 58, CARD.x - 12, 0), 14, BLUE if side else Color.WHITE, true, true)
+	Ui.label(b, "%s  -  %s" % [str(base["name"]), "SIDE-GRADE" if side else "UPGRADE"], Rect2(6, 78, CARD.x - 12, 0), 9, BLUE if side else GOLD, true, true)
+	Ui.label(b, str(up["desc"]), Rect2(10, 98, CARD.x - 20, 0), 10, Color(0.8, 0.85, 0.9), true, true)
 	if adds:  # goes on top of what the tool already has
-		_label(b, "+ " + str(player.tool(i)["name"]), Vector2(6, 156), CARD.x - 12, 9, Color(0.5, 1.0, 0.6))
+		Ui.label(b, "+ " + str(player.tool(i)["name"]), Rect2(6, 156, CARD.x - 12, 0), 9, Color(0.5, 1.0, 0.6), true, true)
 	return b
-
-
-func _label(to: Control, text: String, pos: Vector2, width: float, font_size: int, color: Color) -> void:
-	var l := Label.new()
-	l.text = text
-	l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	l.position = pos
-	l.size = Vector2(width, 0)
-	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	l.add_theme_font_size_override("font_size", font_size)
-	l.add_theme_color_override("font_color", color)
-	l.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	to.add_child(l)
 
 
 func _pick(pick: int) -> void:

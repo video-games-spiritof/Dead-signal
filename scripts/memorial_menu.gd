@@ -19,12 +19,12 @@ func _ready() -> void:
 	theme = Game.ui_theme()
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	_rect(Rect2(0, 0, 640, 360), Color(0.02, 0.015, 0.01, 0.8))
-	_label(Memorial.TEXT, Rect2(0, 70, 640, 30), 20, GOLD)
-	_label("What you give here never comes back.", Rect2(0, 100, 640, 16), 11, GREY)
+	Ui.label(self, Memorial.TEXT, Rect2(0, 70, 640, 30), 20, GOLD, true)
+	Ui.label(self, "What you give here never comes back.", Rect2(0, 100, 640, 16), 11, GREY, true)
 	_rect(Rect2(170, 140, 300, 8), Color(0.14, 0.12, 0.10))
 	_bar = _rect(Rect2(170, 140, 0, 8), GOLD)
-	_given = _label("", Rect2(0, 152, 640, 18), 13, Color.WHITE)
-	_money = _label("", Rect2(0, 174, 640, 16), 11, GREY)
+	_given = Ui.label(self, "", Rect2(0, 152, 640, 18), 13, Color.WHITE, true)
+	_money = Ui.label(self, "", Rect2(0, 174, 640, 16), 11, GREY, true)
 	for i in OFFERS.size() + 1:
 		var b := Button.new()
 		b.position = Vector2(60 + i * 132, 212)
@@ -88,19 +88,6 @@ func _rect(r: Rect2, c: Color) -> ColorRect:
 	q.size = r.size
 	add_child(q)
 	return q
-
-
-func _label(text: String, at: Rect2, font_size: int, color: Color) -> Label:
-	var l := Label.new()
-	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	l.text = text
-	l.position = at.position
-	l.size = at.size
-	l.add_theme_font_size_override("font_size", font_size)
-	l.add_theme_color_override("font_color", color)
-	l.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	add_child(l)
-	return l
 
 
 func close() -> void:

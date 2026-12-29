@@ -69,12 +69,6 @@ func _rect(r: Rect2, color: Color, everything: bool = false) -> ColorRect:
 
 
 func _label(text: String, y: float, font_size: int, color: Color) -> void:
-	var l := Label.new()
+	var l := Ui.label(self, text, Rect2(0, y, 640, font_size + 10), font_size, color, true)
 	l.theme = Game.ui_theme()
-	l.text = text
-	l.position = Vector2(0, y)
 	l.size = Vector2(640, font_size + 10)
-	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	l.add_theme_font_size_override("font_size", font_size)
-	l.add_theme_color_override("font_color", color)
-	add_child(l)

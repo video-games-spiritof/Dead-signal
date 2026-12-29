@@ -169,14 +169,9 @@ func _exit_tree() -> void:
 
 
 func _label(pos: Vector2, font_size: int, color: Color) -> Label:
-	var l := Label.new()
-	l.position = pos
-	l.add_theme_font_size_override("font_size", font_size)
-	l.add_theme_color_override("font_color", color)
+	var l := Ui.label(self, "", Rect2(pos, Vector2.ZERO), font_size, color)
 	l.add_theme_color_override("font_outline_color", Color.BLACK)
 	l.add_theme_constant_override("outline_size", 4)
-	l.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	add_child(l)
 	return l
 
 

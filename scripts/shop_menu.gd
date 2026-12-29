@@ -25,8 +25,8 @@ func _ready() -> void:
 	bg.color = Color(0.01, 0.015, 0.025)
 	bg.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	add_child(bg)
-	_label(self, "SHOP", Rect2(0, 8, 640, 30), 20, Color(0.6, 0.9, 1.0), true)
-	_money = _label(self, "", Rect2(0, 34, 640, 22), 14, GOLD, true)
+	Ui.label(self, "SHOP", Rect2(0, 8, 640, 30), 20, Color(0.6, 0.9, 1.0), true)
+	_money = Ui.label(self, "", Rect2(0, 34, 640, 22), 14, GOLD, true)
 	var scroll := ScrollContainer.new()
 	scroll.position = Vector2(70, 62)
 	scroll.size = Vector2(500, 256)
@@ -110,8 +110,8 @@ func _row(item: String, title: String, color: Color, icons: Array) -> void:
 		i.position = Vector2(x, 3 + (32 - i.size.y) / 2.0)
 		x += i.size.x
 		row.add_child(i)
-	_label(row, title, Rect2(78, 0, 290, 16), 12, color)
-	var state := _label(row, "", Rect2(78, 15, 282, 24), 9, DIM)
+	Ui.label(row, title, Rect2(78, 0, 290, 16), 12, color)
+	var state := Ui.label(row, "", Rect2(78, 15, 282, 24), 9, DIM)
 	state.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	var buy := Button.new()
 	buy.position = Vector2(368, 6)
@@ -196,19 +196,6 @@ func _show_won(items: Array[String]) -> void:
 		_won = null
 		_focus("chest"))
 	add_child(_won)
-
-
-func _label(parent: Control, text: String, r: Rect2, font_size: int, color: Color, centered: bool = false) -> Label:
-	var l := Label.new()
-	l.text = text
-	l.position = r.position
-	l.size = r.size
-	if centered:
-		l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	l.add_theme_font_size_override("font_size", font_size)
-	l.add_theme_color_override("font_color", color)
-	parent.add_child(l)
-	return l
 
 
 func _input(event: InputEvent) -> void:

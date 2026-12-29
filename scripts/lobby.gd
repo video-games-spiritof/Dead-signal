@@ -22,9 +22,9 @@ func _ready() -> void:
 	bg.set_anchors_preset(Control.PRESET_FULL_RECT)
 	add_child(bg)
 	var host := Game.lobby_mode == "host"
-	_label("HOST A GAME" if host else "JOIN A GAME", Vector2(0, 14), 22, Color(0.85, 0.15, 0.12), 640)
+	Ui.label(self, "HOST A GAME" if host else "JOIN A GAME", Rect2(0, 14, 640, 32), 22, Color(0.85, 0.15, 0.12), true)
 
-	_label("Name", Vector2(150, 60), 11, Color(0.7, 0.75, 0.8), 80)
+	Ui.label(self, "Name", Rect2(150, 60, 80, 21), 11, Color(0.7, 0.75, 0.8), true)
 	_name = LineEdit.new()
 	_name.text = Net.my_name
 	_name.position = Vector2(230, 56)
@@ -57,7 +57,7 @@ func _ready() -> void:
 			_continue.text = "CONTINUE SAVED RUN"
 			_continue.pressed.connect(func() -> void: Net.resume_game())
 			add_child(_continue)
-		_label("Invite code", Vector2(120, 176), 11, Color(0.7, 0.75, 0.8), 110)
+		Ui.label(self, "Invite code", Rect2(120, 176, 110, 21), 11, Color(0.7, 0.75, 0.8), true)
 		_code = LineEdit.new()
 		_code.editable = false
 		_code.placeholder_text = "preparing…"
@@ -66,7 +66,7 @@ func _ready() -> void:
 		add_child(_code)
 		_small_button("COPY", Vector2(416, 172), _copy_code)
 	else:
-		_label("Code or IP", Vector2(120, 176), 11, Color(0.7, 0.75, 0.8), 110)
+		Ui.label(self, "Code or IP", Rect2(120, 176, 110, 21), 11, Color(0.7, 0.75, 0.8), true)
 		_ip = LineEdit.new()
 		_ip.placeholder_text = "paste the host's code"
 		_ip.position = Vector2(230, 172)
@@ -93,8 +93,8 @@ func _ready() -> void:
 		column[i].focus_neighbor_top = column[i].get_path_to(column[maxi(i - 1, 0)])
 		column[i].focus_neighbor_bottom = column[i].get_path_to(column[mini(i + 1, column.size() - 1)])
 
-	_status = _label("", Vector2(0, 203), 10, Color(0.6, 0.85, 1.0), 640)
-	_list = _label("", Vector2(0, 234), 11, Color(0.85, 0.88, 0.9), 640)
+	_status = Ui.label(self, "", Rect2(0, 203, 640, 20), 10, Color(0.6, 0.85, 1.0), true)
+	_list = Ui.label(self, "", Rect2(0, 234, 640, 21), 11, Color(0.85, 0.88, 0.9), true)
 	Net.invite.status.connect(_on_invite_status)
 	Net.invite.code_changed.connect(_on_code)
 	Net.lobby_changed.connect(_refresh)
@@ -105,18 +105,6 @@ func _ready() -> void:
 		_start.grab_focus()
 	else:
 		_connect.grab_focus()
-
-
-func _label(text: String, pos: Vector2, font_size: int, color: Color, width: float) -> Label:
-	var l := Label.new()
-	l.text = text
-	l.position = pos
-	l.size = Vector2(width, font_size + 10)
-	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	l.add_theme_font_size_override("font_size", font_size)
-	l.add_theme_color_override("font_color", color)
-	add_child(l)
-	return l
 
 
 func _pick(id: String) -> void:

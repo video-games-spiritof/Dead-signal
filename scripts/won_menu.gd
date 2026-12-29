@@ -64,16 +64,20 @@ func _ready() -> void:
 		r.visible = false
 		add_child(r)
 		_reels.append(r)
-		var name_l := _line(Game.item_name(items[i]), Rect2(x - 97, REEL_Y + REEL.y + 12, 194, 34), 13, GOLD)
-		var desc := _line(Game.item_desc(items[i]), Rect2(x - 97, REEL_Y + REEL.y + 46, 194, 60), 9, Color(0.78, 0.82, 0.88))
+		var name_l := Ui.label(self, Game.item_name(items[i]), Rect2(x - 97, REEL_Y + REEL.y + 12, 194, 34), 13, GOLD, true, true)
+		var desc := Ui.label(self, Game.item_desc(items[i]), Rect2(x - 97, REEL_Y + REEL.y + 46, 194, 60), 9, Color(0.78, 0.82, 0.88), true, true)
 		if items.size() == 1:
 			desc.position.x = 150
 			desc.size.x = 340
 		_words.append([name_l, desc])
+		name_l.z_index = 2  # over what flies
+		desc.z_index = 2
 		name_l.visible = false
 		desc.visible = false
-	_title = _line(TITLES[kind], Rect2(0, 18, 640, 34), 24, GOLD)
-	_hint = _line("%s SKIP" % Game.btn("A", "ENTER"), Rect2(0, 336, 640, 16), 9, Color(1, 1, 1, 0.35))
+	_title = Ui.label(self, TITLES[kind], Rect2(0, 18, 640, 34), 24, GOLD, true, true)
+	_hint = Ui.label(self, "%s SKIP" % Game.btn("A", "ENTER"), Rect2(0, 336, 640, 16), 9, Color(1, 1, 1, 0.35), true, true)
+	_title.z_index = 2
+	_hint.z_index = 2
 	_ok = Button.new()
 	_ok.text = "Take them" if items.size() > 1 else "Take it"
 	_ok.position = Vector2(260, 326)
@@ -312,20 +316,6 @@ func _draw_air() -> void:
 	_air.draw_set_transform(Vector2.ZERO)
 	if _glow > 0.0:
 		_air.draw_rect(Rect2(Vector2.ZERO, size), Color(1, .9, .6, _glow * _glow * .75))
-
-
-func _line(text: String, r: Rect2, font_size: int, color: Color) -> Label:
-	var l := Label.new()
-	l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART  # before the text, or its width would be the whole line's
-	l.text = text
-	l.position = r.position
-	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	l.add_theme_font_size_override("font_size", font_size)
-	l.add_theme_color_override("font_color", color)
-	l.z_index = 2
-	add_child(l)
-	l.size = r.size
-	return l
 
 
 func _input(event: InputEvent) -> void:
