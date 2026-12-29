@@ -1,28 +1,13 @@
 class_name Station
-extends Node2D
+extends Fixture
 ## Subway route console on the station platform. Interact to choose another area. Online, the metro waits there
 ## until the whole team is in it (Net.request_ride).
 
-const RANGE := 26.0
-
-var world: World
 var _in := 0.0  ## seconds the player at this machine has waited in the metro
 
 func _ready() -> void:
-	var l := Lamp.new()
-	l.reach = 2.4
-	l.color = Color(0.4, 0.8, 1.0)
-	l.position = Vector2(0, -14)
-	add_child(l)
-	var body := StaticBody2D.new()
-	body.collision_layer = 1
-	var shape := CollisionShape2D.new()
-	var rect := RectangleShape2D.new()
-	rect.size = Vector2(12, 6)
-	shape.shape = rect
-	shape.position = Vector2(0, -2)
-	body.add_child(shape)
-	add_child(body)
+	_put_lamp(Color(0.4, 0.8, 1.0), 2.4, Vector2(0, -14))
+	_put_body(Vector2(12, 6))
 
 
 ## where the player stands when getting off the train
@@ -39,10 +24,7 @@ func _process(delta: float) -> void:
 				Net.request_ride("")
 		return
 	# only the person at this machine uses this console (its menu is local UI)
-	var p := world.player
-	if not is_instance_valid(p) or p.dead or not p.is_local() or world.state != "play":
-		return
-	if p.global_position.distance_to(global_position) > RANGE:
+	if _user() == null:
 		return
 	if Net.train() != "":
 		world.hud.prompt = "%s GET IN THE METRO TO %s  ·  %s" % [Game.btn_for("interact"),

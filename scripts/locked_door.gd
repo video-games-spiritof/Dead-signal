@@ -1,5 +1,5 @@
 class_name LockedDoor
-extends Node2D
+extends HoldSpot
 ## A steel door across a corridor (ShipMaps "doors"). A normal one opens with any key the team
 ## carries (hold Interact, uses the key up); a "free" one (the cool room's) needs none; Green's and White's cells want their
 ## own key (two halves, Game.RIVALS), and stay open on every run once the whole team has beaten them; a "boss" one
@@ -7,39 +7,25 @@ extends Node2D
 ## the ground in front of whoever is there once every computer is online. What's behind it only spawns once it opens
 ## (World.on_door_opened). Its state lives in Game.doors_open, so it's shared and saved.
 
-const RANGE := 40.0
-const HOLD_TIME := 1.0
 const COLORS := {"free": Color(0.55, 0.85, 1.0), "normal": Color(1.0, 0.8, 0.3), "green": Color(0.35, 0.95, 0.4), "white": Color(0.92, 0.92, 1.0),
 	"boss": Color(1.0, 0.3, 0.25), "city": Color(1.0, 0.3, 0.25)}
 const WALL_WAIT := 3.0  ## s somebody has been there before the city's wall comes down
 
-var world: World
 var index := 0  ## in MapGen.doors
 var key := "normal"
 var size := Vector2(48, 16)
-var progress := 0.0
 var _shape: CollisionShape2D
-var _ring: Ring
 var _open := false
 var _k := 1.0  ## 1 shut .. 0 open (animated)
 var _wait := 0.0
 
 
 func _ready() -> void:
-	var body := StaticBody2D.new()
-	body.collision_layer = 1
-	_shape = CollisionShape2D.new()
-	var rect := RectangleShape2D.new()
-	rect.size = size
-	_shape.shape = rect
-	body.add_child(_shape)
-	add_child(body)
-	_ring = Ring.new()
-	_ring.radius = 12.0
-	_ring.color = COLORS[key]
-	_ring.manual = true
-	_ring.visible = false
-	world.glow.add_child(_ring)
+	reach = 40.0 if key != "city" else 80.0
+	hold_time = 1.0 if key != "free" else 0.1
+	tick = []
+	_shape = _put_body(size, Vector2.ZERO)
+	_put_ring(COLORS[key])
 	if is_open():  # an area built after its door was opened
 		_open = true
 		_k = 0.0
@@ -69,21 +55,14 @@ func _process(delta: float) -> void:
 	var goal := 0.0 if _open else 1.0
 	if not is_equal_approx(_k, goal):
 		_k = move_toward(_k, goal, delta * (2.5 if key != "city" else 0.3))
-	var v := world.player
-	if not _open and is_instance_valid(v) and not v.dead and world.state == "play" and _near(v):
+	if not _open and _watched():
 		world.hud.prompt = _prompt()
 	if not _open and not world.puppet:
 		if key == "city":
 			_tick_wall(delta)
 		else:
 			_tick_unlock(delta)
-	_ring.visible = not _open and progress > 0.0
-	_ring.hover(global_position, 26.0)
-	_ring.progress = progress
-
-
-func _near(p: Player) -> bool:
-	return p.global_position.distance_to(global_position) < (RANGE if key != "city" else 80.0)
+	_show_ring(not _open, 26.0)
 
 
 func _prompt() -> String:
@@ -119,24 +98,8 @@ func _tick_wall(delta: float) -> void:
 
 ## host: a living player holds Interact next to it, with a key to spend
 func _tick_unlock(delta: float) -> void:
-	var holding := false
-	if key != "boss" and _has_key() and world.state == "play":
-		for p in world.alive_players():
-			if p.inp.interact and _near(p):
-				holding = true
-				break
-	if not holding:
-		progress = maxf(0.0, progress - delta)
-		return
-	progress += delta / (HOLD_TIME if key != "free" else 0.1)
-	if progress >= 1.0:
-		progress = 0.0
+	if _tick_hold(delta, key != "boss" and _has_key() and _holder() != null):
 		if key == "normal":
 			Game.keys -= 1
 		Game.doors_open[Game.door_id(world.area, index)] = true
 		Net.mark_global_dirty()
-
-
-func _notification(what: int) -> void:
-	if what == NOTIFICATION_PREDELETE and is_instance_valid(_ring):
-		_ring.queue_free()

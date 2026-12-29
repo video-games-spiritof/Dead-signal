@@ -397,7 +397,7 @@ func _ride(peer: int, dest: String) -> void:
 				w.view_player(peer)
 			mark_global_dirty()
 		return
-	if p.aboard or p.global_position.distance_to(w.station.global_position) > Station.RANGE * 2.0:
+	if p.aboard or p.global_position.distance_to(w.station.global_position) > w.station.reach * 2.0:
 		return
 	if train() != "":
 		dest = train()  # it's already going somewhere
@@ -867,7 +867,7 @@ func _c_spin(discount: bool) -> void:
 func _spin(peer: int, discount: bool) -> void:
 	var w := Game.areas.get(Game.current_area) as World
 	var p := w.player_by_peer(peer) if w else null
-	if p and not p.dead and w.slots and p.global_position.distance_to(w.slots.global_position) < SlotMachine.RANGE + 24.0:
+	if p and not p.dead and w.slots and p.global_position.distance_to(w.slots.global_position) < w.slots.reach + 24.0:
 		Game.spin(peer, discount)
 
 

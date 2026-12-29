@@ -1,30 +1,17 @@
 class_name SlotMachine
-extends Node2D
+extends Fixture
 ## The slot machine of the Cantina's hall. Interact next to it to pay a spin with your chips: its reels open at once
 ## (UpgradeMenu). It stays where it is, so one comes back to it with the chips of the next computers.
 
-const RANGE := 28.0
 const COLORS: Array[Color] = [Color(1.0, 0.45, 0.8), Color(1.0, 0.8, 0.35)]
 
-var world: World
-var _light: Lamp
 var _t := 0.0
 
 
 func _ready() -> void:
-	_light = Lamp.new()
-	_light.reach = 11.0
-	_light.position = Vector2(0, 14)
-	add_child(_light)
-	var body := StaticBody2D.new()
-	body.collision_layer = 1
-	var shape := CollisionShape2D.new()
-	var rect := RectangleShape2D.new()
-	rect.size = Vector2(26, 11)
-	shape.shape = rect
-	shape.position = Vector2(0, -2)
-	body.add_child(shape)
-	add_child(body)
+	reach = 28.0
+	_put_lamp(Color.WHITE, 11.0, Vector2(0, 14))
+	_put_body(Vector2(26, 11))
 
 
 func _process(delta: float) -> void:
@@ -32,11 +19,11 @@ func _process(delta: float) -> void:
 	_light.color = COLORS[int(_t * 1.5) % 2]
 	_light.energy = 2.0 + 0.4 * sin(_t * 6.0)
 	# only the person at this machine plays here (the reels are local)
-	var p := world.player
-	if not is_instance_valid(p) or p.dead or not p.is_local() or world.state != "play":
+	var p := _user()
+	if p == null:
 		return
 	var d := p.global_position.distance_to(global_position)
-	if d > RANGE or world.terminals.any(func(t: Terminal) -> bool: return p.global_position.distance_to(t.global_position) <= d):
+	if world.terminals.any(func(t: Terminal) -> bool: return p.global_position.distance_to(t.global_position) <= d):
 		return
 	var key := Game.btn_for("interact")
 	var chips := Game.chips_of(p.peer_id)
