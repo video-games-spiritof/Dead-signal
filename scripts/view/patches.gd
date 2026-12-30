@@ -1,13 +1,14 @@
 class_name Patches
 extends Node3D
-## What burns, bubbles or rots on the floor (Hazard), but frost and smoke (Fx3D): the ground itself (shaders/patch.gdshader)
-## and what rises from it, flames, sparks and fumes (shaders/flame.gdshader). Two draw calls for all of them.
+## What burns, bubbles, rots or freezes on the floor (Hazard; smoke is in Fx3D): the ground itself (shaders/patch.gdshader)
+## and what rises from it, flames, sparks and fumes (shaders/flame.gdshader), crystals of ice (shaders/ice.gdshader). Three draw calls for all of them.
 ## Nothing in it blinks: flames sway and embers breathe slowly (see "No fast flashing" in dev_doc.md).
 
-enum {FIRE, POOL, GRAIN}  ## grounds, as the shader numbers them
+enum {FIRE, POOL, GRAIN, ICE}  ## grounds, as the shader numbers them
 enum {TONGUE, SPARK, FUME}
 const GROUNDS := 96
 const RISING := 480
+const CRYSTALS := 260
 const SPILL := 1.0  ## tiles of light around a patch
 const S := Fx3D.S
 ## kind of hazard -> its ground, its colour, and for flames how yellow their heart is, for the others how thick their fumes are
@@ -19,12 +20,16 @@ const LOOKS := {
 	"rot": [POOL, Color(.74, .80, .16), .34],
 	"goo": [POOL, Color(.22, .58, 1.0), .0],
 	"grain": [GRAIN, Color(.62, .47, .22), .42],
+	"frost": [ICE, Color(.50, .84, 1.0), .16],
+	"deep_frost": [ICE, Color(.26, .56, 1.0), .22],  # the enraged Lich's: a deeper blue
 }
 
 static var _noise: Texture2D
 var _ground: MultiMeshInstance3D
 var _rising: MultiMeshInstance3D
+var _ice: MultiMeshInstance3D
 var _grounds := 0
+var _standing := 0
 var _risen := 0
 var _clock := 0.0
 
@@ -36,6 +41,7 @@ func _ready() -> void:
 	standing.center_offset = Vector3(0, .5, 0)
 	_ground = _multi(lying, GROUNDS, _mat("patch", 0))
 	_rising = _multi(standing, RISING, _mat("flame", 1))
+	_ice = _multi(_crystal(), CRYSTALS, _mat("ice", 0))
 
 
 static func _mat(what: String, order: int) -> ShaderMaterial:
@@ -86,15 +92,18 @@ func _multi(mesh: Mesh, n: int, mat: Material) -> MultiMeshInstance3D:
 func begin(delta: float) -> void:
 	_grounds = 0
 	_risen = 0
+	_standing = 0
 	_clock = fmod(_clock + delta, 3600.0)
 
 
 func flush() -> void:
 	_ground.multimesh.visible_instance_count = _grounds
 	_rising.multimesh.visible_instance_count = _risen
+	_ice.multimesh.visible_instance_count = _standing
 	if _grounds > 0:
 		(_ground.material_override as ShaderMaterial).set_shader_parameter("clock", _clock)
 		(_rising.material_override as ShaderMaterial).set_shader_parameter("clock", _clock)
+		(_ice.material_override as ShaderMaterial).set_shader_parameter("clock", _clock)
 
 
 ## `p`, `radius`: px. `t`: its age, `fade`: 0 to 1
@@ -112,8 +121,11 @@ func draw(kind: String, p: Vector2, radius: float, t: float, fade: float, own: f
 	var part := lerpf(.6, 1.0, float(Graphics.now("mess")))  # fewer of them on low graphics
 	if ground == FIRE:
 		_burn(p, radius, t, fade, own, c, look[2], part)
-	elif float(look[2]) > 0.0:
-		_fume(p, radius, t, fade, own, c, look[2], part)
+	else:
+		if ground == ICE:
+			_freeze(p, radius, t, fade, own, c, part)
+		if float(look[2]) > 0.0:
+			_fume(p, radius, t, fade, own, c, look[2], part)
 
 
 func _burn(p: Vector2, radius: float, t: float, fade: float, own: float, c: Color, heart: float, part: float) -> void:
@@ -133,6 +145,47 @@ func _burn(p: Vector2, radius: float, t: float, fade: float, own: float, c: Colo
 		var q := Vector2.from_angle(floorf(beat) * 2.4 + i * 1.9 + own) * radius * .8 * sqrt(h)
 		var at := Fx3D.flat(p + q, .25 + 1.5 * k) + Vector3(sin(t * 2.3 + i) * .12, 0, 0)
 		_rise(at, Vector2.ONE * (.035 + .035 * h), c, Color(h, fade * sin(k * PI), SPARK, 0))
+
+
+## crystals shoot up, leaning outwards, the tallest around the edge; they sink back when the ice goes
+func _freeze(p: Vector2, radius: float, t: float, fade: float, own: float, c: Color, part: float) -> void:
+	var n := clampi(int(radius * radius / 34.0 * part), 3, 40)
+	for i in n:
+		if _standing >= CRYSTALS:
+			return
+		var h := fposmod(sin(own + i * 12.9898) * 43758.5, 1.0)
+		var g := fposmod(sin(own * 2.1 + i * 78.233) * 24634.6, 1.0)
+		var far := sqrt((i + .5) / n)
+		var out := Vector2.from_angle(i * 2.399 + own)
+		var up := clampf((t - .10 * g) / .16, 0, 1)
+		up = (up + sin(up * PI) * .25) * fade  # a little too far, then back
+		if up <= .01:
+			continue
+		var tall := (.34 + .72 * h * h) * (.55 + .60 * far) * up
+		var wide := (.085 + .075 * g) * (.6 + .4 * up)
+		var lean := Basis(Vector3(out.y, 0, -out.x), -(.12 + .50 * far * g))
+		_ice.multimesh.set_instance_transform(_standing, Transform3D(lean * Basis(Vector3.UP, h * TAU) * Basis.from_scale(Vector3(wide, tall, wide)),
+			Fx3D.flat(p + out * radius * .88 * far, .01)))
+		_ice.multimesh.set_instance_color(_standing, c)
+		_ice.multimesh.set_instance_custom_data(_standing, Color(h, 0, 0, 0))
+		_standing += 1
+
+
+## a six-sided column, a little wider at the top, ending in a point that isn't quite in the middle. 1 high, 1 in radius
+static func _crystal() -> ArrayMesh:
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	st.set_smooth_group(-1)
+	var tip := Vector3(.22, 1, -.12)
+	for i in 6:
+		var a := Vector3(cos(TAU * i / 6), 0, sin(TAU * i / 6))
+		var b := Vector3(cos(TAU * (i + 1) / 6), 0, sin(TAU * (i + 1) / 6))
+		var a1 := a * 1.05 + Vector3(0, .50 + .12 * (i % 2), 0)
+		var b1 := b * 1.05 + Vector3(0, .50 + .12 * ((i + 1) % 2), 0)
+		for v: Vector3 in [a * .8, b1, a1, a * .8, b * .8, b1, a1, b1, tip]:
+			st.add_vertex(v)
+	st.generate_normals()
+	return st.commit()
 
 
 func _fume(p: Vector2, radius: float, t: float, fade: float, own: float, c: Color, thick: float, part: float) -> void:

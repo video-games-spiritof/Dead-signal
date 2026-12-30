@@ -16,6 +16,7 @@ varying flat vec3 tone;
 
 const float FIRE = 0.0;
 const float GRAIN = 2.0;
+const float ICE = 3.0;
 
 float hash(vec2 p) {
 	p = fract(p * vec2(0.1031, 0.1130));
@@ -102,6 +103,21 @@ void fragment() {
 		cover = inside * 0.93;
 		light = body * cover + mix(tone, vec3(1.0), 0.45) * (shine * 0.30 + brim * 0.55) * inside + mix(tone, vec3(1.0), 0.3) * (b.x * 0.95 + s.x * 0.8) * inside;
 		light += tone * 0.10 * smoothstep(-0.7, 0.0, deep) * (1.0 - inside);
+	} else if (own.z > ICE - 0.5) {
+		// a sheet of ice: clear and dark, cracked, with frost creeping in from its edge. No outline: a trail is many
+		// of them on top of each other, and has to look like one
+		float n1 = texture(noise, at * 0.30).r;
+		vec4 fine = texture(noise, at * 0.85 + 0.17);
+		float cracks = pow(1.0 - abs(2.0 * n1 - 1.0), 22.0) + 0.5 * pow(1.0 - abs(2.0 * texture(noise, at * 0.47 + 0.6).g - 1.0), 26.0);
+		float inside = smoothstep(-0.06, 0.14, deep + (fine.r - 0.5) * 0.22);
+		float frost = smoothstep(0.42, 0.75, fine.g * 0.6 + n1 * 0.25 + 0.38 * smoothstep(0.55, 0.0, deep));
+		vec2 lean = vec2(texture(noise, at * 0.13 + vec2(0.02, 0.0)).b, texture(noise, at * 0.13 + vec2(0.0, 0.02)).b) - texture(noise, at * 0.13).b;
+		float shine = pow(smoothstep(0.0, 0.13, -lean.x * 0.7 - lean.y), 2.0);
+		vec3 pale = mix(tone, vec3(1.0), 0.45);
+		vec3 body = tone * (0.10 + 0.10 * n1) + pale * (frost * 0.22 + shine * 0.18 + min(cracks, 1.0) * 0.20);
+		cover = inside * (0.72 + 0.22 * frost);
+		light = body * inside;
+		light += tone * 0.05 * smoothstep(-0.6, 0.1, deep) * (1.0 - inside);
 	} else {
 		// rotten grain, spilled and mouldy
 		vec2 g = at * 7.0 + (slow.gb - 0.5) * 3.0;

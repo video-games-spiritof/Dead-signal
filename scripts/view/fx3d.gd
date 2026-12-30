@@ -563,12 +563,6 @@ func _hazard(h: Hazard) -> void:
 				var a := i * 2.399 + t * (1.5 + .1 * i)
 				var rr := rad * (.35 + .6 * fmod(i * .37 + t * .4, 1.0))
 				puff(flat(p + Vector2.from_angle(a) * rr, .3 + 1.6 * fmod(i * .29 + t * .5, 1.0)), .22 + .25 * k, Color(c, (.35 + .45 * k) * fade))
-		"frost", "deep_frost":
-			disc(p, rad, Color(c, .32 * fade))
-			arc(p, rad, 0, TAU, 1.2, Color(c.lightened(.3), .6 * fade))
-			var m := clampi(int(rad * rad / 70.0), 3, 36)
-			for i in m:  # little crystals standing in it
-				lick(flat(p + Vector2.from_angle(i * 2.399 + h._seed) * rad * .95 * sqrt((i + .5) / m)), (.14 + .12 * absf(sin(i * 7.7))) * fade, c.lightened(.2) * .5)
 		_:
 			_patches.draw(h.kind, p, rad, t, fade, h._seed)
 
