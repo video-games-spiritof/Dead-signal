@@ -480,7 +480,7 @@ static func _build(b: Bake, floor_b: Bake, prop: Prop, p: Vector3) -> void:
 		"cradle":
 			_cradle(b, p, prop.variant)
 		"drawing":
-			_drawing(floor_b, p + Vector3(0, 1.0, -.385), prop.variant)
+			_drawing(floor_b, p + Vector3(0, 2.18 if prop.variant == 7 else 1.0, -.385), prop.variant)  # 7: above the pipes, with room for what's written over it
 		"black_blood":
 			_black_blood(floor_b, p, prop.variant)
 		"poker_chair":

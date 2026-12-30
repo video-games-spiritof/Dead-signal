@@ -85,6 +85,8 @@ var _relics_ver := -1
 var revive_progress := 0.0  ## multiplayer: a teammate is holding Interact next to my downed body
 var _revive_ring: Ring
 var daze_t := 0.0  ## screamer: can't move or use tools
+var _venom_t := 0.0  ## a syringe's venom: time left
+var _venom := 0.0  ## and what it takes a second
 var slowed_t := 0.0  ## sedative darts, grain, frost: slowed while > 0
 var slowed_mult := 0.5  ## speed multiplier while slowed (the strongest slow wins)
 var _dot_next: Dictionary = {}  ## hazard kind -> msec of its next damage tick (Player.dot)
@@ -380,6 +382,24 @@ func slow_down(t: float, mult: float = 0.5) -> void:
 	if slowed_t <= 0.0 or mult < slowed_mult:
 		slowed_mult = mult
 	slowed_t = maxf(slowed_t, t)
+
+
+## a syringe has just taken `dps`: it takes as much again every second, until World.VENOM_TIME is up. Another one starts
+## it over, they don't add up
+func poison(dps: float) -> void:
+	_venom = maxf(dps, _venom if _venom_t > 0.0 else 0.0)
+	_venom_t = World.VENOM_TIME
+	world.fx_ring(global_position, 11.0, World.VENOM_TIME, Color(0.35, 1.0, 0.55, 0.7), true, self)
+
+
+func _tick_venom(delta: float) -> void:
+	if _venom_t <= 0.0:
+		return
+	var was := ceilf(_venom_t)
+	_venom_t = maxf(0.0, _venom_t - delta) if not dead else 0.0
+	if ceilf(_venom_t) < was and _venom_t > 0.0:
+		if drain(_venom) > 0.0:
+			_sfx("player_hit", -8.0)
 
 
 ## standing in a hostile patch (Lich frost, the Banshee's rot): slowed while inside, and hurt
@@ -680,6 +700,7 @@ func _step(delta: float, real: float) -> void:
 	_tick_regen(delta)
 	daze_t = maxf(0.0, daze_t - delta)
 	slowed_t = maxf(0.0, slowed_t - delta)
+	_tick_venom(delta)
 	if slowed_t <= 0.0:
 		slowed_mult = 0.5
 	_switch_cd = maxf(0.0, _switch_cd - delta)

@@ -368,4 +368,22 @@ def chain_launch():
 write("chain_launch", chain_launch(), 0.92)
 
 
+
+def bell():
+    """a brass hand bell, swung five times"""
+    d = 2.6
+    tt = t(d)
+    x = np.zeros(len(tt))
+    for k, at in enumerate((0.03, 0.25, 0.46, 0.68, 0.91)):
+        i = int(at * SR)
+        u = t(d)[: len(x) - i]
+        f0 = 1180 * (1.0 if k % 2 == 0 else 1.006)  # the clapper strikes one side, then the other
+        for m, g, fall in ((0.5, 0.25, 1.9), (1.0, 1.0, 2.6), (1.19, 0.45, 3.2), (1.56, 0.35, 4.5), (2.0, 0.55, 4.8), (2.74, 0.35, 7.5), (3.76, 0.22, 11), (5.4, 0.14, 18)):
+            x[i:] += (0.8 + 0.2 * (k == 4)) * g * np.sin(2 * np.pi * f0 * m * u + m) * np.exp(-u * fall) * np.clip(u / 0.0008, 0, 1)
+    return np.tanh(0.55 * x) * np.clip((d - tt) / 0.25, 0, 1)
+
+
+write("bell", bell(), 0.8)
+
+
 print("sfx ok ->", OUT)

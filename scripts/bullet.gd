@@ -12,7 +12,8 @@ var life := 0.5
 var team := 0
 var peer := 0  ## the player it belongs to (World.attacker)
 var strike: Strike
-var slow_on_hit := 0.0  ## sedative darts slow the player they hit
+var slow_on_hit := 0.0  ## syringes slow the player they hit
+var venom := false  ## syringes: what it does, it does again every second for World.VENOM_TIME
 var knock := 30.0
 var height := 11.0
 var bounces := 0  ## ricochet: walls left to bounce off
@@ -54,7 +55,10 @@ func _physics_process(delta: float) -> void:
 		var hit_p := world.player_on_segment(from, end)
 		if hit_p:
 			if not visual_only:
+				var whole := hit_p.hp + hit_p.shield + hit_p.armor
 				hit_p.hurt(dmg, vel.normalized())
+				if venom and hit_p.hp + hit_p.shield + hit_p.armor < whole:
+					hit_p.poison(dmg)
 				if slow_on_hit > 0.0:
 					hit_p.slow_down(slow_on_hit)
 				world.spawn_blood(end, vel.normalized(), 4, true)

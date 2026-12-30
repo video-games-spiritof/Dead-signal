@@ -8,7 +8,7 @@ const NAMES: Array[String] = [
 	"swing", "thud", "place", "snap", "bat", "summon",
 	"chainsaw", "neigh", "zip", "clank", "stim", "vacuum", "portal", "ping", "channel",
 	"scream", "drag", "laser", "servo", "screech", "splat", "wail", "bow", "rattle", "sniper", "gasp", "tension", "player_hit", "container_open", "cheer", "siren", "thruster", "reel_tick", "reel_stop", "jackpot", "creak", "chain_launch",
-	"zombie_growl", "zombie_moan", "dog_growl", "hound_growl", "alien", "alien_boss", "banshee_wail", "banshee_cry", "banshee_net",
+	"zombie_growl", "zombie_moan", "dog_growl", "hound_growl", "alien", "alien_boss", "banshee_wail", "banshee_cry", "banshee_net", "bell",
 ]
 const POOL_SIZE := 20
 ## Long voices: how many of each can be heard at once, so that a horde doesn't cut every other sound.

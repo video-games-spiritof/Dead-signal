@@ -8,6 +8,7 @@ extends Node2D
 ## on a client it's a `puppet` copy driven by Net (snapshots + events + dump).
 
 const TILE := 16
+const SCREEN := Vector2(190, 165)  ## what's further than this from a player isn't on his screen
 const MAX_ENEMIES := 75
 const MAX_IN_CITY := 110
 const MAX_STAINS := 400
@@ -82,6 +83,7 @@ var jail := Rect2()  ## the police station's cell, px (the city)
 var dark := false  ## the pale rider put the lights out (synced): only flashlights are left
 var active_boss: Enemy = null
 var _idle: Dictionary = {}  ## host: peer -> [where he stands, how long he's been there]
+var _called: Array[Enemy] = []  ## host: those who come when a boss rings for them (call_in)
 var _late: Array[Dog] = []  ## host: the dogs sent after those who stand still; the shutters let them in
 ## the boss of this area's boss room and the shutters on that room's entrances (BossDoor): they
 ## lock DOOR_LOCK_DELAY s after a player walks in (if still inside) and open again once nobody
@@ -772,12 +774,15 @@ func _update_door_shutters(delta: float) -> void:
 				waiting = true
 		d.wait_t = d.wait_t + delta if waiting and doors_locked else 0.0
 		var dogs := false
-		for e in _late:
+		for e: Enemy in _late + _called:
 			if is_instance_valid(e) and not e.dead and (rect.grow(6.0).has_point(e.global_position) \
 					or (rect.grow(30.0).has_point(e.global_position) and not boss_room_rect.has_point(e.global_position))):
 				dogs = true
+		var was := d.for_ally
 		d.for_ally = doors_locked and (dogs or d.wait_t >= DOOR_ALLY_WAIT or (d.for_ally and (waiting or in_way)))
 		d.set_locked(doors_locked and not d.for_ally)
+		if d.for_ally and not was and dogs:
+			sfx_at("servo", d.position, 2.0, 0.1)
 
 
 ## The relic (or floppy disk): where the room's own layout wants it, else against the north wall.
@@ -2197,6 +2202,7 @@ func _bullet_local(ground_pos: Vector2, vel: Vector2, life: float, team: int, te
 	b.peer = attacker
 	b.strike = strike
 	b.slow_on_hit = 2.0 if texture_name == "dart" else 0.0
+	b.venom = texture_name == "dart"
 	b.look = texture_name
 	glow.add_child(b)
 	return b
@@ -2998,6 +3004,65 @@ func _tick_events(delta: float) -> void:
 			_vents.remove_at(k)
 
 
+const VENOM_TIME := 3.0  ## what a syringe leaves goes on for that long
+const HURRY := 2.6  ## those who are called run until they're in the room
+
+
+## A monster called by a boss: it starts where nobody can see it, on the way to one of the room's entrances (`i`: each
+## takes the next one), and runs in. The shutters open for it.
+func call_in(what: String, boss_at: Vector2, i: int) -> Enemy:
+	var from := boss_at
+	var into := Vector2.INF
+	if not boss_doors.is_empty():
+		from = boss_doors[i % boss_doors.size()].position
+		var step := (from.clamp(boss_room_rect.position + Vector2.ONE * 34.0, boss_room_rect.end - Vector2.ONE * 34.0) - from)
+		into = from + step  # just past the shutter
+	var e := spawn_enemy(_out_of_sight(from, i / maxi(1, boss_doors.size())), what)
+	if e:
+		e.never_sleeps = true
+		e.speed *= HURRY
+		e.rush_to = into
+		e.alert()
+		_called.append(e)
+	return e
+
+
+## the nearest floor to `from`, on foot and outside of the boss room, that's on nobody's screen (`skip`: not the first ones)
+func _out_of_sight(from: Vector2, skip: int) -> Vector2:
+	var start := Vector2i((from / TILE).floor())
+	var seen := {start: true}
+	var todo: Array[Vector2i] = [start]
+	var k := 0
+	var left := skip * 3
+	while k < todo.size():
+		var c := todo[k]
+		k += 1
+		var at := cell_center(c)
+		if not boss_room_rect.has_point(at) and fits_at(at, 7.0) and alive_players().all(func(p: Player) -> bool:
+				var off := (at - p.global_position).abs()
+				return off.x > SCREEN.x or off.y > SCREEN.y):
+			if left <= 0:
+				return at
+			left -= 1
+		for way: Vector2i in [Vector2i.UP, Vector2i.DOWN, Vector2i.LEFT, Vector2i.RIGHT]:
+			var n := c + way
+			if not seen.has(n) and astar.is_in_boundsv(n) and not astar.is_point_solid(n) and not boss_room_rect.has_point(cell_center(n)):
+				seen[n] = true
+				todo.append(n)
+	return cell_center(todo[todo.size() - 1])  # nowhere to hide: as far as it gets
+
+
+func _tick_called() -> void:
+	for i in range(_called.size() - 1, -1, -1):
+		var e := _called[i]
+		if not is_instance_valid(e) or e.dead:
+			_called.remove_at(i)
+		elif boss_doors.is_empty() or boss_room_rect.grow(-14.0).has_point(e.global_position):  # there: at its own pace now
+			e.speed /= HURRY
+			e.rush_to = Vector2.INF
+			_called.remove_at(i)
+
+
 ## Standing still in a boss fight draws two dogs: out of the nearest vent, through the shutters, and at whoever it is.
 ## No others for him while they live.
 func _tick_idle(delta: float) -> void:
@@ -3125,6 +3190,7 @@ func _process(delta: float) -> void:
 	_fx_budget = 6
 	if state == "play" and not puppet and not alive_players().is_empty():
 		_tick_idle(delta)
+		_tick_called()
 		_tick_events(delta)
 	shake = maxf(0.0, shake - delta * 18.0)
 

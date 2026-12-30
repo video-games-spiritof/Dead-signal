@@ -289,6 +289,12 @@ func _special(delta: float, f: int, go: float, top: Node3D) -> void:
 			top.position.y = lerpf(top.position.y, _home("top") + (.8 if f == 5 else absf(sin(_ph)) * .08 * go), minf(1.0, delta * 9.0))
 		"prisoner":
 			_show("cleaver", f < 6)
+		"doctor":  # the bell comes out, and his pick goes away meanwhile
+			_show("bell", f == 6)
+			_show("pick", f != 6)
+			if f == 6:
+				(parts["arm_r"] as Node3D).rotation.z += sin(_t * 19.0) * .30
+				(parts["bell"] as Node3D).rotation.z = sin(_t * 19.0 - .9) * .55
 		"robot":
 			(parts["eye"] as Node3D).scale = Vector3(1, 2.2 if f >= 4 else 1.0, 1)
 		"drone":

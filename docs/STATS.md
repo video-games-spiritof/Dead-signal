@@ -292,11 +292,11 @@ Between attacks it circles its target at about 125 px.
 
 | Attack | Details |
 |---|---|
-| Sedative darts | 3 darts 12° apart, 0.5 dmg each and half speed for 2 s, every 2.4 s |
+| Syringes | 3 of them 12° apart, every 2.4 s. A hit takes 1 health a second for 3 s (3 in all) and halves your speed for 2 s. Another hit starts it over, they don't add up |
 | Lobotomy lunge | Red ring, 0.5 s wind-up, 2.5 dmg, every 3 s |
-| Rounds | Calls 2 straitjacket patients (max 4 alive), every 10 s |
+| The bell | Rings it for 1.2 s, then 2 of the asylum's inmates (patients, sometimes one screamer) come running from off the screen; the shutters open for them. Every 10 s, not while more than 2 of them are alive |
 
-**Enrage below 50%:** speed 34. 5 darts every 1.6 s. Lunge every 2 s. Patients every 7 s.
+**Enrage below 50%:** speed 34. 5 syringes every 1.6 s, 2 health a second for 3 s (6 in all). Lunge every 2 s. The bell every 7 s, and it brings 4.
 
 #### The Lich (Crypt)
 **320 HP · speed 20**

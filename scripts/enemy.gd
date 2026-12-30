@@ -40,6 +40,7 @@ var green_blood := false
 var sprite_offset := Vector2(0, -14)
 var heavy := false  ## bosses / prisoner: resist stuns, can't be pulled or teleported
 var is_boss := false  ## area bosses: nothing the players do ever moves them (no knockback)
+var rush_to := Vector2.INF  ## called by a boss (World.call_in): it goes there before anything else
 var never_sleeps := false  ## the Death keeps roaming (and recovering) even far from everyone
 var mech := false  ## robots and drones: sparks instead of blood, blow up when they die
 var bloodless := false  ## skeletons, wraiths, the Lich: sparks instead of blood, no gibs
@@ -211,6 +212,9 @@ func _physics_process(delta: float) -> void:
 		pass
 	elif fear > 0.0:
 		desired = (global_position - _fear_from).normalized() * maxf(speed, 60.0)
+	elif rush_to != Vector2.INF:
+		desired = chase_dir(rush_to, delta) * speed
+		_walk(delta)
 	elif world.state == "play" and not p.dead:
 		world.hostile_mult = dmg_mult
 		think(delta * (WEAKENED if weaken > 0.0 else 1.0), to_p, d)  # weakened: attacks wind up slower too
