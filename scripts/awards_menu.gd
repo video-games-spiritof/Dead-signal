@@ -40,14 +40,14 @@ func _row(id: String) -> Control:
 	var desc := Rect2(52, 18, 234, 28)
 	desc.size.y = maxf(desc.size.y, Awards._tall(str(info["desc"]), desc.size.x, 9))
 	row.custom_minimum_size = Vector2(ROW.x, maxf(ROW.y, desc.end.y + 2))  # as high as its text
-	var tr := TextureRect.new()
-	tr.texture = Awards.picture(id)
-	tr.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
-	tr.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	tr.position = Vector2(2, 3)
-	tr.size = Vector2(42, 42)
-	tr.modulate = Color.WHITE if has else Color(0.2, 0.22, 0.27)
-	row.add_child(tr)
+	var pic := TextureRect.new()
+	pic.texture = Awards.picture(id)
+	pic.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
+	pic.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	pic.position = Vector2(2, 3)
+	pic.size = Vector2(42, 42)
+	pic.modulate = Color.WHITE if has else Color(0.2, 0.22, 0.27)
+	row.add_child(pic)
 	Awards._text(row, str(info["name"]), Rect2(52, 3, 180, 16), 12, Awards.GOLD if has else Color(0.6, 0.65, 0.72))
 	Awards._text(row, str(info["desc"]), desc, 9, Color(0.86, 0.9, 0.95) if has else Color(0.5, 0.55, 0.62))
 	if info.has("n") and not has and int(info["n"]) > 1:

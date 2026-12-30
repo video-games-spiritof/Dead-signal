@@ -28,8 +28,8 @@ func _process(delta: float) -> void:
 	var key := Game.btn_for("interact")
 	var chips := Game.chips_of(p.peer_id)
 	var price := Game.spin_price(p.peer_id, "discount" in Game.perks)
-	var ready := Game.picks_left(p.peer_id) > 0
-	if ready:
+	var waiting := Game.picks_left(p.peer_id) > 0
+	if waiting:
 		world.hud.prompt = "%s CHOOSE YOUR UPGRADE" % key
 	elif Game.upgrade_offers(p.peer_id, p.char_id).is_empty():
 		world.hud.prompt = "SLOT MACHINE: NOTHING LEFT TO WIN"
@@ -40,7 +40,7 @@ func _process(delta: float) -> void:
 	else:
 		world.hud.prompt = "%s SPIN: %s" % [key, "FREE" if price == 0 else "%d CHIP%s (YOU HAVE %d)" % [price, "" if price == 1 else "S", chips]]
 	if Input.is_action_just_pressed("interact"):
-		if not ready:
+		if not waiting:
 			Sfx.play("clank", -2.0, 0.0)
 			Net.request_spin("discount" in Game.perks)
 		world.hud.spin_now = true  # the reels open as soon as the host has taken the chips

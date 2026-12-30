@@ -112,15 +112,15 @@ func _ready() -> void:
 		var at := AtlasTexture.new()
 		at.atlas = weapons_tex
 		at.region = Rect2(int(tools[i]["icon"]) * 160, 0, 160, 80)
-		var tr := TextureRect.new()
-		tr.texture = at
-		tr.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
-		tr.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-		tr.size = Vector2(40, 20)
-		tr.position = Vector2(628 - 40 - (tools.size() - 1 - i) * 44, 318)
-		add_child(tr)
-		_weapon_icons.append(tr)
-		var left := _label(tr.position + Vector2(0, 10), 9, Color.WHITE)
+		var pic := TextureRect.new()
+		pic.texture = at
+		pic.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
+		pic.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		pic.size = Vector2(40, 20)
+		pic.position = Vector2(628 - 40 - (tools.size() - 1 - i) * 44, 318)
+		add_child(pic)
+		_weapon_icons.append(pic)
+		var left := _label(pic.position + Vector2(0, 10), 9, Color.WHITE)
 		left.size = Vector2(40, 12)
 		left.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 		_shots.append(left)
@@ -342,17 +342,17 @@ func _update_gadgets(p: Player) -> void:
 			var at := AtlasTexture.new()
 			at.atlas = preload("res://assets/icons/tools.png")
 			at.region = Rect2(int(Game.GADGETS[kind]["icon"]) * 160, 0, 160, 80)
-			var tr := TextureRect.new()
-			tr.texture = at
-			tr.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
-			tr.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-			tr.size = Vector2(36, 18)
-			tr.mouse_filter = Control.MOUSE_FILTER_IGNORE
-			add_child(tr)
+			var icon := TextureRect.new()
+			icon.texture = at
+			icon.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
+			icon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+			icon.size = Vector2(36, 18)
+			icon.mouse_filter = Control.MOUSE_FILTER_IGNORE
+			add_child(icon)
 			var l := _label(Vector2.ZERO, 10, Color.WHITE)
 			l.size = Vector2(60, 14)
 			l.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
-			_gadgets[kind] = [tr, l]
+			_gadgets[kind] = [icon, l]
 		var g: Dictionary = p.gadgets.get(kind, {}) if p else {}
 		var pic: TextureRect = _gadgets[kind][0]
 		var text: Label = _gadgets[kind][1]
@@ -634,8 +634,8 @@ func open_deal_menu() -> void:
 func _open_menu(menu: Control) -> void:
 	menu.tree_exited.connect(func() -> void: _closed_at = Time.get_ticks_msec())
 	_subway = menu
-	var layer := CanvasLayer.new()  # above the world's own layers (lights, glow)
-	layer.layer = 100
-	add_child(layer)
-	layer.add_child(_subway)
-	_subway.tree_exited.connect(layer.queue_free)
+	var above := CanvasLayer.new()  # above the world's own layers (lights, glow)
+	above.layer = 100
+	add_child(above)
+	above.add_child(_subway)
+	_subway.tree_exited.connect(above.queue_free)

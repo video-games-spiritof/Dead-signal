@@ -33,7 +33,7 @@ func on_alert() -> void:
 	world.on_boss_awake(self, display_name)
 
 
-func take_damage(amount: float, dir: Vector2, knockback: float) -> void:
+func take_damage(amount: float, dir: Vector2, _knockback: float) -> void:
 	super.take_damage(amount, dir, 0.0)
 	if not mad and not dead and hp < max_hp * 0.5:
 		mad = true
@@ -86,12 +86,12 @@ func minions_alive() -> int:
 
 
 ## call `count` monsters of a kind around him (up to `cap` alive)
-func call_minions(kind: String, count: int, cap: int) -> void:
+func call_minions(what: String, count: int, cap: int) -> void:
 	for i in count:
 		if minions_alive() >= cap:
 			break
 		var at := in_hall(global_position + Vector2.from_angle(TAU * i / maxf(1.0, count) + randf()) * 30.0)
-		_summon(kind, at, _minions)
+		_summon(what, at, _minions)
 
 
 func on_death() -> void:

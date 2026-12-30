@@ -1402,11 +1402,11 @@ func on_boss_killed(area: String, kind: String) -> void:
 	Net.mark_global_dirty()
 
 
-static func door_id(area: String, index: int) -> String:
+func door_id(area: String, index: int) -> String:
 	return "%s/%d" % [area, index]
 
 
-static func key_id(area: String, room: String) -> String:
+func key_id(area: String, room: String) -> String:
 	return "%s/%s" % [area, room]
 
 
@@ -1664,7 +1664,7 @@ func _apply_save(s: Dictionary) -> void:
 		redraws[peer] = (who.get("redraws", []) as Array).duplicate()
 		if not (who.get("deals", []) as Array).is_empty():
 			deals[peer] = (who["deals"] as Array).duplicate(true).filter(
-				func(d: Dictionary) -> bool: return DEALS.has(d["id"]))  # a deal since removed from the game
+				func(had: Dictionary) -> bool: return DEALS.has(had["id"]))  # a deal since removed from the game
 			for deal: Dictionary in deals[peer]:
 				deal["until"] = float(deal.get("until", run_time + MALUS_TIME))
 	upgrades_version += 1
@@ -1876,7 +1876,7 @@ func upgraded_tool(peer: int, char_id: String, tool_i: int) -> Dictionary:
 
 
 ## "VORTEX GRENADE" and "NAPALM GRENADE" make a "VORTEX + NAPALM GRENADE"
-static func _joined(names: Array[String]) -> String:
+func _joined(names: Array[String]) -> String:
 	if names.size() < 2:
 		return names[0]
 	var last := " " + names[1].get_slice(" ", names[1].get_slice_count(" ") - 1)
@@ -1931,16 +1931,16 @@ const MIXES: Dictionary = {
 
 
 ## "medkit:pc" is a "medkit"...
-static func base_kind(kind: String) -> String:
+func base_kind(kind: String) -> String:
 	return kind.get_slice(":", 0)
 
 
 ## ...that does "pc"
-static func mix_of(kind: String) -> String:
+func mix_of(kind: String) -> String:
 	return kind.get_slice(":", 1) if ":" in kind else ""
 
 
-static func kind_name(kind: String) -> String:
+func kind_name(kind: String) -> String:
 	if kind == "overcharge":
 		return "OVERCHARGE CELL"
 	var names: Array[String] = []
@@ -1950,7 +1950,7 @@ static func kind_name(kind: String) -> String:
 
 
 ## what a special one does, in words
-static func mix_text(mix: String) -> String:
+func mix_text(mix: String) -> String:
 	var does: Array[String] = []
 	for k in mix:
 		does.append(MIXES[k]["does"])
@@ -1958,7 +1958,7 @@ static func mix_text(mix: String) -> String:
 
 
 ## is it a kind of item that can exist? (kinds come from other machines)
-static func valid_kind(kind: String) -> bool:
+func valid_kind(kind: String) -> bool:
 	if not DroppedItem.COLORS.has(base_kind(kind)):
 		return false
 	for k in mix_of(kind):
@@ -1995,11 +1995,11 @@ func item_count(peer: int, kind: String) -> int:
 
 
 ## how many a dispenser gives at once, and for how much
-static func sold_count(kind: String) -> int:
+func sold_count(kind: String) -> int:
 	return AMMO_FOUND if kind == "ammo" else 1
 
 
-static func sold_price(kind: String) -> int:
+func sold_price(kind: String) -> int:
 	return Balance.price(SOLD_AS[kind])
 
 
@@ -2250,7 +2250,7 @@ func _input(event: InputEvent) -> void:
 
 
 # ------------------------------------------------------------------ bindings
-static func binding_to_event(d: Dictionary) -> InputEvent:
+func binding_to_event(d: Dictionary) -> InputEvent:
 	match str(d.get("t", "")):
 		"key":
 			var k := InputEventKey.new()
@@ -2281,7 +2281,7 @@ static func binding_to_event(d: Dictionary) -> InputEvent:
 
 ## Turns a captured event into a binding dict ({} if it can't be bound).
 ## pad = true accepts controller input only, false accepts keyboard/mouse only.
-static func event_to_binding(event: InputEvent, pad: bool) -> Dictionary:
+func event_to_binding(event: InputEvent, pad: bool) -> Dictionary:
 	var k := event as InputEventKey
 	var m := event as InputEventMouseButton
 	var b := event as InputEventJoypadButton
@@ -2300,7 +2300,7 @@ static func event_to_binding(event: InputEvent, pad: bool) -> Dictionary:
 	return {}
 
 
-static func binding_name(d: Dictionary) -> String:
+func binding_name(d: Dictionary) -> String:
 	match str(d.get("t", "")):
 		"key":
 			if d.get("label", false):

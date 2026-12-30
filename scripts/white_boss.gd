@@ -62,14 +62,14 @@ func _turn() -> void:
 			e.foe = null
 
 
-func _count(kind: String) -> int:
+func _count(what: String) -> int:
 	minions_alive()
-	return _minions.filter(func(e: Enemy) -> bool: return e.kind == kind).size()
+	return _minions.filter(func(e: Enemy) -> bool: return e.kind == what).size()
 
 
 ## a creation next to him, up to `cap` of its kind
-func _call(kind: String, cap: int, dist: float) -> bool:
-	if _count(kind) >= cap:
+func _call(what: String, cap: int, dist: float) -> bool:
+	if _count(what) >= cap:
 		return false
 	var at := global_position
 	for k in 10:
@@ -77,7 +77,7 @@ func _call(kind: String, cap: int, dist: float) -> bool:
 		if world.is_open(Vector2i((c / World.TILE).floor())) and world.has_los(global_position, c):
 			at = c
 			break
-	if _summon(kind, at, _minions) == null:
+	if _summon(what, at, _minions) == null:
 		return false
 	world.fx_ring(at, 14.0, 0.35, color)
 	return true

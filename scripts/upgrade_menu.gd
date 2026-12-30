@@ -57,10 +57,10 @@ func _spin() -> void:
 		reel.add_theme_stylebox_override("panel", get_theme_stylebox("panel", "Screen"))
 		reel.clip_contents = true
 		for k in 2:  # two pictures chasing each other
-			var tr := _picture(0)
-			tr.position = Vector2(CARD.x / 2.0 - 60, 0)
-			tr.size = Vector2(120, 60)
-			reel.add_child(tr)
+			var pic := _picture(0)
+			pic.position = Vector2(CARD.x / 2.0 - 60, 0)
+			pic.size = Vector2(120, 60)
+			reel.add_child(pic)
 		add_child(reel)
 		_reels.append(reel)
 	_reroll.visible = false
@@ -85,9 +85,9 @@ func _process(delta: float) -> void:
 			continue
 		var turn := _t * 7.0 + i * 1.7
 		for k in 2:
-			var tr := _reels[i].get_child(k) as TextureRect
-			tr.position.y = fposmod(turn + k, 2.0) * (CARD.y + 20.0) / 1.5 - 70.0
-			(tr.texture as AtlasTexture).region.position.x = 160.0 * _icons[int(turn / 2.0 + k * 0.5 + i) % _icons.size()]
+			var pic := _reels[i].get_child(k) as TextureRect
+			pic.position.y = fposmod(turn + k, 2.0) * (CARD.y + 20.0) / 1.5 - 70.0
+			(pic.texture as AtlasTexture).region.position.x = 160.0 * _icons[int(turn / 2.0 + k * 0.5 + i) % _icons.size()]
 	if _t >= _stop_at(_reels.size() - 1):
 		_t = -1.0
 		Sfx.play("levelup", -2.0, 0.0)
@@ -119,12 +119,12 @@ func _picture(icon: int) -> TextureRect:
 	var at := AtlasTexture.new()
 	at.atlas = TOOLS
 	at.region = Rect2(icon * 160, 0, 160, 80)
-	var tr := TextureRect.new()
-	tr.texture = at
-	tr.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
-	tr.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	tr.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	return tr
+	var pic := TextureRect.new()
+	pic.texture = at
+	pic.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
+	pic.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	pic.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	return pic
 
 
 func _card(pick: int) -> Button:
@@ -139,10 +139,10 @@ func _card(pick: int) -> Button:
 	b.pressed.connect(_pick.bind(pick))
 	b.mouse_entered.connect(b.grab_focus)
 	add_child(b)
-	var tr := _picture(int((up["set"] as Dictionary).get("icon", base["icon"])))
-	tr.position = Vector2(CARD.x / 2.0 - 44, 8)
-	tr.size = Vector2(88, 44)
-	b.add_child(tr)
+	var pic := _picture(int((up["set"] as Dictionary).get("icon", base["icon"])))
+	pic.position = Vector2(CARD.x / 2.0 - 44, 8)
+	pic.size = Vector2(88, 44)
+	b.add_child(pic)
 	Ui.label(b, str(up["set"]["name"]), Rect2(6, 58, CARD.x - 12, 0), 14, BLUE if side else Color.WHITE, true, true)
 	Ui.label(b, "%s  -  %s" % [str(base["name"]), "SIDE-GRADE" if side else "UPGRADE"], Rect2(6, 78, CARD.x - 12, 0), 9, BLUE if side else GOLD, true, true)
 	Ui.label(b, str(up["desc"]), Rect2(10, 98, CARD.x - 20, 0), 10, Color(0.8, 0.85, 0.9), true, true)

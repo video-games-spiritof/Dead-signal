@@ -103,7 +103,9 @@ func _draw() -> void:
 	# world position -> minimap position, or null when outside the circle (pinned: clamped to the rim)
 	var xf := func(pos: Vector2, pinned: bool) -> Variant:
 		var m := _to_map(pos, origin, pinned)
-		return m if pinned or m.distance_to(center) < SIZE / 2.0 - 1.0 else null
+		if pinned or m.distance_to(center) < SIZE / 2.0 - 1.0:
+			return m
+		return null
 	_markers(self, xf, 1.0)
 	draw_arc(center, SIZE / 2.0 - 1.0, 0.0, TAU, 48, Color(0.4, 0.85, 1.0, 0.7), 2.0)
 

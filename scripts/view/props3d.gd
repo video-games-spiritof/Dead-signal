@@ -1366,18 +1366,18 @@ const RIB := Color(.70, .63, .50)
 ## left of the neck and the forelegs. `which`: how big it is, and how much came through the cloth
 static func _meat(b: Bake, floor_b: Bake, p: Vector3, which: int) -> void:
 	var o := Bake.new()
-	var wrap := Color(.62, .59, .52)
+	var cloth := Color(.62, .59, .52)
 	var rope := Color(.33, .23, .12)
 	var fat := 1.12 + .07 * (which - 1)
 	# [height, half width, half depth, how far to the front]
 	var body: Array = [[2.02, .20, .17, .0], [1.90, .33, .27, .0], [1.72, .38, .31, .0], [1.52, .33, .27, .02], [1.34, .31, .26, .03], [1.12, .38, .33, .05],
 		[.90, .43, .38, .06], [.70, .41, .35, .05], [.54, .31, .27, .03], [.42, .19, .18, .03], [.27, .16, .15, .04], [.21, .06, .06, .04]]
 	o.stuff = Bake.CLOTH
-	_wrapped(o, body, 0.0, fat, wrap, which)
+	_wrapped(o, body, 0.0, fat, cloth, which)
 	for x in [-1, 1]:  # hind legs, up to the rope; forelegs, folded under the wrapping
-		_wrapped(o, [[2.62, .045, .045, .0], [2.50, .075, .07, .0], [2.30, .085, .08, .0], [2.10, .14, .13, .0], [1.86, .19, .18, .0], [1.70, .10, .10, .0]], x, fat, wrap.lightened(.03), which + x)
-		o.limb(Vector3(x * .30, .82, .20) * fat, Vector3(x * .23, .46, .30), .115, .070, wrap.darkened(.04), 9)
-		o.ball(.075, wrap.darkened(.02), Vector3(x * .23, .45, .30), Vector3(1, .9, 1), 8)
+		_wrapped(o, [[2.62, .045, .045, .0], [2.50, .075, .07, .0], [2.30, .085, .08, .0], [2.10, .14, .13, .0], [1.86, .19, .18, .0], [1.70, .10, .10, .0]], x, fat, cloth.lightened(.03), which + x)
+		o.limb(Vector3(x * .30, .82, .20) * fat, Vector3(x * .23, .46, .30), .115, .070, cloth.darkened(.04), 9)
+		o.ball(.075, cloth.darkened(.02), Vector3(x * .23, .45, .30), Vector3(1, .9, 1), 8)
 	o.stuff = Bake.RUBBER  # what came through the cloth: flat stains, darker in their middle
 	for i in 4 + which * 2:
 		var k := i % 7
@@ -1389,7 +1389,7 @@ static func _meat(b: Bake, floor_b: Bake, p: Vector3, which: int) -> void:
 		var size := r(.06, .115)
 		var turn := Basis(Vector3.UP, atan2(out.x, out.z))
 		for q in [[1.0, .62, .000], [.62, .15, .010]]:
-			var c := Color(.25, .035, .03).lerp(wrap, q[1])
+			var c := Color(.25, .035, .03).lerp(cloth, q[1])
 			var fan: Array[Vector3] = []
 			for j in 9:
 				var e := j * TAU / 8
@@ -3156,15 +3156,15 @@ static func terminal(state: int) -> ArrayMesh:
 
 
 ## `len` tiles of track towards +X, from the middle of its bed at p
-static func rails(b: Bake, p: Vector3, len: float, rng: RandomNumberGenerator) -> void:
-	b.quad(p.x, p.z - .5, p.x + len, p.z + .56, -.03, Color(.075, .07, .07))
-	for i in int(len * 2.0):
+static func rails(b: Bake, p: Vector3, long: float, rng: RandomNumberGenerator) -> void:
+	b.quad(p.x, p.z - .5, p.x + long, p.z + .56, -.03, Color(.075, .07, .07))
+	for i in int(long * 2.0):
 		var x := p.x + .25 + i * .5
 		b.box(Vector3(.2, .06, .98), Color(.20, .145, .10).darkened(rng.randf() * .3), Vector3(x, .0, p.z))
 		b.box(Vector3(.12, .05, .1), Color(.17, .165, .16), Vector3(x + rng.randf_range(.15, .35), -.01, p.z + rng.randf_range(-.45, .45)), Vector3(0, rng.randf() * 90, 0))
 	for z in [-.31, .31]:
-		b.box(Vector3(len, .05, .13), Color(.17, .15, .14), Vector3(p.x + len / 2.0, .045, p.z + z))
-		b.box(Vector3(len, .06, .06), Color(.52, .54, .58), Vector3(p.x + len / 2.0, .10, p.z + z))
+		b.box(Vector3(long, .05, .13), Color(.17, .15, .14), Vector3(p.x + long / 2.0, .045, p.z + z))
+		b.box(Vector3(long, .06, .06), Color(.52, .54, .58), Vector3(p.x + long / 2.0, .10, p.z + z))
 
 
 ## the mouth of the tunnel in a side wall (side -1: west, 1: east), at p on the track
@@ -3383,10 +3383,10 @@ static func stasis_module() -> ArrayMesh:
 ## a dispenser: a glass front with its shelves of bottles (drugs) or cartridges (ammo), a lit sign, its keys, a tray
 static func dispenser(sells: String = "drugs") -> ArrayMesh:
 	var b := Bake.new()
-	var ammo := sells == "ammo"
-	var shell := Color(.27, .30, .20) if ammo else Color(.62, .68, .68)
-	var glow := Color(1.0, .62, .22) if ammo else Color(.30, .95, .62)
-	b.stuff = Bake.PAINT if ammo else Bake.GLAZE
+	var for_ammo := sells == "ammo"
+	var shell := Color(.27, .30, .20) if for_ammo else Color(.62, .68, .68)
+	var glow := Color(1.0, .62, .22) if for_ammo else Color(.30, .95, .62)
+	b.stuff = Bake.PAINT if for_ammo else Bake.GLAZE
 	b.box(Vector3(1.4, .3, .7), shell.darkened(.55), Vector3(0, .15, 0))
 	b.box(Vector3(1.36, 2.0, .60), shell, Vector3(0, 1.3, -.03))
 	b.box(Vector3(1.46, .12, .72), shell.darkened(.35), Vector3(0, 2.34, -.01))
@@ -3401,7 +3401,7 @@ static func dispenser(sells: String = "drugs") -> ArrayMesh:
 		b.box(Vector3(.84, .03, .10), shell.darkened(.2), Vector3(-.17, y - .1, .33))
 		for k in 4:
 			var at := Vector3(-.47 + k * .2, y, .35)
-			if ammo:
+			if for_ammo:
 				var tip: Color = [Color(.72, .34, .16), Color(1.0, .50, .15), Color(.40, .75, .95), Color(.50, .85, .30)][i if k > 1 else 0]
 				if i == 1 and k < 2:  # a box of them
 					b.stuff = Bake.PAINT
@@ -3417,7 +3417,7 @@ static func dispenser(sells: String = "drugs") -> ArrayMesh:
 				var c: Color = [Color(.85, .30, .22), Color(.90, .88, .80), Color(.25, .55, .85), Color(.85, .62, .18)][(i + k) % 4]
 				b.cyl(.06, .06, .18, c, at, Vector3.ZERO, 7)
 				b.cyl(.035, .035, .06, Color(.92, .92, .9), at + Vector3(0, .12, 0), Vector3.ZERO, 6)
-	if ammo:  # a lit cartridge
+	if for_ammo:  # a lit cartridge
 		b.box(Vector3(.10, .20, .04), glow, Vector3(.46, 1.86, .30), Vector3.ZERO, true)
 		b.box(Vector3(.10, .10, .04), glow, Vector3(.46, 1.985, .30), Vector3(0, 0, 45), true)
 		b.box(Vector3(.14, .03, .04), glow, Vector3(.46, 1.73, .30), Vector3.ZERO, true)

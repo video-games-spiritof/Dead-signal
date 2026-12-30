@@ -14,7 +14,7 @@ const LEVELS := [
 	{"scale": 1.0, "smooth": Viewport.MSAA_2X, "shadow": 2048, "fps": 0, "lamps": 99, "grain": 1.0, "mess": 1.0},
 ]
 
-static var level := MEDIUM
+static var level: int = MEDIUM
 static var fullscreen := false
 static var show_fps := false
 

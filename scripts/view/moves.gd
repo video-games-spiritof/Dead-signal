@@ -137,10 +137,10 @@ static func shells(n: int) -> Array:
 		var keys := [[0, {}], [.08, side]]
 		var each := .74 / n
 		for i in n:
-			var at := .08 + each * i
-			keys.append([at + each * .38, side.merged({"lw": 1.0, "v": 1})])
-			keys.append([at + each * .78, side.merged({"m": Vector3(.02, -.13, -.30), "v": 1})])
-			keys.append([at + each * .95, {"p": Vector3(.04, .24, -.03), "t": Vector3(-.10, -.32, 0), "r": Vector3(-.38, 0, .72), "m": Vector3(.01, -.07, -.24)}])
+			var start := .08 + each * i
+			keys.append([start + each * .38, side.merged({"lw": 1.0, "v": 1})])
+			keys.append([start + each * .78, side.merged({"m": Vector3(.02, -.13, -.30), "v": 1})])
+			keys.append([start + each * .95, {"p": Vector3(.04, .24, -.03), "t": Vector3(-.10, -.32, 0), "r": Vector3(-.38, 0, .72), "m": Vector3(.01, -.07, -.24)}])
 		keys.append([.88, {"r": Vector3(-.10, 0, .1)}])
 		keys.append([.93, {"p": Vector3(0, -.03, -.02), "r": Vector3(-.16, 0, .15), "m": Vector3(0, 0, -.14), "s": 1.0}])
 		keys.append([1, {}])

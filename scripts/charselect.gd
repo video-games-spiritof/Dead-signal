@@ -40,16 +40,16 @@ func _ready() -> void:
 			_cards.append(card)
 			_ids.append(id)
 
-		var tr := TextureRect.new()
-		tr.texture = load(str(data["texture"]))
-		tr.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
-		tr.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-		tr.size = Vector2(art, art)
-		tr.position = (Vector2(card_w, CARD_SIZE.y) - Vector2(art, art)) / 2.0
-		tr.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		card.add_child(tr)
+		var pic := TextureRect.new()
+		pic.texture = load(str(data["texture"]))
+		pic.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
+		pic.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		pic.size = Vector2(art, art)
+		pic.position = (Vector2(card_w, CARD_SIZE.y) - Vector2(art, art)) / 2.0
+		pic.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		card.add_child(pic)
 		if locked:
-			tr.modulate = Color.BLACK
+			pic.modulate = Color.BLACK
 			var back := ColorRect.new()
 			back.color = Color(0.13, 0.15, 0.19)
 			back.position = Vector2(4, 4)
@@ -59,7 +59,7 @@ func _ready() -> void:
 			card.move_child(back, 0)
 			Ui.label(card, "LOCKED IN A CELL", Rect2(0, CARD_SIZE.y - 24, card_w, 16), 10, Color(0.5, 0.55, 0.6), true)
 		else:
-			_sprites.append(tr)
+			_sprites.append(pic)
 
 	# left/right moves between cards
 	for i in _cards.size():

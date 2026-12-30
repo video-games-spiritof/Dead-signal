@@ -760,8 +760,8 @@ func _stride(delta: float, rate: float) -> void:
 
 
 ## one more monster at its side, kept in `list`. Null when the area is full
-func _summon(kind: String, at: Vector2, list: Array[Enemy]) -> Enemy:
-	var e := world.spawn_enemy(at, kind)
+func _summon(what: String, at: Vector2, list: Array[Enemy]) -> Enemy:
+	var e := world.spawn_enemy(at, what)
 	if e:
 		e.alert()
 		list.append(e)

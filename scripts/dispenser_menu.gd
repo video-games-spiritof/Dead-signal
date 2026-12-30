@@ -43,16 +43,16 @@ func _card(kind: String, x: float) -> void:
 	box.size = CARD
 	box.add_theme_stylebox_override("panel", get_theme_stylebox("panel", "Screen"))
 	add_child(box)
-	var pic := AtlasTexture.new()
-	pic.atlas = InventoryMenu.ITEMS
-	pic.region = InventoryMenu.region(kind)
-	var tr := TextureRect.new()
-	tr.texture = pic
-	tr.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
-	tr.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	tr.position = Vector2(CARD.x / 2 - 22, 6)
-	tr.size = Vector2(44, 44)
-	box.add_child(tr)
+	var part := AtlasTexture.new()
+	part.atlas = InventoryMenu.ITEMS
+	part.region = InventoryMenu.region(kind)
+	var pic := TextureRect.new()
+	pic.texture = part
+	pic.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
+	pic.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	pic.position = Vector2(CARD.x / 2 - 22, 6)
+	pic.size = Vector2(44, 44)
+	box.add_child(pic)
 	Ui.label(box, Game.kind_name(kind), Rect2(0, 56, CARD.x, 20), 14, Color.WHITE, true, true)
 	Ui.label(box, WHAT[kind], Rect2(8, 80, CARD.x - 16, 40), 10, GREY, true, true)
 	_have[kind] = Ui.label(box, "", Rect2(0, 124, CARD.x, 14), 10, GREY, true, true)

@@ -400,23 +400,23 @@ static func _xf(pos: Vector3, rot: Vector3, scl: Vector3) -> Transform3D:
 	return Transform3D(Basis.from_euler(rot * PI / 180.0) * Basis.from_scale(scl), pos)
 
 
-func box(size: Vector3, col: Color, pos: Vector3, rot: Vector3 = Vector3.ZERO, glows: bool = false) -> void:
+func box(dim: Vector3, col: Color, pos: Vector3, rot: Vector3 = Vector3.ZERO, glows: bool = false) -> void:
 	var b := shape("box", func() -> Mesh: return BoxMesh.new())
-	if not _edges.has(size):
+	if not _edges.has(dim):
 		if _edges.size() > 6000:
 			_edges.clear()
 		var own := PackedFloat32Array()
 		for i in 36:
-			var p: Vector3 = b[0][i] * size
+			var p: Vector3 = b[0][i] * dim
 			var n: Vector3 = b[1][i].abs()
 			if n.y > .5:
-				own.append_array([p.x, p.z, size.x / 2, size.z / 2])
+				own.append_array([p.x, p.z, dim.x / 2, dim.z / 2])
 			elif n.x > .5:
-				own.append_array([p.z, p.y, size.z / 2, size.y / 2])
+				own.append_array([p.z, p.y, dim.z / 2, dim.y / 2])
 			else:
-				own.append_array([p.x, p.y, size.x / 2, size.y / 2])
-		_edges[size] = own
-	_put(b, _xf(pos, rot, size), col, glows, _edges[size])
+				own.append_array([p.x, p.y, dim.x / 2, dim.y / 2])
+		_edges[dim] = own
+	_put(b, _xf(pos, rot, dim), col, glows, _edges[dim])
 
 
 ## a flat shape with four corners, seen from the `way` side
@@ -426,8 +426,8 @@ func face(p: Array[Vector3], way: Vector3, col: Color) -> void:
 	add(PackedVector3Array([p[0], p[1], p[2], p[0], p[2], p[3]]), Transform3D.IDENTITY, col)
 
 
-func prism(size: Vector3, col: Color, pos: Vector3, rot: Vector3 = Vector3.ZERO) -> void:
-	_put(shape("prism", func() -> Mesh: return PrismMesh.new()), _xf(pos, rot, size), col, false)
+func prism(dim: Vector3, col: Color, pos: Vector3, rot: Vector3 = Vector3.ZERO) -> void:
+	_put(shape("prism", func() -> Mesh: return PrismMesh.new()), _xf(pos, rot, dim), col, false)
 
 
 func ball(r: float, col: Color, pos: Vector3, scl: Vector3 = Vector3.ONE, seg: int = 8, glows: bool = false) -> void:
@@ -442,17 +442,17 @@ func ball(r: float, col: Color, pos: Vector3, scl: Vector3 = Vector3.ONE, seg: i
 		return s, true), _xf(pos, Vector3.ZERO, scl * r), col, glows)
 
 
-func cyl(top: float, bottom: float, h: float, col: Color, pos: Vector3, rot: Vector3 = Vector3.ZERO, seg: int = 6,
+func cyl(r_top: float, bottom: float, h: float, col: Color, pos: Vector3, rot: Vector3 = Vector3.ZERO, seg: int = 6,
 		glows: bool = false) -> void:
-	if maxf(top, bottom) > .12 and seg > 5:
+	if maxf(r_top, bottom) > .12 and seg > 5:
 		seg += seg / 2
-	_put(_tube(top, bottom, seg), _xf(pos, rot, Vector3(1, h, 1)), col, glows)
+	_put(_tube(r_top, bottom, seg), _xf(pos, rot, Vector3(1, h, 1)), col, glows)
 
 
-static func _tube(top: float, bottom: float, seg: int) -> Array:
-	return shape("cyl%.3f/%.3f/%d" % [top, bottom, seg], func() -> Mesh:
+static func _tube(r_top: float, bottom: float, seg: int) -> Array:
+	return shape("cyl%.3f/%.3f/%d" % [r_top, bottom, seg], func() -> Mesh:
 		var s := CylinderMesh.new()
-		s.top_radius = top
+		s.top_radius = r_top
 		s.bottom_radius = bottom
 		s.height = 1.0
 		s.radial_segments = seg

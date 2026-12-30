@@ -111,13 +111,13 @@ func _shade(r: Rect2, from: Vector2, to: Vector2, alpha: float) -> void:
 	g.gradient.set_color(1, Color(0, 0, 0, 0))
 	g.fill_from = from
 	g.fill_to = to
-	var tr := TextureRect.new()
-	tr.texture = g
-	tr.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	tr.position = r.position
-	tr.size = r.size
-	tr.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	add_child(tr)
+	var pic := TextureRect.new()
+	pic.texture = g
+	pic.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	pic.position = r.position
+	pic.size = r.size
+	pic.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(pic)
 
 
 func _button(text: String, cb: Callable) -> Button:

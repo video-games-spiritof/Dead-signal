@@ -274,20 +274,20 @@ func _build_things() -> void:
 			var ground := _bake(_chunks, p.x, p.y, true)
 			var h := _wall_top(floori(p.x), floori(p.y)).y
 			ground.top = h if h > 0.0 else INF
-			var solid := _bake(_solids, p.x, p.y, false)
-			var from := solid.size()
-			solid.stuff = PROP_OF.get(n.what, -1)
-			ground.stuff = solid.stuff
-			Props3D.add(solid, ground, n)
-			solid.stuff = -1
+			var chunk := _bake(_solids, p.x, p.y, false)
+			var from := chunk.size()
+			chunk.stuff = PROP_OF.get(n.what, -1)
+			ground.stuff = chunk.stuff
+			Props3D.add(chunk, ground, n)
+			chunk.stuff = -1
 			ground.stuff = -1
 			ground.top = INF
 			if world.is_street(Vector2i(p.floor())) and n.what != "corpse":
 				if n.what != "army_truck" and not (n.what == "car" and n.placed):  # they came later
-					solid.dust(from, SAND)
+					chunk.dust(from, SAND)
 				if n.size != Vector2.ZERO and n.what not in ["fountain", "swing", "roundabout", "spring_horse", "slide", "sandbags", "army_truck"]:  # it piles up around everything
 					var s: Vector2 = n.size * S
-					solid.ball(1.0, SAND.darkened(.06), Vector3(p.x + .12, -.03, p.y + .06), Vector3(s.x * .56 + .22, .17, s.y * .56 + .26), 9)
+					chunk.ball(1.0, SAND.darkened(.06), Vector3(p.x + .12, -.03, p.y + .06), Vector3(s.x * .56 + .22, .17, s.y * .56 + .26), 9)
 	var st := gen.rooms[gen.start_room]
 	for side in [-1, 1]:  # the track goes on into the tunnel
 		var x := st.position.x if side < 0 else st.end.x
@@ -504,7 +504,6 @@ const WALL_OF := {"logs": Bake.WOOD, "panels": Bake.PAINT, "pipes": Bake.PAINT, 
 
 ## what stands out on the front of a wall
 func _wall_front(b: Bake, x: int, y: int, c: Color, trim: Color, look: String) -> void:
-	var gen := world.gen
 	var f := y + 1.0
 	var at := x + .5
 	match look:
@@ -827,10 +826,10 @@ func _facade(b: Bake, x: int, f: float, c: Color) -> void:
 			b.box(Vector3(.05, 1.0, .05), c.lightened(.2), Vector3(at - .48, .82, f + .03))
 			if _rng.randf() < .5:
 				b.prism(Vector3(.4, .5, .03), Color(.35, .5, .55), Vector3(at + .1, .55, f + .04), Vector3(0, 0, _rng.randf_range(-30, 30)))
-		var sign: Color = [Color(.45, .12, .10), Color(.12, .28, .36), Color(.40, .32, .10), Color(.14, .30, .18)][hash(Vector2i(floori(x / 11.0), int(f))) % 4]
-		b.box(Vector3(1, .26, .12), sign, Vector3(at, 1.44, f + .06))
+		var board: Color = [Color(.45, .12, .10), Color(.12, .28, .36), Color(.40, .32, .10), Color(.14, .30, .18)][hash(Vector2i(floori(x / 11.0), int(f))) % 4]
+		b.box(Vector3(1, .26, .12), board, Vector3(at, 1.44, f + .06))
 		if shop in [2, 8]:
-			b.box(Vector3(1.3, .08, .02), sign.lightened(.5), Vector3(at, 1.44, f + .13))
+			b.box(Vector3(1.3, .08, .02), board.lightened(.5), Vector3(at, 1.44, f + .13))
 
 
 func _pane(b: Bake, size: Vector3, c: Color, at: Vector3) -> void:

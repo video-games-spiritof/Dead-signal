@@ -215,7 +215,7 @@ func run_won() -> void:
 
 
 # ------------------------------------------------------------------ the notification
-static func picture(id: String) -> AtlasTexture:
+func picture(id: String) -> AtlasTexture:
 	var i := LIST.keys().find(id)
 	var at := AtlasTexture.new()
 	at.atlas = load(PICTURES)
@@ -255,14 +255,14 @@ func _make_card(id: String) -> Control:
 	box.set_border_width_all(1)
 	card.add_theme_stylebox_override("panel", box)
 	_text(card, str(LIST[id]["name"]), Rect2(8, 3, SIZE.x - 16, 16), 12, GOLD)
-	var tr := TextureRect.new()
-	tr.texture = picture(id)
-	tr.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
-	tr.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	tr.position = Vector2(8, 22)
-	tr.size = Vector2(42, 42)
-	tr.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	card.add_child(tr)
+	var pic := TextureRect.new()
+	pic.texture = picture(id)
+	pic.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
+	pic.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	pic.position = Vector2(8, 22)
+	pic.size = Vector2(42, 42)
+	pic.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	card.add_child(pic)
 	_text(card, "ACHIEVEMENT UNLOCKED", Rect2(57, 20, SIZE.x - 62, 12), 8, Color(0.55, 0.62, 0.7))
 	var room := Rect2(57, 31, SIZE.x - 62, 34)
 	room.size.y = maxf(room.size.y, _tall(str(LIST[id]["desc"]), room.size.x, 9))
@@ -272,13 +272,13 @@ func _make_card(id: String) -> Control:
 
 
 ## how high a text of this width is, on as many lines as it takes
-static func _tall(text: String, width: float, font_size: int) -> float:
+func _tall(text: String, width: float, font_size: int) -> float:
 	var font := Game.ui_theme().default_font if Game.ui_theme().default_font else ThemeDB.fallback_font
 	var line := font.get_height(font_size) - 2.0
 	return ceilf(font.get_multiline_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, width - 2.0, font_size).y / font.get_height(font_size)) * line + 3.0
 
 
-static func _text(to: Control, text: String, r: Rect2, font_size: int, color: Color) -> Label:
+func _text(to: Control, text: String, r: Rect2, font_size: int, color: Color) -> Label:
 	var l := Ui.label(to, text, r, font_size, color, false, r.size.y > 20.0)
 	l.add_theme_constant_override("line_spacing", -2)
 	l.size = r.size

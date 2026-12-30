@@ -355,9 +355,9 @@ func _right() -> void:
 		Ui.label(_page, "Nothing yet. Keys, floppy disks and relics\nshow here once you find them.", Rect2(338, _y, 260, 40), 10, DIM)
 
 
-func _row(sheet: Texture2D, region: Rect2, title: String, info: String, color: Color) -> void:
-	var tall := 22.0 * region.size.x / region.size.y
-	_picture(_page, sheet, region, Rect2(354 - tall / 2.0, _y, tall, 22))
+func _row(sheet: Texture2D, part: Rect2, title: String, info: String, color: Color) -> void:
+	var tall := 22.0 * part.size.x / part.size.y
+	_picture(_page, sheet, part, Rect2(354 - tall / 2.0, _y, tall, 22))
 	_text(title, info, color)
 
 
@@ -375,18 +375,18 @@ static func region(item: String) -> Rect2:
 	return Rect2(ITEM_ORDER.find(Game.base_kind(item)) * 64, 0, 64, 64)
 
 
-func _picture(to: Control, sheet: Texture2D, region: Rect2, at: Rect2) -> void:
+func _picture(to: Control, sheet: Texture2D, part: Rect2, at: Rect2) -> void:
 	var t := AtlasTexture.new()
 	t.atlas = sheet
-	t.region = region
-	var tr := TextureRect.new()
-	tr.texture = t
-	tr.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
-	tr.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	tr.position = at.position
-	tr.size = at.size
-	tr.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	to.add_child(tr)
+	t.region = part
+	var pic := TextureRect.new()
+	pic.texture = t
+	pic.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
+	pic.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	pic.position = at.position
+	pic.size = at.size
+	pic.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	to.add_child(pic)
 
 
 func _rect(r: Rect2, c: Color) -> void:

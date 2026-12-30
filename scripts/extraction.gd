@@ -23,7 +23,7 @@ const ALIVE := 46  ## of them at once (14 more for each teammate)
 
 var world: World
 var room := 0
-var state := IDLE
+var state: int = IDLE
 var left := TIME
 var held := false  ## somebody's in the circle
 var _steady := true  ## and never left it empty since the call (Awards)

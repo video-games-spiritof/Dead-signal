@@ -107,7 +107,7 @@ func take_damage(amount: float, _dir: Vector2, _knockback: float) -> void:
 		world.sfx_at("rattle", global_position, 2.0, -0.4)
 
 
-func think(delta: float, to_p: Vector2, d: float) -> void:
+func think(delta: float, _to_p: Vector2, d: float) -> void:
 	_t -= delta
 	if _state != "depart" and Game.death_leaving_soon():
 		# about to move on: it stops where it is and black smoke gathers around it for 3 s

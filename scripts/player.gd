@@ -1400,7 +1400,9 @@ func _fly_chain(delta: float) -> void:
 		world.spawn_spark(best.global_position + Vector2(0, -8))
 		return
 	_chain_far -= step
-	chain_head = to if _chain_far > 0.0 and to.distance_to(from + _chain_dir * step) < 1.0 else null
+	chain_head = null
+	if _chain_far > 0.0 and to.distance_to(from + _chain_dir * step) < 1.0:
+		chain_head = to
 
 
 func _next_link(last: Node2D) -> Node2D:

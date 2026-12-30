@@ -18,8 +18,8 @@ var path: Array[Vector2] = []  ## what runs across the floor: its points, in til
 var back := 0.0  ## px from its position back to the middle of its solid part
 
 
-static func make(name: String, at: Vector2) -> Prop:
+static func make(kind: String, at: Vector2) -> Prop:
 	var p := Prop.new()
-	p.what = name
+	p.what = kind
 	p.position = at
 	return p

@@ -86,12 +86,12 @@ func _icon(sheet: Texture2D, region: Rect2, at_size: Vector2) -> TextureRect:
 	var at := AtlasTexture.new()
 	at.atlas = sheet
 	at.region = region
-	var tr := TextureRect.new()
-	tr.texture = at
-	tr.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
-	tr.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	tr.size = at_size
-	return tr
+	var pic := TextureRect.new()
+	pic.texture = at
+	pic.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
+	pic.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	pic.size = at_size
+	return pic
 
 
 func _row(item: String, title: String, color: Color, icons: Array) -> void:

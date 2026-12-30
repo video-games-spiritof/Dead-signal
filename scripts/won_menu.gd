@@ -282,10 +282,10 @@ func _marquee(r: Rect2, won: bool) -> void:
 	draw_rect(r, Color(0.36, 0.05, 0.08))
 	draw_rect(r, GOLD.darkened(.25), false, 1.5)
 	var inside := r.grow(-4.5)
-	var round := 2.0 * (inside.size.x + inside.size.y)
-	var n := int(round / 11.0)
+	var around := 2.0 * (inside.size.x + inside.size.y)
+	var n := int(around / 11.0)
 	for i in n:
-		var d := round * i / n
+		var d := around * i / n
 		var p := inside.position
 		if d < inside.size.x:
 			p += Vector2(d, 0)
@@ -294,7 +294,7 @@ func _marquee(r: Rect2, won: bool) -> void:
 		elif d < 2.0 * inside.size.x + inside.size.y:
 			p += Vector2(2.0 * inside.size.x + inside.size.y - d, inside.size.y)
 		else:
-			p += Vector2(0, round - d)
+			p += Vector2(0, around - d)
 		var on := int(_t * 6.0) % 2 == i % 2 if won else (i - int(_t * 14.0)) % 4 == 0
 		if on:
 			draw_circle(p, 3.6, Color(GOLD, .25))

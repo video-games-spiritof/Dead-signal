@@ -189,7 +189,7 @@ func _notification(what: int) -> void:
 
 
 ## Host: a player gets off the subway here (`state` carries health / ammo between areas).
-func add_player(peer: int, char_id: String, state: Dictionary) -> Player:
+func add_player(peer: int, char_id: String, saved: Dictionary) -> Player:
 	var p := Player.new()
 	p.world = self
 	p.peer_id = peer
@@ -197,8 +197,8 @@ func add_player(peer: int, char_id: String, state: Dictionary) -> Player:
 	p.position = station.arrival_point() + Vector2(players.size() * 12, 0)
 	entities.add_child(p)
 	players.append(p)
-	if not state.is_empty():
-		p.import_state(state)
+	if not saved.is_empty():
+		p.import_state(saved)
 	if peer == Net.my_id and not _visited:
 		_visited = true
 		_first_visit_hint()
@@ -1096,7 +1096,7 @@ func _lay_out() -> void:
 				angel.position = at
 				entities.add_child(angel)
 			if what in ["swing", "jukebox"]:
-				var toy: Node2D = Swing.new() if what == "swing" else Jukebox.new()
+				var toy := (Swing.new() as Node2D) if what == "swing" else (Jukebox.new() as Node2D)
 				toy.set("world", self)
 				toy.position = at
 				entities.add_child(toy)
@@ -1314,9 +1314,9 @@ func _city_dressing() -> void:
 		var long := maxi(h.size.x, h.size.y)
 		if long < 20:
 			continue
-		var at := func(k: float, across: float) -> Vector2:  # tiles along the street, and from its middle
+		var at := func(far: float, across: float) -> Vector2:  # tiles along the street, and from its middle
 			var mid := Vector2(h.position) + Vector2(h.size) / 2.0
-			return (Vector2(h.position.x + k, mid.y + across) if along else Vector2(mid.x + across, h.position.y + k)) * TILE
+			return (Vector2(h.position.x + far, mid.y + across) if along else Vector2(mid.x + across, h.position.y + far)) * TILE
 		var k := 3.0 + dice.randf() * 3.0
 		var side := 1.0
 		while k < long - 2:  # lamps, on one pavement then the other
@@ -1845,10 +1845,10 @@ func _add_body(to: Node2D, at: Vector2, size: Vector2, low: bool) -> void:
 	body.position = at
 	var shape := CollisionShape2D.new()
 	if low:  # round, so whoever walks into it slides past
-		var round := CapsuleShape2D.new()  # as long as a bed, or a plain circle
-		round.radius = minf(size.x, size.y) / 2.0
-		round.height = maxf(size.x, size.y)
-		shape.shape = round
+		var capsule := CapsuleShape2D.new()  # as long as a bed, or a plain circle
+		capsule.radius = minf(size.x, size.y) / 2.0
+		capsule.height = maxf(size.x, size.y)
+		shape.shape = capsule
 		shape.rotation = PI / 2.0 if size.x > size.y else 0.0
 	else:
 		var rect := RectangleShape2D.new()
