@@ -29,7 +29,7 @@ var _dir := Vector2.RIGHT
 
 func _init() -> void:
 	super._init()
-	max_hp = 2000.0
+	max_hp = 2400.0
 	speed = 62.0
 	display_name = "PURPLE"
 	sprite_offset = Vector2(0, -14)

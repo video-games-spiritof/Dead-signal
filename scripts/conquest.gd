@@ -33,7 +33,7 @@ var _rain: Array = []  ## [position, time left] of each marked spot
 
 func _init() -> void:
 	super._init()
-	max_hp = 1200.0
+	max_hp = 1440.0
 	speed = 40.0
 	display_name = "CONQUEST, THE FIRST RIDER"
 

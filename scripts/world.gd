@@ -2804,10 +2804,11 @@ func on_terminal_online() -> void:
 	Game.say("PROGRESS SAVED", Color(0.6, 0.8, 1.0))
 	if Game.all_online():
 		sfx("online", 2.0, 0.0)
-		Net.global_say("ALL COMPUTERS ONLINE  ·  TAKE THE SUBWAY TO THE EXTRACTION SITE    +1 CHIP", Color(0.6, 1.0, 0.8))
+		Net.global_say("ALL COMPUTERS ONLINE  ·  TAKE THE SUBWAY TO THE EXTRACTION SITE", Color(0.6, 1.0, 0.8))
 	else:
-		Net.global_say("%s COMPUTER ONLINE  %d / %d    +1 CHIP" % [str(data["name"]), n, Game.AREA_ORDER.size()],
+		Net.global_say("%s COMPUTER ONLINE  %d / %d" % [str(data["name"]), n, Game.AREA_ORDER.size()],
 			Color(0.5, 1.0, 0.8))
+	Net.chip_won()
 
 
 ## Locator (local): path to this area's computer, or to the subway once it's online.

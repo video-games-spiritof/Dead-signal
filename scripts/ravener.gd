@@ -34,7 +34,7 @@ var _goal_t := 0.0
 
 
 func _init() -> void:
-	max_hp = 120.0
+	max_hp = 144.0
 	speed = 76.0  # a survivor runs at 82
 	hurt_radius = 14.0
 	body_radius = 8.0

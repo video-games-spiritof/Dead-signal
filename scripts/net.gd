@@ -300,6 +300,11 @@ func _h_resume(seed_value: int, area: String) -> void:
 	Game.start_run(seed_value, area)
 
 
+## somebody else is in this run: nothing may stop the game (a host all alone can pause it, as in solo)
+func shared() -> bool:
+	return online and players.size() > 1
+
+
 func player_ids() -> Array:
 	return players.keys() if online else [1]
 
@@ -946,6 +951,18 @@ func _redraw(peer: int) -> void:
 
 
 # ------------------------------------------------------------------ messages
+## host: everyone just got a chip. Said after what's on screen (the computer that gave it)
+func chip_won() -> void:
+	_h_chip()
+	if online and is_host():
+		_h_chip.rpc()
+
+
+@rpc("authority", "reliable")
+func _h_chip() -> void:
+	Game.message_next.emit("You won a chip, go spend it at the slot machine (Cantina)", Color(1.0, 0.45, 0.8))
+
+
 func global_say(text: String, color: Color) -> void:
 	Game.say(text, color)
 	if online and is_host():

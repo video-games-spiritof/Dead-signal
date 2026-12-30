@@ -22,7 +22,7 @@ var _strafe := 1.0
 
 func _init() -> void:
 	super._init()
-	max_hp = 1400.0
+	max_hp = 1680.0
 	speed = 34.0
 	display_name = "FAMINE, THE THIRD RIDER"
 

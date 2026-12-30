@@ -34,7 +34,7 @@ var _mark_dealt := 0.0
 
 func _init() -> void:
 	super._init()
-	max_hp = 1600.0
+	max_hp = 1920.0
 	speed = 44.0
 	display_name = "DEATH, THE FOURTH RIDER"
 	bloodless = true

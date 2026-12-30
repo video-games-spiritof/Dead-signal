@@ -23,7 +23,7 @@ var _slam_cd := 0.0
 
 
 func _init() -> void:
-	max_hp = 200.0
+	max_hp = 240.0
 	speed = 24.0
 	hurt_radius = 22.0
 	body_radius = 17.0
@@ -47,6 +47,10 @@ func take_damage(amount: float, dir: Vector2, knockback: float) -> void:
 		speed = 34.0
 		world.sfx_at("roar", global_position, 0.0, 0.05)
 		world.say("THE GUARDIAN IS ENRAGED", Color(1.0, 0.5, 0.3))
+
+
+func _leave_walk(delta: float) -> void:
+	_walk(delta, 6.0 if enraged else 4.0)
 
 
 func _wake() -> void:
@@ -90,7 +94,8 @@ func _physics_process(delta: float) -> void:
 	desired = Vector2.ZERO
 	if world.state == "play" and stun <= 0.0:
 		world.hostile_mult = dmg_mult  # the stats menu's damage
-		_think(delta, p.global_position - global_position)
+		if not _leave_spot(delta, global_position.distance_to(p.global_position), world.has_los(global_position, p.global_position)):
+			_think(delta, p.global_position - global_position)
 		world.hostile_mult = 1.0
 	desired *= speed_mult * pace()
 	velocity = desired + knock

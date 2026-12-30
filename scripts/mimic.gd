@@ -20,7 +20,8 @@ func _init() -> void:
 	max_hp = 8.0
 	speed = 72.0
 	hurt_radius = 10.0
-	body_radius = 7.0
+	body_radius = 6.0  # it fits between two crates
+	stuck_after = 2.0
 	xp_value = 3
 	sense_range = 0.0
 	green_blood = true
@@ -46,6 +47,15 @@ func _wake() -> void:
 	_reveal_t = REVEAL
 	world.sfx_at("alien", global_position, 2.0, 0.15)
 	world.shake_area(2.0)
+
+
+func busy() -> bool:
+	return _reveal_t > 0.0 or _windup > 0.0 or _recover > 0.0
+
+
+func _leave_walk(delta: float) -> void:
+	anim_t += delta * 14.0
+	sprite.frame = 2 + int(anim_t) % 4
 
 
 ## a crate doesn't wander off

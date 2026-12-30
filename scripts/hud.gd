@@ -24,6 +24,7 @@ var _panel: ColorRect
 var _panel_title: Label
 var _panel_body: Label
 var _panel_kind := ""  # "" | pause | dead | won
+var _queue: Array = []  ## messages waiting for their turn: [text, color]
 var _pause_menu: VBoxContainer
 var _pause_buttons: Array[Button] = []
 var _options: OptionsMenu
@@ -160,11 +161,13 @@ func _ready() -> void:
 func _enter_tree() -> void:
 	if not Game.message.is_connected(_on_message):
 		Game.message.connect(_on_message)
+		Game.message_next.connect(_on_message_next)
 
 
 func _exit_tree() -> void:
 	if Game.message.is_connected(_on_message):
 		Game.message.disconnect(_on_message)
+		Game.message_next.disconnect(_on_message_next)
 
 
 func _label(pos: Vector2, font_size: int, color: Color) -> Label:
@@ -172,6 +175,10 @@ func _label(pos: Vector2, font_size: int, color: Color) -> Label:
 	l.add_theme_color_override("font_outline_color", Color.BLACK)
 	l.add_theme_constant_override("outline_size", 4)
 	return l
+
+
+func _on_message_next(text: String, color: Color) -> void:
+	_queue.append([text, color])
 
 
 func _on_message(text: String, color: Color) -> void:
@@ -188,7 +195,13 @@ func _process(delta: float) -> void:
 				if is_instance_valid(m):
 					(m as Node).queue_free()
 			get_tree().paused = false
+	if _panel_kind == "pause" and not Net.shared():
+		get_tree().paused = true  # nothing else (an area that finishes loading) may start the game again behind it
 	_msg_t -= delta
+	if _msg_t <= 0.0 and not _queue.is_empty() and not menu_open():
+		var next: Array = _queue.pop_front()
+		_on_message(next[0], next[1])
+		_msg_t = 5.0  # it's long, and it says what to do
 	_msg.modulate.a = clampf(_msg_t, 0.0, 1.0)
 	_msg.visible = not menu_open()  # their titles stand there
 	var p := world.player
@@ -483,7 +496,7 @@ func show_end(won: bool, mask_piece: bool, pay: Dictionary) -> void:
 
 
 func _set_pause(on: bool) -> void:
-	get_tree().paused = on and not Net.online  # the game keeps running for your friends
+	get_tree().paused = on and not Net.shared()  # the game keeps running for your friends
 	_panel.visible = on
 	_panel_kind = "pause" if on else ""
 	_pause_menu.visible = on

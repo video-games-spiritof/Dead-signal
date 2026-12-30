@@ -36,7 +36,7 @@ var _trail_step := 0.0
 
 
 func _init() -> void:
-	max_hp = 320.0
+	max_hp = 384.0
 	speed = 20.0
 	hurt_radius = 18.0
 	body_radius = 12.0
@@ -126,6 +126,10 @@ func think(delta: float, to_p: Vector2, d: float) -> void:
 			sprite.frame = 5
 			if _t <= 0.0:
 				_state = "move"
+
+
+func busy() -> bool:
+	return _trail_on or super.busy()
 
 
 func _frost() -> String:

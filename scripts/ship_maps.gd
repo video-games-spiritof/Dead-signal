@@ -186,14 +186,14 @@ const MAPS: Dictionary = {
 	"bridge": {
 		"rooms": {
 			"metro": {"r": [2, 30, 14, 9], "tag": "metro"},
-			"hub": {"r": [22, 28, 14, 12], "has": {"spitter": 2, "zombie": 2}},
-			"crates": {"r": [22, 4, 16, 12], "has": {"mimic": 4}, "heal": 1},
+			"hub": {"r": [22, 28, 14, 12], "has": {"spitter": 2, "zombie": 2, "mimic": 1}},
+			"crates": {"r": [22, 4, 16, 12], "has": {"mimic": 3}, "heal": 1},
 			"deck": {"r": [48, 3, 18, 14], "item": "computer", "console": "B1"},
-			"junction": {"r": [52, 28, 12, 11], "has": {"zombie": 3}},
+			"junction": {"r": [52, 28, 12, 11], "has": {"zombie": 3, "mimic": 1}},
 			"boss": {"r": [72, 25, 21, 17], "tag": "boss"},
-			"key": {"r": [50, 48, 14, 10], "item": "key", "has": {"spitter": 3}},
+			"key": {"r": [50, 48, 14, 10], "item": "key", "has": {"spitter": 3, "mimic": 1}},
 			"cabin": {"r": [22, 50, 14, 11], "item": "relic", "at": "H6", "has": {"zombie": 2}},
-			"safe": {"r": [75, 50, 14, 10], "item": "safe", "heal": 1},
+			"safe": {"r": [75, 50, 14, 10], "item": "safe", "heal": 1, "has": {"mimic": 1}},
 		},
 		"halls": [
 			{"r": [16, 33, 6, 3]},

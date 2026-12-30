@@ -28,7 +28,7 @@ func _init() -> void:
 	taunt = "THE OCCULTIST TURNS TO YOU"
 	color = PALE
 	held = 12
-	max_hp = 380.0
+	max_hp = 456.0
 	speed = 56.0
 
 

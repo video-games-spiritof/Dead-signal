@@ -30,7 +30,7 @@ var _fires: Array = []  ## [position, time left] of each fire patch about to bur
 
 func _init() -> void:
 	super._init()
-	max_hp = 1400.0
+	max_hp = 1680.0
 	speed = 46.0
 	display_name = "WAR, THE SECOND RIDER"
 

@@ -33,7 +33,7 @@ var _hand_t := 0.0  ## > 0: her hand is still up after a throw
 func _init() -> void:
 	is_boss = true
 	heavy = true
-	max_hp = 180.0
+	max_hp = 216.0
 	speed = 30.0
 	hurt_radius = 14.0
 	body_radius = 6.0
@@ -106,6 +106,15 @@ func think(delta: float, to_p: Vector2, d: float) -> void:
 		for i in 3:
 			_spawn_baby()
 		attack_done()
+
+
+func busy() -> bool:
+	return _silk_t > 0.0 or _dash_t > 0.0
+
+
+func _leave_walk(delta: float) -> void:
+	_float += delta
+	sprite.frame = _pose()
 
 
 ## 0-3 her arms hang; 4 both up, screaming; 7 winding up a throw; 5 thrown; 6 dashing (BansheeMoves)

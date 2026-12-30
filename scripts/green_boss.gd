@@ -31,7 +31,7 @@ func _init() -> void:
 	taunt = "THE BRUISER TURNS TO YOU"
 	color = LIME
 	held = 4
-	max_hp = 500.0
+	max_hp = 600.0
 	speed = 70.0
 
 

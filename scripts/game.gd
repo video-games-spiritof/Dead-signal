@@ -4,6 +4,7 @@ extends Node
 signal xp_changed
 signal leveled_up(new_level: int)
 signal message(text: String, color: Color)
+signal message_next(text: String, color: Color)  ## shown once the one on screen is over
 
 ## XP needed to reach level index+1 (level 1 is free).
 const XP_LEVELS: Array[int] = [0, 8, 24, 50]

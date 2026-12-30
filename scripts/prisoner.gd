@@ -49,7 +49,7 @@ var _pull_t := 0.0
 
 func _init() -> void:
 	is_boss = true
-	max_hp = 300.0
+	max_hp = 360.0
 	speed = 20.0
 	hurt_radius = 16.0
 	body_radius = 9.0
@@ -62,6 +62,10 @@ func _init() -> void:
 func _ready() -> void:
 	super._ready()
 	sprite.scale = Vector2(1.25, 1.25)
+
+
+func busy() -> bool:
+	return _windup > 0.0 or _strike > 0.0 or _recover > 0.0 or _throw_windup > 0.0 or _fetching or _run_windup > 0.0 or _run_t > 0.0
 
 
 func on_alert() -> void:

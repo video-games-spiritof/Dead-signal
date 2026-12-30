@@ -114,6 +114,10 @@ func think(delta: float, to_p: Vector2, d: float) -> void:
 			fight(delta, to_p, d)
 
 
+func busy() -> bool:
+	return _phase != "fight" or super.busy()
+
+
 ## the fight with the cell's monsters starts
 func on_show() -> void:
 	pass

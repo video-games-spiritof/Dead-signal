@@ -18,6 +18,9 @@ const EXPOSED_MULT := 1.3
 const SLAM_DMG := 6.0  ## breacher: thrown against a wall
 const SLAM_STUN := 1.5
 const THROWN_MAX := 560.0  ## px/s: how fast the breacher can send it flying
+const STUCK_AT := 14.0  ## px: a mimic that hasn't really moved
+const BOSS_STUCK_AT := 30.0  ## the same for bosses: hesitating between two sides of a pillar counts
+const UNSTICK_TIME := 3.0  ## then it goes toward the middle of the room for this long
 const BOSS_ATTACK_PAUSE := 4.0  ## bosses wait this long after an attack before starting the next
 
 var world: World
@@ -91,6 +94,11 @@ var _detour_t := 0.0  ## follows the path for this long, even with the target in
 var _repath := 0.0
 var _veer := 0.0  ## bosses: which side they last went round something, and how long they stick to it
 var _veer_t := 0.0
+var stuck_after := 0.0  ## seconds on the same spot, unable to get to its target, before it goes back to the middle of the room (0 = never)
+var _spot := Vector2.INF
+var _spot_t := 0.0
+var _leave_t := 0.0  ## on its way there while > 0
+var _leave_to := Vector2.ZERO
 var _wander := Vector2.ZERO
 var _wander_t := 0.0
 var anim_t := 0.0
@@ -121,6 +129,8 @@ func _ready() -> void:
 	add_child(sprite)
 	hp = max_hp
 	anim_t = randf() * 4.0
+	if is_boss and kind != "death":
+		stuck_after = 5.0
 
 
 ## the player it goes after
@@ -215,6 +225,8 @@ func _physics_process(delta: float) -> void:
 	elif rush_to != Vector2.INF:
 		desired = chase_dir(rush_to, delta) * speed
 		_walk(delta)
+	elif world.state == "play" and not p.dead and _leave_spot(delta, d, can_see_target()):
+		pass
 	elif world.state == "play" and not p.dead:
 		world.hostile_mult = dmg_mult
 		think(delta * (WEAKENED if weaken > 0.0 else 1.0), to_p, d)  # weakened: attacks wind up slower too
@@ -296,6 +308,72 @@ func _unstick(delta: float) -> void:
 			_path = PackedVector2Array()
 	else:
 		_blocked_t = 0.0
+
+
+## in the middle of an attack (or of something else that must not be cut short)
+func busy() -> bool:
+	var doing: Variant = get("_state")
+	return doing != null and str(doing) not in ["move", "hunt"]
+
+
+## Bosses and mimics: it has stayed on the same spot for `stuck_after` seconds, out of its target's sight or pushing
+## against something. It goes toward the middle of the room, which opens other ways, then hunts again. True meanwhile.
+func _leave_spot(delta: float, d: float, sees: bool) -> bool:
+	if stuck_after <= 0.0 or not aggro:
+		return false
+	if _leave_t > 0.0:
+		_leave_t -= delta
+		if global_position.distance_to(_leave_to) < 10.0:
+			_leave_t = 0.0
+		if _leave_t > 0.0:
+			desired = _wide_dir(_leave_to, delta, world.has_los(global_position, _leave_to)) * speed
+			_leave_walk(delta)
+			return true
+		_path = PackedVector2Array()
+		_repath = 0.0
+	var fighting := sees and d < (60.0 if is_boss else 24.0)
+	var waiting := sees and velocity.length() < 4.0  # it stands there because it wants to
+	if global_position.distance_to(_spot) > (BOSS_STUCK_AT if is_boss else STUCK_AT):
+		_spot = global_position
+		_spot_t = 0.0
+		return false
+	if fighting or waiting:
+		_spot_t = maxf(0.0, _spot_t - delta * 3.0)  # a glimpse round a pillar isn't enough to start over
+		return false
+	_spot_t += delta
+	if _spot_t >= stuck_after and not busy():
+		_spot = Vector2.INF
+		_leave_t = UNSTICK_TIME
+		_leave_to = _way_out()
+		_path = PackedVector2Array()
+		_repath = 0.0
+	return false
+
+
+func _leave_walk(delta: float) -> void:
+	_walk(delta)
+
+
+## the middle of the room it's in (of the nearest one, in a corridor), or another side of it if that's where it's stuck
+func _way_out() -> Vector2:
+	var r := home
+	if not (leashed and home.has_area()):
+		var i := world.gen.room_at(Vector2i((global_position / World.TILE).floor()))
+		if i < 0:
+			for k in world.gen.rooms.size():
+				if i < 0 or world.room_rect_px(k).get_center().distance_to(global_position) < world.room_rect_px(i).get_center().distance_to(global_position):
+					i = k
+		r = world.room_rect_px(i).grow(-12.0)
+	if global_position.distance_to(r.get_center()) > 32.0:
+		return r.get_center()
+	var best := r.get_center()
+	for k in 16:
+		var at := Vector2(randf_range(r.position.x, r.end.x), randf_range(r.position.y, r.end.y))
+		if world.fits_at(at, body_radius) and at.distance_to(global_position) > best.distance_to(global_position):
+			best = at
+			if at.distance_to(global_position) > 70.0:
+				break
+	return best
 
 
 ## minimap visibility, from the point of view of whoever this machine is watching:

@@ -26,7 +26,7 @@ var _ways: Array = []  ## each line as it is drawn, its corners rounded
 
 func _ready() -> void:
 	_cover()
-	get_tree().paused = not Net.online
+	get_tree().paused = not Net.shared()
 	_links = Game.subway_links(current_area)
 
 	for line in Game.SUBWAY_LINES:

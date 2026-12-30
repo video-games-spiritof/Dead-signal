@@ -22,7 +22,7 @@ var _hot := false
 
 
 func _init() -> void:
-	max_hp = 300.0
+	max_hp = 360.0
 	speed = 18.0
 	hurt_radius = 20.0
 	body_radius = 15.0

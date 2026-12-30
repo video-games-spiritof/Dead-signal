@@ -211,6 +211,7 @@ It can't be killed. HP 100 (enough damage only knocks it down for 5 s), speed 70
 - The Ravener is the exception: it has no room, roams the Cantina, and doesn't heal.
 - XP: 12 for an area boss, 20 for Green or White, 40 for a rider or Purple.
 - Every boss has an enraged mode.
+- **Never stuck:** a boss who has stayed within 30 px for 5 s without getting to his target (out of sight, or blocked) walks toward the middle of the room for up to 3 s, then fights again. Mimics do the same after 2 s.
 - Online, every boss (riders and Purple included) has +100% max HP per extra player in the lobby: ×2 with two players, ×3 with three. The HP below are solo values.
 - **4 s pause between two attacks:** after any attack or summon ends, a boss (riders and Purple included) waits 4 s before starting another. Cooldowns below still apply on top of it.
 - Standing still: after 8 s within 10 px of the same spot in a boss fight, 2 hell dogs (6 HP, no XP) come out of the nearest vent and go for that player. Never more than 2 at a time for each player.
@@ -218,7 +219,7 @@ It can't be killed. HP 100 (enough damage only knocks it down for 5 s), speed 70
 ### Area bosses
 
 #### Meat-bag guardian (Dormitory)
-**200 HP · speed 24** · Sleeps until a player enters its arena.
+**240 HP · speed 24** · Sleeps until a player enters its arena.
 
 | Attack | Details |
 |---|---|
@@ -228,7 +229,7 @@ It can't be killed. HP 100 (enough damage only knocks it down for 5 s), speed 70
 **Enrage below 40%:** speed 34. Cooldowns ×0.75 (volley 6 s, slam 7.5 s). Volley becomes 8 shots over 95°; 1.5 s after the volley, every glob still flying turns toward the nearest player's position at that moment. Slam wind-up drops to 0.6 s.
 
 #### The Banshee (Laboratory)
-**180 HP · speed 30** · Keeps 80–150 px away from you.
+**216 HP · speed 30** · Keeps 80–150 px away from you.
 
 | Attack | Details |
 |---|---|
@@ -241,7 +242,7 @@ It can't be killed. HP 100 (enough damage only knocks it down for 5 s), speed 70
 - Silk trap: when it catches a player, every baby within 140 px of them pounces (a 0.4 s leap at 230 speed).
 
 #### The Prisoner (Prison)
-**300 HP · speed 20**
+**360 HP · speed 20**
 
 | Attack | Details |
 |---|---|
@@ -255,7 +256,7 @@ It can't be killed. HP 100 (enough damage only knocks it down for 5 s), speed 70
 - Below 10% HP: he screams and heals back to 40% HP, even from a killing blow. 2 charges per fight.
 
 #### The Ravener (Cantina)
-**120 HP · speed 76** (players 82) · No room: it prowls the area at half speed, starting at the far end from the station, and hunts whoever it sees within 230 px. It runs through other monsters.
+**144 HP · speed 76** (players 82) · No room: it prowls the area at half speed, starting at the far end from the station, and hunts whoever it sees within 230 px. It runs through other monsters.
 
 | Attack | Details |
 |---|---|
@@ -267,7 +268,7 @@ Between attacks it circles its target at about 125 px.
 **Enrage below 50%:** speed 90, crouch 0.45 s, two pounces in a row (0.35 s crouch before the second), 1.5 s cooldown.
 
 #### The Foreman (Junkyard)
-**300 HP · speed 18**
+**360 HP · speed 18**
 
 | Attack | Details |
 |---|---|
@@ -278,7 +279,7 @@ Between attacks it circles its target at about 125 px.
 **Overheat below 50%:** speed 24. Sweep covers 130° in 1.1 s, every 2.4 s. Drones every 8 s.
 
 #### The Brood Queen (Bridge)
-**320 HP · speed 22**
+**384 HP · speed 22**
 
 | Attack | Details |
 |---|---|
@@ -288,7 +289,7 @@ Between attacks it circles its target at about 125 px.
 **Enrage below 50%:** speed 30. 5 globs every 2.6 s, and each barrage births 2 spitters (max 4 alive). Charge every 3.5 s.
 
 #### The Head Doctor (Asylum)
-**310 HP · speed 26**
+**372 HP · speed 26**
 
 | Attack | Details |
 |---|---|
@@ -299,7 +300,7 @@ Between attacks it circles its target at about 125 px.
 **Enrage below 50%:** speed 34. 5 syringes every 1.6 s, 2 health a second for 3 s (6 in all). Lunge every 2 s. The bell every 7 s, and it brings 4.
 
 #### The Lich (Crypt)
-**320 HP · speed 20**
+**384 HP · speed 20**
 
 | Attack | Details |
 |---|---|
@@ -314,7 +315,7 @@ Between attacks it circles its target at about 125 px.
 ### Vault riders (one per run, in mask order; all enrage below 50%)
 
 #### Conquest
-**1,200 HP · speed 40**
+**1,440 HP · speed 40**
 
 | Attack | Details |
 |---|---|
@@ -325,7 +326,7 @@ Between attacks it circles its target at about 125 px.
 **Enraged:** speed 52. Two fans of 9 arrows, every 1.6 s. Charges twice in a row, every 3.5 s. 5 rain spots every 5 s. Calls 2 hell hounds (max 4), every 12 s.
 
 #### War
-**1,400 HP · speed 46**
+**1,680 HP · speed 46**
 
 | Attack | Details |
 |---|---|
@@ -336,7 +337,7 @@ Between attacks it circles its target at about 125 px.
 **Enraged:** speed 56. Every sweep comes twice, every 1.2 s. Leap every 5 s. A fire patch bursts every 2.5 s (0.8 s warning, then burns for 5 s).
 
 #### Famine
-**1,400 HP · speed 34**
+**1,680 HP · speed 34**
 
 | Attack | Details |
 |---|---|
@@ -346,7 +347,7 @@ Between attacks it circles its target at about 125 px.
 **Enraged:** speed 42. Weighing every 3 s. 2 extra clouds around you, every 3.5 s. **All healing in the hall is halved.** Calls 3 undead babies (max 6 alive), every 10 s.
 
 #### Death (pale rider)
-**1,600 HP · speed 44** · While he's awake, the roaming Death leaves the facility.
+**1,920 HP · speed 44** · While he's awake, the roaming Death leaves the facility.
 
 | Attack | Details |
 |---|---|
@@ -358,7 +359,7 @@ Between attacks it circles its target at about 125 px.
 **Enraged:** speed 52. Scythe every 1.4 s. Charge every 4 s. Blinks around the hall every 6 s. **The lights go out** (flashlights only).
 
 ### Final boss: Purple (needs all 4 mask pieces)
-**2,000 HP · speed 62** · Beating him unlocks Purple as a playable character.
+**2,400 HP · speed 62** · Beating him unlocks Purple as a playable character.
 
 | Attack | Details |
 |---|---|
@@ -373,7 +374,7 @@ Between attacks it circles its target at about 125 px.
 
 No room of their own: they hunt you anywhere in the area and never heal back. 4 s between two abilities (not the chainsaw, stim, mines or mirror).
 
-| Green, 500 HP, speed 70 (78 below 50%) | |
+| Green, 600 HP, speed 70 (78 below 50%) | |
 |---|---|
 | Chainsaw | 0.4 s to rev, then 2 dmg in a 80° arc, 36 px, as long as you stay in reach |
 | Stim | ×1.7 speed and 4 HP/s for 3.5 s, every 14 s, when you're over 80 px away |
@@ -381,7 +382,7 @@ No room of their own: they hunt you anywhere in the area and never heal back. 4 
 | Aspiration | 1 s ring, drags everyone within 130 px, 0.5 s daze; 11 s cooldown |
 | Below 50% | Cooldowns run 1.5× faster; the aspiration leaves flames (46 px, 4 s) |
 
-| White, 380 HP, speed 56 (64 below 50%) | |
+| White, 456 HP, speed 56 (64 below 50%) | |
 |---|---|
 | Wolves | 1 at a time (3 below 50%), 20 s cooldown |
 | Turret | 1.2 s to build, 1 at a time (2 below 50%), 36 s cooldown |
