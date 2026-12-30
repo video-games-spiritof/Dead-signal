@@ -36,8 +36,10 @@ float grain(vec3 x) {  // smooth noise, 0 to 1
 	return mix(mix(mix(hash(i), hash(i + vec3(1, 0, 0)), f.x), mix(hash(i + vec3(0, 1, 0)), hash(i + vec3(1, 1, 0)), f.x), f.y),
 		mix(mix(hash(i + vec3(0, 0, 1)), hash(i + vec3(1, 0, 1)), f.x), mix(hash(i + vec3(0, 1, 1)), hash(i + vec3(1, 1, 1)), f.x), f.y), f.z);
 }
+MOVE_OF
 void vertex() {
 	spot = VERTEX;
+	MOVE
 	vec3 w = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
 	vec3 n = mat3(MODEL_MATRIX) * NORMAL;
 	at = w.xz;
@@ -52,6 +54,76 @@ void fragment() {
 	float seen = max(lit, smoothstep(0.25, 0.75, texture(sight, at / map).r));
 	ALBEDO = COLOR.rgb * tint * seen;
 	%s
+}"
+
+## The Banshee's pieces bend (BansheeMoves says how much): the robe and the hair along a chain of points, the arms at the
+## elbow, the wrist and the knuckles, the jaw. `piece`: 0 body, 1 head, 2 and 3 arms
+const VEIL := "
+uniform int piece = 0;
+uniform vec3 drag_a = vec3(0.0);  // how far from its place each third of the chain is
+uniform vec3 drag_b = vec3(0.0);
+uniform vec3 drag_c = vec3(0.0);
+uniform float wind = 0.0;
+uniform float clock = 0.0;
+uniform vec3 elbow = vec3(0.0);
+uniform vec3 wrist = vec3(0.0);
+uniform vec3 knuckle = vec3(0.0);
+uniform vec3 bends = vec3(0.0);
+uniform float side_ = 1.0;
+uniform vec3 mouth = vec3(0.0);
+uniform vec3 jaw = vec3(0.0);
+uniform float mouth_w = 0.02;
+uniform float open = 0.0;
+vec3 along(float t) {  // a smooth curve through the chain's points
+	float a = 1.0 / 3.0;
+	float b = 2.0 / 3.0;
+	return drag_a * 13.5 * t * (t - b) * (t - 1.0) - drag_b * 13.5 * t * (t - a) * (t - 1.0) + drag_c * 4.5 * t * (t - a) * (t - b);
+}
+vec3 pitch(vec3 v, float a) { float c = cos(a); float s = sin(a); return vec3(v.x, v.y * c - v.z * s, v.y * s + v.z * c); }
+vec3 roll(vec3 v, float a) { float c = cos(a); float s = sin(a); return vec3(v.x * c - v.y * s, v.x * s + v.y * c, v.z); }
+void hinge(inout vec3 v, inout vec3 n, vec3 at_, float a) { v = at_ + pitch(v - at_, a); n = pitch(n, a); }
+void veil(inout vec3 v, inout vec3 n, float made) {
+	bool cloth = made < 0.06;
+	bool hair = made > 0.06 && made < 0.2;
+	if (piece == 0) {
+		float t = clamp(-v.y / 1.0, 0.0, 1.05);
+		vec3 o = along(t);
+		if (cloth) {
+			vec2 out_ = normalize(v.xz + vec2(0.0001));
+			o *= 1.0 + 0.22 * max(0.0, dot(out_, normalize(o.xz + vec2(0.0001)))) * t;  // what trails is blown further
+			float a = atan(v.x, v.z);
+			float w = sin(v.y * 6.5 + clock * (2.6 + 5.0 * wind) + a * 2.0) + 0.5 * sin(v.y * 13.0 + clock * (4.1 + 9.0 * wind) - a * 5.0);
+			v.xz += out_ * w * t * (0.012 + 0.045 * wind);
+		} else {  // her legs dangle, one after the other
+			v.z += sin(clock * 1.3 + (v.x > 0.0 ? 0.0 : 2.2)) * 0.035 * t * t;
+		}
+		v += o;
+	} else if (piece == 1) {
+		if (hair) {
+			float t = clamp((0.10 - v.y) / 0.66, 0.0, 1.1);
+			vec3 o = along(t);
+			if (v.z > 0.03) { o.z *= o.z < 0.0 ? 0.12 : 1.0; } else { o.z *= o.z > 0.0 ? 0.12 : 1.0; }  // not through her face, nor her back
+			o.x *= o.x * v.x < 0.0 ? 0.45 : 1.0;
+			float a = floor(atan(v.x, v.z) * 7.0);  // lock by lock
+			float w = clock * (1.7 + 6.0 * wind) + v.y * 7.0;
+			v += o * (0.86 + 0.28 * fract(a * 0.37)) + vec3(sin(w + a * 1.9), 0.0, cos(w * 0.9 + a * 2.7)) * t * (0.007 + 0.035 * wind);
+		} else {
+			float x = abs(v.x - mouth.x) / mouth_w;
+			float soft = mix(0.0012, 0.045, smoothstep(0.75, 1.7, x));
+			float k = smoothstep(-soft, soft, mouth.y - v.y) * smoothstep(jaw.z - 0.045, jaw.z + 0.03, v.z) * smoothstep(-0.13, -0.075, v.y - mouth.y);
+			hinge(v, n, jaw, open * k);
+		}
+	} else {
+		float fall = v.y;
+		float fingers = smoothstep(knuckle.y + 0.03, knuckle.y - 0.05, fall);
+		vec3 q = v - knuckle;
+		float a = -bends.z * side_ * fingers;
+		v = knuckle + roll(q, a);
+		n = roll(n, a);
+		hinge(v, n, wrist, -bends.y * smoothstep(wrist.y + 0.045, wrist.y - 0.045, fall));
+		hinge(v, n, elbow, -bends.x * smoothstep(elbow.y + 0.07, elbow.y - 0.07, fall));
+		if (cloth) { v += n * sin(fall * 21.0 + clock * 3.1 + v.x * 14.0) * 0.007 * smoothstep(0.0, -0.4, fall); }
+	}
 }"
 
 ## The monsters. The colour's alpha says what a face is made of: 0 cloth, .3 bone, .6 flesh, 1 steel (tools/models/real.py)
@@ -186,6 +258,11 @@ const KINDS := {
 		BEAST + "
 	float gilt = 0.30 + 1.25 * dot(COLOR.rgb, vec3(0.35, 0.45, 0.2));
 	ALBEDO = vec3(1.0, 0.60, 0.12) * min(gilt, 0.85) * seen; METALLIC = 0.35; ROUGHNESS = 0.42; SPECULAR = 0.6 * seen;"],
+	"veil": ["diffuse_lambert_wrap, specular_schlick_ggx, shadows_disabled", BEAST],
+	"veil_gilded": ["diffuse_lambert_wrap, specular_schlick_ggx, shadows_disabled", BEAST + "
+	float gilt = 0.30 + 1.25 * dot(COLOR.rgb, vec3(0.35, 0.45, 0.2));
+	ALBEDO = vec3(1.0, 0.60, 0.12) * min(gilt, 0.85) * seen; METALLIC = 0.35; ROUGHNESS = 0.42; SPECULAR = 0.6 * seen;"],
+	"veil_flash": ["unshaded", "ALBEDO = vec3(0.34, 0.34, 0.36) * seen;"],
 	"print": ["diffuse_lambert_wrap, specular_disabled, shadows_disabled",  # paper on a wall
 		"ALBEDO = texture(picture, vec2(edge.x / edge.z, -edge.y / edge.w) * 0.5 + 0.5).rgb * 0.62 * seen; ROUGHNESS = 0.8;"],
 	"flash": ["unshaded", "ALBEDO = vec3(0.34, 0.34, 0.36) * seen;"],  # just hurt: grey, not white, so that it doesn't dazzle
@@ -222,6 +299,8 @@ var _e := [PackedFloat32Array(), PackedFloat32Array(), PackedFloat32Array()]
 
 static func _code(kind: String) -> String:
 	var code: String = (CODE % KINDS[kind]).replace("WET", DAMP if kind == "ground" else "")
+	var bends := kind.begins_with("veil")
+	code = code.replace("MOVE_OF", VEIL if bends else "").replace("MOVE", "veil(VERTEX, NORMAL, COLOR.a);" if bends else "")
 	if not _plain:
 		return code
 	if kind in ["ground", "thing"]:
@@ -258,6 +337,16 @@ static func mat(kind: String, tint: Color = Color.WHITE) -> ShaderMaterial:
 			m.set_shader_parameter("shade", _shade)
 			m.set_shader_parameter("damp", _damp)
 			m.set_shader_parameter("grime", _grime)
+		_mats[key] = m
+	return _mats[key]
+
+
+## a material of the Banshee's: kept like the others, one for each of her pieces
+static func veil(kind: String, piece: int) -> ShaderMaterial:
+	var key := "%s:%d" % [kind, piece]
+	if not _mats.has(key):
+		var m := mat(kind).duplicate() as ShaderMaterial
+		m.set_shader_parameter("piece", piece)
 		_mats[key] = m
 	return _mats[key]
 

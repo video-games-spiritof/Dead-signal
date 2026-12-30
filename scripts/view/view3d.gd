@@ -1502,7 +1502,7 @@ func _warm_up() -> void:
 				if not is_inside_tree():
 					return
 				since = Time.get_ticks_msec()
-		for kind in ["thing", "armour", "steel", "beast", "glow", "aglow", "gilded", "flash", "ghost_thing", "ghost_glow", "ground"]:
+		for kind in ["thing", "armour", "steel", "beast", "glow", "aglow", "gilded", "flash", "veil", "veil_gilded", "veil_flash", "ghost_thing", "ghost_glow", "ground"]:
 			var b := Bake.new()
 			b.box(Vector3(.4, .4, .4), Color.WHITE, Vector3.ZERO)
 			var m := b.node(self, Vector3(home.x + extra.size() * .3, .6, home.y))
@@ -1574,7 +1574,7 @@ static func _all_jobs() -> Array[Callable]:
 			var n := Node3D.new()
 			Models.tool_mesh(n, Models.tool(icon))
 			n.free())
-	for id in ["bullet", "bile", "glob", "laser", "dart", "bone_arrow", "gold_arrow", "grenade", "hook", "net", "cleaver"]:
+	for id in ["bullet", "bile", "glob", "laser", "dart", "bone_arrow", "gold_arrow", "grenade", "hook", "cleaver"]:
 		out.append(func() -> void: Fx3D.mesh(id))
 	return out
 

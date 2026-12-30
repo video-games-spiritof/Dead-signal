@@ -465,9 +465,7 @@ func _effect(n: Node) -> void:
 		if is_instance_valid(h.player):
 			rope(h.player, h.ground)
 	elif n is PurpleNet:
-		var m := _mesh_of(n, "net")
-		m.position = flat((n as PurpleNet).global_position, .8)
-		m.rotation += Vector3(.05, .14, 0)
+		_silk(n)
 	elif n is ThrownCleaver:
 		var c := n as ThrownCleaver
 		var m := _mesh_of(n, "cleaver")
@@ -653,6 +651,52 @@ func rope(p: Player, to: Vector2) -> void:
 	line(view.tip_of(p), flat(to, .7), .05, Color(.75, .70, .55))
 
 
+## A net of silk in flight: a web that opens as it leaves the hand, its middle pulled ahead and its rim fluttering behind,
+## with a few loose threads trailing. Drawn thread by thread, so nothing in it is stiff
+const SPOKES := 13
+const TURNS := 6
+func _silk(n: PurpleNet) -> void:
+	var t := n._travel / maxf(n.speed, 1.0)
+	var open := 1.0 - pow(1.0 - clampf(t / .28, 0, 1), 3.0)
+	var ahead := Vector3(n.dir.x, 0, n.dir.y)
+	var across := Vector3(-n.dir.y, 0, n.dir.x)
+	var mid := flat(n.global_position, lerpf(1.35, .85, clampf(t / .35, 0, 1)))
+	var own := float(n.get_instance_id() % 997)  # no two alike
+	var c := Color(.93, .92, .88) * n.modulate
+	var webs: Array[PackedVector3Array] = []
+	for i in SPOKES:
+		var h := fposmod(sin(own + i * 12.9898) * 43758.5, 1.0)
+		var a := TAU * (i + .35 * h) / SPOKES + t * 2.2
+		var out := across * cos(a) + Vector3.UP * sin(a) * .85
+		var long := .60 * (.85 + .3 * h) * (.12 + .88 * open)
+		var thread := PackedVector3Array()
+		for k in TURNS + 1:
+			var q := float(k) / TURNS
+			var flap := sin(t * 17.0 + i * 2.1 - q * 4.0) * .10 * q * q
+			thread.append(mid + out * long * q * (1.0 - .16 * q * q) + ahead * (.20 - (.42 + .45 * (1.0 - open)) * q * q + flap) + Vector3.DOWN * .07 * q * q)
+		webs.append(thread)
+	for i in SPOKES:
+		var here := webs[i]
+		var next := webs[(i + 1) % SPOKES]
+		for k in TURNS:
+			line(here[k], here[k + 1], .020 - .0015 * k, Color(c, .95))
+		for k in range(1, TURNS + 1):
+			if fposmod(sin(own + i * 3.7 + k * 7.3) * 1531.7, 1.0) < .10:
+				continue  # a thread that gave way
+			var a := here[k]
+			var b := next[k]
+			var sag := (a + b) / 2.0 + (mid - (a + b) / 2.0) * .16 - ahead * .03  # it hangs between two spokes
+			line(a, sag, .013, Color(c, .75))
+			line(sag, b, .013, Color(c, .75))
+		if i % 2 == 0:  # what trails behind
+			var last := here[TURNS]
+			for k in 5:
+				var q := (k + 1) / 5.0
+				var to := here[TURNS] - ahead * q * (.35 + .25 * fposmod(own * .37 + i * .61, 1.0)) * open + Vector3(0, sin(t * 21.0 + i - q * 5.0) * .07, 0) + across * cos(t * 16.0 + i * 1.7 - q * 4.0) * .06 * q
+				line(last, to, .011 * (1.1 - q), Color(c, .7 * (1.0 - q * .8)))
+				last = to
+
+
 # ------------------------------------------------------------------ small solid things that fly
 func _mesh_of(n: Node, id: String) -> MeshInstance3D:
 	var m: MeshInstance3D = _nodes.get(n)
@@ -704,11 +748,6 @@ static func mesh(id: String) -> ArrayMesh:
 				var d := Vector3(cos(TAU * a / 3), sin(TAU * a / 3), 0)
 				b.limb(Vector3(0, 0, .1), d * .2 + Vector3(0, 0, .24), .03, .025, Models.STEEL.lightened(.2), 4)
 				b.limb(d * .2 + Vector3(0, 0, .24), d * .16 + Vector3(0, 0, .02), .025, .005, Models.STEEL.lightened(.2), 4)
-		"net":
-			for i in 5:
-				var k := -.4 + i * .2
-				b.limb(Vector3(k, -.4, 0), Vector3(k, .4, 0), .018, .018, Color(.85, .80, .60), 4, true)
-				b.limb(Vector3(-.4, k, 0), Vector3(.4, k, 0), .018, .018, Color(.85, .80, .60), 4, true)
 		"cleaver":
 			Models.cleaver(b, Vector3(0, .5, 0))
 		"boom":

@@ -29,6 +29,7 @@ var _look := ""
 var _tint := Color.WHITE
 var _posed: Array = []  ## [part, its rest angles, its present pose angles, part name]
 var _poses: Dictionary = {}
+var _own: BansheeMoves  ## the Banshee has motions of her own
 
 
 func setup(v: View3D, n: Node2D, k: String) -> void:
@@ -59,6 +60,8 @@ func setup(v: View3D, n: Node2D, k: String) -> void:
 		_skin = Welded.new()
 		_skin.setup(body, meshes)
 		_weld(true)
+	if model == "banshee":
+		_own = BansheeMoves.new(self)
 	_last = n.global_position
 	position = Fx3D.flat(_last)
 	_yaw = randf() * TAU if model != "mimic" else 0.0
@@ -123,7 +126,7 @@ func _turn(delta: float, f: int) -> void:
 		_yaw = 0.0
 		body.rotation.y = 0.0
 		return
-	if speed > 5.5 or (speed > .4 and not aims and f < 4):
+	if (speed > 5.5 and model != "banshee") or (speed > .4 and not aims and f < 4):
 		to = vel
 	elif them != Vector2.INF and (aims or f >= 4) and them.distance_to(_last) < 280.0:
 		to = them - _last
@@ -146,6 +149,9 @@ func _dress(p: Pose) -> void:
 		_tint = c
 		if _skin and _skin.visible != (look != "ghost"):
 			_weld(look != "ghost")
+		if _own:
+			_own.dress(look, c)
+			return
 		Bake.dress([_skin] if _skin and _skin.visible else meshes, look, c)
 
 
@@ -157,6 +163,10 @@ func look_tamed() -> bool:
 
 
 func _animate(delta: float, f: int) -> void:
+	if _own:
+		position.y = _height()
+		_own.tick(delta, f)
+		return
 	var speed := vel.length()
 	var go := clampf(speed / 1.2, 0.0, 1.0)
 	var stance: Dictionary = _poses.get(f, {})

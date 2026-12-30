@@ -54,14 +54,6 @@ def patient():
     for sd,o in(('L','R'),('R','L')):       # closed sleeves, strapped round the back
         a,b=J['lowerarm01.'+sd],J['wrist.'+sd]; d=norm(b-a); chain(W0,[a+d*.02,b,b+d*.13],[.070,.062,.050],np.array(CR)*1.15,8); tube(W0,b+d*.03,b+d*.075,.066,.062,BR,8); e=J['upperarm01.'+o]*.35+J['lowerarm01.'+o]*.65; chain(W0,[b+d*.12,b+d*.22+[0,.05,0],e+norm(d)*.09+[0,.10,0]],[.024,.020,.020],BR,5)
     cap(p,[.045,.028,.018],.014,-.12); locks(p,16,.11,[.04,.025,.016],.014,.7); eyes(p,(1,.18,.08),1.); teeth(p,1.); save('patient')
-def banshee():
-    WH=G(.72,.70,.74)
-    p=person(dict(macro=mac(0,.45,.2,.08,.62),targets={**GAUNT,'mouth/mouth-scale-vert-incr':1.},bighead=1.5,bighand=.45,chin=.3,handblood=-1.,skin=[.36,.36,.38],pose=[('spine04',[('x',10)]),('spine02',[('x',8)]),('head',[('x',-20),('y',8)]),('jaw',[('x',44)]),('ik.R',((-.58,-.30,1.30),(-.9,.3,.7))),('ik.L',((.60,-.26,1.22),(.9,.3,.7))),('curl.R',10),('curl.L',18)],clothes=[shirt(list(WH*.75),.36,.40,.02,openv=.03,loose=.15)]))
-    clothes(p,dict(shirt=280),1.2); J=p.J; c=J['spine04']; robe([(c+[0,-.01,.05],.155,.13),(c+[0,0,-.10],.20,.17),(c*[1,1,0]+[0,.04,.72],.26,.24),(c*[1,1,0]+[.01,.10,.42],.33,.31),(c*[1,1,0]+[.02,.20,.10],.40,.38)],WH,24,9,.14,.24,hem=G(.25,.24,.30),seed=5); skin(p,430,250,70,1.35,sat=.8); eyes(p,(.95,.98,1),.75); teeth(p,1.2,8)
-    for sd in'LR':
-        for i in range(1,6): a,b=J[f'finger{i}-3.{sd}'],J[f'finger{i}-2.{sd}']; d=norm(a-b); tube(W0,a+d*.02,a+d*.15,.009,.001,BLACK*1.5,4)
-        a,b=J['lowerarm01.'+sd],J['wrist.'+sd]; d=norm(b-a); [emit([b-d*.16*k+[0,.02,-.02],b-d*(.16*k+.09)+[0,.02,-.02],b-d*(.16*k+.06)+[0,.06,-.26+.05*k]],[[0,1,2]],WH*.7,0,1) for k in range(3)]
-    HC=[.012,.011,.015]; cap(p,HC,.018,-.6,130); locks(p,58,.55,HC,.020,1.,.07,out=.22); save('banshee')
 def baby():
     p=person(dict(macro=dict(mac(1,0.03,.5,.6,.5),),targets={},bighead=1.55,bighand=.45,chin=.4,handblood=-.3,iris=[.5,.1,.1],skin=[.40,.35,.35],pose=[('spine05',[('x',58)]),('spine02',[('x',10)]),('neck01',[('x',-26)]),('head',[('x',-42),('z',12),('y',8)]),('jaw',[('x',24)]),('upperleg01.L',[('x',-20),('y',-14)]),('lowerleg01.L',[('x',80)]),('upperleg01.R',[('x',8),('y',12)]),('lowerleg01.R',[('x',70)]),('upperarm01.L',[('x',-28),('y',22)]),('upperarm01.R',[('x',6),('y',-22)]),('lowerarm01.R',[('x',-24)])]))
     skin(p,430,170,260,1.35); eyes(p,(1,.12,.06),1.); teeth(p,1.1,6)
@@ -137,7 +129,7 @@ def rider(name):
     for i in range(k0,len(A)): v,f,cc,g_,t_=A[i]; A[i]=(v+[0,J0,dz],f,cc,g_,t_)
     save(name)
 if __name__=='__main__':
-    J_=dict(prisoner=prisoner,doctor=doctor,screamer=screamer,patient=patient,banshee=banshee,baby=baby,meatbag=meatbag,**{n:(lambda n=n:rider(n)) for n in('conquest','war','famine','pale_rider')})
+    J_=dict(prisoner=prisoner,doctor=doctor,screamer=screamer,patient=patient,baby=baby,meatbag=meatbag,**{n:(lambda n=n:rider(n)) for n in('conquest','war','famine','pale_rider')})
     import traceback
     for w in sys.argv[1:] or J_:
         try: A.clear(); J_[w]()

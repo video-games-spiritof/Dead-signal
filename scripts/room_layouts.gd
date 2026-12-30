@@ -140,7 +140,7 @@ const ROOMS := {
 			["cradle", "I15-J15", "south", 3], ["cradle", "K15", "south", 5], ["cradle", "L15-M15", "south", 1], ["cradle", "N15", "south", 4],
 			["cradle", "I17-J17", "south", 2], ["cradle", "K17", "south", 0], ["cradle", "L17-M17", "south", 3], ["cradle", "N17", "south", 1],
 			["cradle", "U9", "south", 5], ["cradle", "V9-W9", "south", 1], ["cradle", "U11", "south", 2], ["cradle", "V11-W11", "south", 4],
-			["poster", "K1-M1"], ["drawing", "B1", 0], ["drawing", "D1", 1], ["drawing", "F1-G1", 4], ["drawing", "I1", 2], ["drawing", "O1", 5], ["drawing", "Q1-R1", 3],
+			["drawing", "B1", 0], ["drawing", "D1", 1], ["drawing", "F1-G1", 4], ["drawing", "I1", 2], ["drawing", "L1", 7], ["drawing", "O1", 5], ["drawing", "Q1-R1", 3],
 			["drawing", "T1", 6], ["drawing", "V1", 1],
 			["black_blood", "L9", 1], ["black_blood", "S10", 0], ["black_blood", "H16", 0], ["black_blood", "D5", 0], ["vent", "C12"],
 		],

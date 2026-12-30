@@ -19,7 +19,7 @@ MACHINES={'robot','drone','foreman','wolf','rogue_wolf','spider'}
 #      detail of the body, of the colours, how light
 LOOK={'zombie':(1.25,.80,.95),'zombie_big':(1.5,.80,.95),'zombie_medic':(1.25,.78,.95),'patient':(1.2,.85,.90),'screamer':(2.,.80,.95),'baby':(1.9,.85,.85),'skeleton':(1.1,.85,.85),'skeleton_mage':(1.5,.70,.85),'wraith':(1.6,.75,.9),
  'dog':(1.7,.66,.52),'mutant':(1.7,.66,.60),'wolf':(2.2,.8,.8),'rogue_wolf':(2.2,.8,.8),'spider':(2.4,.8,.8),'spitter':(2.6,.62,.85),'monk':(1.6,.9,1.),
- 'boss':(5.,.70,.80),'ravener':(3.4,.62,.75),'prisoner':(2.8,.75,.9),'banshee':(2.2,.85,.85),'queen':(4.,.60,.85),'doctor':(2.8,.78,.88),'lich':(2.,.75,.85),'death':(2.,.9,1.1),'conquest':(3.,.75,.82),'war':(3.,.66,.55),'famine':(3.,.8,1.1),'pale_rider':(3.,.62,.75)}
+ 'boss':(5.,.70,.80),'ravener':(3.4,.62,.75),'prisoner':(2.8,.75,.9),'banshee':(2.3,1.05,1.18),'queen':(4.,.60,.85),'doctor':(2.8,.78,.88),'lich':(2.,.75,.85),'death':(2.,.9,1.1),'conquest':(3.,.75,.82),'war':(3.,.66,.55),'famine':(3.,.8,1.1),'pale_rider':(3.,.62,.75)}
 def on(mods):
     """hooks the shapes the monsters are drawn with"""
     def every(n,f): [setattr(m,n,f) for m in mods if hasattr(m,n)]

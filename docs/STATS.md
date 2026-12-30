@@ -236,6 +236,7 @@ It can't be killed. HP 100 (enough damage only knocks it down for 5 s), speed 70
 | Silk trap | 0.5 s wind-up, then thrown in a line (240 speed, 220 px range), every 7 s. Same effect as Purple's net: dazes the player it catches for 1.5 s and puts 4 mechanical spiders on them. Shots go through it |
 
 **Enrage below 40%:** speed 40.
+- Dash: 95 px to her left or right in 0.28 s, then a silk trap at once, every 8 s. Not if something is in the way.
 - Scream: spawns fury babies instead (4 HP, speed 144, bite 2). When one dies it leaves a pool of rot for 2 s (14 px radius): half speed and 1 dmg per second inside.
 - Silk trap: when it catches a player, every baby within 140 px of them pounces (a 0.4 s leap at 230 speed).
 

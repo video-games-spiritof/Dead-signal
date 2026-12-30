@@ -1,7 +1,7 @@
 """Exports the cast for the game: every model cut into the moving parts Actor knows, as JSON (see README.md here)."""
 import sys,os; OUT=os.environ.get('OUT','/tmp/models'); os.makedirs(OUT,exist_ok=True); ARGS=sys.argv[1:]; sys.argv=['x']
 from folk import *
-import cast as cast_,beasts,folk,machines,real
+import cast as cast_,beasts,folk,machines,real,banshee as banshee_
 HUM={'head':('head','jaw','eye.','oris','tongue0','special','temporalis','risorius','levator','oculi','orbicularis','neck03'),'arm':('upperarm','lowerarm','wrist','finger','metacarpal'),'leg':('upperleg',),'shin':('lowerleg','foot','toe')}
 def classes(p,own):
     """body vertices -> how much each moving part holds them"""
@@ -134,7 +134,7 @@ KIND={
  'prisoner':lambda:go(folk.prisoner,'prisoner',W('prisoner',1.04,extra=lambda J:{'cleaver':('arm_r',J['wrist.R'])}),walk=.17),
  'doctor':lambda:go(folk.doctor,'doctor',W('doctor',.84),walk=.13),'screamer':lambda:go(folk.screamer,'screamer',W('screamer',1.0),walk=.12),'patient':lambda:go(folk.patient,'patient',W('patient',.96,arms=False),walk=.12),
  'skeleton':lambda:go(beasts.skeleton,'skeleton',lambda n:(pile(),biped(n,.96,extra=lambda J:{'pile':(None,(0,0,0)),'drawn':('arm_l',J['wrist.L']),'loose':('arm_l',J['wrist.L'])})),walk=.12,strict=('pile',)),
- 'banshee':lambda:go(folk.banshee,'banshee',W('banshee',.98,legs=False)),'wraith':lambda:go(beasts_ghost('wraith'),'wraith',W('wraith',.80,legs=False)),'skeleton_mage':lambda:go(beasts_ghost('skeleton_mage'),'skeleton_mage',W('skeleton_mage',.86,legs=False)),'lich':lambda:go(beasts_ghost('lich'),'lich',W('lich',1.02,legs=False,extra=lambda J:{'halo':('top',(0,.42,1.02))})),'death':lambda:go(beasts_ghost('death'),'death',W('death',1.02,legs=False)),
+ 'banshee':lambda:go(banshee_.banshee,'banshee',W('banshee',.868,legs=False,extra=banshee_.joints),float=1.20),'wraith':lambda:go(beasts_ghost('wraith'),'wraith',W('wraith',.80,legs=False)),'skeleton_mage':lambda:go(beasts_ghost('skeleton_mage'),'skeleton_mage',W('skeleton_mage',.86,legs=False)),'lich':lambda:go(beasts_ghost('lich'),'lich',W('lich',1.02,legs=False,extra=lambda J:{'halo':('top',(0,.42,1.02))})),'death':lambda:go(beasts_ghost('death'),'death',W('death',1.02,legs=False)),
  'dog':lambda:go(lambda:dog('dog'),'dog',dogj('dog',1.02)),'mutant':lambda:go(lambda:dog('mutant',True),'mutant',dogj('mutant',.86,1.18)),'ravener':lambda:go(lambda:dog('ravener',True,ey=(1,.10,.03),green=True),'ravener',dogj('ravener',.86,1.18)),'wolf':lambda:go(lambda:dog('wolf',False,True),'wolf',dogj('wolf',1.02)),'rogue_wolf':lambda:go(lambda:dog('rogue_wolf',False,True,(1,.12,.05)),'rogue_wolf',dogj('rogue_wolf',1.02)),
  'baby':lambda:go(folk.baby,'baby',lambda n:(lambda J:assemble(n,{'top':(None,J['spine03']),'body':('top',J['spine03']),'head':('top',J['neck02']),'leg_fl':(None,J['upperarm01.L']),'leg_fr':(None,J['upperarm01.R']),'leg_bl':(None,J['upperleg01.L']),'leg_br':(None,J['upperleg01.R'])},1.2))(GAME['p'].J),alias={'arm_l':'leg_fl','arm_r':'leg_fr','leg_l':'leg_bl','leg_r':'leg_br','shin_l':'leg_bl','shin_r':'leg_br'}),
  'spitter':lambda:go(lambda:spider('spitter',.85,G(.30,.14,.42),0,False),'spitter',spj('spitter',.85,1.08)),'queen':lambda:go(lambda:spider('queen',1.75,G(.36,.16,.50),1,True),'queen',spj('queen',1.75,1.3)),'spider':lambda:go(lambda:spider('spider',.36,G(.36,.38,.42),1,True,(1,.12,.05)),'spider',spj('spider',.36,1.)),
@@ -168,7 +168,7 @@ def hero(who):
     go(lambda:marine.marine(who),who,sv,dim=.80,smooth=34)
 for w_ in('red','green','white','purple','gold'): KIND['hero_'+w_]=lambda w_=w_:hero(w_)
 if __name__=='__main__':
-    import traceback; real.on([cast_,beasts,folk,sys.modules[__name__]])
+    import traceback; real.on([cast_,beasts,folk,banshee_,sys.modules[__name__]])
     for k in ARGS or KIND:
         try: KIND[k]()
         except Exception: print('FAIL',k); traceback.print_exc()

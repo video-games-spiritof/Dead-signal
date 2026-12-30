@@ -2050,9 +2050,9 @@ static func _black_blood(b: Bake, p: Vector3, big: int) -> void:
 ## crayons: straight on the tiles, or on a sheet stuck there
 static func _drawing(b: Bake, p: Vector3, which: int) -> void:
 	b.stuff = Bake.CLOTH
-	var paper := which in [0, 1, 2, 3]
+	var paper := which in [0, 1, 2, 3, 7]
 	if paper:
-		b.box(Vector3(.98, .74, .012), Color(.72, .70, .62), p, Vector3(0, 0, [-4, 3, 5, -2][which]))
+		b.box(Vector3(.98, .74, .012), Color(.72, .70, .62), p, Vector3(0, 0, {0: -4, 1: 3, 2: 5, 3: -2, 7: 2}[which]))
 		for x in [-.44, .44]:
 			b.box(Vector3(.14, .05, .016), Color(.60, .55, .36), p + Vector3(x, .34, 0), Vector3(0, 0, 40 if x < 0 else -40))
 	b.stuff = Bake.PLAIN
@@ -2134,6 +2134,57 @@ static func _drawing(b: Bake, p: Vector3, which: int) -> void:
 			line.call([-.08, .02, -.08, .34], blue, .016)
 			ring.call(.06, .16, .02, black, .040, 3.0, .05)
 			man.call(.40, -.32, .24, black)
+		7:  # mother and the Emperor of the posters, hand in hand; above, straight on the tiles: MAMA AND DADDY, and a heart
+			var gold := Color(.72, .44, .04)
+			var purple := Color(.20, .10, .34)
+			# her: a black dress down to the ground, long hair over half her face, one red eye
+			line.call([-.22, .06, -.36, -.30, -.08, -.30, -.20, .06], black, .022)
+			for i in 14:  # coloured in, all of it
+				var k := i / 13.0
+				line.call([lerpf(-.35, -.225, k), lerpf(-.29, .05, k), lerpf(-.09, -.20, k), lerpf(-.29, .05, k)], black, .032)
+			ring.call(-.21, .16, .075, black, .016)
+			for i in 6:
+				line.call([-.25 + i * .012, .235, -.31 + i * .018, -.02 + (i % 2) * .03], black, .015)
+			line.call([-.15, .22, -.12, .00], black, .018)
+			ring.call(-.18, .165, .012, red, .014)
+			line.call([-.20, .115, -.165, .115], red, .012)
+			line.call([-.26, .02, -.40, -.10], black, .018)
+			# him: the gold face, the halo and its spikes, purple armour, a red cape
+			line.call([.12, .05, .08, -.27, .13, -.24, .17, -.28], red, .026)
+			line.call([.34, .05, .40, -.27, .35, -.24, .30, -.28], red, .026)
+			line.call([.14, .06, .16, -.12, .30, -.12, .32, .06, .14, .06], purple, .024)
+			line.call([.17, .00, .29, .00], purple, .030)
+			line.call([.18, -.06, .28, -.06], purple, .030)
+			line.call([.19, -.12, .18, -.30, .14, -.30], purple, .026)
+			line.call([.27, -.12, .28, -.30, .32, -.30], purple, .026)
+			ring.call(.23, .15, .035, gold, .034)
+			ring.call(.23, .15, .065, gold, .018)
+			line.call([.205, .165, .22, .16], black, .012)
+			line.call([.24, .16, .255, .165], black, .012)
+			ring.call(.23, .17, .120, yellow, .016)
+			for i in 7:
+				var a := PI * (i / 6.0)
+				var long := .20 if i == 3 else .165
+				line.call([.23 + cos(a) * .12, .17 + sin(a) * .12, .23 + cos(a) * long, .17 + sin(a) * long], gold if i == 3 else purple, .018)
+			line.call([.33, .04, .43, -.08], purple, .022)
+			# their hands
+			line.call([-.17, .02, -.02, -.09], black, .018)
+			line.call([.14, .03, -.02, -.09], purple, .022)
+			line.call([-.02, .02, -.07, .07, -.055, .10, -.02, .08, .015, .10, .03, .07, -.02, .02], red, .016)
+			var letters := {"M": [[0, 0, 0, 1, .5, .45, 1, 1, 1, 0]], "A": [[0, 0, .5, 1, 1, 0], [.22, .38, .80, .38]], "N": [[0, 0, 0, 1, .9, 0, .9, 1]],
+				"D": [[0, 0, 0, 1, .55, .92, .9, .55, .6, .08, 0, 0]], "Y": [[0, 1, .45, .5, .9, 1], [.45, .5, .40, 0]],
+				"<": [[.5, 0, 0, .55, .08, .9, .32, .95, .5, .70, .68, .95, .92, .9, 1, .55, .5, 0]]}
+			for row in [["MAMA AND", -.60, .69], ["DADDY <", -.50, .45]]:
+				var x: float = row[1]
+				for i in (row[0] as String).length():
+					var ch := (row[0] as String)[i]
+					var low: float = row[2] + [.0, .014, -.010, .006][i % 4]  # a hand that isn't sure yet
+					for q: Array in letters.get(ch, []):
+						var at := []
+						for k in q.size() / 2:
+							at.append_array([x + q[k * 2] * .105, low + q[k * 2 + 1] * .17])
+						line.call(at, black if ch == "<" else red, .024)
+					x += .155 if ch != " " else .10
 	b.stuff = -1
 
 

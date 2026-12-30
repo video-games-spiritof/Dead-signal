@@ -53,7 +53,6 @@ const POSES := {
 	"skeleton_mage": {4: {"arm_r": Vector3(-.2, 0, -.1), "arm_l": Vector3(-.9, 0, 0)}},
 	"lich": {4: {"arm_r": Vector3(-.2, 0, -.1), "arm_l": Vector3(-.5, 0, .3), "top": Vector3(-.12, 0, 0)}},
 	"wraith": {4: {"arm_l": Vector3(-.8, 0, -.2), "arm_r": Vector3(-.8, 0, .2), "top": Vector3(.3, 0, 0)}},
-	"banshee": {4: {"arm_l": Vector3(-.5, 0, .5), "arm_r": Vector3(-.5, 0, -.5), "head": Vector3(-.4, 0, 0)}},
 	"death": {4: {"arm_r": Vector3(-.7, 0, 0), "arm_l": Vector3(-.7, 0, 0), "top": Vector3(-.15, -.9, 0)}, 5: {"arm_r": Vector3(.25, 0, 0), "arm_l": Vector3(.25, 0, 0), "top": Vector3(.35, .9, 0)},
 		6: {"top": Vector3(.8, 0, 0), "arm_r": Vector3(-.3, 0, 0), "arm_l": Vector3(-.3, 0, 0), "head": Vector3(.4, 0, 0)}},
 	"spitter": {4: {"head": Vector3(-.6, 0, 0), "top": Vector3(-.25, 0, 0)}},
