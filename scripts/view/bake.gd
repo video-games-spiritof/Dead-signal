@@ -351,6 +351,18 @@ static func veil(kind: String, piece: int) -> ShaderMaterial:
 	return _mats[key]
 
 
+## a material with a shader of its own, that also needs to know what the player sees (Patches)
+static func own(key: String, shader: Shader) -> ShaderMaterial:
+	if not _mats.has(key):
+		var m := ShaderMaterial.new()
+		m.shader = shader
+		m.set_shader_parameter("sight", _sight)
+		m.set_shader_parameter("map", _map)
+		m.set_shader_parameter("lit", _lit)
+		_mats[key] = m
+	return _mats[key]
+
+
 ## the map of what the player sees, for every material
 static func set_sight(t: Texture2D, map: Vector2) -> void:
 	_sight = t

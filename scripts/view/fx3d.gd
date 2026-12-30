@@ -31,6 +31,7 @@ var _ink: ArrayMesh
 var _iv := PackedVector3Array()
 var _ic := PackedColorArray()
 var _nodes: Dictionary = {}  ## effect -> its mesh
+var _patches: Patches
 var _lick_n := 0
 var _puff_n := 0
 static var _meshes: Dictionary = {}
@@ -78,6 +79,8 @@ func _ready() -> void:
 	for i in LINKS:
 		_links.multimesh.set_instance_color(i, Color.WHITE)
 	_links.multimesh.visible_instance_count = 0
+	_patches = Patches.new()
+	add_child(_patches)
 	_flash = OmniLight3D.new()
 	_flash.omni_range = 7.0
 	_flash.light_energy = 0.0  # always there: switching lights on and off makes the driver think
@@ -213,6 +216,8 @@ func warm(p: Vector2) -> void:
 	_puff.append({"p": flat(p, 1.0), "r": .5, "t": 0.0, "c": Color(.2, .2, .2)})
 	disc(p, 1.0, Color(1, 0, 0, .3))
 	lick(flat(p, 0.0), .3, Color(1, .5, .1))
+	for kind: String in Patches.LOOKS:
+		_patches.draw(kind, p, 16.0, .5, 1.0, 0.0)
 
 
 func clear() -> void:
@@ -312,6 +317,7 @@ func tick(delta: float) -> void:
 	_stains_max()
 	_iv.clear()
 	_ic.clear()
+	_patches.begin(delta)
 	_lick_n = 0
 	_puff_n = 0
 	_link_n = 0
@@ -347,6 +353,7 @@ func flush() -> void:
 	_licks.multimesh.visible_instance_count = _lick_n
 	_puffs.multimesh.visible_instance_count = _puff_n
 	_links.multimesh.visible_instance_count = _link_n
+	_patches.flush()
 	for i in range(_cuff_n, _cuffs.size()):
 		_cuffs[i].visible = false
 	_ink.clear_surfaces()
@@ -563,18 +570,7 @@ func _hazard(h: Hazard) -> void:
 			for i in m:  # little crystals standing in it
 				lick(flat(p + Vector2.from_angle(i * 2.399 + h._seed) * rad * .95 * sqrt((i + .5) / m)), (.14 + .12 * absf(sin(i * 7.7))) * fade, c.lightened(.2) * .5)
 		_:
-			var flick := .75 + .25 * sin((t + h._seed) * 17.0)
-			disc(p, rad, Color(c, .2 * fade * flick))
-			var fire := h.kind in ["fire", "flames", "hellfire"]
-			var n := clampi(int(rad * rad / (26.0 if fire else 45.0)), 6, 60)
-			for i in n:
-				var q := Vector2.from_angle(i * 2.399 + h._seed) * rad * .95 * sqrt((i + .5) / n)
-				var wave := absf(sin((t * 6.0 + i) * 1.3))
-				if fire:
-					lick(flat(p + q), (.2 + .45 * wave) * fade, c.lerp(Color(1, .8, .3), wave * .5) * .55)
-				else:  # bubbles
-					puff(flat(p + q, .05 + .1 * wave), (.04 + .06 * wave) * fade, Color(c.lightened(.15), .8 * fade))
-			arc(p, rad, 0, TAU, 1.4, Color(c, .55 * fade))
+			_patches.draw(h.kind, p, rad, t, fade, h._seed)
 
 
 func _locator(l: LocatorPath) -> void:

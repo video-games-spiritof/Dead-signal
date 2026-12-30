@@ -794,7 +794,7 @@ Each vent goes off once per run. They're the `vents` of each map in `ShipMaps.MA
 The game targets old integrated GPUs (Intel Macs):
 
 - **F3** (or the options) shows the frames per second and the slowest frame of the last second (about 17 ms at a steady 60 FPS).
-- **Few draw calls:** floors, walls and furniture are merged into 14×14-tile meshes; blood, chunks, sparks, flames and smoke are one draw call each; every ring, warning and beam is one mesh.
+- **Few draw calls:** floors, walls and furniture are merged into 14×14-tile meshes; blood, chunks, sparks and smoke are one draw call each; everything that burns or bubbles on the floor takes two in all (`scripts/view/patches.gd`); every ring, warning and beam is one mesh.
 - **Graphics levels:** what each one changes is `Graphics.LEVELS` (`scripts/graphics.gd`). Smooth edges cost the most: about half of the drawing time, measured without a graphics card.
 - **Welded monsters:** the parts of a monster are one mesh (`scripts/view/welded.gd`), whose pieces the graphics card moves. In a crowded room, that's about 60% fewer draw calls for the whole picture (301 to 106 in the Cantina). Bosses, and anything see-through, are still drawn part by part.
 - **Few materials:** the whole game uses one small shader in a few variants, in flat colours, over one sheet of 13 materials (`assets/textures/surfaces.png`). Characters add a little noise computed on the spot.
@@ -1016,7 +1016,8 @@ scripts/
     models.gd          loads every character (assets/models), with its attack poses
     props3d.gd         furniture, computer, doors, relics...
     cape.gd            Gold's cape: cloth
-    fx3d.gd            shots, blood, fire, smoke, rings, beams
+    fx3d.gd            shots, blood, smoke, rings, beams
+    patches.gd         burning ground, pools of poison and slime, rotten grain: the floor, flames, sparks, fumes
     set_piece.gd       base of the two scenes below: their light and air
     title_scene.gd     the subway station behind the title screen
     ride_scene.gd      the inside of the carriage, during a ride
@@ -1049,6 +1050,7 @@ scripts/
   title.gd locator.gd ring.gd slash.gd beam.gd flicker.gd
 shaders/overlay.gdshader   vignette, grain, hurt pulse
 shaders/circle_mask.gdshader   round clip for the minimap
+shaders/patch.gdshader shaders/flame.gdshader   what lies on the floor and hurts, and what rises from it
 assets/icons/          pictures of the menus and the HUD (rendered from the models)
 assets/sfx/            sound effects
 assets/music/          the tracks of the music tape, the casino tune, the jukebox's song

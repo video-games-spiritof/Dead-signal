@@ -96,7 +96,7 @@ func fight(delta: float, to_p: Vector2, d: float) -> void:
 			_state = "move"
 			if _call("rogue_turret", 2 if mad else 1, 16.0):
 				world.sfx_at("place", global_position, 0.0, 0.0)
-			_turret_cd = 18.0
+			_turret_cd = 36.0
 			attack_done()
 		return
 	_move(delta, to_p, d)
@@ -104,7 +104,7 @@ func fight(delta: float, to_p: Vector2, d: float) -> void:
 		_step_through(to_p)
 		return
 	if _mine_cd <= 0.0 and _count("rogue_mine") < 6 and desired.length() > 4.0 and _no_mine_near():
-		_mine_cd = 4.4 if mad else 6.4
+		_mine_cd = 8.8 if mad else 12.8
 		var m := world.spawn_enemy(global_position, "rogue_mine")
 		if m:
 			_minions.append(m)
@@ -112,7 +112,7 @@ func fight(delta: float, to_p: Vector2, d: float) -> void:
 	if not ready_to_attack():
 		return
 	if _wolf_cd <= 0.0 and _count("rogue_wolf") < (3 if mad else 1):
-		_wolf_cd = 10.0
+		_wolf_cd = 20.0
 		for k in (3 if mad else 1):
 			_call("rogue_wolf", 3 if mad else 1, 22.0)
 		world.sfx_at("summon", global_position, 2.0, 0.0)
@@ -161,7 +161,7 @@ func _step_through(to_p: Vector2) -> void:
 	if best == Vector2.ZERO:
 		_mirror_cd = 1.0
 		return
-	_mirror_cd = 10.0 if mad else 14.0
+	_mirror_cd = 20.0 if mad else 28.0
 	world.fx_ring(from, 18.0, 0.35, Color(0.5, 0.75, 1.0), true)
 	world.fx_ring(best, 18.0, 0.35, Color(0.5, 0.75, 1.0))
 	world.sfx_at("portal", from, 2.0, 0.0)
