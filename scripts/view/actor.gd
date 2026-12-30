@@ -30,6 +30,7 @@ var _tint := Color.WHITE
 var _posed: Array = []  ## [part, its rest angles, its present pose angles, part name]
 var _poses: Dictionary = {}
 var _own: BansheeMoves  ## the Banshee has motions of her own
+var _maul: Maul  ## dogs and wolves: how they bite
 
 
 func setup(v: View3D, n: Node2D, k: String) -> void:
@@ -60,6 +61,8 @@ func setup(v: View3D, n: Node2D, k: String) -> void:
 		_skin = Welded.new()
 		_skin.setup(body, meshes)
 		_weld(true)
+	if model in ["dog", "mutant", "wolf", "rogue_wolf", "ravener"]:
+		_maul = Maul.new(self)
 	if model == "banshee":
 		_own = BansheeMoves.new(self)
 	_last = n.global_position
@@ -207,7 +210,7 @@ func _animate(delta: float, f: int) -> void:
 				top.position.y = _home("top") + absf(sin(_ph)) * .06 * go
 			_set_x("jaw", .5 if speed > 8.0 or leap > 0.0 else .12 + .08 * sin(_t * 5.0))
 			if model == "ravener":
-				_set_x("jaw", [.15, .75, .1][f - 4] if f >= 4 else .3 + .12 * sin(_t * 6.0))
+				_set_x("jaw", [.15, .75, .1, .1][mini(f, 7) - 4] if f >= 4 else .3 + .12 * sin(_t * 6.0))
 				if f == 4:  # low on its legs, ready to spring
 					top.position.y = _home("top") - .16
 				elif f == 5:
@@ -230,6 +233,14 @@ func _animate(delta: float, f: int) -> void:
 			_set_x("leg_br", sin(_ph + (PI + .6 if gallop else 0.0)) * amp)
 			(parts["horse"] as Node3D).position.y = _home("horse") + absf(sin(_ph)) * .1 * go
 			(parts["tail"] as Node3D).rotation = Vector3(-.4 * go, 0, sin(_t * 2.5) * .15)
+	if _maul:
+		if node is Wolf:
+			var wf := node as Wolf
+			_maul.flesh = not (is_instance_valid(wf.foe) and wf.foe.mech)
+		if model != "ravener":
+			_maul.tick(delta, f)
+		elif f == 7 or _maul.busy():  # his crouch and his pounce are his own
+			_maul.tick(delta, Maul.BITE if f == 7 else 0)
 	_special(delta, f, go, top)
 
 

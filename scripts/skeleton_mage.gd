@@ -2,10 +2,11 @@ class_name SkeletonMage
 extends Enemy
 ## Skeleton mage (raised by the Lich): a hooded skeleton with an ice staff. It keeps its distance
 ## and, while a player is within DRAIN_RANGE and in sight, drains their health (DRAIN per second,
-## no knockback, no invincibility frames) and gives it to the Lich. It crumbles when he falls.
+## no knockback, no invincibility frames) and gives half of it to the Lich. It crumbles when he falls.
 
 const DRAIN := 0.5
 const DRAIN_GAP := 1.0
+const GIVEN := 0.5  ## how much of what it takes heals the Lich
 const DRAIN_RANGE := 140.0
 const BEAM := Color(0.55, 0.85, 1.0)
 
@@ -51,6 +52,6 @@ func think(delta: float, to_p: Vector2, d: float) -> void:
 		if taken > 0.0:
 			world.fx_beam(global_position, target_player.global_position, 0.5, BEAM)
 			if is_instance_valid(master) and not master.dead:
-				master.hp = minf(master.max_hp, master.hp + taken)
+				master.hp = minf(master.max_hp, master.hp + taken * GIVEN)
 	else:
 		_drain_t = 0.2

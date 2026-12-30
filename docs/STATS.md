@@ -75,7 +75,7 @@ All of these creations can be destroyed. Monsters near them attack them instead 
 
 | Lv | Tool | Base stats | Upgrade |
 |---|---|---|---|
-| 1 | Cyber wolf | Instant, 1 at a time. Half your HP, twice your speed, bites for 2 per second. 6 s cooldown | **Wolf pack:** full HP, bites for 4, plus 2 small wolves with base stats |
+| 1 | Cyber wolf | Instant, 1 at a time. Half your HP, twice your speed, bites for 2 per second (every wolf: -30% on bosses). 6 s cooldown | **Wolf pack:** full HP, bites for 4, plus 2 small wolves with base stats |
 | 2 | Mine | 3 s channel, up to 5. Deals 2 dmg in a 30 px blast, slows by 70% for 4 s, reveals targets for 5 s. Hidden underground: monsters can't see or hit it | **Seeker mine:** pops out (3 HP) and runs at monsters within ~80 px |
 | 3 | Turret | 3 s channel, up to 3. 8 HP, 210 px range, 1 dmg per shot, 12 rounds, 2 s reload | **Medic turret:** 24 rounds, heals allies within 96 px for 1 HP every 4 s, whatever the number of turrets |
 | 4 | Mirror | Instant, up to 2, 4 HP. Teleports anything except bosses between the pair. 1.5 s cooldown | **Mirror+:** allies get +30% speed and attack speed for 5 s; monsters get −30% |
@@ -164,7 +164,7 @@ Passive: 1 credit for each monster that dies in the room or corridor he's in.
 | Monster | Where | HP | Speed | XP | Attack |
 |---|---|---|---|---|---|
 | Shambler (zombie) | everywhere but the Asylum; in the Crypt, only the cemetery's horde (24, speed 52–70) | 12 | 27 | 1 | Claws: 0.45 s wind-up, 1 dmg at 20 px, 0.9 s recovery |
-| Hell dog | packs of 3 | 6 | 105 (lunge 250) | 2 | Sprint, 0.32 s crouch, straight lunge for 2 |
+| Hell dog | packs of 3 | 6 | 105 (lunge 250) | 2 | Sprint, 0.32 s crouch, straight lunge for 2, then holds on for up to 0.6 s (no more damage) |
 | Mutated hound | vents (2 of each area's are fake), key rooms, Cantina, Laboratory | 9 | 135 (lunge 300) | 2 | Same lunge, 3 dmg |
 | Undead baby | Laboratory | 2 | 72 | 0 | Bite: 1 dmg, once a second |
 | Fury baby | the enraged Banshee | 4 | 144 | 0 | Bite: 2 dmg, once a second; leaves rot for 2 s when it dies (½ speed, 1 dmg/s) |
@@ -176,7 +176,7 @@ Passive: 1 credit for each monster that dies in the room or corridor he's in.
 | Screamer | Asylum | 6 | 28 | 2 | Never attacks: 0.6 s wind-up, then everyone in a 110 px ring who sees it is frozen for 0.8 s, and monsters come running |
 | Skeleton archer | Crypt | 7 | 26 | 2 | 0.7 s draw, bone arrow for 2. First death: a bone pile that gets up 4 s later at half health |
 | Wraith | Crypt | 6 | 32 | 2 | Through walls; drains 0.5 every 0.8 s in contact and heals itself by as much |
-| Skeleton mage | raised by the Lich | 40 | 22 | 2 | Drains 0.5 HP/s within 140 px in sight (no knockback, ignores invincibility frames), heals the Lich by as much |
+| Skeleton mage | raised by the Lich | 40 | 22 | 2 | Drains 0.5 HP/s within 140 px in sight (no knockback, ignores invincibility frames), heals the Lich by half of it |
 | Mechanical spider | Purple's / the Banshee's net | 4 | 144 | 0 | Bites for 1 |
 | White's wolf | White (his cell) | 14 | 112 (lunge 250) | 0 | Same lunge as the hell dog, 2 dmg |
 | White's turret | White (his cell) | 22 | 0 | 0 | 5-shot burst (1.5 each, 190 px range), 2.2 s cooldown |
@@ -259,7 +259,7 @@ It can't be killed. HP 100 (enough damage only knocks it down for 5 s), speed 70
 
 | Attack | Details |
 |---|---|
-| Heavy bite | No wind-up: 7 dmg as soon as its target is within 27 px |
+| Heavy bite | No wind-up: 7 dmg as soon as its target is within 27 px, then it shakes it for up to 0.6 s (no more damage) |
 | Pounce | Crouch for 0.7 s (red ring closing in), charge at 200 for up to 0.9 s, then from 62 px a 0.42 s leap to where its target stands (ring): 9 dmg within 21 px. 0.9 s to recover, 2.5 s cooldown |
 
 Between attacks it circles its target at about 125 px.
@@ -307,7 +307,7 @@ Between attacks it circles its target at about 125 px.
 | Raise mages | 2 skeleton mages (max 4 alive), every 24 s |
 | Blink | Teleports if you stay within 75 px for 1.5 s or deal him 30 dmg, at most once every 6 s. Invulnerable for 0.8 s while blinking |
 
-**Skeleton mage:** 40 HP, speed 22. Drains 0.5 HP per second from a player within 140 px and in sight (no knockback, ignores invincibility frames; a shield soaks it first), and heals the Lich by the same amount. Mages die with the Lich.
+**Skeleton mage:** 40 HP, speed 22. Drains 0.5 HP per second from a player within 140 px and in sight (no knockback, ignores invincibility frames; a shield soaks it first), and heals the Lich by half of that (0.25 HP per second). Mages die with the Lich.
 
 **Enrage below 50%:** speed 26. Deep-frost trail: 1.5 dmg per second and −70% speed, every 2.4 s. The tip of the trail leaves a circle of ice (40 px radius, same stats). Raises 4 mages every 18 s (max 6 alive).
 

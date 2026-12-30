@@ -6,6 +6,9 @@ extends Enemy
 
 const DASH_TIME := 0.32
 const CROUCH := 0.32
+const DRAGGED := 55.0
+const LOST := 26.0
+const HOLD_ON := 0.6  ## it stays there, shaking what it has bitten (Maul): that hurts no more than the bite
 
 var run_speed := 105.0
 var dash_speed := 250.0
@@ -16,7 +19,7 @@ var prey: Player  ## sent after him (World._tick_idle): it leaves the others alo
 const LEAP_TIME := 0.5
 var _leap_to := Vector2.ZERO
 var _leap_v := 0.0  ## > 0 while it jumps out of a vent
-var _state := "run"  # run | crouch | dash | recover
+var _state := "run"  # run | crouch | dash | bite | recover
 var _t := 0.0
 var _dash_dir := Vector2.ZERO
 var _dash_t := DASH_TIME  ## how long the next one lasts
@@ -108,7 +111,7 @@ func think(delta: float, to_p: Vector2, d: float) -> void:
 		"crouch":
 			desired = Vector2.ZERO
 			_dash_dir = _dash_dir.slerp(to_p.normalized(), minf(1.0, delta * 6.0))
-			sprite.frame = 2
+			sprite.frame = 4
 			if _t <= 0.0:
 				_state = "dash"
 				_t = _dash_t
@@ -116,13 +119,22 @@ func think(delta: float, to_p: Vector2, d: float) -> void:
 				_hit_done = false
 		"dash":
 			desired = _dash_dir * dash_speed
-			_stride(delta, 24.0)
+			sprite.frame = 5
 			if not _hit_done and d < 15.0:
 				_hit_done = true
 				hit_target(bite_dmg, _dash_dir)
-			if _t <= 0.0:
+				_state = "bite"
+				_t = HOLD_ON
+				world.sfx_at("hound_growl" if mutated else "dog_growl", global_position, -5.0, 0.2)
+			elif _t <= 0.0:
 				_state = "recover"
 				_t = 0.55
+		"bite":  # it's dragged along, slower than you run: get away and it lets go
+			sprite.frame = 6
+			desired = to_p.normalized() * clampf((d - 12.0) * 12.0, 0.0, DRAGGED)
+			if _t <= 0.0 or d > LOST:
+				_state = "recover"
+				_t = maxf(0.0, _t) + 0.2
 		"recover":
 			desired = Vector2.ZERO
 			sprite.frame = 1

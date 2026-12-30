@@ -101,8 +101,9 @@ func think(delta: float, to_p: Vector2, d: float) -> void:
 				sprite.offset = sprite_offset
 				_land()
 		"bite":
-			sprite.frame = 6
-			if _t <= 0.0:
+			sprite.frame = 7
+			desired = to_p.normalized() * clampf((d - 28.0) * 10.0, 0.0, speed)
+			if _t <= 0.0 or d > 62.0:  # done with that piece, or you got away
 				_state = "move"
 				attack_done()
 		"land":
@@ -146,8 +147,8 @@ func _open_ground(to_p: Vector2) -> bool:
 
 func _bite(to_p: Vector2) -> void:
 	_state = "bite"
-	_t = 0.45
-	sprite.frame = 6
+	_t = 0.6
+	sprite.frame = 7
 	hit_target(BITE_DMG, to_p.normalized())
 	world.sfx_at("bark", global_position, 4.0, -0.3)
 	world.sfx_at("hit", global_position, 4.0, -0.3)
