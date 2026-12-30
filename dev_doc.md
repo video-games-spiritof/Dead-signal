@@ -785,6 +785,10 @@ Vents can be seen on the walls. Step into certain corridors and the nearest one'
 
 Each vent goes off once per run. They're the `vents` of each map in `ShipMaps.MAPS` (the spot that sets one off); `World._plan_vents` picks the wall, always one that faces the camera.
 
+### Checking the logs
+
+`godot -d --path .` runs the game with the debugger on: errors, and the warnings the editor shows, are printed in the terminal. There should be none (whole-number divisions are meant, that warning is off in `project.godot`).
+
 ## Performance
 
 The game targets old integrated GPUs (Intel Macs):
@@ -974,12 +978,16 @@ scripts/
   stashes.gd stash_menu.gd   the lockers and what they hold, their menu
   dispenser.gd dispenser_menu.gd   the drug (Asylum) and ammo (extraction site) dispensers and their menu
   dropped_item.gd      what players put on the ground
+  fixture.gd hold_spot.gd   bases of what one uses by standing next to it (lamp, body, prompt), and of what takes a moment of
+                       holding Interact (ring, sound): computers, safes, relics, the resurrection stone, the vault, locked doors
+  ui.gd game_menu.gd run_menu.gd   labels; bases of the menus: the title's, and those opened during a run
   slot_machine.gd      the slot machine in the Cantina's hall: Interact pays a spin
   inventory_menu.gd    inventory: medkits, ammo, music tape, chips, keys, disks, relics, deals
   room_templates.gd    hand-designed rooms: boss arenas, set pieces, relic rooms
   world.gd             one area: floor plan, lamps, A* grid, station, computer, boss, fauna, effects. It simulates, it draws nothing
   player.gd            twin-stick movement, aim, guns / melee / summons, abilities, flashlight
-  enemy.gd             base monster AI: senses, line of sight, A* chase, damage, death
+  enemy.gd             base monster AI: senses, line of sight, A* chase, damage, death, and what several of them do (walking,
+                       calling others, blinking away)
   zombie.gd dog.gd boss.gd baby.gd banshee.gd prisoner.gd
   ravener.gd           the Cantina's roaming boss
   robot.gd drone.gd foreman.gd   Junkyard monsters and boss
@@ -1007,6 +1015,7 @@ scripts/
     props3d.gd         furniture, computer, doors, relics...
     cape.gd            Gold's cape: cloth
     fx3d.gd            shots, blood, fire, smoke, rings, beams
+    set_piece.gd       base of the two scenes below: their light and air
     title_scene.gd     the subway station behind the title screen
     ride_scene.gd      the inside of the carriage, during a ride
     sight.gd bake.gd   what the player sees; mesh builder and the shader
@@ -1024,6 +1033,7 @@ scripts/
   stats_menu.gd        stats menu: edit any character's / monster's stats (balance testing)
   hook.gd              Engineer grapple
   strike.gd            one attack, and what special ammo and creatine add to it
+  creation.gd          base of White's mine, turret and mirror: being hit, being destroyed
   wolf.gd mine.gd turret.gd mirror.gd   Occultist creations (wolf.gd also makes Purple's spiders)
   purple_body.gd purple_net.gd   Purple's clone bodies; the net thrown by Gold's drones, Purple the boss and the Banshee
   purple_boss.gd mech_spider.gd  Purple the boss (and his clones), his net's spiders

@@ -55,8 +55,12 @@ func _ready() -> void:
 	multiplayer.server_disconnected.connect(_on_server_lost)
 	var api := multiplayer as SceneMultiplayer
 	api.auth_callback = _on_build
-	api.peer_authenticating.connect(func(id: int) -> void: api.send_auth(id, BUILD.to_utf8_buffer()))
+	api.peer_authenticating.connect(_say_build)
 	api.peer_authentication_failed.connect(_on_no_build)
+
+
+func _say_build(id: int) -> void:
+	(multiplayer as SceneMultiplayer).send_auth(id, BUILD.to_utf8_buffer())
 
 
 ## Both sides tell each other their build before anything else, even hello: two versions don't have the same messages.
