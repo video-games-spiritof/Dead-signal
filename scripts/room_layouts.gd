@@ -328,7 +328,7 @@ const ROOMS := {
 		],
 		"cabin": [
 			["officer_bed", "B9-B10"], ["drawers", "C9"], ["bookshelf", "A1"], ["bookshelf", "B1"], ["coffee_bar", "C1-D1"],
-			["locker", "J1"], ["poster", "K1-L1"], ["loot_safe", "M1-N1", "south", ["medkit", "medkit", "ammo", "ammo", "ammo", "credits"]],
+			["locker", "J1"], ["poster", "K1-L1"], ["loot_safe", "M1-N1", "south", ["medkit", "ammo", "credits"]],
 			["officer_table", "D4-E5"], ["poker_chair", "F4-F5", "east"], ["lamp", "D4-E5"], ["vent", "K8"],
 		],
 		"safe": [["locker", "A1"], ["locker", "B1"], ["crate", "M10"], ["crate", "M8"], ["crate", "A10"], ["vent", "J7"]],

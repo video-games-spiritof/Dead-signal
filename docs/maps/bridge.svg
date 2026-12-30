@@ -18,9 +18,8 @@
 <text x="348.0" y="452.8" font-size="13" fill="#c3c9d6" font-weight="normal" text-anchor="middle">2 zombies</text>
 <text x="348.0" y="469.8" font-size="13" fill="#c3c9d6" font-weight="normal" text-anchor="middle">1 mimic</text>
 <rect x="264.0" y="80.0" width="192.0" height="144.0" rx="4" fill="#2a2f3a" stroke="#5b6475" stroke-width="2"/>
-<text x="360.0" y="139.2" font-size="13" fill="#f0f2f6" font-weight="bold" text-anchor="middle">Crate store</text>
-<text x="360.0" y="156.2" font-size="13" fill="#c3c9d6" font-weight="normal" text-anchor="middle">3 mimics</text>
-<text x="360.0" y="173.2" font-size="13" fill="#7fe08a" font-weight="normal" text-anchor="middle">1 med pack</text>
+<text x="360.0" y="147.8" font-size="13" fill="#f0f2f6" font-weight="bold" text-anchor="middle">Crate store</text>
+<text x="360.0" y="164.8" font-size="13" fill="#c3c9d6" font-weight="normal" text-anchor="middle">3 mimics</text>
 <rect x="576.0" y="68.0" width="216.0" height="168.0" rx="4" fill="#1c3560" stroke="#5b9bff" stroke-width="2"/>
 <text x="684.0" y="147.8" font-size="13" fill="#f0f2f6" font-weight="bold" text-anchor="middle">Command room</text>
 <text x="684.0" y="164.8" font-size="13" fill="#8fbcff" font-weight="bold" text-anchor="middle">Computer</text>
@@ -41,10 +40,9 @@
 <text x="348.0" y="702.2" font-size="13" fill="#ffd94a" font-weight="bold" text-anchor="middle">Deflector</text>
 <text x="348.0" y="719.2" font-size="13" fill="#c3c9d6" font-weight="normal" text-anchor="middle">2 zombies</text>
 <rect x="900.0" y="632.0" width="168.0" height="120.0" rx="4" fill="#2a2f3a" stroke="#5b6475" stroke-width="2"/>
-<text x="984.0" y="670.8" font-size="13" fill="#f0f2f6" font-weight="bold" text-anchor="middle">Safe room</text>
-<text x="984.0" y="687.8" font-size="13" fill="#7fe0b0" font-weight="bold" text-anchor="middle">Safe: 100 credits</text>
-<text x="984.0" y="704.8" font-size="13" fill="#c3c9d6" font-weight="normal" text-anchor="middle">1 mimic</text>
-<text x="984.0" y="721.8" font-size="13" fill="#7fe08a" font-weight="normal" text-anchor="middle">1 med pack</text>
+<text x="984.0" y="679.2" font-size="13" fill="#f0f2f6" font-weight="bold" text-anchor="middle">Safe room</text>
+<text x="984.0" y="696.2" font-size="13" fill="#7fe0b0" font-weight="bold" text-anchor="middle">Safe: 100 credits</text>
+<text x="984.0" y="713.2" font-size="13" fill="#c3c9d6" font-weight="normal" text-anchor="middle">1 mimic</text>
 <rect x="336.0" y="620.0" width="36.0" height="12.0" rx="1" fill="#ffb02e" stroke="#14161b" stroke-width="1"/>
 <rect x="972.0" y="620.0" width="36.0" height="12.0" rx="1" fill="#ff4d4d" stroke="#14161b" stroke-width="1"/>
 <circle cx="528.0" cy="434.0" r="11" fill="#e8703a" stroke="#14161b" stroke-width="2"/>

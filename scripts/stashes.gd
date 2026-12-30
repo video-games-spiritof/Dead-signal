@@ -6,8 +6,9 @@ extends Node
 
 const REACH := 15.0  ## px from the locker
 const SIZE := Vector2(12, 8)  ## its footprint, px
-const CITY := {"ammo": 14, "medkit": 9}  ## in the city, where the run ends: far more of both (a third more for each teammate)
-const AMMO := Vector2i(2, 3)  ## finds of Game.AMMO_FOUND in an area (one more for each teammate)
+## A whole run, alone: 13 to 21 finds of Game.AMMO_FOUND (130 to 210 ammo) and 10 medkits (ShipMaps' "heal", and these)
+const CITY := {"ammo": 5, "medkit": 2}  ## in the city, where the run ends (a third more for each teammate)
+const AMMO := Vector2i(1, 2)  ## finds of ammo in an area, the commander's safe included (one more for each teammate)
 
 var world: World
 var list: Array[Dictionary] = []  ## {"id", "room" (or street: MapGen.zones), "rect" (px)}
@@ -66,6 +67,9 @@ func fill() -> void:
 		if s.has("holds"):
 			Game.loot[world.area][s["id"]] = (s["holds"] as Array).duplicate()
 	var ammo := _dice.randi_range(AMMO.x, AMMO.y) + Net.player_ids().size() - 1  # but in the city
+	for s in list:
+		if s.has("holds"):
+			ammo -= (s["holds"] as Array).count("ammo")
 	for i in world.gen.rooms.size():
 		var info := world.gen.infos[i]
 		var room := world.gen.names[i]

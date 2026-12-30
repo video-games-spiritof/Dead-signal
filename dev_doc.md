@@ -302,7 +302,8 @@ Everything there is to find is in **lockers**: tall, bright blue, the same in ev
 
 - **Nine in each area, 15 in the city**, 6 of them out in the streets, against the buildings. The Dormitory has 11: **8 stand together in the storage**, 2 in the trainees' room, and the last, in the sergeant's room, always holds **the key and 10 ammo**.
 - **Where they stand** is fixed, by hand, on every map (`scripts/room_layouts.gd`).
-- **Some are empty:** 4 to 7 of the 9 hold something. In the city, they all do.
+- **A whole run**, alone, holds **10 medkits** (1 in each area, 2 in the city) and **130 to 210 ammo** (10 or 20 in each area, 50 in the city). Each teammate adds 10 ammo per area, and a third to what's in the city.
+- **Most are empty**, in the city too.
 - **Fixed finds:** medkits, keys and the halves of the cell keys are always in the same rooms, which always have a locker. The [music tape](#the-music-tape) has one of its own to be in.
 - **Ammo** can be in any of them, anywhere in the area (but Green's and White's cells).
 - **A small blue light** glows on what hasn't been searched, a gold one where you left something, none on what's empty. The minimap shows the same, as dots, once you've explored the spot.
@@ -329,7 +330,7 @@ The first tool of each character (pistol, chainsaw, wolf, katana, and their upgr
 | | Vanish | 3 | 3 | 3 | 9 |
 | | Vision | 5 a replay (recording is free) | 2 | 2 | 6 |
 
-- **Finding it:** 2 or 3 finds of 10 in each area, plus one for each teammate.
+- **Finding it:** 1 or 2 finds of 10 in each area, plus one for each teammate, and 5 in the city.
 - **Loading:** pick the tool in the inventory, or press Reload (R / X) once the tool in hand has nothing left. Each time puts in one load, or less if you can't afford it. Nothing is spent on a full tool or on the first one.
 - **What's left** shows under each tool, bottom right, in red at 0.
 - An Aspiration that catches nothing, a build that's cancelled and a mirror with no room cost nothing.
@@ -526,7 +527,7 @@ The facility has 8 areas, and the subway ends in a city: the [extraction site](#
 The last map (`city` in the code): a big abandoned city that the desert is taking back, at the end of both subway lines, with no computer, no boss, no merchant and no Death. Only zombies and hell dogs, roaming the streets and the buildings one can walk into: a supermarket, a police station, a diner, a hospital, a park, and [a room for the dead](#the-memorial).
 
 - **The wall:** a concrete wall bars the way out of the station. It sinks into the ground 3 s after a survivor gets there with all 8 computers online. You can ride there earlier, but not go any further than the platform.
-- **Loot:** 9 medkits and 14 ammo finds, against 1 to 4 medkits and 2 or 3 ammo finds in the other areas; a third more for each teammate. They're in the [lockers](#lockers) of the buildings and of the streets (`Stashes.CITY`).
+- **Loot:** 2 medkits and 5 ammo finds (50), against 1 medkit and 1 or 2 ammo finds in the other areas; a third more for each teammate. They're in the [lockers](#lockers) of the buildings and of the streets (`Stashes.CITY`).
 - **The ammo dispenser** is on the station's platform, past the train, so on this side of the wall: a last chance to [stock up](#the-dispensers).
 - **The pod** stands in the middle of the landing pad, south-east. Hold Interact next to it for 1.5 s to call the extraction. Those of the city's monsters who are far from everyone go away, to make room for what comes.
 - **Hold the circle for 2 minutes:** the countdown only runs while at least one living player stands in the circle (about 9 tiles around the pod). With nobody in it, it turns red and waits.
@@ -553,7 +554,7 @@ A quiet room south-west of the city, open, with no monster in it: a black stone,
 - **Behind a locked door**, or one of those, monsters only appear when it opens, so they cost nothing until then.
 - **Sealed doors** (red lock: Bridge, Junkyard, Crypt) take no key: they open when the area's boss dies.
 - **The green cell** (Prison) and **the white cell** (Laboratory) need their own two-part keys: see [Green and White](#green-and-white).
-- **Safes:** one behind a locked door in the Cantina, one in the Bridge's sealed room, behind the boss. Hold Interact for 3 s to crack one: **100 credits** each at the end of the run. The commander's own safe (Bridge, behind the locked door) is searched like a locker (`LootSafe`): 2 medkits, 30 ammo and 50 credits.
+- **Safes:** one behind a locked door in the Cantina, one in the Bridge's sealed room, behind the boss. Hold Interact for 3 s to crack one: **100 credits** each at the end of the run. The commander's own safe (Bridge, behind the locked door) is searched like a locker (`LootSafe`): the area's medkit, 10 ammo and 50 credits.
 
 | Area | Keys | Locked doors |
 |---|---|---|
@@ -566,7 +567,7 @@ A quiet room south-west of the city, open, with no monster in it: a black stone,
 | Asylum | 1 | Merchant |
 | Crypt | 1 | The cemetery |
 
-- **The cemetery** (Crypt, east of the chapel): rows of graves around a mausoleum, and **2 medkits** in a locker. Opening its door wakes the 24 zombies in it: they all run out at whoever opened it (52 to 70 px/s, a survivor runs at 82). `World._let_out`; in a resumed run whose door is already open, they're ordinary zombies.
+- **The cemetery** (Crypt, east of the chapel): rows of graves around a mausoleum, and the area's **medkit** in a locker. Opening its door wakes the 24 zombies in it: they all run out at whoever opened it (52 to 70 px/s, a survivor runs at 82). `World._let_out`; in a resumed run whose door is already open, they're ordinary zombies.
 
 ## Green and White
 
@@ -580,7 +581,7 @@ Green (the Bruiser) and White (the Occultist) start locked away. Each has a cell
 - **Both halves are kept for good**, even if the run is lost. The one in the facility goes to everyone in the run. They show in the inventory; a complete key isn't used up if you lose the fight: you can try again next run.
 - **Opening a cell** (hold Interact for 1 s): he's in there killing the monsters locked up with him. When they're all dead, or as soon as you hurt him, he turns on you and hunts you through the whole area.
 - **Beating him** makes him playable for good, for everyone in the run, win or lose. He counts as a boss: +20 credits at the end of the run.
-- **On later runs** his cell stays open, with a medkit in the locker inside.
+- **On later runs** his cell stays open.
 - **In multiplayer,** one player with the whole key is enough to open a cell. It only starts open once everyone in the team has beaten him.
 
 | Rival | HP | Attacks | Below 50% |
@@ -872,7 +873,7 @@ The 9 maps are fixed: same rooms, corridors, doors, keys and monsters every run.
 
 1. `scripts/mapgen.gd` turns an area's data into a 116×84-tile grid: rooms and corridors, then the hand-designed layouts, whose pillars become real walls. Round columns (the Barracks) also carry a "bullet cover" shape a little south of their base, so a shot that looks like it hits the column does.
 2. `scripts/world.gd` places the station, computer, boss, doors and relic, `scripts/stashes.gd` the lockers and what's in them, then every room you can reach gets its monsters. The rest is filled when its door opens.
-3. Everything in the rooms is placed by hand and never changes (`scripts/room_layouts.gd`: a letter and a number for each place, as on a chessboard). A room can have its own floor and walls (`RoomLayouts.FLOORS`, `WALLS`). What stands outside of the rooms is in `RoomLayouts.TRAILS`; the city's wrecks and street lamps come from dice that always fall the same way (`World._city_dressing`). In the Cantina, the lockers stand together in the hall (3) and in the storeroom (5); the last one is in the poker room, with the key. In the Laboratory: 4 in the hall, 3 in the operation room (key and medkit), 2 in White's cell. In the Prison: 3 in the infirmary (2 medkits), 2 in the interrogation room (the key), 2 in the rest room, 2 in Green's cell. In the Junkyard: 3 in the yard, 2 in the drone nest (medkit), 2 in the pollution zone (the key), 2 in the workshop (half of White's key, medkit). On the Bridge: 2 in the crate store (medkit), 2 in the command room, 2 in the research room (the key), 1 in the commander's quarters, 2 in the safe room (medkit). In the Asylum: 3 in the reception, 1 in cell 2 (the key), 3 in the pharmacy (2 medkits), 2 in the day room. In the Crypt: 2 in the nave, 1 in the ossuary (the key), 2 in the chapel (medkit), 2 in the treasury (half of Green's key, medkit), 2 in the cemetery (2 medkits). In the city: 3 in the supermarket, 2 in the police station, 1 in the diner, 3 in the hospital, and three pairs in the streets.
+3. Everything in the rooms is placed by hand and never changes (`scripts/room_layouts.gd`: a letter and a number for each place, as on a chessboard). A room can have its own floor and walls (`RoomLayouts.FLOORS`, `WALLS`). What stands outside of the rooms is in `RoomLayouts.TRAILS`; the city's wrecks and street lamps come from dice that always fall the same way (`World._city_dressing`). In the Cantina, the lockers stand together in the hall (3) and in the storeroom (5); the last one is in the poker room, with the key. In the Laboratory: 4 in the hall, 3 in the operation room (key and medkit), 2 in White's cell. In the Prison: 3 in the infirmary (medkit), 2 in the interrogation room (the key), 2 in the rest room, 2 in Green's cell. In the Junkyard: 3 in the yard, 2 in the drone nest (medkit), 2 in the pollution zone (the key), 2 in the workshop (half of White's key). On the Bridge: 2 in the crate store, 2 in the command room, 2 in the research room (the key), 1 in the commander's quarters (the medkit is in the safe next to it), 2 in the safe room. In the Asylum: 3 in the reception, 1 in cell 2 (the key), 3 in the pharmacy (medkit), 2 in the day room. In the Crypt: 2 in the nave, 1 in the ossuary (the key), 2 in the chapel, 2 in the treasury (half of Green's key), 2 in the cemetery (medkit). In the city: 3 in the supermarket, 2 in the police station, 1 in the diner, 3 in the hospital, and three pairs in the streets.
 
 **Every object is solid** (`World._solid_prop`): players and monsters walk around it. Tall ones (lockers, tables, tanks, crates, cars, the subway car...) also stop shots and block sight; low ones (beds, chairs, the Cantina's long tables and counter, wheelchairs, candle stands, instrument trays, sofas, low tables, televisions, the storage's big table) don't: shots, shockwaves, chains and blows pass over them, both ways, and a lunging or charging monster leaps over them. What lies flat on the floor (corpses, bones, blood, glass, shackles) isn't in the way. Monsters' paths go around all of it. **Bosses** are wider than a corridor's cell: they have maps of their own, one per size, of where their whole body fits (`World.find_wide_path`), and slide around whatever still stands in their way (`Enemy._go_round`).
 
@@ -900,7 +901,7 @@ The computer and the [slot machine](#skill-upgrades) stand in the hall, right af
 
 #### Prison
 
-Two ways to the computer from the solitary wing: north through the infirmary (2 medkits), or south through the interrogation room (the key) and its 3 hounds; it stands in the rest room. The boss is off the northern one. The red disk is west, with the merchant behind it.
+Two ways to the computer from the solitary wing: north through the infirmary (1 medkit), or south through the interrogation room (the key) and its 3 hounds; it stands in the rest room. The boss is off the northern one. The red disk is west, with the merchant behind it.
 
 ![Plan of the Prison](docs/maps/prison.svg)
 
@@ -912,7 +913,7 @@ The hall's three exits are shut, but need no key. The computer is straight ahead
 
 #### Bridge
 
-Two ways to the computer: through the crate store (3 mimics; there is one more in the hub, the junction, the research room and the safe room) or through the junction (2 vents). The boss is east, and guards the safe. The command room is a launch control: three lines of posts and the launch director's desk, all facing the big screen. Nothing spawns there. The safe in the commander's quarters is searched like a locker, and always holds 2 medkits, 30 ammo and 50 credits.
+Two ways to the computer: through the crate store (3 mimics; there is one more in the hub, the junction, the research room and the safe room) or through the junction (2 vents). The boss is east, and guards the safe. The command room is a launch control: three lines of posts and the launch director's desk, all facing the big screen. Nothing spawns there. The safe in the commander's quarters is searched like a locker, and always holds the area's medkit, 10 ammo and 50 credits.
 
 ![Plan of the Bridge](docs/maps/bridge.svg)
 

@@ -5,13 +5,13 @@ extends RefCounted
 ## rooms: "r" the rectangle, plus any of
 ##   "tag"    metro (subway station) | start (where a run begins) | boss | vault (the rider's)
 ##            | cell (Green's or White's: the room's name; "has" = what he's fighting when it opens,
-##            "heal" = only on later runs, once he's been beaten)
+##            nothing in its lockers)
 ##            | cemetery (graves; the zombies in it all rush out when its door opens)
 ##            | pod (the extraction pod's square) | park. The last two are outdoors, like the halls 5 tiles wide or more: streets
 ##   "item"   computer | key | relic | merchant | safe | half (of a cell key)
 ##   "inmate" the cell somebody was left in, a zombie by now, still handcuffed
 ##   "has"    monsters: {kind: count}. 3 "dog" make a pack; "mutant" is the red hound
-##   "heal"   medkits, in its lockers (Stashes), like the key and the half    "stone"  the resurrection stone stands here too
+##   "heal"   medkits (one an area, two in the city: 10 in a run), in its lockers (Stashes), like the key and the half    "stone"  the resurrection stone stands here too
 ##   "rounds" finds of ammo that always lie in its lockers
 ##   "ambush" where a hell dog waits (RoomLayouts): it jumps at whoever opens the door
 ##   "console" where its computer stands, when not in the middle of the north wall
@@ -128,10 +128,10 @@ const MAPS: Dictionary = {
 			"hub": {"r": [24, 21, 13, 13], "has": {"zombie": 4}},
 			"disk": {"r": [3, 21, 13, 12], "item": "relic", "at": "C1", "has": {"zombie": 4}},
 			"merchant": {"r": [3, 43, 13, 11], "item": "merchant"},
-			"green": {"r": [45, 13, 13, 12], "tag": "cell", "has": {"zombie": 4}, "heal": 1},
+			"green": {"r": [45, 13, 13, 12], "tag": "cell", "has": {"zombie": 4}},
 			"wing": {"r": [50, 29, 12, 12], "has": {"dog": 3, "zombie": 2}, "stamps": ["set"]},
 			"boss": {"r": [59, 2, 21, 18], "tag": "boss"},
-			"infirmary": {"r": [80, 22, 12, 11], "has": {"zombie": 3}, "heal": 2},
+			"infirmary": {"r": [80, 22, 12, 11], "has": {"zombie": 3}, "heal": 1},
 			"key": {"r": [80, 38, 12, 12], "item": "key", "has": {"mutant": 3}},
 			"yard": {"r": [96, 22, 14, 27], "item": "computer", "has": {"zombie": 6}},
 		},
@@ -161,7 +161,7 @@ const MAPS: Dictionary = {
 			"key": {"r": [66, 46, 11, 8], "item": "key", "has": {"mutant": 2}, "heal": 1},
 			"serum": {"r": [35, 58, 25, 12], "item": "relic", "at": "A1", "has": {"baby": 6, "mutant": 2}},
 			"boss": {"r": [68, 58, 23, 18], "tag": "boss"},
-			"white": {"r": [5, 50, 14, 11], "tag": "cell", "has": {"zombie": 2, "baby": 3}, "heal": 1},
+			"white": {"r": [5, 50, 14, 11], "tag": "cell", "has": {"zombie": 2, "baby": 3}},
 		},
 		"halls": [
 			{"r": [51, 12, 3, 6]},
@@ -187,13 +187,13 @@ const MAPS: Dictionary = {
 		"rooms": {
 			"metro": {"r": [2, 30, 14, 9], "tag": "metro"},
 			"hub": {"r": [22, 28, 14, 12], "has": {"spitter": 2, "zombie": 2, "mimic": 1}},
-			"crates": {"r": [22, 4, 16, 12], "has": {"mimic": 3}, "heal": 1},
+			"crates": {"r": [22, 4, 16, 12], "has": {"mimic": 3}},
 			"deck": {"r": [48, 3, 18, 14], "item": "computer", "console": "B1"},
 			"junction": {"r": [52, 28, 12, 11], "has": {"zombie": 3, "mimic": 1}},
 			"boss": {"r": [72, 25, 21, 17], "tag": "boss"},
 			"key": {"r": [50, 48, 14, 10], "item": "key", "has": {"spitter": 3, "mimic": 1}},
 			"cabin": {"r": [22, 50, 14, 11], "item": "relic", "at": "H6", "has": {"zombie": 2}},
-			"safe": {"r": [75, 50, 14, 10], "item": "safe", "heal": 1, "has": {"mimic": 1}},
+			"safe": {"r": [75, 50, 14, 10], "item": "safe", "has": {"mimic": 1}},
 		},
 		"halls": [
 			{"r": [16, 33, 6, 3]},
@@ -223,7 +223,7 @@ const MAPS: Dictionary = {
 			"boss": {"r": [66, 42, 23, 17], "tag": "boss"},
 			"maze": {"r": [28, 46, 18, 12], "item": "key", "has": {"zombie": 4, "robot": 2}},
 			"shack": {"r": [2, 46, 14, 12], "item": "relic", "stamps": ["relic"]},
-			"half": {"r": [70, 65, 15, 10], "item": "half", "heal": 1},
+			"half": {"r": [70, 65, 15, 10], "item": "half"},
 		},
 		"halls": [
 			{"r": [43, 11, 3, 5]},
@@ -251,7 +251,7 @@ const MAPS: Dictionary = {
 			"cell_1": {"r": [22, 10, 9, 9], "has": {"screamer": 1}},
 			"cell_2": {"r": [35, 10, 9, 9], "item": "key", "has": {"patient": 2}},
 			"cell_3": {"r": [48, 10, 9, 9], "item": "relic", "at": "E1"},
-			"pharmacy": {"r": [24, 37, 16, 11], "drugs": true, "has": {"screamer": 2}, "heal": 2},
+			"pharmacy": {"r": [24, 37, 16, 11], "drugs": true, "has": {"screamer": 2}, "heal": 1},
 			"day": {"r": [62, 18, 16, 14], "item": "computer", "has": {"patient": 6}},
 			"boss": {"r": [58, 42, 23, 17], "tag": "boss"},
 			"merchant": {"r": [26, 56, 13, 11], "item": "merchant"},
@@ -281,11 +281,11 @@ const MAPS: Dictionary = {
 			"nave": {"r": [36, 16, 22, 16], "has": {"skeleton": 5, "wraith": 2}},
 			"ossuary": {"r": [8, 17, 16, 13], "item": "key", "has": {"skeleton": 4}},
 			"catacomb": {"r": [6, 42, 18, 12], "item": "computer", "has": {"wraith": 3, "skeleton": 3}},
-			"chapel": {"r": [68, 17, 16, 13], "stone": true, "has": {"wraith": 2}, "heal": 1},
+			"chapel": {"r": [68, 17, 16, 13], "stone": true, "has": {"wraith": 2}},
 			"reliquary": {"r": [69, 40, 14, 11], "item": "relic", "at": "H7"},
 			"boss": {"r": [36, 42, 22, 17], "tag": "boss"},
-			"half": {"r": [39, 65, 15, 10], "item": "half", "heal": 1},
-			"cemetery": {"r": [90, 13, 21, 21], "tag": "cemetery", "has": {"zombie": 24}, "heal": 2},
+			"half": {"r": [39, 65, 15, 10], "item": "half"},
+			"cemetery": {"r": [90, 13, 21, 21], "tag": "cemetery", "has": {"zombie": 24}, "heal": 1},
 		},
 		"halls": [
 			{"r": [45, 11, 3, 5]},
