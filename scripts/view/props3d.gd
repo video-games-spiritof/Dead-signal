@@ -792,7 +792,7 @@ static func _build(b: Bake, floor_b: Bake, prop: Prop, p: Vector3) -> void:
 			b.cyl(.09, .11, .08, IRON.darkened(.3), p + Vector3(0, .69, 0), Vector3.ZERO, 9)
 			b.ball(.095, Color(1.0, .50, .10), p + Vector3(0, .77, 0), Vector3(1, 1.15, 1), 8, true)
 			b.stuff = -1
-		"swing", "jukebox":  # they move, or shine: View3D's things
+		"swing", "jukebox", "cocoon":  # they move, or shine: View3D's things
 			pass
 		"rug":
 			floor_b.quad(p.x - 3.0, p.z - 2.0, p.x + 3.0, p.z + 2.0, .007, Color(.26, .05, .07))
@@ -5134,6 +5134,88 @@ static func _cell_bars(b: Bake, p: Vector3, s: Vector2, gate: bool) -> void:
 
 
 const SWING_H := 1.86
+
+
+## the Brood Queen's: an egg of dirty silk as high as a man, held to the floor by its threads, something dark curled up
+## in it. Torn: an empty shell
+static func cocoon(torn: bool) -> ArrayMesh:
+	var b := Bake.new()
+	var dice := RandomNumberGenerator.new()
+	dice.seed = 5
+	var silk := Color(.27, .265, .215)
+	var hide := Color(.13, .05, .19)
+	var slime := Color(.55, .95, .20)
+	# its outline: how wide it is at each height
+	var wide := func(h: float) -> float: return .70 * pow(sin(PI * pow(clampf(.05 + .95 * h / 2.3, 0, 1), .72)), .8)
+	var sides := 18
+	var rows := 16
+	b.stuff = Bake.CLOTH
+	for k in rows:
+		for i in sides:
+			var mid := TAU * (i + .5) / sides
+			var open := absf(angle_difference(mid, PI / 2))  # the tear faces the room
+			var h0 := .02 + 2.28 * k / rows
+			var h1 := .02 + 2.28 * (k + 1) / rows
+			if torn and (h1 > 1.75 - .30 * sin(i * 2.3) or (open < .30 + .55 * h0 / 2.2 and h0 > .25)):
+				continue
+			var p: Array[Vector3] = []
+			for q: Array in [[i, h0], [i + 1, h0], [i + 1, h1], [i, h1]]:
+				var a := TAU * float(q[0]) / sides
+				var bump := 1.0 + .07 * sin(float(int(q[0]) % sides) * 2.7 + q[1] * 5.0)
+				p.append(Vector3(cos(a) * wide.call(q[1]) * bump, q[1], sin(a) * wide.call(q[1]) * bump * .82))
+			var shade := .78 + .30 * dice.randf() - .22 * maxf(0.0, 1.0 - h0 / .5)
+			b.face(p, Vector3(cos(mid), .25, sin(mid)), silk * Color(shade, shade, shade))
+			if torn:  # and its inside
+				var back: Array[Vector3] = []
+				for v in p:
+					back.append(v * Vector3(.96, 1, .96))
+				b.face(back, -Vector3(cos(mid), 0, sin(mid)), Color(.07, .09, .04))
+	if not torn:  # stretched from its tip to the floor
+		for i in 7:
+			var a := TAU * (i + .5) / 7
+			b.limb(Vector3(0, 2.16, 0), Vector3(cos(a) * 1.25, .01, sin(a) * 1.05), .030, .012, silk.lightened(.10), 5)
+	# threads wound around it
+	for i in 24 if not torn else 8:
+		var h := .22 + (1.70 if not torn else .8) * dice.randf()
+		var tilt := dice.randf_range(-.22, .22)
+		var from := dice.randf() * TAU
+		var last := Vector3.INF
+		for s in 12:
+			var a := from + s * .36
+			var y := h + tilt * sin(a)
+			var v := Vector3(cos(a) * (wide.call(y) + .02), y, sin(a) * (wide.call(y) * .82 + .02))
+			if last != Vector3.INF and not (torn and absf(angle_difference(a, PI / 2)) < .9):
+				b.limb(last, v, .016, .016, silk.lightened(.16), 4)
+			last = v
+	# threads that hold it to the floor
+	for i in 20:
+		var a := TAU * i / 20 + dice.randf_range(-.12, .12)
+		var y := dice.randf_range(.25, 1.25 if not torn else 1.0)
+		var foot := dice.randf_range(.80, 1.30)
+		b.limb(Vector3(cos(a) * wide.call(y) * .97, y, sin(a) * wide.call(y) * .8), Vector3(cos(a) * foot, .01, sin(a) * foot * .85), .010, .022, silk.lightened(.06), 4)
+	b.stuff = Bake.RESIN
+	if not torn:  # legs and a head pushing against the silk, and what glows through it
+		for q: Array in [[-.62, .45, 1.20], [-.34, .40, 1.05], [.10, .42, 1.10], [.36, .50, 1.30], [-.20, 1.55, 1.15], [.16, 1.15, 1.60]]:
+			var a := PI / 2 + float(q[0]) * 1.6
+			var v0 := Vector3(cos(a) * wide.call(q[1]) * .97, q[1], sin(a) * wide.call(q[1]) * .80)
+			var a1 := a + .30
+			var v1 := Vector3(cos(a1) * wide.call(q[2]) * .97, q[2], sin(a1) * wide.call(q[2]) * .80)
+			b.limb(v0, (v0 + v1) / 2 * Vector3(1.10, 1, 1.12), .028, .045, hide, 6)
+			b.limb((v0 + v1) / 2 * Vector3(1.10, 1, 1.12), v1, .045, .018, hide, 6)
+		for q: Array in [[-.16, 1.42, .030], [-.05, 1.47, .036], [.07, 1.47, .036], [.18, 1.42, .030], [-.09, 1.37, .022], [.11, 1.37, .022]]:
+			var a := PI / 2 + float(q[0])
+			b.ball(q[2], slime, Vector3(cos(a) * wide.call(q[1]) * 1.02, q[1], sin(a) * wide.call(q[1]) * .85), Vector3(1.3, .7, 1), 6, true)
+	else:  # flaps that hang on each side of the tear, slime at the bottom
+		b.stuff = Bake.CLOTH
+		for s in [-1.0, 1.0]:
+			for i in 4:
+				var y := 1.15 - i * .24
+				b.limb(Vector3(s * (.34 + i * .02), y, .40), Vector3(s * (.52 + dice.randf() * .14), y - .30, .62 + dice.randf() * .12), .055, .012, silk.darkened(.1), 5)
+		b.stuff = Bake.RESIN
+		b.ball(.42, slime.darkened(.55), Vector3(0, .10, .10), Vector3(1.0, .22, .9), 10)
+		for i in 5:
+			b.ball(.03 + .03 * dice.randf(), slime.darkened(.15), Vector3(dice.randf_range(-.3, .3), .16, dice.randf_range(-.1, .4)), Vector3(1.2, .6, 1), 6, true)
+	return b.mesh()
 
 
 ## its frame: the seats are apart (swing_seat), they move

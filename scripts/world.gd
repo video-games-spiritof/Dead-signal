@@ -95,6 +95,7 @@ const IDLE_ROOM := 10.0
 const IDLE_DOGS := 2
 const DOOR_ALLY_WAIT := 1.0  ## a teammate waiting this long outside a locked shutter gets it opened
 var room_boss: Enemy = null
+var cocoons: Array[Cocoon] = []  ## the Brood Queen's
 var cleaver: ThrownCleaver = null  ## the Prisoner's, while it's out of his hand
 var boss_doors: Array[BossDoor] = []
 var boss_room_rect := Rect2()
@@ -774,8 +775,9 @@ func _update_door_shutters(delta: float) -> void:
 				waiting = true
 		d.wait_t = d.wait_t + delta if waiting and doors_locked else 0.0
 		var dogs := false
-		for e: Enemy in _late + _called:
-			if is_instance_valid(e) and not e.dead and (rect.grow(6.0).has_point(e.global_position) \
+		for q: Variant in _late + _called:  # some may be dead and gone
+			var e := (q as Enemy) if is_instance_valid(q) else null
+			if e and not e.dead and (rect.grow(6.0).has_point(e.global_position) \
 					or (rect.grow(30.0).has_point(e.global_position) and not boss_room_rect.has_point(e.global_position))):
 				dogs = true
 		var was := d.for_ally
@@ -1100,6 +1102,12 @@ func _lay_out() -> void:
 				angel.world = self
 				angel.position = at
 				entities.add_child(angel)
+			if what == "cocoon":
+				var egg := Cocoon.new()
+				egg.world = self
+				egg.position = at
+				entities.add_child(egg)
+				cocoons.append(egg)
 			if what in ["swing", "jukebox"]:
 				var toy := (Swing.new() as Node2D) if what == "swing" else (Jukebox.new() as Node2D)
 				toy.set("world", self)
@@ -1556,6 +1564,16 @@ func _cleaver_local(at: Vector2, to: Vector2, from: Enemy, visual: bool) -> void
 	cleaver.dmg_mult = hostile_mult
 	cleaver.visual_only = visual
 	glow.add_child(cleaver)
+
+
+## host: the Brood Queen tears one of her cocoons open
+func tear_cocoon(c: Cocoon) -> void:
+	emit(["cocoon", cocoons.find(c)])
+	c.tear()
+	sfx_at("splat", c.global_position, 4.0, -0.3)
+	sfx_at("alien", c.global_position, 2.0, 0.2)
+	spawn_gibs(c.global_position, 8, true)
+	shake_area(3.0)
 
 
 ## he picked it up, or died
@@ -3394,12 +3412,14 @@ func build_dump() -> Dictionary:
 		var b := _live(bat_by_id, id) as Node2D
 		if is_instance_valid(b):
 			bats.append([id, b.position, minion_kind(b)])
-	return {"e": es, "st": sts, "b": bats}
+	return {"e": es, "st": sts, "b": bats, "co": cocoons.map(func(c: Cocoon) -> bool: return c.torn)}
 
 
 ## client: make this copy match the host's area exactly
 func apply_dump(dump: Dictionary) -> void:
 	_net_rest = {}
+	for i in mini(cocoons.size(), (dump["co"] as Array).size()):
+		cocoons[i].torn = dump["co"][i]
 	var keep := {}
 	for row in dump["e"]:
 		var id := int(row[0])
@@ -3541,6 +3561,8 @@ func apply_event(ev: Array) -> void:
 			_saw_wave_local(ev[1], ev[2], 1.0, true, bool(ev[3]))
 		"cleaver":
 			_cleaver_local(ev[1], ev[2], null, true)
+		"cocoon":
+			cocoons[int(ev[1])].tear()
 		"cleaver_gone":
 			_cleaver_gone_local()
 		"bat_add":

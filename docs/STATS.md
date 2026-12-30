@@ -285,8 +285,9 @@ Between attacks it circles its target at about 125 px.
 |---|---|
 | Barrage | 3 acid globs. Each leaves a pool for 4 s that deals 0.5 per tick. Every 3.6 s |
 | Charge | 0.7 s rear-up, then a rush at 190 for 0.6 s, 2 dmg, every 5 s |
+| Cocoons | 5 along the walls, once each, 2 spitters in each. She rushes to the nearest whole one at 3× her speed (66, 90 enraged), tears it open in 1 s. First after 6 s, then every 12 s. Not while more than 2 of her spitters are alive |
 
-**Enrage below 50%:** speed 30. 5 globs every 2.6 s, and each barrage births 2 spitters (max 4 alive). Charge every 3.5 s.
+**Enrage below 50%:** speed 30. 5 globs every 2.6 s. Charge every 3.5 s. A cocoon at once, then every 7 s.
 
 #### The Head Doctor (Asylum)
 **372 HP · speed 26**

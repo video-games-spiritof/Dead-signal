@@ -22,6 +22,7 @@ extends RefCounted
 const FACING := {"south": 0.0, "east": 90.0, "north": 180.0, "west": 270.0}
 ## solid part of each, px, and whether everything but feet passes over it; no entry: not solid
 const SOLID := {
+	"cocoon": [Vector2(24, 18), false],
 	"checkout": [Vector2(46, 12), true], "pub_counter": [Vector2(142, 13), true], "car": [Vector2(38, 14), false],
 	"cart": [Vector2(18, 11), true], "cart_down": [Vector2(18, 14), true], "slide": [Vector2(12, 34), true], "roundabout": [Vector2(26, 26), true], "spring_horse": [Vector2(12, 8), true], "swing": [Vector2(50, 8), true],
 	"jukebox": [Vector2(18, 10), false], "ward_screen": [Vector2(30, 5), false], "army_truck": [Vector2(88, 27), false], "sandbags": [Vector2(38, 11), true],
@@ -319,7 +320,8 @@ const ROOMS := {
 			["locker", "Q1"], ["locker", "R1"], ["vent", "I12"],
 		],
 		"junction": [["console", "B1"], ["chair", "B2"], ["console", "K1"], ["chair", "K2"], ["crate", "A11"], ["crate", "L11"], ["vent", "I9"]],
-		"boss": [["portal", "K2"], ["glass_shards", "K7"], ["sparks", "K4"], ["vent", "K14"]],
+		"boss": [["portal", "K2"], ["glass_shards", "K7"], ["sparks", "K4"], ["vent", "K14"],
+			["cocoon", "D1-D2"], ["cocoon", "R1-R2"], ["cocoon", "T9-U9"], ["cocoon", "A14-B14"], ["cocoon", "Q16-Q17"]],
 		"key": [
 			["locker", "A1"], ["locker", "B1"], ["lab_table", "C4-D4", "south", 0], ["chair", "C5"], ["chair", "D5"], ["lab_table", "C8-D8", "south", 1], ["chair", "C9"], ["chair", "D9"],
 			["console", "K1"], ["chair", "K2"], ["console", "M1"], ["chair", "M2"], ["crate", "M10"], ["crate", "A10"], ["vent", "H6"],

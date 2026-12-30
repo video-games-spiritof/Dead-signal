@@ -993,6 +993,8 @@ func _adopt(n: Node) -> void:
 		_thing(n, "swing")
 		for x: float in [-.78, .78]:
 			_put(Props3D.swing_seat(), Vector3(x, Props3D.SWING_H, 0), _things[n])
+	elif n is Cocoon:
+		_thing(n, "cocoon")
 	elif n is Jukebox:
 		_thing(n, "jukebox")
 	elif n is LootSafe:
@@ -1282,6 +1284,9 @@ func _tick_thing(n: Node2D, r: Node3D) -> void:
 		"swing":
 			(r.get_child(1) as Node3D).rotation.x = (n as Swing).angle
 			state = "-"
+		"cocoon":
+			state = str((n as Cocoon).torn)
+			_tick_cocoon(n as Cocoon, r)
 		"loot_safe":
 			state = str((n as LootSafe).is_open())
 		"stone":
@@ -1306,6 +1311,8 @@ func _tick_thing(n: Node2D, r: Node3D) -> void:
 			m.mesh = Props3D.safe(state == "true")
 		"angel":
 			m.mesh = Props3D.stone_angel(state == "true")
+		"cocoon":
+			m.mesh = Props3D.cocoon(state == "true")
 		"swing":
 			m.mesh = Props3D.swing()
 		"jukebox":
@@ -1322,6 +1329,19 @@ func _tick_thing(n: Node2D, r: Node3D) -> void:
 			m.mesh = Props3D.res_stone(state == "true")
 		"station":
 			m.mesh = Props3D.station()
+
+
+## what's in it breathes, and struggles while she tears it open
+func _tick_cocoon(c: Cocoon, r: Node3D) -> void:
+	if c.torn:
+		r.scale = Vector3.ONE
+		r.rotation = Vector3(0, r.rotation.y, 0)
+		return
+	var t := Time.get_ticks_msec() * .001 + c.global_position.x
+	var k := sin(t * 1.9) * .022
+	r.scale = Vector3(1.0 + k, 1.0 - k * .6, 1.0 + k)
+	var torn_now := world.enemies.any(func(e: Enemy) -> bool: return e is Queen and e.sprite.frame >= 6 and e.global_position.distance_to(c.global_position) < 46.0)
+	r.rotation.z = sin(t * 23.0) * .05 if torn_now and not get_tree().paused else sin(t * .8) * .012
 
 
 ## the pod on its pad, the circle around it and how far the countdown is; then its take-off

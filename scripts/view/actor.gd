@@ -129,6 +129,13 @@ func _turn(delta: float, f: int) -> void:
 		_yaw = 0.0
 		body.rotation.y = 0.0
 		return
+	if model == "queen" and f >= 6:  # she's at one of her cocoons, not at you
+		them = Vector2.INF
+		for c in view.world.cocoons:
+			var there := c.global_position
+			if them == Vector2.INF or there.distance_to(_last) < them.distance_to(_last):
+				them = there
+		speed = 0.0
 	if (speed > 5.5 and model != "banshee") or (speed > .4 and not aims and f < 4):
 		to = vel
 	elif them != Vector2.INF and (aims or f >= 4) and them.distance_to(_last) < 280.0:
