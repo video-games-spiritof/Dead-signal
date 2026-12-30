@@ -960,6 +960,8 @@ func _adopt_later(n: Node) -> void:
 func _adopt(n: Node) -> void:
 	if not is_instance_valid(n) or n.is_queued_for_deletion() or _actors.has(n) or _things.has(n) or n is Prop:
 		return
+	if n is CocoonHull:
+		return  # the cocoon itself is drawn
 	if n is Player:
 		_hero(n, "player", (n as Player).char_id, 1.0)
 	elif n is PurpleBody:
@@ -1340,7 +1342,13 @@ func _tick_cocoon(c: Cocoon, r: Node3D) -> void:
 	var t := Time.get_ticks_msec() * .001 + c.global_position.x
 	var k := sin(t * 1.9) * .022
 	r.scale = Vector3(1.0 + k, 1.0 - k * .6, 1.0 + k)
-	var torn_now := world.enemies.any(func(e: Enemy) -> bool: return e is Queen and e.sprite.frame >= 6 and e.global_position.distance_to(c.global_position) < 46.0)
+	var torn_now := world.enemies.any(func(e: Enemy) -> bool: return e is Queen and e.sprite.frame in [6, 7] and e.global_position.distance_to(c.global_position) < 46.0)
+	if is_instance_valid(c.hull) and c.hull.sprite.modulate.r > 2.0:  # hit
+		c.shudder = 1.0
+	if not get_tree().paused:
+		c.shudder = maxf(0.0, c.shudder - get_process_delta_time() * 4.0)
+	r.scale *= 1.0 - .06 * c.shudder
+	r.rotation.x = sin(t * 31.0) * .05 * c.shudder
 	r.rotation.z = sin(t * 23.0) * .05 if torn_now and not get_tree().paused else sin(t * .8) * .012
 
 

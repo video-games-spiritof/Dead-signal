@@ -1108,6 +1108,11 @@ func _lay_out() -> void:
 				egg.position = at
 				entities.add_child(egg)
 				cocoons.append(egg)
+				if not Game.bosses_killed.has(area):
+					var hull := create_enemy("cocoon")
+					hull.world = self
+					hull.position = CocoonHull.spot(egg)
+					add_enemy(hull)
 			if what in ["swing", "jukebox"]:
 				var toy := (Swing.new() as Node2D) if what == "swing" else (Jukebox.new() as Node2D)
 				toy.set("world", self)
@@ -1566,13 +1571,15 @@ func _cleaver_local(at: Vector2, to: Vector2, from: Enemy, visual: bool) -> void
 	glow.add_child(cleaver)
 
 
-## host: the Brood Queen tears one of her cocoons open
-func tear_cocoon(c: Cocoon) -> void:
+## host: the Brood Queen tears one of her cocoons open, or (not `alive`) players destroyed it
+func tear_cocoon(c: Cocoon, alive: bool = true) -> void:
 	emit(["cocoon", cocoons.find(c)])
 	c.tear()
+	if is_instance_valid(c.hull) and not c.hull.dead:
+		c.hull.vanish()
 	sfx_at("splat", c.global_position, 4.0, -0.3)
-	sfx_at("alien", c.global_position, 2.0, 0.2)
-	spawn_gibs(c.global_position, 8, true)
+	sfx_at("alien", c.global_position, 2.0 if alive else -4.0, 0.2 if alive else 0.6)
+	spawn_gibs(c.global_position, 8 if alive else 16, true)
 	shake_area(3.0)
 
 
@@ -2008,6 +2015,8 @@ static func create_enemy(kind: String) -> Enemy:
 			var pc := PurpleBoss.new()
 			pc.make_clone()
 			e = pc
+		"cocoon":
+			e = CocoonHull.new()
 		"mech_spider":
 			e = MechSpider.new()
 		"green_boss":
@@ -2165,7 +2174,7 @@ func enemy_on_segment(a: Vector2, b: Vector2) -> Enemy:
 	var best: Enemy = null
 	var best_d := INF
 	for e: Enemy in enemies:
-		if not is_instance_valid(e) or e.dead:
+		if not is_instance_valid(e) or e.dead or e.out_of_reach():
 			continue
 		if Hitbox.crosses(a, b, e.global_position, e.hurt_radius):
 			var d := a.distance_squared_to(e.global_position)

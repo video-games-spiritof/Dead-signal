@@ -285,9 +285,11 @@ Between attacks it circles its target at about 125 px.
 |---|---|
 | Barrage | 3 acid globs. Each leaves a pool for 4 s that deals 0.5 per tick. Every 3.6 s |
 | Charge | 0.7 s rear-up, then a rush at 190 for 0.6 s, 2 dmg, every 5 s |
-| Cocoons | 5 along the walls, once each, 2 spitters in each. She rushes to the nearest whole one at 3× her speed (66, 90 enraged), tears it open in 1 s. First after 6 s, then every 12 s. Not while more than 2 of her spitters are alive |
+| Cocoons | 5 along the walls, once each, **100 HP**, 2 spitters and 6 mechanical spiders (4 HP, 1 dmg per bite) in each. She rushes to the nearest whole one at 3× her speed (66, 90 enraged), tears it open in 1 s. First after 6 s, then every 12 s. Not while more than 2 spitters or 6 spiders from them are alive. Destroyed by players, nothing comes out |
+| Ceiling drop | 0.8 s to climb out of reach, then her shadow follows a player for 2 s at 78 (a survivor walks at 82), stops and turns red for 0.55 s, and she crashes: 5 dmg within 36 px. Nothing hurts her up there; she stays put 1.2 s after landing. First after 10 s, then every 15 s |
 
-**Enrage below 50%:** speed 30. 5 globs every 2.6 s. Charge every 3.5 s. A cocoon at once, then every 7 s.
+**Enrage below 50%:** speed 30. 5 globs every 2.6 s. Charge every 3.5 s. A cocoon at once, then every 7 s. Ceiling drop every 10 s.
+- **Feeding:** she runs to the nearest of her spitters, which freezes, and eats it in 1.5 s to heal 10% of her max HP. Kill it first and she gets nothing. Every 14 s, only while she's below 50%.
 
 #### The Head Doctor (Asylum)
 **372 HP · speed 26**

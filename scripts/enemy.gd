@@ -825,6 +825,18 @@ func on_death() -> void:
 	pass
 
 
+## gone, without being a kill for anyone
+func vanish() -> void:
+	dead = true
+	world.on_enemy_died(self)
+	queue_free()
+
+
+## nothing touches it (every machine)
+func out_of_reach() -> bool:
+	return false
+
+
 ## right after its health falls, before the death check: a boss can still save itself here
 func on_hurt() -> void:
 	pass

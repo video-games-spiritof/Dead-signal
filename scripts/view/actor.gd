@@ -129,7 +129,13 @@ func _turn(delta: float, f: int) -> void:
 		_yaw = 0.0
 		body.rotation.y = 0.0
 		return
-	if model == "queen" and f >= 6:  # she's at one of her cocoons, not at you
+	if model == "queen" and f in [11, 12]:  # eating
+		them = Vector2.INF
+		for e in view.world.enemies:
+			if e is Spitter and (them == Vector2.INF or e.global_position.distance_to(_last) < them.distance_to(_last)):
+				them = e.global_position
+		speed = 0.0
+	elif model == "queen" and f in [6, 7]:  # she's at one of her cocoons, not at you
 		them = Vector2.INF
 		for c in view.world.cocoons:
 			var there := c.global_position
@@ -188,6 +194,8 @@ func _animate(delta: float, f: int) -> void:
 	if top and move in ["walk", "float"] and not _is_posed("top"):  # what follows adds to it
 		top.rotation = Vector3.ZERO
 	position.y = _height()
+	if model == "queen":
+		position.y = _climb(delta, f)
 	if leap <= 0.0 and node is Enemy and (_rear > .01 or look_tamed()):  # Gold's: those with no blow of their own rear up, then drop on it
 		_rear = lerpf(_rear, 1.0 if f >= 4 and look_tamed() and move == "run" else 0.0, 1.0 - exp(-delta * 16.0))
 		body.rotation.x = -.55 * _rear
@@ -264,6 +272,36 @@ func _height() -> float:
 		return .85 if model == "banshee" else .22
 	return 0.0
 
+
+var _up := 0.0
+var _over := 0.0
+
+
+## the Brood Queen goes up to the ceiling (8), waits there, out of sight (9; 13: she has chosen where), and comes down on you (10). What she'll
+## crush shows on the floor, for everyone
+func _climb(delta: float, f: int) -> float:
+	match f:
+		8:
+			_up = minf(CEILING, _up + delta * (4.0 + _up * 5.0))
+		9, 13:
+			_up = CEILING
+		_:
+			_up = maxf(0.0, _up - delta * CEILING / Queen.FALL_TIME)
+	_over = move_toward(_over, 1.0 if f in [9, 10, 13] else 0.0, delta * 3.0)
+	if _up >= CEILING:
+		body.visible = false
+	if _over > 0.0 and f in [9, 10, 13]:
+		var falls := f != 9  # she has chosen where
+		var c := Color(1.0, .22, .12) if falls else Color(.75, 1.0, .35)
+		view.fx.disc(_last, Queen.DROP_RADIUS * _over, Color(c.darkened(.75), .55))
+		view.fx.arc(_last, Queen.DROP_RADIUS * _over, 0.0, TAU, 2.5, Color(c, .9))
+		for i in 8:  # her legs
+			var a := TAU * (i + .5) / 8
+			view.fx.arc(_last, Queen.DROP_RADIUS * _over * .82, a - .10, a + .10, 13.0, Color(c, .45))
+	return _up
+
+
+const CEILING := 9.0
 
 var _homes: Dictionary = {}
 

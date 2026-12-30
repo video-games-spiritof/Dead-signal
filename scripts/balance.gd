@@ -50,7 +50,7 @@ const MONSTERS: Array = [
 	["fury_baby", "Fury baby"], ["robot", "Sentry robot"], ["drone", "Turret drone"], ["spitter", "Spitter"],
 	["mimic", "Mimic"], ["patient", "Straitjacket patient"], ["screamer", "Screamer"],
 	["skeleton", "Skeleton archer"], ["wraith", "Wraith"], ["skeleton_mage", "Skeleton mage"],
-	["mech_spider", "Mechanical spider"], ["purple_clone", "Purple's clone"], ["death", "The Death"],
+	["cocoon", "Brood Queen's cocoon"], ["mech_spider", "Mechanical spider"], ["purple_clone", "Purple's clone"], ["death", "The Death"],
 	["rogue_wolf", "White's wolf"], ["rogue_turret", "White's turret"], ["rogue_mine", "White's mine"],
 ]
 const BOSSES: Array = [
