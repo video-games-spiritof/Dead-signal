@@ -15,7 +15,7 @@
 | `chars.py`, `folk.py` | zombies, Prisoner, Doctor, Screamer, patient, baby, the riders not redone yet |
 | `banshee.py` | the Banshee: `LOOKS` says how fine she is, her pose and hair; `lens` the tears of her robe |
 | `reaper.py` | the roaming Death: `cranium` the skull, `hand` its bones, `scythe`, `fall` drops a cloth on the body (Blender's simulation; kept in `/tmp/cloth_*.npy`, so only what you change is simulated again), `tears` the ragged hems, `FINE` how many triangles |
-| `riders.py` | the riders of the apocalypse, new look: Conquest so far (`limb_leaves` lays leaf plates along a limb, `cape` hangs one on the horse's bones) |
+| `riders.py` | the riders of the apocalypse, new look: Conquest so far (`limb_leaves` lays leaf plates along a limb, `cape` hangs one on the horse's bones, `scalp` and `hair` comb his hair) |
 | `horse.py` | their horse: `bones` its joints, `anatomy` its muscles, `tack`, `bard` and `crinet` its harness and armour. `with part('S:head')` draws on one bone, `'S:skin'` bends between them |
 | `smith.py` | what the riders are made of: `with M('gold')`, rods, hoops, leaves, vines |
 | `beasts.py` | dogs, spiders, robots, skeletons, robed monsters |

@@ -9,7 +9,8 @@ def bones():
         B['f1'+s]=('trunk',(x*.140,-.47,1.10)); B['f2'+s]=('f1'+s,(x*.145,-.445,.500)); B['f3'+s]=('f2'+s,(x*.146,-.435,.215))
         B['b1'+s]=('trunk',(x*.130,.52,1.22)); B['b2'+s]=('b1'+s,(x*.150,.41,.955)); B['b3'+s]=('b2'+s,(x*.140,.745,.600)); B['b4'+s]=('b3'+s,(x*.140,.715,.225))
     B['tail1']=('trunk',(0,.80,1.36)); B['tail2']=('tail1',(0,.89,1.14)); B['tail3']=('tail2',(0,.91,.86))
-    B['cape1']=('trunk',(0,.12,1.86)); B['cape2']=('cape1',(0,.34,1.62)); B['cape3']=('cape2',(0,.62,1.42)); return B
+    B['cape1']=('trunk',(0,.12,1.86)); B['cape2']=('cape1',(0,.34,1.62)); B['cape3']=('cape2',(0,.62,1.42))
+    B['hair']=('trunk',(0,-.02,2.44)); B['hair2']=('hair',(0,.10,2.32)); B['hair3']=('hair2',(0,.30,2.12)); return B
 def seg(p,a,b): a,b=np.array(a),np.array(b); d=b-a; t=np.clip(((p-a)@d)/(d@d),0,1); return np.linalg.norm(p-a-t[:,None]*d,axis=1)
 def skin_weights(p):
     """how much each bone holds each point"""

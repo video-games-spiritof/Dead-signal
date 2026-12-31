@@ -215,6 +215,8 @@ func _topple(bones: Skeleton3D) -> void:
 	var copy := bones.duplicate() as Skeleton3D
 	add_child(copy)
 	copy.global_transform = bones.global_transform
+	if copy.find_bone("hair") >= 0:  # his head isn't there anymore
+		copy.set_bone_pose_scale(copy.find_bone("hair"), Vector3.ONE * .001)
 	_parts.append({"n": copy, "from": copy.transform, "side": [-1.0, 1.0].pick_random(), "v": Vector3.ZERO, "t": 0.0})
 
 

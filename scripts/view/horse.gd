@@ -24,13 +24,16 @@ var _run := 0.0  ## 0 trot, 1 gallop
 var _slow := 1.0  ## 1 walk, 0 trot
 var _swing := [0.0, 0.0]  ## what hangs lags behind: sideways, and how fast that changes
 var _stream := 0.0  ## and is lifted by the wind
-var _yaw := 0.0
+var _head: Node3D  ## the rider's: his long hair goes with it
+var _head_was := Transform3D.IDENTITY
 
 
 func _init(a: Actor) -> void:
 	_node = a.parts["horse"]
 	_sk = a.parts["bones"]
 	_home = _node.position
+	_head = a.parts.get("head")
+	_head_was = _seen(_head) if _head else Transform3D.IDENTITY
 	for m: MeshInstance3D in _sk.find_children("*", "MeshInstance3D", true, false):
 		m.extra_cull_margin = 1.0
 	for k: String in LEGS:
@@ -58,6 +61,15 @@ static func _reach(leg: Dictionary, bend: float) -> Vector2:
 	if leg["hind"]:
 		return l[0] + _turn(l[1], bend * .9) + _turn(l[2], bend * .9 - bend * 1.15)
 	return l[0] + _turn(l[1], bend)
+
+
+## where a part of the rider is, for the bones
+func _seen(n: Node3D) -> Transform3D:
+	var at := n.transform
+	while n.get_parent() != _sk.get_parent():
+		n = n.get_parent() as Node3D
+		at = n.transform * at
+	return _sk.transform.affine_inverse() * at
 
 
 func tick(delta: float, speed: float, turn: float, rear: float) -> void:
@@ -140,6 +152,20 @@ func _bone(b: String, turn: Vector3) -> void:
 	_sk.set_bone_pose_rotation(_sk.find_bone(b), Quaternion.from_euler(turn))
 
 
+## long hair: its roots go with the head, the rest lies on the cape, lags behind when he turns, and flies when he rides fast
+func _hair(side: float, wave: float, late: float) -> void:
+	var i := _sk.find_bone("hair")
+	if i < 0 or _head == null:
+		return
+	var gone := _seen(_head) * _head_was.affine_inverse()
+	var at := _sk.get_bone_global_rest(0).affine_inverse() * gone * _sk.get_bone_global_rest(i)
+	_sk.set_bone_pose_position(i, at.origin)
+	_sk.set_bone_pose_rotation(i, at.basis.get_rotation_quaternion())
+	var turned := gone.basis.get_euler()
+	_bone("hair2", Vector3(maxf(0.0, -turned.x) * .8 + .16 * _stream + .03 * wave * _stream, -turned.y * .6 + side * .15, side * .25))
+	_bone("hair3", Vector3(.02 + .34 * _stream + (.015 + .12 * _stream) * late, -turned.y * .3 + side * .25, side * .35))
+
+
 ## the tail and the end of the cape: they stay behind when it turns, and fly when it runs
 func _hang(delta: float, speed: float, turn: float, rear: float) -> void:
 	var d := minf(delta, .05)
@@ -155,3 +181,4 @@ func _hang(delta: float, speed: float, turn: float, rear: float) -> void:
 	_bone("cape1", Vector3(.08 * _stream, 0, side * .10))
 	_bone("cape2", Vector3(.26 * _stream + .04 * wave * _stream, side * .15, side * .25))
 	_bone("cape3", Vector3(.62 * _stream + (.03 + .16 * _stream) * late, side * .20, side * .40))
+	_hair(side, wave, late)

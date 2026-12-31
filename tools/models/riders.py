@@ -69,6 +69,29 @@ def cape(p,F,col,lining,trim=GOLD,width=.66,length=1.5,collar=.20,tris=2600):
     with part('S:cape'):
         sheet(P[ro][:,cl],col,'velvet'); sheet((P-nr*.008)[ro][:,cl[::2]],lining,'velvet',-1); O=P+nr*.005; k=max(2,int(.05/np.linalg.norm(P[-1,m//2]-P[-2,m//2]))); kc=max(2,int(.05/np.linalg.norm(np.diff(P[n//2],axis=0),axis=1).mean()))
         for Q in(O[[n-1-k,n-1-k//2,n-1]][:,cl],O[ro][:,[0,kc//2,kc]],O[ro][:,[m-1-kc,m-1-kc//2,m-1]]): sheet(Q,trim,'gold')
+    return P,nr,L
+SKY=G(.40,.73,.95)
+def strand(pts,w,c,k,lift=None): C=curve(pts,k); t=np.linspace(0,1,k); rod(C,w*np.interp(t,[0,.15,.65,1],[.7,1.1,1.,.10]),c,3,False)
+def scalp(H,col,D):
+    """hair combed straight back over the skull: it's on the head itself"""
+    r=np.random.default_rng(8); o=np.array([0,.022,.032]); R=np.ones(3)
+    def on(a,e,f=1.):                                        # over the real skull, wherever that is
+        d=np.array([math.sin(a)*math.cos(e),math.cos(a)*math.cos(e),math.sin(e)]); c=H(o); g=H(o+d)-c; hit=D.ray_cast(Vector(c+g*.40),Vector(-g))[0]; l=np.linalg.norm(np.array(hit)-c) if hit is not None else .11; return c+g*(max(.085,min(l,.17))+.007+(f-1)*.16)
+    def top(v,f): v=norm(v); return on(math.atan2(v[0],v[1]),math.asin(v[2]),f)
+    ST['m']='hair'; low=lambda a:.55-1.05*ss(2.75,1.6,abs(a))         # the hairline: high on the brow, down to the nape behind the ears
+    A_=np.linspace(-np.pi,np.pi,29); surf(np.array([[on(a,low(a)+(np.pi/2-low(a))*t) for a in A_] for t in np.linspace(0,.985,8)]),col*.72,False,.004)
+    for i in range(54):                                      # from the brow to the back, over the top
+        x=-1+2*(i+r.random())/54; a=np.pi-x*1.30; b=x*1.05; p0=on(a,low(a if a<=np.pi else a-2*np.pi)-.02,1.01); strand([p0,top([x*.80,-.42,.80+.12*(1-abs(x))],1.03),top([x*.92,.35,.72-.35*abs(x)],1.04),on(b,.12,1.07),on(b*.9,-.42,1.05)],.0100,col*r.uniform(.74,1.18),8)
+def hair(H,P,nr,L,col):
+    """its length, that lies on his cape: three bones of its own (horse.gd: the first goes with his head)"""
+    r=np.random.default_rng(9); n,m=P.shape[:2]; up=np.array([0,0,DZ]); N=list(bones()); J={k:np.array(v[1]) for k,v in bones().items()}
+    def W(q): M_=np.zeros((len(q),len(N))); d=norm(J['hair3']-J['hair2']); s=(q-J['hair2'])@d; a=ss(-.05,.07,s); b=ss(.18,.36,s); M_[:,N.index('hair')]=1-a; M_[:,N.index('hair2')]=a*(1-b); M_[:,N.index('hair3')]=a*b; return M_
+    SPECIAL['hair']=W
+    def lie(u,l,h): i=int(np.searchsorted(L,l)); c=int(np.clip((u+1)/2,0,1)*(m-1)); return P[i,c]+nr[i,c]*h
+    def path(a,l,h,j=0.): x=math.sin(a); return [H((.108*x,.020+.118*math.cos(a),.050))+up,H((.120*x,.040+.128*math.cos(a),-.030))+up,H((.124*x,.055+.135*math.cos(a),-.095))+up,P[0,m//2]+[.138*x,-.012+.055*math.cos(a),.050],P[0,m//2]+[.160*x,.040+.045*math.cos(a),-.050]]+[lie(x*(.62-.30*t)+j*t,l*t,h*(1.25-.5*t)) for t in(.34,.56,.78,1.)]
+    with part('S:hair'),M('hair'):
+        A_=np.linspace(-1.2,1.2,15); surf(np.array([curve(path(a,.40-.03*abs(a),.016),18) for a in A_]).transpose(1,0,2),col*.62,False,.005)
+        for i in range(100): a=-1.42+2.84*(i+r.random())/100; strand(path(a,.47*r.uniform(.80,1.06)-.05*abs(a),.030+.016*r.random(),r.normal()*.05),.0118,col*r.uniform(.72,1.20),16)
 def conquest():
     """the Laurel King: white and gold, laurel leaves for plates"""
     IV=G(.80,.75,.65); LF=G(.88,.83,.73); F=horse(G(.80,.79,.77),G(.92,.91,.88),(1,.62,.16),points=G(.45,.44,.44),muzzle=G(.68,.61,.58),dapple=.55,long=1.15,hoof=G(.42,.36,.28),shoe=GOLD); tack(F,G(.55,.40,.20),GOLD); bard(F,IV,'enamel',GOLD); crinet(F,IV,'enamel',GOLD); T=F.tree()
@@ -94,7 +117,7 @@ def conquest():
         with M('gloss'): ball(W0,q+[0,-.050,0],(.012,.008,.012),G(.10,.22,.55),0,2)
     H=p.head
     with part('head'):
-        mask(p,G(.90,.86,.79),G(.72,.52,.44)); ST['m']='enamel'; dome(H((0,.030,.035)),H.R@np.array([0,.62,.70]),H.R@np.array([1,0,0]),(.116,.126,.110),IV,1.50,8,24,GOLD); ST['m']='gold'; t=np.arange(30)*2*np.pi/30          # the crown: laurel standing up
+        mask(p,G(.90,.86,.79),G(.72,.52,.44)); ST['m']='enamel'; scalp(H,SKY,D); ST['m']='gold'; t=np.arange(30)*2*np.pi/30          # the crown: laurel standing up
         [hoop([H((.113*math.cos(x),.004+.129*math.sin(x),z)) for x in t],w,GOLD) for z,w in((.088,.0080),(.112,.0055))]; surf(np.array([[H((.111*math.cos(x),.004+.127*math.sin(x),z)) for x in t] for z in(.086,.114)]),GOLD*.9,True,.004)
         for i in range(18): a=-np.pi/2+i*2*np.pi/18; o_=np.array([math.cos(a),math.sin(a),0]); leaf(H((.113*math.cos(a),.004+.129*math.sin(a),.110)),H.R@(o_*.22+[0,0,1.]),H.R@o_,.098*(1.35 if i==0 else 1. if i%2==0 else .68),.0165,GOLD,'gold',GOLD*1.2,.10); leaf(H((.111*math.cos(a),.004+.127*math.sin(a),.110)),H.R@(o_*.22+[0,0,1.]),-(H.R@o_),.096*(1.35 if i==0 else 1. if i%2==0 else .68),.0160,GOLD*.8,'gold',GOLD,-.10,lite=True)
         ST['m']='gloss'; ball(H,(0,-.130,.100),(.012,.008,.012),G(.10,.22,.55),0,2)
@@ -110,4 +133,4 @@ def conquest():
     CUR[0]=None; ST['m']=None; shift(k0)
     with part('S:skin'),M('leather'):                      # the reins lie on its neck: he has both hands on his bow
         for x in(-1,1): pipe([(x*.02,-.50,1.72),(x*.105,-.62,1.60),(x*.125,-.80,1.58),(x*.112,-1.02,1.60),(x*.062,-1.300,1.540)],[.0075],G(.55,.40,.20),16,5)
-    cape(p,F,G(.86,.84,.80),G(.10,.17,.42)); save('conquest')
+    hair(H,*cape(p,F,G(.86,.84,.80),G(.10,.17,.42)),SKY); save('conquest')
