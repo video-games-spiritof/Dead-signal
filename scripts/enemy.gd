@@ -210,7 +210,7 @@ func _physics_process(delta: float) -> void:
 		to_p = foe.global_position - global_position
 		d = to_p.length()
 	elif aggro:
-		if _struct is Extraction:
+		if not is_instance_valid(_struct) or _struct is Extraction:  # destroyed, or to be decided again
 			_struct = null
 		_struct_t -= delta
 		if _struct_t <= 0.0:
