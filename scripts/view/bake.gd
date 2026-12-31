@@ -46,6 +46,7 @@ void vertex() {
 	stuff = UV.x;
 	side = NORMAL;
 	edge = CUSTOM0;
+	if (edge.w < 0.0) { spot = edge.xyz; }  // a mesh on bones: where the point is at rest
 	shift = edge.z > 0.0 ? fract(COLOR.rg * 91.7 + NORMAL.xy * 0.37 + edge.zw * 3.1) * 4.0 : vec2(0.0);
 	if (UV.y > 0.5) { at += normalize(n + vec3(0.0001)).xz * 0.3; }  // a wall is seen from in front of it
 	if (!OUTPUT_IS_SRGB) { COLOR.rgb = pow(COLOR.rgb, vec3(2.2)); }
@@ -137,19 +138,22 @@ void veil(inout vec3 v, inout vec3 n, float made) {
 	}
 }"
 
-## The monsters. The colour's alpha says what a face is made of: 0 cloth, .3 bone, .6 flesh, 1 steel (tools/models/real.py)
+## The monsters. The colour's alpha says what a face is made of: 0 cloth (.04: velvet), .3 bone, .6 flesh (.68: a horse's coat), .8 enamel and gold (never rusty),
+## 1 steel (tools/models/real.py, smith.py)
 const BEAST := "float is_steel = step(0.9, COLOR.a);
-	float is_flesh = step(0.45, COLOR.a) * (1.0 - is_steel);
+	float is_clean = step(0.74, COLOR.a) * (1.0 - is_steel);
+	float calm = max(max(is_clean, step(0.02, COLOR.a) * step(COLOR.a, 0.08)), step(0.64, COLOR.a) * step(COLOR.a, 0.74));  // well kept: few stains
+	float is_flesh = step(0.45, COLOR.a) * (1.0 - is_steel - is_clean);
 	float is_bone = step(0.2, COLOR.a) * (1.0 - step(0.45, COLOR.a));
 	float fine = grain(spot * 62.0);
 	float broad = grain(spot * 15.0);
 	float vein = smoothstep(0.88, 1.0, 1.0 - abs(2.0 * grain(spot * 6.5 + 3.0) - 1.0)) * smoothstep(0.35, 0.65, grain(spot * 3.1));
-	ALBEDO *= 0.66 + 0.34 * broad + 0.34 * fine;
-	ALBEDO *= mix(vec3(1.0), vec3(0.55, 0.36, 0.42), vein * is_flesh * 0.65);
+	ALBEDO *= mix(0.66 + 0.34 * broad + 0.34 * fine, 0.92 + 0.14 * broad, calm);
+	ALBEDO *= mix(vec3(1.0), vec3(0.55, 0.36, 0.42), vein * is_flesh * 0.65 * (1.0 - calm));
 	ALBEDO = mix(ALBEDO, vec3(0.13, 0.055, 0.02) * seen, is_steel * smoothstep(0.62, 0.80, broad) * 0.55);
-	METALLIC = 0.35 * is_steel;
-	SPECULAR = (0.10 + 0.18 * is_bone + 0.30 * is_flesh + 0.45 * is_steel) * seen;
-	ROUGHNESS = 0.80 - 0.25 * is_bone - (0.36 - 0.24 * fine) * is_flesh - (0.44 - 0.25 * broad) * is_steel;"
+	METALLIC = 0.35 * is_steel + 0.12 * is_clean;
+	SPECULAR = (0.10 + 0.18 * is_bone + 0.30 * is_flesh + 0.45 * is_steel + 0.55 * is_clean) * seen;
+	ROUGHNESS = 0.80 - 0.25 * is_bone - (0.36 - 0.24 * fine) * is_flesh - (0.44 - 0.25 * broad) * is_steel - 0.50 * is_clean;"
 
 ## What the maps are made of, per material (PLAIN to RUBBER): how much it shines, how rough, how deep its relief, how much
 ## metal; how strongly what's underneath shows, and its colour

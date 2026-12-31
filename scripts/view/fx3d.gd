@@ -197,6 +197,9 @@ func scatter(body: Node3D, dir: Vector2, force: float) -> void:
 		var n := m as MeshInstance3D
 		if not n.is_visible_in_tree() or n.name == "halo":  # light doesn't fall to the floor
 			continue
+		if n.skin:  # a horse falls on its side, whole
+			_topple(n.get_parent() as Skeleton3D)
+			continue
 		var copy := MeshInstance3D.new()
 		copy.mesh = n.mesh
 		copy.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
@@ -206,6 +209,13 @@ func scatter(body: Node3D, dir: Vector2, force: float) -> void:
 		_parts.append({"n": copy, "v": Vector3(d.x, randf_range(2.0, 4.0), d.y), "w": Vector3(randfn(0, 5), randfn(0, 3), randfn(0, 5)), "t": 0.0})
 	while _parts.size() > int(60 * float(Graphics.now("mess"))):
 		(_parts.pop_front()["n"] as Node).queue_free()
+
+
+func _topple(bones: Skeleton3D) -> void:
+	var copy := bones.duplicate() as Skeleton3D
+	add_child(copy)
+	copy.global_transform = bones.global_transform
+	_parts.append({"n": copy, "from": copy.transform, "side": [-1.0, 1.0].pick_random(), "v": Vector3.ZERO, "t": 0.0})
 
 
 ## loading: shows one of each effect
@@ -399,8 +409,12 @@ func _chunks(list: Array, node: MultiMeshInstance3D, delta: float) -> void:
 func _fly_parts(delta: float) -> void:
 	for i in range(_parts.size() - 1, -1, -1):
 		var q: Dictionary = _parts[i]
-		var n := q["n"] as MeshInstance3D
+		var n := q["n"] as Node3D
 		q["t"] += delta
+		if q.has("from") and q["t"] < 5.0:
+			var k := minf(1.0, q["t"] / .7)
+			k *= k
+			n.transform = (q["from"] as Transform3D) * Transform3D(Basis(Vector3.BACK, 1.5 * k * float(q["side"])), Vector3(0, .32 * k, 0))
 		var v: Vector3 = q["v"]
 		if v != Vector3.ZERO:
 			v.y -= 14.0 * delta

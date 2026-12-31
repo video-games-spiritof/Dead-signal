@@ -12,9 +12,12 @@
 | `game.py` | the list of models, their joints and sizes; cuts each one into its moving parts |
 | `marine.py`, `heroes_pal.py` | the five heroes: a slim suit under layered plates (`cut`: a plate with worn edges, `shell`: a plate bent around a limb, `pouch`, `groove`), a helmet (`helm`) and shoulders (`pauldron`) of their own; colours, build and thickness of the armour |
 | `tools_game.py` | the heroes' tools, modelled on real ones: `prof` gives a side view its thickness, `rod` and `axle` are the round parts, `with part('slide')` a piece that moves |
-| `chars.py`, `folk.py` | zombies, Prisoner, Doctor, Screamer, patient, baby, riders |
+| `chars.py`, `folk.py` | zombies, Prisoner, Doctor, Screamer, patient, baby, the riders not redone yet |
 | `banshee.py` | the Banshee: `LOOKS` says how fine she is, her pose and hair; `lens` the tears of her robe |
 | `reaper.py` | the roaming Death: `cranium` the skull, `hand` its bones, `scythe`, `fall` drops a cloth on the body (Blender's simulation; kept in `/tmp/cloth_*.npy`, so only what you change is simulated again), `tears` the ragged hems, `FINE` how many triangles |
+| `riders.py` | the riders of the apocalypse, new look: Conquest so far (`limb_leaves` lays leaf plates along a limb, `cape` hangs one on the horse's bones) |
+| `horse.py` | their horse: `bones` its joints, `anatomy` its muscles, `tack`, `bard` and `crinet` its harness and armour. `with part('S:head')` draws on one bone, `'S:skin'` bends between them |
+| `smith.py` | what the riders are made of: `with M('gold')`, rods, hoops, leaves, vines |
 | `beasts.py` | dogs, spiders, robots, skeletons, robed monsters |
 | `machines.py` | the Junkyard's robot, drones and Foreman |
 | `real.py` | what every monster goes through before it's cut: detail, shadows, duller colours, what each piece is made of |

@@ -1,7 +1,7 @@
 """Exports the cast for the game: every model cut into the moving parts Actor knows, as JSON (see README.md here)."""
 import sys,os; OUT=os.environ.get('OUT','/tmp/models'); os.makedirs(OUT,exist_ok=True); ARGS=sys.argv[1:]; sys.argv=['x']
 from folk import *
-import cast as cast_,beasts,folk,machines,real,banshee as banshee_,reaper as reaper_
+import cast as cast_,beasts,folk,machines,real,banshee as banshee_,reaper as reaper_,horse as horse_,riders as riders_
 HUM={'head':('head','jaw','eye.','oris','tongue0','special','temporalis','risorius','levator','oculi','orbicularis','neck03'),'arm':('upperarm','lowerarm','wrist','finger','metacarpal'),'leg':('upperleg',),'shin':('lowerleg','foot','toe')}
 def classes(p,own):
     """body vertices -> how much each moving part holds them"""
@@ -16,18 +16,19 @@ def classes(p,own):
 SHOWN={}
 def assemble(name,joints,scale=1.,ground=True,yaw=0.,dz=0.):
     """joints: part -> (parent, pivot in the art's space, or None for the root). Parents first. An unlisted part is an error"""
-    p=GAME.get('p'); own=[k for k in joints]; acc={k:dict(v=[],c=[],g=[]) for k in own}; names=M=kr=kp=None
+    p=GAME.get('p'); own=[k for k in joints]; acc={k:dict(v=[],c=[],g=[],w=[]) for k in own}; names=M=kr=kp=None
     if p is not None:
         names,M=classes(p,[k for k in own if k in('head','arm_l','arm_r','leg_l','leg_r','shin_l','shin_r',GAME.get('trunk','body')) or k in GAME.get('alias',{}).values()]); bod=np.nonzero(p.g['body']>.5)[0]; kr=KDTree(len(bod)); kp=KDTree(len(bod))
         for i in bod: kr.insert(Vector(p.H['rest'][i]),int(i)); kp.insert(Vector(p.V[i]+[0,0,GAME.get('dz',0.)]),int(i))
         kr.balance(); kp.balance()
-    def put_(k,v,c,gl): 
+    def put_(k,v,c,gl,w=None): 
         if k not in acc: raise KeyError(f'{name}: part {k}')
-        acc[k]['v'].append(v); acc[k]['c'].append(c); acc[k]['g'].append(np.full(len(v),gl))
+        acc[k]['w'].append(None if w is None else w); acc[k]['v'].append(v); acc[k]['c'].append(c); acc[k]['g'].append(np.full(len(v),gl))
     for (v,f,c,gl,two),t in zip(A,TAG):
         tri=v[f]; 
         if two: tri=np.concatenate([tri,tri[:,::-1]]); c=np.concatenate([c,c*.55]); nf=len(f)
         def dup(a): return np.concatenate([a,a]) if two else a
+        if isinstance(t,str) and t.startswith('S:'): put_('skin',tri,c,gl,horse_.weights(t[2:],tri.reshape(-1,3)).reshape(len(tri),3,-1)); continue      # on the horse's bones
         if isinstance(t,str): t=GAME.get('alias_s',GAME.get('alias',{})).get(t,t); put_(t if t in acc or t in GAME.get('strict',()) else 'body',tri,c,gl); continue
         if t is None or t[0]=='rest':
             if p is None: put_('body',tri,c,gl); continue
@@ -50,7 +51,10 @@ def assemble(name,joints,scale=1.,ground=True,yaw=0.,dz=0.):
             V=G3(np.concatenate(acc[k]['v']))-P; c=np.concatenate(acc[k]['c']); g=np.concatenate(acc[k]['g'])
             for gl in sorted(set(g.tolist())):
                 m=g==gl
-                if m.any(): q=c[m]*(1. if gl==1 else GAME.get('dim',.74)); q=q.reshape(-1,3,3)[:,::-1] if q.shape[1]==9 else q; e['s'].append(dict(g=gl,v=V[m][:,::-1].round(4).ravel().tolist(),c=(np.clip(q,0,1)**(1/2.2)).round(3).ravel().tolist())); nt+=int(m.sum())
+                if m.any(): q=c[m]*(1. if gl==1 else GAME.get('dim',.74)); q=q.reshape(-1,3,3)[:,::-1] if q.shape[1]==9 else q; e['s'].append(dict(g=gl,v=V[m][:,::-1].round(4).ravel().tolist(),c=(np.clip(q,0,1)**(1/2.2)).round(3).ravel().tolist()))
+                if m.any() and k=='skin': w=np.concatenate(acc[k]['w'])[m][:,::-1].reshape(int(m.sum())*3,-1); ix=np.argsort(-w,1)[:,:4]; ww=np.take_along_axis(w,ix,1); e['s'][-1].update(b=ix.ravel().tolist(),w=(ww/ww.sum(1,keepdims=True)).round(3).ravel().tolist())
+                nt+=int(m.sum())
+        if k=='skin': N=horse_.bones(); e['bones']=[[b,N[b][0],(G3(N[b][1])-P).round(4).tolist()] for b in N]
         D['parts'].append(e)
     h=G3(allv); json.dump(D,open(f'{OUT}/{name}.json','w')); print('GAME',name,'tris',nt,'size',(h.reshape(-1,3).max(0)-h.reshape(-1,3).min(0)).round(2),{k:sum(len(x) for x in a['v']) for k,a in acc.items()})
 def biped(name,scale,arms=True,legs=True,extra=None,head='neck02'):
@@ -128,6 +132,8 @@ def dogj(n,s,k=1.): q=lambda *v:tuple(np.array(v)*k); return D4(n,{'leg_fl':q(.1
 def spj(n,z,s): return D4(n,{'leg_'+a+b:tuple(z*np.array([sx*.16*math.cos(math.radians(d)),-.10+.18*math.sin(math.radians(d)),.62])) for a,d in(('f',-58),('m',-20),('n',22),('b',58)) for b,sx in(('l',1),('r',-1))},(0,0,.62*z),(0,-.26*z,.65*z),{},s)
 def riderj(n):
     J=GAME['p'].J; u=np.array([0,0,.52]); assemble(n,{'horse':(None,(0,.52,1.15)),'body':('horse',(0,.52,1.15)),'neigh':('horse',(0,-.55,1.36)),'tail':('horse',(0,.72,1.33)),'leg_fl':('horse',(.145,-.48,1.10)),'leg_fr':('horse',(-.145,-.48,1.10)),'man':('horse',(0,0,1.45)),'torso':('man',(0,0,1.45)),'head':('man',J['neck02']+u),'arm_l':('man',J['upperarm01.L']+u),'arm_r':('man',J['upperarm01.R']+u),'leg_bl':(None,(.145,.52,1.12)),'leg_br':(None,(-.145,.52,1.12)),**({'drawn':('arm_l',J['wrist.L']+u)} if n=='conquest' else {})},1.18)
+def riderj2(n,more=()):
+    J=GAME['p'].J; u=np.array([0,0,riders_.DZ]); o=(0,.52,1.15); m=(0,0,1.45); assemble(n,{'horse':(None,o),'skin':('horse',o),'man':('horse',m),'torso':('man',m),'head':('man',J['neck02']+u),'arm_l':('man',J['upperarm01.L']+u),'arm_r':('man',J['upperarm01.R']+u),**({'drawn':('arm_l',J['wrist.L']+u)} if n=='conquest' else {})},1.18)
 W=lambda n,s,**k:(lambda _:biped(n,s,**k))
 KIND={
  'zombie':lambda:go(lambda:zombie('crew'),'zombie',W('zombie',.91),walk=.13),'zombie_big':lambda:go(lambda:zombie('big'),'zombie_big',W('zombie_big',.95),walk=.15),'zombie_medic':lambda:go(lambda:zombie('woman'),'zombie_medic',W('zombie_medic',1.02),walk=.12),
@@ -144,7 +150,8 @@ KIND={
  'boss':lambda:go(meatbag_game,'boss',lambda n:assemble(n,{'hips':(None,(0,.02,.78)),'top':(None,(0,0,1.0)),'body':('top',(0,0,1.0)),'head':('top',(0,-.15,2.25)),'arm_l':('top',(.66,0,2.02)),'arm_r':('top',(-.66,0,2.02)),'maw':('top',(0,-1.05,1.15)),'leg_l':('hips',(.42,.02,.78)),'leg_r':('hips',(-.42,.02,.78))},1.27)),
  'mimic':lambda:go(mimic_game,'mimic',lambda n:assemble(n,{'top':(None,(0,0,0)),'body':('top',(0,0,0)),'mouth':('top',(0,0,.6)),'lid':('top',(0,.4,.62)),**{'leg_'+a+b:(None,(sx*.5,y,.5)) for a,y in(('f',-.3),('m',0),('b',.3)) for b,sx in(('l',1),('r',-1))}},1.0,False)),
  'monk':lambda:go(monk,'monk',lambda n:assemble(n,{'body':(None,(0,0,0))},1.12)),
- **{q:(lambda q=q:go(lambda:rider(q),q,lambda n:riderj(n),trunk='torso',alias_s={'body':'torso'})) for q in('conquest','war','famine','pale_rider')}}
+ 'conquest':lambda:go(riders_.conquest,'conquest',riderj2,trunk='torso',alias_s={'body':'torso'},clean=.12),
+ **{q:(lambda q=q:go(lambda:rider(q),q,lambda n:riderj(n),trunk='torso',alias_s={'body':'torso'})) for q in('war','famine','pale_rider')}}
 def beasts_ghost(n):
     P=dict(wraith=(G(.20,.42,.44),(.9,1,1)),skeleton_mage=(G(.12,.25,.46),(.45,.85,1)),lich=(G(.25,.09,.36),(.95,.2,1)),death=(G(.10,.09,.12),(1,.08,.05)))[n]; return lambda:ghost(n,P[0],P[1],0)
 # ------------------------------------------------------------------ the heroes

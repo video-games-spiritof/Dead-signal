@@ -31,6 +31,8 @@ var _posed: Array = []  ## [part, its rest angles, its present pose angles, part
 var _poses: Dictionary = {}
 var _own: BansheeMoves  ## the Banshee has motions of her own
 var _shroud: Shroud  ## the Death's robe swings
+var _horse: Horse  ## a rider's horse, on its own bones
+var _faced := 0.0  ## where it looked at the last picture
 var _maul: Maul  ## dogs and wolves: how they bite
 
 
@@ -68,6 +70,8 @@ func setup(v: View3D, n: Node2D, k: String) -> void:
 		_own = BansheeMoves.new(self)
 	elif model == "death":
 		_shroud = Shroud.new(self)
+	elif parts.has("bones"):
+		_horse = Horse.new(self)
 	_last = n.global_position
 	position = Fx3D.flat(_last)
 	_yaw = randf() * TAU if model != "mimic" else 0.0
@@ -246,6 +250,10 @@ func _animate(delta: float, f: int) -> void:
 				top.position.y = _home("top") + sin(_t * 2.4) * .07
 				top.rotation.x += clampf(speed * .05, 0, .3)
 				top.rotation.z += sin(_t * 1.7) * .04
+		"ride" when _horse != null:
+			var turn := wrapf(_yaw - _faced, -PI, PI) / maxf(delta, .001)
+			_faced = _yaw
+			_horse.tick(delta, speed, clampf(turn, -6.0, 6.0), clampf(-(parts["horse"] as Node3D).rotation.x / .5, 0, 1))
 		"ride":
 			_ph += delta * (4.0 + speed * 1.3) * go
 			var gallop := speed > 5.0

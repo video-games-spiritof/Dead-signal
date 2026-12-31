@@ -62,7 +62,7 @@ const POSES := {
 	"queen": {8: {"top": Vector3(-.75, 0, 0), "head": Vector3(-.3, 0, 0)}, 10: {"top": Vector3(.35, 0, 0), "head": Vector3(.25, 0, 0)}, 11: {"head": Vector3(.35, 0, 0), "top": Vector3(-.12, 0, 0)}, 12: {"head": Vector3(-.45, 0, 0), "top": Vector3(-.28, 0, 0)}, 6: {"head": Vector3(.35, 0, 0), "top": Vector3(-.12, 0, 0)}, 7: {"head": Vector3(-.45, 0, 0), "top": Vector3(-.28, 0, 0)}, 4: {"head": Vector3(-.5, 0, 0)}, 5: {"top": Vector3(-.4, 0, 0), "head": Vector3(-.2, 0, 0)}},
 	"mimic": {1: {"lid": Vector3(-.7, 0, 0)}, 6: {"lid": Vector3(-1.1, 0, 0), "top": Vector3(-.3, 0, 0)}},
 	"drone": {4: {"top": Vector3(.25, 0, 0)}},
-	"conquest": {4: {"arm_l": Vector3(-.12, 0, 0), "arm_r": Vector3(-.12, 0, 0), "man": Vector3(-.08, 0, 0)}, 5: {"horse": Vector3(-.5, 0, 0)}},
+	"conquest": {4: {"arm_l": Vector3(-.12, 0, 0), "arm_r": Vector3(-.12, 0, 0), "man": Vector3(-.08, 0, 0)}, 5: {"horse": Vector3(-.68, 0, 0), "man": Vector3(.22, 0, 0)}},
 	"war": {4: {"arm_r": Vector3(-1.4, 0, -.2), "man": Vector3(-.1, 0, 0)}, 5: {"horse": Vector3(-.5, 0, 0)}},
 	"famine": {4: {"arm_r": Vector3(-.25, 0, 0)}, 5: {"horse": Vector3(-.5, 0, 0)}},
 	"pale_rider": {4: {"arm_r": Vector3(-1.0, 0, -.5), "man": Vector3(-.1, 0, 0)}, 5: {"horse": Vector3(-.5, 0, 0)}},
