@@ -100,7 +100,7 @@ func flush() -> void:
 	_ground.multimesh.visible_instance_count = _grounds
 	_rising.multimesh.visible_instance_count = _risen
 	_ice.multimesh.visible_instance_count = _standing
-	if _grounds > 0:
+	if _grounds + _risen > 0:
 		(_ground.material_override as ShaderMaterial).set_shader_parameter("clock", _clock)
 		(_rising.material_override as ShaderMaterial).set_shader_parameter("clock", _clock)
 		(_ice.material_override as ShaderMaterial).set_shader_parameter("clock", _clock)
@@ -196,6 +196,16 @@ func _fume(p: Vector2, radius: float, t: float, fade: float, own: float, c: Colo
 		var k := fmod(beat, 1.0)
 		var q := Vector2.from_angle(floorf(beat) * 2.4 + i * 2.399 + own) * radius * .75 * sqrt((i + .5) / n)
 		_rise(Fx3D.flat(p + q, .05 + .55 * k), Vector2.ONE * (.45 + .6 * k), c, Color(h, fade * sin(k * PI), FUME, thick))
+
+
+## the Death's: a column as high as it is, thick enough to swallow it. `k`: how thick, 0 to 1
+func black_smoke(p: Vector2, radius: float, t: float, k: float, own: float) -> void:
+	for i in 40:
+		var h := fposmod(sin(own * 1.3 + i * 39.425) * 43758.5, 1.0)
+		var up := fmod(t * (.22 + .16 * h) + i * .618, 1.0)
+		var q := Vector2.from_angle(i * 2.399 + t * (.5 + .5 * h)) * radius * sqrt(fmod(i * .755, 1.0)) * (.70 - .25 * up) + Vector2(0, 9)  # some of it in front
+		var size := (.95 + .75 * h) * (.7 + .3 * k)
+		_rise(Fx3D.flat(p + q, -.25 + 2.3 * up), Vector2(size, size), Color(.030, .022, .040), Color(h, k * smoothstep(0.0, .15, up) * smoothstep(1.0, .7, up), FUME, .95))
 
 
 func _rise(at: Vector3, size: Vector2, c: Color, own: Color) -> void:

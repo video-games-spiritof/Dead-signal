@@ -563,11 +563,7 @@ func _hazard(h: Hazard) -> void:
 				var q := Vector2.from_angle(a) * rad * .6 * sqrt((i + .5) / 9.0)
 				puff(flat(p + q, .6 + .25 * sin(t + i)), rad * S * (.36 + .07 * sin(t * 2.0 + i)), Color(c, .34 * fade))
 		"death_smoke":
-			var k := clampf(t / maxf(.1, h.life - .3), 0, 1)
-			for i in 14:
-				var a := i * 2.399 + t * (1.5 + .1 * i)
-				var rr := rad * (.35 + .6 * fmod(i * .37 + t * .4, 1.0))
-				puff(flat(p + Vector2.from_angle(a) * rr, .3 + 1.6 * fmod(i * .29 + t * .5, 1.0)), .22 + .25 * k, Color(c, (.35 + .45 * k) * fade))
+			_patches.black_smoke(p, rad, t, clampf(t / .55, 0, 1) * fade, h._seed)
 		_:
 			_patches.draw(h.kind, p, rad, t, fade, h._seed)
 

@@ -199,7 +199,7 @@ A wave every 11 s, the first one 4 s after the call. Their zombies run at 60–8
 
 ### The Death (roaming, not a boss)
 
-It can't be killed. HP 100 (enough damage only knocks it down for 5 s), speed 70 (players 82, sprinting 123). After a 3 s wind-up (a ring closes in) it hits one player still within 18 px and in its sight for 200 dmg, through shield and invincibility frames, then stands still for 4 s. It moves to a neighbouring station every 2 minutes, never straight back to the one it just left unless it's at the end of a line; for the 3 s before, it stops and black smoke gathers around it.
+It can't be killed. HP 100 (enough damage only knocks it down for 5 s), speed 70 (players 82, sprinting 123). After a 3 s wind-up (a ring closes in) it hits one player still within 18 px and in its sight for 200 dmg, through shield and invincibility frames, then stands still for 4 s. Held up for 4 s by an object, it goes through black smoke (0.9 s in, 0.9 s out) to a spot 44 to 110 px ahead, at least 40 px from any player. It moves to a neighbouring station every 2 minutes, never straight back to the one it just left unless it's at the end of a line; for the 3 s before, it stops and black smoke gathers around it.
 
 ---
 

@@ -196,6 +196,8 @@ func _animate(delta: float, f: int) -> void:
 	position.y = _height()
 	if model == "queen":
 		position.y = _climb(delta, f)
+	elif model == "death" and f == Reaper.GONE:
+		body.visible = false  # in its smoke
 	if leap <= 0.0 and node is Enemy and (_rear > .01 or look_tamed()):  # Gold's: those with no blow of their own rear up, then drop on it
 		_rear = lerpf(_rear, 1.0 if f >= 4 and look_tamed() and move == "run" else 0.0, 1.0 - exp(-delta * 16.0))
 		body.rotation.x = -.55 * _rear
