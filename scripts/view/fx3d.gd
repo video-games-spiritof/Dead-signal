@@ -543,6 +543,11 @@ func _ring(r: Ring) -> void:
 		arc(p, r.radius, 0, TAU, 1.8, Color(c, .5 + .5 * r.progress))
 
 
+## a fire that isn't a Hazard: it hurts nobody
+func ablaze(p: Vector2, radius: float, t: float) -> void:
+	_patches.draw("fire", p, radius, t, minf(1.0, t * 3.0), 4.0)
+
+
 func _hazard(h: Hazard) -> void:
 	var p := h.global_position
 	if not view.near(p, 18.0):

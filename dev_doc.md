@@ -532,6 +532,7 @@ The last map (`city` in the code): a big abandoned city that the desert is takin
 - **The pod** stands in the middle of the landing pad, south-east. Hold Interact next to it for 1.5 s to call the extraction. Those of the city's monsters who are far from everyone go away, to make room for what comes.
 - **Hold the circle for 2 minutes:** the countdown only runs while at least one living player stands in the circle (about 9 tiles around the pod). With nobody in it, it turns red and waits.
 - **Waves:** one every 11 s, from one side of the square at first, then from all of them. They run faster than you walk. Numbers in [STATS.md](docs/STATS.md#the-extraction). They don't stop once the pod is ready.
+- **Defend the pod:** it has **200 HP** (the bar under the countdown), and from the call on the dead are after it, not you. Stand on a monster's way and it goes for you, but for 4 s at most, then it's back on the pod (`Enemy._goes_for_pod`). A warning is given at 50% and 25%, and it smokes. If it's destroyed, **the run is lost**, wherever the players are; the pod can still be destroyed once it's ready, until it takes off. An alpha wolf or a decoy still draws them, and White's builds near them too.
 - **Climb aboard:** at 0:00 the hatch opens. Press Interact next to the pod to get in: nothing can hurt you there. It takes off once every living player is aboard, wherever they are. Downed teammates can be brought back up first; those left down or dead share the win.
 - **The run is won** when the pod has flown away. The autosave is kept until then: made with the last computer, it lets you try the city again after a crash, not after a death.
 ### The memorial
@@ -544,7 +545,7 @@ A quiet room south-west of the city, open, with no monster in it: a black stone,
 
 ### Its code
 
-- The pod: `scripts/extraction.gd` (states, countdown, waves), `World._pave` and `World._city_dressing` (streets and what lies in them), `View3D._facade` and `View3D._roof` (buildings), `View3D._sand` (dust and drifts, piled up against the walls), `Bake.dust` (sand on the props), `View3D._tick_wind` (sand in the wind), `Props3D.pod`.
+- The pod: `scripts/extraction.gd` (states, countdown, waves, its health), `World._pave` and `World._city_dressing` (streets and what lies in them), `View3D._facade` and `View3D._roof` (buildings), `View3D._sand` (dust and drifts, piled up against the walls), `Bake.dust` (sand on the props), `View3D._tick_wind` (sand in the wind), `Props3D.pod`.
 
 ## Locked doors and keys
 

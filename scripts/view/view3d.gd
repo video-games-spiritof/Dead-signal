@@ -1355,7 +1355,7 @@ func _tick_cocoon(c: Cocoon, r: Node3D) -> void:
 ## the pod on its pad, the circle around it and how far the countdown is; then its take-off
 func _tick_pod(x: Extraction, r: Node3D) -> void:
 	var m := r.get_child(0) as MeshInstance3D
-	var state := "shut" if x.state in [Extraction.IDLE, Extraction.AWAY] else ("open" if x.state == Extraction.READY else "lit")
+	var state := "shut" if x.state in [Extraction.IDLE, Extraction.AWAY, Extraction.LOST] else ("open" if x.state == Extraction.READY else "lit")
 	if state != r.get_meta("state"):
 		r.set_meta("state", state)
 		m.mesh = Props3D.pod(state)
@@ -1369,6 +1369,13 @@ func _tick_pod(x: Extraction, r: Node3D) -> void:
 		return
 	var p := x.global_position
 	var c := Extraction.GREEN if x.state != Extraction.COUNT or x.held else Extraction.RED
+	var hurt := 1.0 - x.hp / Extraction.HP
+	if hurt > .5 and x.state != Extraction.AWAY and randf() < get_process_delta_time() * (4.0 + 14.0 * hurt):  # it smokes
+		fx._puff.append({"p": Fx3D.flat(p + Vector2(randf_range(-10, 10), randf_range(-6, 6)), randf_range(1.6, 2.8)), "r": randf_range(.25, .3 + .5 * hurt), "t": 0.0, "c": Color(.09, .085, .08)})
+	if x.state == Extraction.LOST:
+		r.rotation.z = -.20 * minf(1.0, x.wreck_t * 2.5)
+		fx.ablaze(p, 30.0, x.wreck_t)
+		return
 	if x.state != Extraction.AWAY:
 		var t := Time.get_ticks_msec() * .001
 		fx.arc(p, Extraction.RADIUS, 0, TAU, 4.0, Color(c, .35))

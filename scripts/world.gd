@@ -890,6 +890,7 @@ func _tick_horde() -> void:
 				e.speed = q[2] if q.size() > 2 else rng.randf_range(HORDE_SPEED.x, HORDE_SPEED.y)
 			e.aggro = true
 			e.buried = true
+			e.never_sleeps = q.size() > 2  # the extraction's: they come for the pod, wherever the players are
 
 
 func _let_out(i: int, r: Rect2i, door: Vector2) -> void:
@@ -2888,6 +2889,16 @@ func extracted(flight: float) -> void:
 			(w as World).state = "won"
 	await get_tree().create_timer(flight).timeout
 	Net.end_game(true)
+
+
+## host: the pod is gone, and with it the only way out. The run is lost
+func stranded(after: float) -> void:
+	Game.clear_save()
+	for w in Game.areas.values():
+		if (w as World).is_inside_tree():
+			(w as World).state = "dead"
+	await get_tree().create_timer(after).timeout
+	Net.end_game(false)
 
 
 ## end screen on this machine (called by Net on every peer)

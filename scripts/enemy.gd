@@ -107,6 +107,11 @@ var rogue := false  ## White's stolen creations: what they hit in `foe` really h
 var _struct: Node2D  ## a nearby Occultist build this monster attacks instead of the player
 var _struct_t := 0.0
 var _lured := false  ## `_struct` is an alpha wolf or a decoy: it goes for it even if the player is closer
+const ON_WAY := Vector2(70, 26)  ## px: how near, and how far from its way to the pod, a player has to be to draw it
+const CHASE_MAX := 4.0  ## s after him, then the pod again
+const CHASE_REST := 5.0  ## s during which nobody draws it any more
+var _chase_t := -1.0  ## the extraction's: how long it has been after a player on its way (-1: it isn't)
+var _rest_t := 0.0
 var _next_hit_fx := 0
 var _los := false  ## cached line of sight to the player (refreshed ~5 times a second)
 var _los_t := 0.0
@@ -205,6 +210,8 @@ func _physics_process(delta: float) -> void:
 		to_p = foe.global_position - global_position
 		d = to_p.length()
 	elif aggro:
+		if _struct is Extraction:
+			_struct = null
 		_struct_t -= delta
 		if _struct_t <= 0.0:
 			_struct_t = 0.3
@@ -217,6 +224,10 @@ func _physics_process(delta: float) -> void:
 			d = to_p.length()
 		else:
 			_struct = null
+			if _goes_for_pod(to_p, d, delta):
+				_struct = world.extraction
+				to_p = _struct.global_position - global_position
+				d = maxf(0.0, to_p.length() - 10.0)  # it's wider than a survivor
 	desired = Vector2.ZERO
 	if stun > 0.0:
 		pass
@@ -419,6 +430,28 @@ func on_minimap() -> bool:
 	return seen or Time.get_ticks_msec() < revealed_until
 
 
+## The extraction: once it's called, they're after the pod, not the players. One who stands on their way to it draws
+## them, for CHASE_MAX seconds at most
+func _goes_for_pod(to_p: Vector2, d: float, delta: float) -> bool:
+	var pod := world.extraction
+	if pod == null or not pod.besieged() or jailed:
+		return false
+	_rest_t -= delta
+	if _chase_t >= 0.0:
+		_chase_t += delta
+		if _chase_t < CHASE_MAX and _los and d < ON_WAY.x * 1.6:
+			return false
+		_chase_t = -1.0
+		_rest_t = CHASE_REST
+		return true
+	var way := pod.global_position - global_position
+	var ahead := velocity.normalized() if velocity.length() > 8.0 and way.length() > 60.0 else way.normalized()  # streets turn
+	if _rest_t <= 0.0 and _los and d < ON_WAY.x and d < way.length() and to_p.dot(ahead) > 0.0 and absf(to_p.cross(ahead)) < ON_WAY.y:
+		_chase_t = 0.0
+		return false
+	return true
+
+
 func _struct_alive() -> bool:
 	return is_instance_valid(_struct) and not bool(_struct.get("dead"))
 
@@ -497,7 +530,7 @@ func _go_round(delta: float) -> void:
 ## where to chase: the targeted shrine / snare, or the player
 func target_pos() -> Vector2:
 	if _struct_alive():
-		return _struct.global_position
+		return _struct.global_position if not _struct is Extraction else (_struct as Extraction).edge(global_position)
 	return target_player.global_position if target_player else global_position
 
 

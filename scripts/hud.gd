@@ -455,6 +455,14 @@ func _draw_ammo(c: Control, p: Player, w: Dictionary) -> void:
 
 
 func _draw_boss(c: Control) -> void:
+	var x := world.extraction
+	if x != null and _count.visible:  # what the pod has left, under the countdown
+		var k := clampf(x.hp / Extraction.HP, 0, 1)
+		var tone := Extraction.GREEN if k > 0.5 else (Color(1.0, 0.75, 0.3) if k > 0.25 else Extraction.RED)
+		c.draw_rect(Rect2(245, 58, 150, 5), Color(0, 0, 0, 0.7))
+		c.draw_rect(Rect2(245, 58, 150 * k, 5), tone)
+		c.draw_rect(Rect2(245, 58, 150, 5), Color(tone, 0.7), false, 1.0)
+		c.draw_string(c.get_theme_default_font(), Vector2(245, 73), "POD  %d / %d" % [ceili(x.hp), Extraction.HP], HORIZONTAL_ALIGNMENT_CENTER, 150, 8, tone)
 	var b := world.active_boss
 	if b != null and is_instance_valid(b) and not b.dead:
 		c.draw_rect(Rect2(170, 332, 300, 6), Color(0, 0, 0, 0.7))

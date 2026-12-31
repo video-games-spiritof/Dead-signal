@@ -195,6 +195,8 @@ In the city, while the pod gets ready (120 s in the circle) and until it leaves.
 
 A wave every 11 s, the first one 4 s after the call. Their zombies run at 60–84, +3 per wave (104 at most): faster than you walk (82), slower than you sprint (123).
 
+**The pod: 200 HP.** From the call to the take-off, every monster goes for it. Its armour lets 30% of their damage through (`Extraction.ARMOR`). At 0 the run is lost. Left alone, it lasts about a minute. A player within 70 px who stands on a monster's way (26 px on each side) draws it for 4 s at most; then it goes back to the pod and nobody draws it for 5 s.
+
 ### The Death (roaming, not a boss)
 
 It can't be killed. HP 100 (enough damage only knocks it down for 5 s), speed 70 (players 82, sprinting 123). After a 3 s wind-up (a ring closes in) it hits one player still within 18 px and in its sight for 200 dmg, through shield and invincibility frames, then stands still for 4 s. It moves to a neighbouring station every 2 minutes, never straight back to the one it just left unless it's at the end of a line; for the 3 s before, it stops and black smoke gathers around it.

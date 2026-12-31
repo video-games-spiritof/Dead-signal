@@ -2,13 +2,18 @@ class_name Extraction
 extends Node2D
 ## The way out: the extraction pod on its landing pad, in the city. Calling it starts a 2 minute countdown that only
 ## runs while a living player stands in the circle, and wave after wave of the dead comes for them. Then everybody
-## still alive climbs aboard, it takes off, and the run is won. Host-run; friends get net().
+## still alive climbs aboard, it takes off, and the run is won. From the call on, the dead go for the pod itself
+## (Enemy._goes_for_pod): if it's destroyed, nobody leaves and the run is lost. Host-run; friends get net().
 
-enum {IDLE, COUNT, READY, AWAY}
+enum {IDLE, COUNT, READY, AWAY, LOST}
 const TIME := 120.0
 const RADIUS := 150.0  ## px, the circle to hold
 const RANGE := 36.0
 const CALL_TIME := 1.5
+const HP := 200.0
+const ARMOR := 0.3  ## share of a monster's blow that gets through. At 1, a crowd breaks it in 30 s whatever one player does
+const WARN := [0.5, 0.25]  ## said out loud when it has that much left
+const WRECK := 3.5  ## s between its end and the run's
 const FLIGHT := 5.0  ## s between the hatch closing and the end of the run
 const GREEN := Color(0.4, 1.0, 0.7)
 const RED := Color(1.0, 0.35, 0.3)
@@ -24,6 +29,11 @@ const ALIVE := 46  ## of them at once (14 more for each teammate)
 var world: World
 var room := 0
 var state: int = IDLE
+var hp := HP
+var dead := false
+var wreck_t := 0.0  ## s since it was destroyed
+var _warned := 0
+var _hit_t := 0.0
 var left := TIME
 var held := false  ## somebody's in the circle
 var _steady := true  ## and never left it empty since the call (Awards)
@@ -47,6 +57,46 @@ func _exit_tree() -> void:
 	_steady = false
 
 
+## from the call to the take-off, they're after it
+func besieged() -> bool:
+	return state in [COUNT, READY] and not dead
+
+
+## what a monster at `from` walks to: the side of it that faces him
+func edge(from: Vector2) -> Vector2:
+	return global_position + global_position.direction_to(from) * 24.0
+
+
+## host
+func take_damage(amount: float, _attacker: Node = null) -> void:
+	if not besieged() or world.puppet or world.state != "play":
+		return
+	hp = maxf(0.0, hp - amount * ARMOR)
+	if _hit_t <= 0.0:  # a crowd on it: one noise for all of them
+		_hit_t = 0.25
+		world.spawn_spark(global_position + Vector2(randf_range(-14, 14), randf_range(-22, 6)))
+		world.sfx_at("clank", global_position, -3.0, 0.25)
+	if hp <= 0.0:
+		_destroyed()
+	elif _warned < WARN.size() and hp <= HP * float(WARN[_warned]):
+		while _warned < WARN.size() and hp <= HP * float(WARN[_warned]):
+			_warned += 1
+		world.sfx("siren", -4.0, 0.2)
+		Net.global_say("THE POD IS AT %d%%  ·  DEFEND IT" % ceili(hp / HP * 100.0), RED)
+
+
+func _destroyed() -> void:
+	dead = true
+	state = LOST
+	for i in 4:
+		world.sfx_at("explosion", global_position, 4.0, 0.2)
+		world.emit(["explode", global_position + Vector2.from_angle(TAU * i / 4) * 14.0])
+		world._explode_visual(global_position + Vector2.from_angle(TAU * i / 4) * 14.0)
+	world.shake_area(10.0)
+	Net.global_say("THE POD IS DESTROYED  ·  NOBODY IS LEAVING", RED)
+	world.stranded(WRECK)
+
+
 func in_circle(at: Vector2) -> bool:
 	return at.distance_to(global_position) <= RADIUS
 
@@ -65,8 +115,11 @@ func crew() -> Vector2i:
 func _process(delta: float) -> void:
 	_light.color = GREEN if state in [READY, AWAY] else RED  # as the lamps around the pad (View3D)
 	_light.energy = 0.9 + 0.3 * sin(Time.get_ticks_msec() / 250.0)
+	_hit_t -= delta
 	if state == AWAY:
 		flight += delta
+	elif state == LOST:
+		wreck_t += delta
 	elif not world.puppet and world.state == "play":
 		_tick(delta)
 	var v := world.player
@@ -185,7 +238,7 @@ func _tick_waves(delta: float) -> void:
 
 # ------------------------------------------------------------------ friends
 func net() -> Array:
-	return [state, left, held, progress, wave]
+	return [state, left, held, progress, wave, hp]
 
 
 func net_set(d: Array) -> void:
@@ -195,3 +248,5 @@ func net_set(d: Array) -> void:
 	held = bool(d[2])
 	progress = float(d[3])
 	wave = int(d[4])
+	hp = float(d[5])
+	dead = state == LOST
