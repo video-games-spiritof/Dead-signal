@@ -14,6 +14,7 @@
 | `tools_game.py` | the heroes' tools, modelled on real ones: `prof` gives a side view its thickness, `rod` and `axle` are the round parts, `with part('slide')` a piece that moves |
 | `chars.py`, `folk.py` | zombies, Prisoner, Doctor, Screamer, patient, baby, riders |
 | `banshee.py` | the Banshee: `LOOKS` says how fine she is, her pose and hair; `lens` the tears of her robe |
+| `reaper.py` | the roaming Death: `cranium` the skull, `hand` its bones, `scythe`, `fall` drops a cloth on the body (Blender's simulation; kept in `/tmp/cloth_*.npy`, so only what you change is simulated again), `tears` the ragged hems, `FINE` how many triangles |
 | `beasts.py` | dogs, spiders, robots, skeletons, robed monsters |
 | `machines.py` | the Junkyard's robot, drones and Foreman |
 | `real.py` | what every monster goes through before it's cut: detail, shadows, duller colours, what each piece is made of |

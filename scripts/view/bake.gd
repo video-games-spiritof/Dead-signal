@@ -57,7 +57,8 @@ void fragment() {
 }"
 
 ## The Banshee's pieces bend (BansheeMoves says how much): the robe and the hair along a chain of points, the arms at the
-## elbow, the wrist and the knuckles, the jaw. `piece`: 0 body, 1 head, 2 and 3 arms
+## elbow, the wrist and the knuckles, the jaw. `piece`: 0 body, 1 head, 2 and 3 arms; 4 is the Death's robe (Shroud), that
+## hangs from its belt: `elbow` is the height of the belt and how long the robe is
 const VEIL := "
 uniform int piece = 0;
 uniform vec3 drag_a = vec3(0.0);  // how far from its place each third of the chain is
@@ -112,6 +113,16 @@ void veil(inout vec3 v, inout vec3 n, float made) {
 			float soft = mix(0.0012, 0.045, smoothstep(0.75, 1.7, x));
 			float k = smoothstep(-soft, soft, mouth.y - v.y) * smoothstep(jaw.z - 0.045, jaw.z + 0.03, v.z) * smoothstep(-0.13, -0.075, v.y - mouth.y);
 			hinge(v, n, jaw, open * k);
+		}
+	} else if (piece == 4) {
+		float t = clamp((elbow.x - v.y) / elbow.y, 0.0, 1.1);
+		if (cloth && t > 0.0) {
+			vec2 out_ = normalize(v.xz + vec2(0.0001));
+			vec3 o = along(t) * (1.0 + 0.25 * dot(out_, normalize(drag_c.xz + vec2(0.0001))) * t);  // what trails is blown further
+			float a = atan(v.x, v.z);
+			float w = sin(v.y * 5.0 + clock * (2.0 + 4.0 * wind) + a * 2.0) + 0.5 * sin(v.y * 11.0 + clock * (3.3 + 7.0 * wind) - a * 5.0);
+			v.xz += out_ * w * t * t * (0.018 + 0.040 * wind);
+			v += o;
 		}
 	} else {
 		float fall = v.y;

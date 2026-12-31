@@ -30,6 +30,7 @@ var _tint := Color.WHITE
 var _posed: Array = []  ## [part, its rest angles, its present pose angles, part name]
 var _poses: Dictionary = {}
 var _own: BansheeMoves  ## the Banshee has motions of her own
+var _shroud: Shroud  ## the Death's robe swings
 var _maul: Maul  ## dogs and wolves: how they bite
 
 
@@ -65,6 +66,8 @@ func setup(v: View3D, n: Node2D, k: String) -> void:
 		_maul = Maul.new(self)
 	if model == "banshee":
 		_own = BansheeMoves.new(self)
+	elif model == "death":
+		_shroud = Shroud.new(self)
 	_last = n.global_position
 	position = Fx3D.flat(_last)
 	_yaw = randf() * TAU if model != "mimic" else 0.0
@@ -109,6 +112,8 @@ func tick(delta: float) -> void:
 	_turn(delta, f)
 	_dress(p)
 	_animate(delta, f)
+	if _shroud:
+		_shroud.tick(delta)
 	if _skin and _skin.visible:
 		_skin.follow()
 
@@ -169,6 +174,8 @@ func _dress(p: Pose) -> void:
 			_own.dress(look, c)
 			return
 		Bake.dress([_skin] if _skin and _skin.visible else meshes, look, c)
+		if _shroud:
+			_shroud.dress(look, c)
 
 
 var _rear := 0.0
